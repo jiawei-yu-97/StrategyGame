@@ -14,6 +14,24 @@ h1{font-size:clamp(25px,4vw,40px);letter-spacing:.04em}h2{margin:26px 0 14px;fon
 td:first-child{font-weight:600;white-space:nowrap}
 svg{width:100%;display:block}svg text{fill:#173d38;font-size:15px;text-anchor:middle}
 .tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button{padding:5px 12px;font-size:14px}.tabs [aria-pressed=true]{background:#15584f;color:white}
+.library{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.library button{background:#fffdf7;border-color:#dbd6c6;padding:16px 20px}
+.library strong{display:block;color:#184d46;font-size:20px}
+.profile{background:#103e39;color:#fff;padding:16px;border-radius:15px;margin:12px 0}
+.crest,.roster button{display:flex;align-items:center;gap:10px}
+.crest{margin-bottom:12px}.crest small{color:#ffd494}.crest strong{display:block;font-size:21px}
+.sigil{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;color:#18685f;background:#def1ec;font:700 21px serif}
+.sigil svg{width:75%}.crest .sigil{width:50px;height:50px;background:#ffe5b5;color:#684715;font-size:30px}
+.rating{display:grid;align-items:center;gap:4px;grid-template-columns:36px repeat(5,1fr) 30px;font-size:14px}
+.rating i{height:7px;border-radius:3px;background:#ffffff2b}.rating i.lit{background:#efbf76}
+.profile p{font-size:15px;margin:10px 0}.profile .cost{color:#c1ded6;font-size:14px}
+.profile button{color:#13493f}.atlas .tabs{gap:5px}.atlas .tabs button{padding:6px 9px}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 20px}
+.roster button{padding:9px;line-height:1.5;gap:7px}
+.roster small{display:block;color:#476660;letter-spacing:0;font-size:12px}
+.roster [aria-pressed=true]{background:#ecf6f2;border-color:#197362;box-shadow:inset 0 0 0 1px #197362}
+@media(max-width:520px){.library{gap:6px}.library button{padding:10px;font-size:13px}.library strong{font-size:16px}.roster button{padding:7px 4px;gap:4px}.roster .sigil{width:26px;height:30px;font-size:17px}.roster small{font-size:11px}}
+@media(max-width:360px){.roster{grid-template-columns:1fr}}
 #demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px}
 #demos .panel{display:flex;flex-direction:column}
 #demos .panel>button{margin-top:auto;align-self:flex-start}
@@ -27,7 +45,7 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 </style>
 <header><small>STRATEGYGAME　 /　 设计工作台</small><h1>一回合，四个决策</h1>点击步骤，查看对应规则
 <div class="flow"><button data-doc="06"><small>01 →</small><strong>查看局势</strong>收入与预警</button><button data-doc="03"><small>02 →</small><strong>调配人才</strong>带队或治理</button><button data-doc="01"><small>03 →</small><strong>地图行动</strong>预览与确认</button><button data-doc="05"><small>04 ↺</small><strong>回合结算</strong>补给与恢复</button></div></header>
-<h2>河谷推演 <small> / 试玩提案</small></h2>
+<div class="library"><button data-doc="02"><strong>兵种图鉴　08 →</strong>首轮 3 种 · 对比能力</button><button data-doc="03"><strong>人物图鉴　16 →</strong>首轮 6 人 · 查看特技</button></div><h2>河谷推演 <small> / 试玩提案</small></h2>
 <div class="pair"><div class="panel"><h3>补给路线</h3>
 <div class="tabs"><button aria-pressed="true">短桥畅通</button><button aria-pressed="false">林地绕行</button><button aria-pressed="false">两路中断</button></div>
 <svg viewBox="0 0 360 172" role="img" aria-label="甲城与乙城分列河谷两端，甲城经短桥或林地连接目标城">
@@ -45,10 +63,10 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 <script>
 const data=@@DATA@@,get=s=>document.querySelector(s), modal=get('dialog'), search=get('#q'),filter=get('#filter');
 function add(parent,tag,text,action){let e=document.createElement(tag);e.textContent=text;if(action)e.onclick=action;parent.append(e);return e}
-function show(d){
+function show(d,focusName){
 let a=get('article'),f=get('footer');a.replaceChildren();f.replaceChildren();
-add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(['06','04','01'].includes(d.id))demo(a,d.id);if(tables[d.id])grid(a,d.id);
-for(let line of d.body)add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
+add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(['06','04','01'].includes(d.id))demo(a,d.id);if(catalogs[d.id])atlas(a,d.id,focusName);else if(tables[d.id])grid(a,d.id);
+for(let line of d.body)if(!line.startsWith("|")&&!line.endsWith("图鉴"))add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
 add(a,'h3','关联模块');for(let id of d.links){let x=data.find(y=>y.id===id);add(f,'button',x.title,()=>show(x))}
 if(!modal.open)modal.showModal();modal.scrollTop=0}
 function render(){let m=get('main');m.replaceChildren();for(let d of data){
@@ -73,9 +91,76 @@ if (!('closedBy' in modal)) {
     startedOutside = false;
   });
 }
+const catalogs={};
+for(const id of ['02','03']){
+  const table=data.find(d=>d.id===id).body.find(line=>line.startsWith('|'));
+  catalogs[id]=table.split('\n').slice(2).map(line=>line.split('|').slice(1,-1));
+}
+const badges=[
+'M3 26 12 9l4 7 5-11 9 21H3Zm9-17v18m9-21v21',
+'M4 25 14 16 4 7m10 18 10-9L14 7m4 9h11',
+'M4 25h24M7 21a9 9 0 0 1 18 0M4 16l-2-2m14-6V4m12 12 2-2',
+'M5 6 16 3l11 3v10q-1 8-11 13Q5 24 5 16Zm11-2v24',
+'M2 26 14 5l8 14 3-5 6 12ZM10 13l4 3 4-3',
+'M2 16Q16-3 30 16 16 35 2 16Zm9 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0',
+'M4 10 16 4l12 6v13l-12 6-12-6Zm0 0 12 6 12-6M16 16v13',
+'M3 19h26l-6 7H9ZM16 4v15M17 5l9 10h-9M3 29h26'
+];
+function portrait(el,row,unit){
+  const icon=add(el,'span',unit?'':row[0][0]);icon.className='sigil';
+  if(unit)icon.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="none" d="'+badges[catalogs['02'].indexOf(row)]+'"/></svg>';
+}
+function atlas(host,id,focusName){
+  const unit=id==='02', rows=catalogs[id], panel=add(host,'div','');
+  panel.className='atlas';
+  const detail=add(panel,'div','');detail.className='profile';
+  const tabs=add(panel,'div','');tabs.className='tabs';
+  const list=add(panel,'div','');list.className='roster';
+  function pick(r){
+    detail.replaceChildren();
+    const top=add(detail,'div','');top.className='crest';
+    portrait(top,r,unit);
+    const title=add(top,'div','');add(title,'small',r[1]+' · '+r[2]);add(title,'strong',r[0]+(unit?'':' · '+r[4]));
+    if(unit){
+      ['机动','坚韧','支援'].forEach((name,i)=>{
+        const line=add(detail,'div','');line.className='rating';
+        add(line,'span',name);
+        for(let k=1;k<=5;k++)add(line,'i','').className=k<=+r[i+3]?'lit':'';
+        add(line,'span',r[i+3]+'/5');
+      });
+    }
+    add(detail,'p',r[unit?6:5]);
+    add(detail,'p','限制 · '+r[unit?7:6]).className='cost';
+    const targets=unit?catalogs['03'].filter(x=>x[3]===r[0]).map(x=>x[0]):[r[3]];
+    const links=add(detail,'div','');links.className='tabs';
+    for(const name of targets){
+      const target=unit?'03':name==='城市'?'06':'02';
+      add(links,'button',(unit?'搭配 ':'适配 ')+name+' →',()=>show(data.find(d=>d.id===target),name));
+    }
+    for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.name===r[0]));
+  }
+  for(const tag of ['全部','首轮',...(unit?['扩展']:['带队','协同','治理'])]){
+    const subset=rows.filter(r=>tag==='全部'||r[1]===tag||r[2]===tag);
+    const tab=add(tabs,'button',tag+' '+subset.length,()=>{
+      selectTab(tab);list.replaceChildren();
+      for(const r of subset){
+        const b=add(list,'button','',()=>{
+          pick(r);
+          if(detail.getBoundingClientRect().top<0)modal.scrollTop=detail.offsetTop-12;
+        });
+        b.dataset.name=r[0];portrait(b,r,unit);
+        const text=add(b,'span','');add(text,'strong',r[0]);add(text,'small',unit?r[2]:r[2]+' · '+r[4]);
+      }
+      pick(subset[0]);
+    });
+  }
+  tabs.children[0].click();
+  const key=focusName||search.value.trim();
+  if(key)pick(rows.find(r=>r[0]===key)||rows.find(r=>r.join('').includes(key))||rows[0]);
+}
 const tables={
-'02':['兵种','兵种|优势|优先考虑','步队|林地通行稳定|南侧绕行','骑队|平地移动远|抢先抵达','弓队|隔格支援|后排协同'],
-'03':['岗位','人物示例|岗位|取舍','张辽|带队|强化单队','韩信|协同|照顾多队','萧何|治理|改善后方'],
+'02':['兵种','兵种|阶段|定位',...catalogs['02'].map(r=>r.slice(0,3).join('|'))],
+'03':['岗位','人物|岗位|特技',...catalogs['03'].filter(r=>r[1]==='首轮').map(r=>[r[0],r[2],r[4]].join('|'))],
 '06':['收支','项目|变动|余额','期初|—|60','城市收入|+20|80','固定开销|−15|65','建设需 70|顺延|65'],
 '04':['光环','范围|来源|恢复加成','仅甲|甲|5','重叠|甲、乙|8','乙离开|甲|5'],
 '09':['路线图','阶段|内容|验收','一|纸面推演|三回合有取舍','二|单局原型|手机完成一局','三|逐项比较|记录耗时与选择']};
