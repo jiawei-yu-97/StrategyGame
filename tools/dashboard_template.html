@@ -1,0 +1,68 @@
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StrategyGame · 设计工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f5f4ee;color:#183b38;font:16px/1.8 system-ui}header{padding:3vw;background:#133d39;color:white;border-radius:16px}small,b{color:#a45a25;letter-spacing:1px}header small{color:#edc58b}h1{margin:8px 0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d5ddd5;border-radius:10px;padding:10px 15px}button{cursor:pointer;text-align:left}button:hover{border-color:#ae713c;background:#fffaf1}nav,section,footer{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:140px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:15px}main button{padding:22px;display:flex;flex-direction:column}h3{margin:10px 0}dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(540px,100%);border:0;padding:28px;color:inherit}dialog::backdrop{background:#10292688}#close{float:right;position:sticky;top:0}p{white-space:pre-line}summary{cursor:pointer}details button{display:block;margin:8px 0;width:100%}
+</style>
+<style>
+body{background:#f3f4ef;padding:clamp(14px,4vw,52px);font:16px/1.7 "Microsoft YaHei",system-ui;color:#163b37}
+header{padding:clamp(20px,4vw,44px);background:radial-gradient(ellipse at 90% 0,#32675d,transparent 65%),#103732}
+h1{font-size:clamp(25px,4vw,40px);letter-spacing:.04em}h2{margin:26px 0 14px;font-size:22px}
+.flow,.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+.flow button{background:#ffffff10;color:white;border-color:#ffffff36;position:relative;padding:15px}
+.flow button:hover{background:#ffffff25}.flow small,.flow strong{display:block}.flow small{color:#efc98b}.flow strong{font-size:18px}
+.pair{grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0;background:white;padding:18px;border:1px solid #d5ddd5;border-radius:14px}
+.panel h3{margin-top:0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:10px 6px;text-align:left;border-bottom:1px solid #e1e8e4}th{background:#edf3ef;color:#416860;font-weight:500}
+td:first-child{font-weight:600;white-space:nowrap}
+svg{width:100%;display:block}svg text{fill:#173d38;font-size:15px;text-anchor:middle}
+.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button{padding:5px 12px;font-size:14px}.tabs [aria-pressed=true]{background:#15584f;color:white}
+#note{font-size:15px;min-height:3.4em;margin:8px 0 0}
+main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table{margin-top:16px}
+@media(max-width:760px){.pair{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.flow button{padding:10px;font-size:13px}.flow strong{font-size:16px}nav>*{width:100%}dialog{padding:18px}.panel{padding:13px}td,th{font-size:14px}}
+</style>
+<header><small>STRATEGYGAME　 /　 设计工作台</small><h1>一回合，四个决策</h1>点击步骤，查看对应规则
+<div class="flow"><button data-doc="06"><small>01 →</small><strong>查看局势</strong>收入与预警</button><button data-doc="03"><small>02 →</small><strong>调配人才</strong>带队或治理</button><button data-doc="01"><small>03 →</small><strong>地图行动</strong>预览与确认</button><button data-doc="05"><small>04 ↺</small><strong>回合结算</strong>补给与恢复</button></div></header>
+<h2>河谷推演 <small> / 试玩提案</small></h2>
+<div class="pair"><div class="panel"><h3>补给路线</h3>
+<div class="tabs"><button aria-pressed="true">短桥畅通</button><button aria-pressed="false">林地绕行</button><button aria-pressed="false">两路中断</button></div>
+<svg viewBox="0 0 360 172" role="img" aria-label="甲城与乙城分列河谷两端，甲城经短桥或林地连接目标城">
+<path d="M125 5 Q95 55 130 93 T140 170" stroke="#b7dbdf" stroke-width="22" fill="none"/>
+<path d="M40 68H316" stroke="#c9d0c9" stroke-width="4" stroke-dasharray="6 5"/>
+<path id="bridge" d="M40 68H210" stroke="#168578" stroke-width="5"/>
+<path id="forest" d="M40 68L85 133H171L210 68" fill="none" stroke="#acbcb6" stroke-width="4" stroke-dasharray="6 4"/>
+<g fill="#164f46"><rect x="24" y="53" width="32" height="30" rx="5"/><rect x="300" y="53" width="32" height="30" rx="5" fill="#a6553c"/><path d="M210 47l21 21-21 21-21-21z" fill="#ce923d"/></g>
+<text x="40" y="39">甲城</text><text x="210" y="36">目标城</text><text x="316" y="39">乙城</text><text x="117" y="46">短桥</text><text x="130" y="157">林地</text></svg>
+<p id="note" aria-live="polite"></p></div>
+<div class="panel"><h3>规则速查</h3><div class="tabs" id="switch"></div><div id="matrix"></div></div></div>
+<h2>设计模块</h2><nav><input id="q" type="search" placeholder="搜索全文，如组织度" aria-label="搜索全文"><select id="filter" aria-label="设计状态"><option value="">全部状态</option></select></nav>
+<main></main><h2>最近设计决策</h2><section></section><details><summary>待决问题清单</summary></details>
+<dialog><button id="close">关闭 ×</button><article></article><footer></footer></dialog>
+<script>
+const data=@@DATA@@,get=s=>document.querySelector(s), modal=get('dialog'), search=get('#q'),filter=get('#filter');
+function add(parent,tag,text,action){let e=document.createElement(tag);e.textContent=text;if(action)e.onclick=action;parent.append(e);return e}
+function show(d){
+let a=get('article'),f=get('footer');a.replaceChildren();f.replaceChildren();
+add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(tables[d.id])grid(a,d.id);
+for(let line of d.body)add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
+add(a,'h3','关联模块');for(let id of d.links){let x=data.find(y=>y.id===id);add(f,'button',x.title,()=>show(x))}
+if(!modal.open)modal.showModal();modal.scrollTop=0}
+function render(){let m=get('main');m.replaceChildren();for(let d of data){
+if(filter.value&&d.status!==filter.value||!JSON.stringify(d).toLowerCase().includes(search.value.trim().toLowerCase()))continue;
+let c=add(m,'button','',()=>show(d));add(c,'small',(d.id==='decisions'?'LOG':d.id)+'　/　'+d.status);add(c,'h3',d.title);add(c,'span',d.summary)}
+if(!m.children.length)m.textContent='没有匹配项，请调整关键词或状态。'}
+for(let s of new Set(data.map(d=>d.status)))add(filter,'option',s);
+for(let d of data){add(get('details'),'button',d.body.at(-1),()=>show(d));if(d.id==='decisions')for(let l of d.body.filter(x=>x.startsWith('## D')).slice(0,3))add(get('section'),'button',l.slice(3),()=>show(d))}
+get('#close').onclick=()=>modal.close();search.oninput=filter.onchange=render;render()
+const tables={
+'02':['兵种','兵种|优势|优先考虑','步队|林地通行稳定|南侧绕行','骑队|平地移动远|抢先抵达','弓队|隔格支援|后排协同'],
+'03':['岗位','人物示例|岗位|取舍','张辽|带队|强化单队','韩信|协同|照顾多队','萧何|治理|改善后方'],
+'06':['收支','项目|变动|余额','期初|—|60','城市收入|+20|80','固定开销|−15|65','建设需 70|顺延|65'],
+'04':['光环','范围|来源|恢复加成','仅甲|甲|5','重叠|甲、乙|8','乙离开|甲|5'],
+'09':['路线图','阶段|内容|验收','一|纸面推演|三回合有取舍','二|单局原型|手机完成一局','三|逐项比较|记录耗时与选择']};
+function grid(el,id){let table=add(el,'table','');tables[id].slice(1).forEach((row,i)=>{let tr=add(table,'tr','');row.split('|').forEach(v=>add(tr,i?'td':'th',v))})}
+const openDoc=id=>show(data.find(d=>d.id===id));
+document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>openDoc(b.dataset.doc));
+function selectTab(b){for(let sibling of b.parentElement.children)sibling.setAttribute('aria-pressed',String(b===sibling))}
+for(let id of Object.keys(tables).sort()){let btn=add(get('#switch'),'button',tables[id][0],()=>{selectTab(btn);let m=get('#matrix');m.replaceChildren();grid(m,id);add(m,'button','阅读相关规则 →',()=>openDoc(id)).style.marginTop='12px'})}
+get('#switch button').click();
+document.querySelectorAll('.panel:first-child button').forEach((b,i)=>b.onclick=()=>{selectTab(b);get('#bridge').setAttribute('stroke',i?'#c5775d':'#168578');get('#bridge').setAttribute('stroke-dasharray',i?'3 7':'none');get('#forest').setAttribute('stroke',['#acbcb6','#168578','#c5775d'][i]);get('#note').textContent=['甲方经短桥连接目标城。虚线为备用路线。','短桥关闭，补给改走南侧林地。只要仍可连通，就不会触发断供。','两路均中断，先发出预警。下个己方回合开始仍未连通，组织恢复降低。'][i]});
+get('.panel:first-child button').click();</script></html>
+
