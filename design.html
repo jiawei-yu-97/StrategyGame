@@ -14,6 +14,13 @@ h1{font-size:clamp(25px,4vw,40px);letter-spacing:.04em}h2{margin:26px 0 14px;fon
 td:first-child{font-weight:600;white-space:nowrap}
 svg{width:100%;display:block}svg text{fill:#173d38;font-size:15px;text-anchor:middle}
 .tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button{padding:5px 12px;font-size:14px}.tabs [aria-pressed=true]{background:#15584f;color:white}
+#demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px}
+#demos .panel{display:flex;flex-direction:column}
+#demos .panel>button{margin-top:auto;align-self:flex-start}
+.demo{margin:12px 0}.demo svg{max-width:420px;margin:10px auto;background:#f7f9f6;border-radius:10px}
+.demo p{font-size:15px;margin:6px 0;color:#395954}
+.demo .tabs button{padding:6px 10px}
+@media(max-width:480px){.demo .tabs button{padding:6px 7px;font-size:13px}}
 #note{font-size:15px;min-height:3.4em;margin:8px 0 0}
 main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table{margin-top:16px}
 @media(max-width:760px){.pair{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.flow button{padding:10px;font-size:13px}.flow strong{font-size:16px}nav>*{width:100%}dialog{padding:18px}.panel{padding:13px}td,th{font-size:14px}}
@@ -32,7 +39,7 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 <text x="40" y="39">甲城</text><text x="210" y="36">目标城</text><text x="316" y="39">乙城</text><text x="117" y="46">短桥</text><text x="130" y="157">林地</text></svg>
 <p id="note" aria-live="polite"></p></div>
 <div class="panel"><h3>规则速查</h3><div class="tabs" id="switch"></div><div id="matrix"></div></div></div>
-<h2>设计模块</h2><nav><input id="q" type="search" placeholder="搜索全文，如组织度" aria-label="搜索全文"><select id="filter" aria-label="设计状态"><option value="">全部状态</option></select></nav>
+<h2>规则演示 <small> / 切换情境看结果</small></h2><div id="demos"></div><h2>设计模块</h2><nav><input id="q" type="search" placeholder="搜索全文，如组织度" aria-label="搜索全文"><select id="filter" aria-label="设计状态"><option value="">全部状态</option></select></nav>
 <main></main><h2>最近设计决策</h2><section></section><details><summary>待决问题清单</summary></details>
 <dialog closedby="any"><button id="close">关闭 ×</button><article></article><footer></footer></dialog>
 <script>
@@ -40,7 +47,7 @@ const data=[{"id": "00", "title": "游戏定位与核心循环", "status": "已�
 function add(parent,tag,text,action){let e=document.createElement(tag);e.textContent=text;if(action)e.onclick=action;parent.append(e);return e}
 function show(d){
 let a=get('article'),f=get('footer');a.replaceChildren();f.replaceChildren();
-add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(tables[d.id])grid(a,d.id);
+add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(['06','04','01'].includes(d.id))demo(a,d.id);if(tables[d.id])grid(a,d.id);
 for(let line of d.body)add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
 add(a,'h3','关联模块');for(let id of d.links){let x=data.find(y=>y.id===id);add(f,'button',x.title,()=>show(x))}
 if(!modal.open)modal.showModal();modal.scrollTop=0}
@@ -79,5 +86,62 @@ function selectTab(b){for(let sibling of b.parentElement.children)sibling.setAtt
 for(let id of Object.keys(tables).sort()){let btn=add(get('#switch'),'button',tables[id][0],()=>{selectTab(btn);let m=get('#matrix');m.replaceChildren();grid(m,id);add(m,'button','阅读相关规则 →',()=>openDoc(id)).style.marginTop='12px'})}
 get('#switch button').click();
 document.querySelectorAll('.panel:first-child button').forEach((b,i)=>b.onclick=()=>{selectTab(b);get('#bridge').setAttribute('stroke',i?'#c5775d':'#168578');get('#bridge').setAttribute('stroke-dasharray',i?'3 7':'none');get('#forest').setAttribute('stroke',['#acbcb6','#168578','#c5775d'][i]);get('#note').textContent=['甲方经短桥连接目标城。虚线为备用路线。','短桥关闭，补给改走南侧林地。只要仍可连通，就不会触发断供。','两路均中断，先发出预警。下个己方回合开始仍未连通，组织恢复降低。'][i]});
-get('.panel:first-child button').click();</script></html>
+get('.panel:first-child button').click();function demo(host,id){
+  const box=add(host,'div','');
+  box.className='demo';
+  const options={
+    '06':['城市账本','本回合','下回合','建设后'],
+    '04':['指挥光环','重叠','乙离开','撤销移动'],
+    '01':['组织度','损失 10','损失 25','损失 30']
+  }[id];
+  const tabs=add(box,'div','');tabs.className='tabs';
+  const fig=add(box,'div','');
+  const note=add(box,'p','');note.setAttribute('aria-live','polite');
+  const ink='#174f47', gold='#b77721', red='#b55139', pale='#e5ece7';
+  const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'"/>';
+  const label=(x,y,t,c=ink,size=14)=>'<text x="'+x+'" y="'+y+'" style="font-size:'+size+'px;fill:'+c+';font-weight:600">'+t+'</text>';
+  const path=(d,c)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>';
+  function draw(i){
+    let art='',caption='';
+    if(id==='06'){
+      const start=60+i*5, available=start+5, paid=i===1;
+      const rows=[['期初',0,start,start,ink],['收入',start,20,'+20','#248575'],['开销',available,15,'−15',red],['可用',0,available,available,gold],['期末',0,paid?0:available,paid?0:available,ink]];
+      const y=v=>170-v*1.4;
+      art=label(180,19,['建设顺延 · 还差 5','支付 70 · 完成建设','已完成 · 不再扣款'][i]);
+      art+=path('M8 170H352','#9cafa8');
+      rows.forEach(([name,base,h,value,color],j)=>{
+        const x=16+69*j;
+        if(j<3)art+=path('M'+(x+44)+' '+y([start,start+20,available][j])+'h25','#839b91');
+        art+=rect(x,y(base+h),44,Math.max(h*1.4,2),color)+label(x+22,y(base+h)-7,value,color)+label(x+22,191,name);
+      });
+      art+=label(180,219,paid?'70 可用 − 70 建设 = 0 结余':available+' 可用 − 0 建设 = '+available+' 结余',ink,15);
+      caption=['60 + 20 − 15 = 65。建设需要 70，余额全部保留。','沿用上回合的 65，净收入仍为 5。刚好达到门槛，只扣一次。','从 0 开始，本回合净收入 5。已完成的项目不会再次扣费。'][i];
+    }else if(id==='04'){
+      const away=i===1, bx=away?282:222;
+      art=label(180,21,'友军恢复 +'+(away?5:8),ink,18);
+      for(const [x,c] of [[114,ink],[bx,gold]])art+='<circle cx="'+x+'" cy="112" r="73" fill="'+c+'" fill-opacity=".12" stroke="'+c+'" stroke-dasharray="4 3"/>';
+      for(const [x,c,t] of [[114,ink,'甲 +5'],[bx,'#996114','乙 +8'],[168,'#33475b','友军']])art+=rect(x-24,97,48,30,c)+label(x,117,t,'white',13);
+      art+=label(180,210,away?'乙移出范围，甲生效':'同类取最高值，乙生效');
+      caption=away?'友军只处于甲的覆盖范围，恢复加成从 8 降到 5。':'两种同类效果同时覆盖友军，只取较大的 8，不叠加到 13。圆圈仅表示覆盖关系。';
+    }else{
+      const loss=[10,25,30][i], left=Math.max(25-loss,0);
+      art=label(180,24,left?'可继续行动':'进入整顿',left?ink:red,18);
+      for(const [j,v,t] of [[0,25,'初始'],[1,loss,'损失'],[2,left,'剩余']]){
+        const y=53+j*52;
+        art+=label(30,y+15,t)+rect(60,y,242,20,pale)+rect(60,y,242*v/30,20,j===1?red:ink)+label(329,y+15,v);
+      }
+      art+=label(180,218,'组织度下限为 0');
+      caption=left?'组织度从 25 降至 15，尚未触发整顿。':'组织度归零，保留剩余兵力。整顿期间可以撤回，恢复到阈值后才能再行动。';
+    }
+    fig.innerHTML='<svg viewBox="0 0 360 233" role="img" aria-label="'+options[0]+' · '+options[i+1]+'">'+art+'</svg>';
+    note.textContent=caption;
+  }
+  options.slice(1).forEach((t,i)=>{const b=add(tabs,'button',t,()=>{selectTab(b);draw(i)});});
+  tabs.children[id==='01'?2:0].click();
+}
+for(const [id,title] of [['06','示例账本'],['04','光环覆盖'],['01','组织度变化']]){
+  const card=add(get('#demos'),'div','');card.className='panel';
+  add(card,'h3',title);demo(card,id);add(card,'button','查看规则 →',()=>openDoc(id));
+}
+</script></html>
 
