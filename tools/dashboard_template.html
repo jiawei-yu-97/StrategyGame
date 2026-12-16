@@ -1,6 +1,6 @@
 ﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StrategyGame · 设计工作台</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f5f4ee;color:#183b38;font:16px/1.8 system-ui}header{padding:3vw;background:#133d39;color:white;border-radius:16px}small,b{color:#a45a25;letter-spacing:1px}header small{color:#edc58b}h1{margin:8px 0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d5ddd5;border-radius:10px;padding:10px 15px}button{cursor:pointer;text-align:left}button:hover{border-color:#ae713c;background:#fffaf1}nav,section,footer{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:140px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:15px}main button{padding:22px;display:flex;flex-direction:column}h3{margin:10px 0}dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(540px,100%);border:0;padding:28px;color:inherit}dialog::backdrop{background:#10292688}#close{float:right;position:sticky;top:0}p{white-space:pre-line}summary{cursor:pointer}details button{display:block;margin:8px 0;width:100%}
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f5f4ee;color:#183b38;font:16px/1.8 system-ui}header{padding:3vw;background:#133d39;color:white;border-radius:16px}small,b{color:#a45a25;letter-spacing:1px}header small{color:#edc58b}h1{margin:8px 0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d5ddd5;border-radius:10px;padding:10px 15px}button{cursor:pointer;text-align:left}button:hover{border-color:#ae713c;background:#fffaf1}nav,section,footer{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:140px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:15px}main button{padding:22px;display:flex;flex-direction:column}h3{margin:10px 0}dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(540px,calc(100% - 44px));max-width:100%;border:0;padding:28px;color:inherit}dialog::backdrop{background:#10292688}#close{float:right;position:sticky;top:0}p{white-space:pre-line}summary{cursor:pointer}details button{display:block;margin:8px 0;width:100%}
 </style>
 <style>
 body{background:#f3f4ef;padding:clamp(14px,4vw,52px);font:16px/1.7 "Microsoft YaHei",system-ui;color:#163b37}
@@ -34,7 +34,7 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 <div class="panel"><h3>规则速查</h3><div class="tabs" id="switch"></div><div id="matrix"></div></div></div>
 <h2>设计模块</h2><nav><input id="q" type="search" placeholder="搜索全文，如组织度" aria-label="搜索全文"><select id="filter" aria-label="设计状态"><option value="">全部状态</option></select></nav>
 <main></main><h2>最近设计决策</h2><section></section><details><summary>待决问题清单</summary></details>
-<dialog><button id="close">关闭 ×</button><article></article><footer></footer></dialog>
+<dialog closedby="any"><button id="close">关闭 ×</button><article></article><footer></footer></dialog>
 <script>
 const data=@@DATA@@,get=s=>document.querySelector(s), modal=get('dialog'), search=get('#q'),filter=get('#filter');
 function add(parent,tag,text,action){let e=document.createElement(tag);e.textContent=text;if(action)e.onclick=action;parent.append(e);return e}
@@ -51,6 +51,21 @@ if(!m.children.length)m.textContent='没有匹配项，请调整关键词或状�
 for(let s of new Set(data.map(d=>d.status)))add(filter,'option',s);
 for(let d of data){add(get('details'),'button',d.body.at(-1),()=>show(d));if(d.id==='decisions')for(let l of d.body.filter(x=>x.startsWith('## D')).slice(0,3))add(get('section'),'button',l.slice(3),()=>show(d))}
 get('#close').onclick=()=>modal.close();search.oninput=filter.onchange=render;render()
+// Older browsers need explicit backdrop dismissal.
+if (!('closedBy' in modal)) {
+  const outside = e => {
+    const r = modal.getBoundingClientRect();
+    return e.target === modal && (e.clientX < r.left || e.clientX >= r.right ||
+      e.clientY < r.top || e.clientY >= r.bottom);
+  };
+  let startedOutside = false;
+  modal.addEventListener('pointerdown', e => { startedOutside = outside(e); });
+  modal.addEventListener('pointercancel', () => { startedOutside = false; });
+  modal.addEventListener('click', e => {
+    if (startedOutside && outside(e)) modal.close();
+    startedOutside = false;
+  });
+}
 const tables={
 '02':['兵种','兵种|优势|优先考虑','步队|林地通行稳定|南侧绕行','骑队|平地移动远|抢先抵达','弓队|隔格支援|后排协同'],
 '03':['岗位','人物示例|岗位|取舍','张辽|带队|强化单队','韩信|协同|照顾多队','萧何|治理|改善后方'],
