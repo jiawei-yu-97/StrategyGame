@@ -18,15 +18,18 @@ const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  city=pos(30,19),gate=pos(11,14),hill=pos(14,19),
  locations={[city]:'南郑',[gate]:'古阳平关',[hill]:'定军山',[pos(6,22)]:'金牛道',[pos(11,4)]:'陈仓道',[pos(28,4)]:'褒斜道',[pos(21,2)]:'秦 岭',[pos(24,29)]:'大巴山',[pos(37,16)]:'汉 水',[pos(21,14)]:'汉中盆地'};
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const sources=[pos(6,31),pos(20,1)];
+locations[sources[0]]='剑阁';locations[sources[1]]='长安';
 const trunks=[
- [seq(14,i=>pos(6,32-i)),seq(9,i=>pos(i,19))],
- [seq(13,i=>pos(11,i)),seq(14,i=>pos(28,i))]
+ [seq(13,i=>pos(6,31-i)),[...seq(12,i=>pos(6,31-i)),pos(5,19),pos(4,19),pos(3,19)]],
+ [[...seq(10,i=>pos(20-i,1)),...seq(11,i=>pos(11,i+2))],
+  [...seq(9,i=>pos(20+i,1)),...seq(12,i=>pos(28,i+2))]]
 ];
 const roads=new Set(trunks.flat(2)),depots=trunks.flat().map(t=>t.at(-1));
 depots.forEach((p,i)=>locations[p]=i<2?'刘军粮栈':'曹军粮栈');
 const land=cells.map(i=>{
  const r=row(i),c=col(i),seed=(i*71+c*c*23+r*r*11)%101;
- if(i===city)return '城池';
+ if(i===city||sources.includes(i))return '城池';
  if(i===gate)return '关隘';
  if(depots.includes(i))return '营垒';
  if(roads.has(i))return '古道';
@@ -35,7 +38,7 @@ const land=cells.map(i=>{
  if(r<11||r>22||r===19&&c>=12&&c<=16)return '山地';
  return seed<17?'林地':seed<32?'丘陵':'平原'
 });
-const pass=i=>!!rules.terrain[land[i]],near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&pass(j)));
+const pass=i=>land[i]!=='城池'&&!!rules.terrain[land[i]],near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&pass(j)));
 const roster=[
  ['刘备',7,14,0,8000,87,75,78,92,3],['赵云',8,13,1,5000,91,96,78,68,6],
  ['黄忠',9,15,2,5000,88,94,68,52,6],['张飞',8,18,0,6000,83,98,56,34,3],
@@ -45,7 +48,7 @@ const roster=[
  ['夏侯渊',13,14,1,8000,90,91,71,63,6],['张郃',11,14,0,6000,92,89,83,66,6],
  ['郭淮',13,12,2,4000,83,74,85,80,3],['徐晃',14,18,0,6000,90,90,76,57,3],
  ['曹洪',16,15,1,5000,77,83,56,62,3],['曹休',17,18,1,4000,78,81,69,68,1],
- ['杜袭',30,19,0,4000,68,56,81,89,0],['张既',26,13,2,4000,72,54,83,90,1],
+ ['杜袭',31,19,0,4000,68,56,81,89,0],['张既',26,13,2,4000,72,54,83,90,1],
  ['王平',15,20,0,5000,80,78,77,58,1],['夏侯尚',19,14,2,4000,79,77,76,72,1]
 ];
 const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],names=['刘备军','曹军'],types=['步','骑','弓'];
@@ -53,8 +56,17 @@ let army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.s===s),at=i=>army.find(u=>u.hp&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,
  zoc=(u,i)=>living(1-u.s).reduce((n,v)=>n+(near[i].includes(v.p)?strength(v):0),0);
-function init(){
- army=roster.map(([name,c,r,k,hp,t,w,int,poli,xp],id)=>({id,s:+(id>=10),p:pos(c,r),k,hp,max:hp,t,w,int,poli,xp,org:100,hungry:0,used:false,moved:false}));
+const difficulties=[
+ {name:'初级',troops:.8,xp:-2,cap:85},
+ {name:'中级',troops:1,xp:0,cap:100},
+ {name:'高级',troops:1.2,xp:3,cap:115}
+];
+function init(player=0,difficulty=1){
+ army=roster.map(([name,c,r,k,hp,t,w,int,poli,xp],id)=>{
+  const s=+(id>=10),d=difficulties[s===player?1:difficulty];
+  hp=Math.round(hp*d.troops);
+  return {id,s,p:pos(c,r),k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
+ });
  round=1;side=held=0;secured=continuous=false;historyLog=['阳平对峙 · 夺取南郑，守住粮道'];refresh()
 }
 function refresh(){
@@ -78,7 +90,12 @@ function refresh(){
  for(const u of army)if(lines[u.s][u.p])u.hungry=0;
  if(!controls()){held=0;continuous=false}
 }
-const controls=()=>at(city)?.s===0&&!!lines[0][city];
+function cityOwner(){
+ const totals=[0,0];
+ for(const u of army)if(u.hp&&dist(city,u.p)===1)totals[u.s]+=u.hp;
+ return totals[0]===totals[1]?-1:+(totals[1]>totals[0])
+}
+const controls=()=>cityOwner()===0&&near[city].some(i=>at(i)?.s===0&&lines[0][i]);
 const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
 function effective(u,key){
@@ -131,7 +148,7 @@ function options(u){
  if(!u.moved){
   acts.push(...moves(u));
   if(lines[u.s][u.p]){
-   if(u.org<100)acts.push({kind:3,to:u.p});
+   if(u.org<u.cap)acts.push({kind:3,to:u.p});
    if(u.xp<rules.training-1e-9)acts.push({kind:8,to:u.p})
   }
  }
@@ -143,7 +160,7 @@ const tag=u=>generals[u.id]+'·'+types[u.k];
 function describe(u,a){
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+(u.org-a.kind*rules.fatigue);
  if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self;
- return a.kind===3?'休整 +'+Math.min(100-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
+ return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
 const place=i=>locations[i]||land[i];
 function act(u,a){
@@ -156,7 +173,7 @@ function act(u,a){
   const v=at(a.to);
   v.hp-=a.damage;u.hp-=a.counter;v.org-=a.loss;u.org-=a.self;
   v.xp++;u.xp++
- }else if(a.kind===3)u.org=Math.min(100,u.org+Math.round(25*recover(u)));
+ }else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(25*recover(u)));
  else if(a.kind===8)u.xp=Math.min(rules.training,u.xp+1/3);
  refresh()
 }
@@ -165,7 +182,7 @@ function begin(s){
  const updates=living(s).map(u=>[u,lines[s][u.p]?Math.round(10*recover(u)):0]);
  for(const [u,gain] of updates){
   u.used=u.moved=false;
-  if(gain)u.org=Math.min(100,u.org+gain);
+  if(gain)u.org=Math.min(u.cap,u.org+gain);
   else{
    const [loss,rate]=rules.hunger[Math.min(u.hungry++,rules.hunger.length-1)];
    u.org=Math.max(0,u.org-loss);u.hp=Math.max(0,u.hp-Math.ceil(u.hp*rate))
@@ -175,8 +192,9 @@ function begin(s){
  if(!s)continuous=controls()
 }
 function result(end=false){
- if(!living(0).length)return living(1).length?[1,at(city)?.s===1?'完全胜利 · 守住南郑并全歼刘军':'战略胜利 · 全歼刘军']:[-1,'双方覆灭'];
- if(at(city)?.s===0&&!living(1).length)return [0,'完全胜利 · 占领南郑并全歼曹军'];
+ if(!living(0).length)return living(1).length?[1,cityOwner()===1?'完全胜利 · 守住南郑并全歼刘军':'战略胜利 · 全歼刘军']:[-1,'双方覆灭'];
+ if(!living(1).length&&cityOwner()!==0)return [0,'战略胜利 · 全歼曹军'];
+ if(cityOwner()===0&&!living(1).length)return [0,'完全胜利 · 占领南郑并全歼曹军'];
  if(end&&continuous&&controls()&&!secured&&++held>=rules.hold){
   secured=true;return [0,'战略胜利 · 南郑稳固，可继续全歼曹军',true]
  }
@@ -186,14 +204,14 @@ function ai(u){
  const acts=options(u),foes=living(1-u.s),friends=living(u.s).filter(v=>v!==u);
  const nearest=p=>Math.min(99,...foes.map(v=>dist(p,v.p)));
  const defend=u.s&&foes.some(v=>dist(city,v.p)<=7);
- const goal=defend||!u.s&&!controls()?city:null;
+ const goal=defend||!u.s&&(!controls()||dist(u.p,city)===1&&!secured)?city:null;
  const value=a=>{
   if(a.label){
    const v=at(a.to);
    return a.damage*(1+level(v.xp)*.04)+a.loss*20-a.counter*(.85+level(u.xp)*.06)-a.self*9+
-    (a.damage===v.hp?2600:0)-(a.counter===u.hp?2400:0)+(v.p===city?4000:0)
+    (a.damage===v.hp?2600:0)-(a.counter===u.hp?2400:0)+(dist(v.p,city)===1?4000:0)
   }
-  if(a.kind===3)return (100-u.org)*9;
+  if(a.kind===3)return (u.cap-u.org)*9;
   if(a.kind===8)return 50;
   return 0
  };
@@ -201,7 +219,7 @@ function ai(u){
   const d=nearest(p),support=friends.filter(v=>dist(v.p,p)<=2).length;
   const pressure=zoc(u,p),road=trunks[1-u.s].some(t=>t.includes(p));
   const probe={...u,p},power=stats(probe);
-  return -d*120-(goal===null?0:dist(p,goal)*190)+(p===city?goal!==null?3600:250:0)
+  return -d*120-(goal===null?0:dist(p,goal)*190)+(dist(p,city)===1&&goal!==null?1200:0)
    +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(road?240:0)+(lines[u.s][p]?150:0)
  };

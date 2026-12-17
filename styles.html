@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汉中之战 · 美术小样</title>
+<style>
+*{box-sizing:border-box}body{background:#112523;color:#f2ebd7;font:15px/1.6 system-ui;margin:4vw auto;padding:0 16px;max-width:1050px}
+h1{margin:0}small,p{color:#a8c8bc}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px}
+button{border:2px solid transparent;border-radius:12px;background:#213c37;color:inherit;font:inherit;text-align:left;padding:9px;cursor:pointer}
+button[aria-pressed=true]{border-color:#efc372;color:#efc372}svg{display:block;width:100%;margin-bottom:6px;border-radius:6px;text-anchor:middle}
+footer{position:sticky;bottom:0;background:#112523;padding:14px 0}a{display:block;background:#edc27b;color:#112523;text-align:center;padding:10px;border-radius:8px;font-weight:bold;text-decoration:none}
+</style>
+<small>汉中之战　/　美术试样</small><h1>军阵与山河</h1>
+<p>上下各选一版，带入试玩。绿字为兵力，金字为组织，军徽数字为等级。依次为步兵、骑兵、弓兵。</p>
+<section id="formations"></section><h2>地形</h2><section id="lands"></section>
+<footer><a id="preview"></a></footer>
+<script src="battle-art.js"></script><script>
+const sample=(body)=>'<svg viewBox="0 0 200 106">'+body+'</svg>';
+document.body.insertAdjacentHTML('beforeend','<svg style="position:absolute;width:0;height:0">'+defs+'</svg>');
+let chosen=[0,0];
+const ids=['formations','lands'],labels=[['A · 三人小队','B · 主将与军旗','C · 双排军阵'],['1 · 暖色绢本','2 · 淡墨青山','3 · 苍翠密林']];
+function select(group,index){
+ chosen[group]=index;
+ ids.forEach((id,g)=>[...document.getElementById(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',chosen[g]===i)));
+ const a=document.getElementById('preview'),army='ABC'[chosen[0]],land=chosen[1]+1;
+ a.href='play.html?army='+army+'&land='+land;a.textContent='以 '+army+' + '+land+' 进入试玩 →'
+}
+ids.forEach((id,g)=>labels[g].forEach((name,v)=>{
+ let art='<rect width="200" height="106" fill="'+terrainColors[g?v:0][0]+'"/>';
+ if(g){
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++){
+   const t=[['险峰','险峰','险峰','险峰','险峰','险峰'],['林地','山地','平原','丘陵','林地','山地'],['汉水','汉水','渡口','汉水','汉水','汉水'],['平原','林地','古道','城池','丘陵','平原']][r][c];
+   art+='<g transform="translate('+(c*38+19*(r%2))+' '+(3+r*33)+') scale(.614)">'+terrainTile(t,c+r,v)+'</g>'
+  }
+ }else ['张飞','赵云','郭淮'].forEach((n,k)=>art+='<g transform="translate('+(34+k*66)+' 51) scale(1.12)">'+formation(k,k===2?'#151820':'#b3241d',5000,95,4,n,v)+'</g>');
+ const b=document.createElement('button');b.innerHTML=sample(art)+name;b.onclick=()=>select(g,v);document.getElementById(id).append(b)
+}));
+select(0,0)
+</script></html>

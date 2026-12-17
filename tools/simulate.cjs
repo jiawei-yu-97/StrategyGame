@@ -39,7 +39,20 @@ function simulate(){
  army[10].p=trunks[0][0][3];army[11].p=trunks[0][1][2];refresh();
  begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
  begin(0);assert(trainee.hp<4000&&trainee.hungry===2);
- init();army[16].hp=0;army[0].p=city;refresh();
+ for(const player of [0,1])for(const d of [0,1,2]){
+  init(player,d);
+  assert.equal(living(1-player).reduce((n,u)=>n+u.hp,0),[40000,50000,60000][d]);
+  for(const path of trunks.flat())for(let i=1;i<path.length;i++)assert.equal(dist(path[i-1],path[i]),1);
+  for(const u of army){
+   assert(pass(u.p)&&lines[u.s][u.p][0]===sources[u.s]);
+   assert.equal(u.xp,Math.max(0,roster[u.id][9]+(u.s===player?0:difficulties[d].xp)));
+   assert.equal(u.cap,u.s===player?100:difficulties[d].cap);
+   assert(!moves(u).some(a=>a.path.some(i=>land[i]==='城池')))
+  }
+ }
+ init();army[0].p=pos(29,19);refresh();assert(controls());
+ army[16].hp=army[0].hp;refresh();assert.equal(cityOwner(),-1);assert(!controls());
+ init();army[16].hp=0;army[0].p=pos(29,19);refresh();
  for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
  living(1).forEach(u=>u.hp=0);assert(result()[1].includes('完全'));
  init();living(0).forEach(u=>u.hp=0);assert.equal(result()[0],1);
