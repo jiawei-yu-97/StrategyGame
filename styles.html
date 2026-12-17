@@ -6,20 +6,37 @@ h1{margin:0}small,p{color:#a8c8bc}section{display:grid;grid-template-columns:rep
 button{border:2px solid transparent;border-radius:12px;background:#213c37;color:inherit;font:inherit;text-align:left;padding:9px;cursor:pointer}
 button[aria-pressed=true]{border-color:#efc372;color:#efc372}svg{display:block;width:100%;margin-bottom:6px;border-radius:6px;text-anchor:middle}
 footer{position:sticky;bottom:0;background:#112523;padding:14px 0}a{display:block;background:#edc27b;color:#112523;text-align:center;padding:10px;border-radius:8px;font-weight:bold;text-decoration:none}
+body{max-width:1160px;background:#101c1c;color:#f4e5c4}
+.hero{position:relative;border-radius:12px;overflow:hidden;border:1px solid #95784c;background:#25332d}
+.hero svg{margin:0;transition:width .25s;border-radius:0}
+.hero.near svg{width:165%;margin-left:-34%}
+.hero button{position:absolute;right:12px;top:12px;font:13px system-ui;background:#12231feb;color:#ffe5aa;border:1px solid #ccae71;padding:7px 14px}
+h1,h2{font-family:Georgia,"STKaiti","KaiTi",serif;letter-spacing:.09em}
+h1{margin:6px 0 16px}h2{font-size:20px;margin:26px 0 10px}
+small{letter-spacing:.16em;color:#dbbb7d}
+p{font-size:14px;line-height:1.7}
+#formations{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:740px){#formations{grid-template-columns:repeat(2,minmax(0,1fr))}.hero button{font-size:11px;top:4px;right:4px;padding:4px}.hero svg{width:144%;margin-left:-22%}.hero.near svg{width:177%;margin-left:-42%}}
 </style>
-<small>汉中之战　/　美术试样</small><h1>军阵与山河</h1>
-<p>上下各选一版，带入试玩。绿字为兵力，金字为组织，军徽数字为等级。依次为步兵、骑兵、弓兵。</p>
+<small>汉中之战　 /　 美术试样 02</small><h1>汉水列阵</h1>
+<div class="hero" id="hero"><svg viewBox="0 0 768 255"><image href="assets/field/valley.jpg" width="768" height="255"/><g id="troops"></g></svg><button id="magnify">近看军阵 ＋</button></div>
+<p>朱旗为刘备军，青旗为曹军。上方依次为兵力与组织度，左侧军徽标明等级。山水长卷是概念背景，试玩仍按真实通行格绘制地形。</p>
+<h2>军阵　/　选择后查看上方预览</h2>
 <section id="formations"></section><h2>地形</h2><section id="lands"></section>
 <footer><a id="preview"></a></footer>
 <script src="battle-art.js"></script><script>
 const sample=(body)=>'<svg viewBox="0 0 200 106">'+body+'</svg>';
 document.body.insertAdjacentHTML('beforeend','<svg style="position:absolute;width:0;height:0">'+defs+'</svg>');
 let chosen=[0,0];
-const ids=['formations','lands'],labels=[['A · 三人小队','B · 主将与军旗','C · 双排军阵'],['1 · 暖色绢本','2 · 淡墨青山','3 · 苍翠密林']];
+const ids=['formations','lands'],labels=[['A · 三人小队','B · 主将与军旗','C · 双排军阵','D · 丹青甲骑'],['1 · 暖色绢本','2 · 淡墨青山','3 · 苍翠密林']];
 function select(group,index){
  chosen[group]=index;
+ document.getElementById('troops').innerHTML=[
+ [232,146,2,'黄忠',5000,92,4],[307,117,1,'赵云',4800,87,4],[367,162,0,'张飞',6000,96,3],
+ [443,119,1,'夏侯渊',8000,98,4],[515,156,0,'张郃',5700,89,4],[580,109,2,'郭淮',4000,97,3]
+ ].map(([x,y,k,n,h,o,l],i)=>'<g transform="translate('+x+' '+y+')">'+formation(k,i<3?'#b3241d':'#151820',h,o,l,n,chosen[0])+'</g>').join('');
  ids.forEach((id,g)=>[...document.getElementById(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',chosen[g]===i)));
- const a=document.getElementById('preview'),army='ABC'[chosen[0]],land=chosen[1]+1;
+ const a=document.getElementById('preview'),army='ABCD'[chosen[0]],land=chosen[1]+1;
  a.href='play.html?army='+army+'&land='+land;a.textContent='以 '+army+' + '+land+' 进入试玩 →'
 }
 ids.forEach((id,g)=>labels[g].forEach((name,v)=>{
@@ -32,5 +49,8 @@ ids.forEach((id,g)=>labels[g].forEach((name,v)=>{
  }else ['张飞','赵云','郭淮'].forEach((n,k)=>art+='<g transform="translate('+(34+k*66)+' 51) scale(1.12)">'+formation(k,k===2?'#151820':'#b3241d',5000,95,4,n,v)+'</g>');
  const b=document.createElement('button');b.innerHTML=sample(art)+name;b.onclick=()=>select(g,v);document.getElementById(id).append(b)
 }));
-select(0,0)
+document.getElementById('magnify').onclick=e=>{
+ e.target.textContent=document.getElementById('hero').classList.toggle('near')?'全景 －':'近看军阵 ＋'
+};
+select(0,3)
 </script></html>

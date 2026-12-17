@@ -11,7 +11,7 @@ const textAt=(a,b,t,size=15,fill='#fff2cb')=>`<text x="${a}" y="${b}" font-size=
 const use=(s,a,b,z=1)=>`<use href="#${s}" transform="translate(${a} ${b}) scale(${z})"/>`;
 const hex=(fill,stroke='none',w=1,scale=1,dash='none')=>`<polygon points="${points}" transform="scale(${scale})" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
 const visualOptions=new URLSearchParams(location.search);
-const armyStyle=Math.max(0,['A','B','C'].indexOf(visualOptions.get('army')));
+const armyStyle=Math.max(0,['A','B','C','D'].indexOf(visualOptions.get('army')));
 const terrainStyle=Math.max(0,['1','2','3'].indexOf(visualOptions.get('land')));
 const terrainColors=[
  ['#daca96','#97ab72','#aaa773','#9b9677','#657666','#5795a3','#96c8bf','#e1c18a'],
@@ -34,6 +34,18 @@ function terrainTile(t,i,v){
  return hex(c,v===1?'#6b61432a':'#5547224a')+icon
 }
 function formation(k,c,hp,org,lv,name,v,used=false,hungry=false){
+ if(v===3){
+  const team=c==='#b3241d'?'shu':'wei';
+  const flag=team==='shu'?'#9e2b1b':'#203b5b';
+  return `<g text-anchor="middle" font-weight="bold" aria-label="${name} 等级${lv}">
+   <ellipse cy="13" rx="21" ry="5" fill="#21170c66"/>
+   <image href="assets/field/${team}${k}.png" x="-23" y="-23" width="46" height="42" opacity="${used ? .6 : 1}"/>
+   <path d="M-28 -15H-15V-2L-21.5 2 -28 -2Z" fill="${flag}" stroke="#ffe4a6"/>
+   ${textAt(-21.5,-4,lv,10)}
+   <path d="M-12 -27H28L25 -16H-15Z" fill="#17211ff2" stroke="#e0bc79" stroke-width=".6"/>
+   <g font-size="9"><text x="0" y="-18" fill="#fff5d8">${hp}</text><text x="18" y="-18" fill="#ffd06e">${org}</text></g>
+   ${textAt(0,26,name,11)}${textAt(22,12,hungry?'!':used?'✓':'',13,'#ffdc76')}</g>`
+ }
  const horse=k===1?'M-8 0L5 -1 7 -8 12 -5 12 -2 9 -3 7 4 9 10 6 10 3 5 -4 5 -6 10 -9 10 -7 4 -11 6Z':'M-3 2H3L5 9H2L0 5 -2 9H-5Z';
  const weapon=['M5 6V-11L4 -8H6L5 -11','M2 0L12 -10','M3 -8Q13 -1 3 7L3 -8M0 0H11'][k];
  const soldier='<path d="'+horse+'" fill="#734833"/><path d="M-4 3V-3L0 -5 4 -3V3Z" fill="'+c+'"/><circle cy="-6" r="3" fill="#f2c28c"/><path d="M-4 -6Q0 -15 4 -6Z" fill="#a3b5b6"/><path d="'+weapon+'" fill="none" stroke="#fff0c1" stroke-width="1.4"/>'+(k===0?'<circle cx="-3" cy="1" r="4" fill="#bd8139"/>':'');
