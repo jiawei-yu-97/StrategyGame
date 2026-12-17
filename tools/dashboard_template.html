@@ -1,6 +1,11 @@
 ﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StrategyGame · 设计工作台</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f5f4ee;color:#183b38;font:16px/1.8 system-ui}header{padding:3vw;background:#133d39;color:white;border-radius:16px}small,b{color:#a45a25;letter-spacing:1px}header small{color:#edc58b}h1{margin:8px 0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d5ddd5;border-radius:10px;padding:10px 15px}button{cursor:pointer;text-align:left}button:hover{border-color:#ae713c;background:#fffaf1}nav,section,footer{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:140px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:15px}main button{padding:22px;display:flex;flex-direction:column}h3{margin:10px 0}dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(540px,calc(100% - 44px));max-width:100%;border:0;padding:28px;color:inherit}dialog::backdrop{background:#10292688}#close{float:right;position:sticky;top:0}p{white-space:pre-line}summary{cursor:pointer}details button{display:block;margin:8px 0;width:100%}
+#ai input{display:block;width:100%;accent-color:#17675b;padding:0;height:32px}
+#ai label{display:block;font-weight:600}#ai output{color:#a45020}
+#ai p{font-weight:600;background:#eef4ef;padding:10px;border-radius:8px}
+#scores{margin:14px 0}#scores strong{float:right;color:#145b51}
+#scores>div>div:last-child{height:8px;background:#b9cec8;border-radius:6px;margin:4px 0 10px}
 </style>
 <style>
 body{background:#f3f4ef;padding:clamp(14px,4vw,52px);font:16px/1.7 "Microsoft YaHei",system-ui;color:#163b37}
@@ -45,8 +50,28 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 </style>
 <header><small>STRATEGYGAME　 /　 设计工作台</small><h1>一回合，四个决策</h1>点击步骤，查看对应规则
 <div class="flow"><button data-doc="06"><small>01 →</small><strong>查看局势</strong>收入与预警</button><button data-doc="03"><small>02 →</small><strong>调配人才</strong>带队或治理</button><button data-doc="01"><small>03 →</small><strong>地图行动</strong>预览与确认</button><button data-doc="05"><small>04 ↺</small><strong>回合结算</strong>补给与恢复</button></div></header>
-<div class="library"><button data-doc="02"><strong>兵种图鉴　08 →</strong>首轮 3 种 · 对比能力</button><button data-doc="03"><strong>人物图鉴　16 →</strong>首轮 6 人 · 查看特技</button></div><h2>河谷推演 <small> / 试玩提案</small></h2>
-<div class="pair"><div class="panel"><h3>补给路线</h3>
+<div class="library"><button data-doc="02"><strong>兵种图鉴　08 →</strong>首轮 3 种 · 对比能力</button><button data-doc="03"><strong>人物图鉴　16 →</strong>首轮 6 人 · 查看特技</button></div><div id="ai">
+<h2>AI 决策实验室 <small> / 初步提案</small></h2>
+<div class="pair">
+<div class="panel"><h3>哪一步最值得走？</h3>
+从局势价值 60 开始，比较三个动作。拖动滑块，给支援动作加入尚未计入的成本。
+<div id="scores"></div>
+<label>支援额外成本　<output id="feeVal"></output><input type="range" min="0" max="15" value="0" id="fee"></label>
+<p id="choice" aria-live="polite"></p>
+<button data-doc="10">三层指挥与搜索算法 →</button></div>
+<div class="panel"><h3>补给增加 20 点，收益一样吗？</h3>
+虚线表示线性收益，曲线表示补给接近门槛时的价值变化。金色区间是本次补给。
+<svg viewBox="0 0 340 145" role="img" aria-label="补给从零到满值的响应曲线"><path d="M20 114H320M20 114V12" stroke="#b5c6be" fill="none"/><path d="M20 114L320 14" stroke="#758b86" stroke-dasharray="5 4"/>
+<rect id="zone" y="14" width="60" height="100" fill="#e6ac41" opacity=".22"/>
+<path id="sigmoid" fill="none" stroke="#17675b" stroke-width="3"/>
+<path id="gain" fill="none" stroke="#a35818" stroke-width="3"/>
+<text x="20" y="136">0</text><text x="110" y="136">30</text><text x="312" y="136">100%</text></svg>
+<label>起始补给　<output id="stockVal"></output><input id="stock" type="range" min="0" max="80" value="20"></label>
+<p id="delta" aria-live="polite"></p>
+<button data-doc="11">效用公式与十项特征 →</button></div>
+</div></div>
+<h2>河谷推演 <small> / 试玩提案</small></h2>
+<div class="pair"><div class="panel" id="routes"><h3>补给路线</h3>
 <div class="tabs"><button aria-pressed="true">短桥畅通</button><button aria-pressed="false">林地绕行</button><button aria-pressed="false">两路中断</button></div>
 <svg viewBox="0 0 360 172" role="img" aria-label="甲城与乙城分列河谷两端，甲城经短桥或林地连接目标城">
 <path d="M125 5 Q95 55 130 93 T140 170" stroke="#b7dbdf" stroke-width="22" fill="none"/>
@@ -170,8 +195,8 @@ document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>openDoc(b.datas
 function selectTab(b){for(let sibling of b.parentElement.children)sibling.setAttribute('aria-pressed',String(b===sibling))}
 for(let id of Object.keys(tables).sort()){let btn=add(get('#switch'),'button',tables[id][0],()=>{selectTab(btn);let m=get('#matrix');m.replaceChildren();grid(m,id);add(m,'button','阅读相关规则 →',()=>openDoc(id)).style.marginTop='12px'})}
 get('#switch button').click();
-document.querySelectorAll('.panel:first-child button').forEach((b,i)=>b.onclick=()=>{selectTab(b);get('#bridge').setAttribute('stroke',i?'#c5775d':'#168578');get('#bridge').setAttribute('stroke-dasharray',i?'3 7':'none');get('#forest').setAttribute('stroke',['#acbcb6','#168578','#c5775d'][i]);get('#note').textContent=['甲方经短桥连接目标城。虚线为备用路线。','短桥关闭，补给改走南侧林地。只要仍可连通，就不会触发断供。','两路均中断，先发出预警。下个己方回合开始仍未连通，组织恢复降低。'][i]});
-get('.panel:first-child button').click();function demo(host,id){
+document.querySelectorAll('#routes button').forEach((b,i)=>b.onclick=()=>{selectTab(b);get('#bridge').setAttribute('stroke',i?'#c5775d':'#168578');get('#bridge').setAttribute('stroke-dasharray',i?'3 7':'none');get('#forest').setAttribute('stroke',['#acbcb6','#168578','#c5775d'][i]);get('#note').textContent=['甲方经短桥连接目标城。虚线为备用路线。','短桥关闭，补给改走南侧林地。只要仍可连通，就不会触发断供。','两路均中断，先发出预警。下个己方回合开始仍未连通，组织恢复降低。'][i]});
+get('#routes button').click();function demo(host,id){
   const box=add(host,'div','');
   box.className='demo';
   const options={
@@ -228,5 +253,35 @@ for(const [id,title] of [['06','示例账本'],['04','光环覆盖'],['01','组�
   const card=add(get('#demos'),'div','');card.className='panel';
   add(card,'h3',title);demo(card,id);add(card,'button','查看规则 →',()=>openDoc(id));
 }
+function compareActions(){
+  const cost=Number(get('#fee').value);
+  get('#feeVal').value=cost;
+  const scores=get('#scores');scores.replaceChildren();
+  const actions=[['直接攻击',72,0],['支援友军',78,cost],['撤退补给',65,0]];
+  const best=Math.max(...actions.map(([,v,c])=>v-c-60));
+  const leaders=[];
+  for(const [name,value,fee] of actions){
+    const diff=value-60-fee;
+    const row=add(scores,'div','');
+    const line=add(row,'div',name+'　'+value+' − 60'+(fee?' − '+fee:''));
+    add(line,'strong','+'+diff);
+    const bar=add(row,'div','');
+    bar.style.width=100*diff/18+'%';
+    if(diff===best){leaders.push(name);bar.style.background='#147568'}
+  }
+  get('#choice').textContent=(leaders.length>1?'并列最高 · ':'优先 · ')+leaders.join('、')+'（+'+best+'）';
+}
+const supplyValue=x=>1/(1+Math.exp(-.111*(x-30)));
+const point=x=>(20+3*x)+' '+(114-100*supplyValue(x));
+get('#sigmoid').setAttribute('d','M'+Array.from({length:101},(_,x)=>point(x)).join(' L'));
+function compareSupply(){
+  const x=Number(get('#stock').value), y=x+20;
+  get('#stockVal').value=x+'% → '+y+'%';
+  get('#zone').setAttribute('x',20+3*x);
+  get('#gain').setAttribute('d','M'+point(x)+'H'+(20+3*y)+'L'+point(y));
+  get('#delta').textContent='曲线收益 +'+(supplyValue(y)-supplyValue(x)).toFixed(3)+'　线性收益 +0.200';
+}
+get('#fee').oninput=compareActions;get('#stock').oninput=compareSupply;
+compareActions();compareSupply();
 </script></html>
 
