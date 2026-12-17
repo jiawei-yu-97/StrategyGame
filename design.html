@@ -1,7 +1,23 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>山河志 · 设计工作台</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#233933;font:15px/1.75 system-ui,"Microsoft YaHei",sans-serif}header{background:#183b35;color:white}header>div,main{width:min(1140px,93%);margin:auto}header>div,.row,nav,.flow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header>div{padding:18px 0;justify-content:space-between}b,h1,h2,h3{font-family:Georgia,"Songti SC",serif}b{font-size:21px}h1{font-size:34px;margin:4px 0}h2,h3,p{margin:0 0 10px}small,.muted{color:#64766e}header a{color:#eed8a9}nav{gap:4px}a{text-decoration:none;color:#226859}nav a{color:#dae4db;padding:7px 14px;border-radius:6px}nav a.active,button.active{background:#d9b779;color:#183b35}main{padding:30px 0 70px}button,input,select{font:inherit;max-width:100%;accent-color:#ac552f}button,select,input[type=search]{background:white;border:1px solid #d3d9cd;color:inherit;padding:6px 12px;border-radius:6px}button,summary,select{cursor:pointer}button:hover{border-color:#ac552f}input[type=search]{width:210px}.row{justify-content:space-between}.grid,.lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin:18px 0}article,details,.lab{background:#fffefa;border:1px solid #deded2;border-radius:12px;overflow:hidden}article,.controls,details,.scene{padding:22px}.lab{grid-template-columns:2fr 3fr;gap:0}.scene{background:radial-gradient(ellipse at top right,#37695d,#143832);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px}.scene small,.scene strong{color:#f6d18d}.scene strong{font: bold 29px Georgia,serif}.scene p{color:#dfeae4}.flow{gap:8px;justify-content:center}.flow span{padding:10px;border:1px solid #ffffff50;background:#ffffff12;border-radius:7px;text-align:center;flex:1}.controls label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.controls input{width:48%}output{min-width:46px;text-align:right;color:#a44a29}svg{width:100%;max-height:210px}summary{font-weight:600}details{margin:10px 0;padding:14px 20px}details[open] summary{margin-bottom:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.9}img{width:62px;height:72px;object-fit:cover;border-radius:6px}.bar{background:#e5eae1;height:6px;border-radius:4px;margin:4px 0 9px}.bar i{display:block;height:100%;background:#397769;border-radius:4px}.scene .bar i{background:#edc580}.scene .bar{background:#ffffff26;height:10px}.tag{color:#a34d2b;font-size:13px;letter-spacing:2px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px;border-bottom:1px solid #deded2;text-align:left}#results{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}footer{display:flex;justify-content:space-between;margin-top:26px}
-@media(max-width:760px){.lab{grid-template-columns:1fr}nav{order:3;width:100%;justify-content:space-between}nav a{font-size:13px;padding:6px 3px}.scene,.controls,article{padding:16px}main{padding-top:16px}.flow{font-size:13px;gap:4px}.flow span{padding:7px 3px}h1{font-size:28px}input[type=search]{width:100%}}
+*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#233933;font:15px/1.75 system-ui,"Microsoft YaHei",sans-serif}header{background:#183b35;color:white}header>div,main{width:min(1140px,93%);margin:auto}header>div,.row,nav,.flow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header>div{padding:18px 0;justify-content:space-between}b,h1,h2,h3{font-family:Georgia,"Songti SC",serif}b{font-size:21px}h1{font-size:34px;margin:4px 0}h2,h3,p{margin:0 0 10px}small,.muted{color:#64766e}header a{color:#eed8a9}nav{gap:4px}a{text-decoration:none;color:#226859}nav a{color:#dae4db;padding:7px 14px;border-radius:6px}nav a.active,button.active{background:#d9b779;color:#183b35}main{padding:30px 0 70px}button,input,select{font:inherit;max-width:100%;accent-color:#ac552f}button,select,input[type=search]{background:white;border:1px solid #d3d9cd;color:inherit;padding:6px 12px;border-radius:6px}button,summary,select{cursor:pointer}button:hover{border-color:#ac552f}input[type=search]{width:210px}.row{justify-content:space-between}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin:18px 0}article,details{background:#fffefa;border:1px solid #deded2;border-radius:12px;overflow:hidden}article,details{padding:22px}summary{font-weight:600}details{margin:10px 0;padding:14px 20px}details[open] summary{margin-bottom:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.9}img{width:62px;height:72px;object-fit:cover;border-radius:6px}.bar{background:#e5eae1;height:6px;border-radius:4px;margin:4px 0 9px}.bar i{display:block;height:100%;background:#397769;border-radius:4px}.tag{color:#a34d2b;font-size:13px;letter-spacing:2px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px;border-bottom:1px solid #deded2;text-align:left}#results{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}footer{display:flex;justify-content:space-between;margin-top:26px}
+@media(max-width:760px){nav{order:3;width:100%;justify-content:space-between}nav a{font-size:13px;padding:6px 3px}.scene,article{padding:16px}main{padding-top:16px}h1{font-size:28px}input[type=search]{width:100%}}
+.map{background:linear-gradient(115deg,#143932,#24544b);color:#fffaf0;padding:26px 30px;border-radius:14px;margin:4px 0 24px}
+.map h2{font-size:22px;margin-bottom:20px}.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:44px}
+.stage{position:relative;display:grid;grid-template-rows:auto 1fr 1fr;gap:8px;color:#f3cf91}
+.stage:not(:last-child):after{content:'⟶';position:absolute;left:calc(100% + 9px);top:48%;font-size:23px}
+.stage button{display:flex;align-items:flex-start;flex-direction:column;text-align:left;padding:12px 16px;color:#fff;background:#ffffff0c;border-color:#ffffff40;position:relative}
+.stage button:hover,.stage button:focus-visible{background:#ffffff20;border-color:#efca86}
+.stage b{font-size:18px}.stage button:after{content:'↘';position:absolute;right:12px;color:#e9c489}
+.stage span{font-size:14px;color:#cfe2dc}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.notes article{display:flex;flex-direction:column}.notes article:last-child:nth-child(odd){grid-column:1/-1}
+.notes article:focus,#atlas:focus{outline:2px solid #ba7438;outline-offset:2px}
+.notes h3{font-size:20px}.notes em{font:16px Georgia;color:#a34d2b;margin-right:12px}
+aside{background:#f2f4ed;padding:12px 16px;border-left:3px solid #b4c8b6;font-size:14px;margin-top:auto}
+.compare>div{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:5px;padding:4px 0}
+.compare b{font:inherit}.compare>div:first-child{color:#507466;border-bottom:1px solid #ccd7c9}
+@media(max-width:760px){.map{padding:16px}.map h2{font-size:18px;margin-bottom:10px}.stages,.notes{grid-template-columns:1fr;gap:18px}.stage{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:5px}.stage>div{grid-column:1/-1;font-size:13px}.stage button{padding:7px}.stage b{font-size:15px}.stage span{font-size:12px}.stage button:after{display:none}.stage:not(:last-child):after{content:'↓';left:49%;top:99%;font-size:15px}.notes h3{font-size:18px}aside{padding:10px}}
 </style>
 <header><div><b>山河志　/　设计工作台</b><nav></nav><a href="play.html">试玩汉中 ↗</a></div></header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
@@ -25,47 +41,88 @@ const people=[...new Set([...roster,...skills].map(r=>r[0]))].map(name=>{
  return {name,r:r?.slice(5,9),s,group:r?(i<10?'刘备军':'曹军'):'候选',keywords:[name,s?.slice(2,5).join(' ')].join(' ')}
 });
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const cards=(...pairs)=>'<div class="grid">'+pairs.map(([h,p])=>'<article><h3>'+h+'</h3>'+p+'</article>').join('')+'</div>';
 const fold=(h,p)=>'<details><summary>'+h+'</summary>'+p+'</details>';
-const flow=(...steps)=>'<div class="flow">'+steps.map(s=>'<span>'+s+'</span>').join(' → ')+'</div>';
 const bar=(t,x,max)=>t+'<div class="bar"><i style="width:'+Math.min(100,100*x/max)+'%"></i></div>';
 const pick=(label,id,arr,i=0)=>'<label>'+label+'<select id="'+id+'">'+arr.map((v,j)=>'<option '+(i===j?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
-const range=(label,id,min,max,v,step=1)=>'<label>'+label+'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output></output></label>';
-const val=id=>+$('#'+id).value,idx=id=>$('#'+id).selectedIndex;
-function lab(title,controls,rest,calc){
- body.innerHTML='<div class="lab"><div class="controls"><h3>'+title+'</h3>'+controls+'</div><div class="scene" aria-live="polite"></div></div>'+rest;
- const refresh=()=>{body.querySelectorAll('[type=range]').forEach(e=>e.nextElementSibling.value=e.value);$('.scene').innerHTML=calc()};
- $('.controls').oninput=refresh;refresh()
-}
 const table=rows=>'<div class="scroll"><table>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>';
+const idx=id=>$('#'+id).selectedIndex;
+function overview(question,columns,notes){
+ const stages=columns.map(([label,...nodes],i)=>`
+  <div class="stage"><div>0${i+1}　${label}</div>
+   ${nodes.map(([name,result,key])=>`<button data-go="${key}"><b>${name}</b><span>${result}</span></button>`).join('')}
+  </div>`).join('');
+ return `<div class="map"><h2>${question}</h2><div class="stages">${stages}</div></div>
+ <div class="notes">${notes.map(([key,title,text,example],i)=>`
+  <article id="${key}" tabindex="-1"><h3><em>0${i+1}</em>${title}</h3>
+  <p>${text}</p>${example?'<aside>'+example+'</aside>':''}</article>`).join('')}</div>`
+}
+body.onclick=e=>{
+ const button=e.target.closest('[data-go]');
+ if(!button)return;
+ const target=document.getElementById(button.dataset.go);
+ target.focus({preventScroll:true});target.scrollIntoView({block:'center'})
+};
+const compare=(...rows)=>'<div class="compare">'+rows.map(([name,x,y])=>
+ `<div><b>${name}</b><span>${x}</span><span>${y}</span></div>`).join('')+'</div>';
 function combat(){
- lab('汉中 · 部队攻防',pick('主将','hero',roster.map(r=>r[0]),8)+pick('对手兵种','enemy',types,1)+pick('本队地形','land',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('目标地形','target',Object.keys(rules.terrain).filter(t=>t!=='城池'))+range('兵力','hp',100,10000,4000,100)+range('组织度','org',0,100,90)+range('刘备距离','dist',1,3,1)+range('刘备组织度','source',0,100,100),
- cards(['光环如何传递','统帅与政治分别取最高有效值。属性达到 75 覆盖一格，85 覆盖两格。友军每远一格，属性差的加成减半，再按来源组织度折算。<a href="#talent">查武将 →</a>'],['亲卫与经验','武力强化前 1,000 人和随后 2,000 人，后者权重减半。亲卫加成摊入单兵质量。经验等级按 0、1、3、6… 经验逐级提升。'],['交战与反击','移动后仍可攻击。交战双方各得 1 经验。组织度须高于行动消耗（普通 5、强攻 20、扰乱 15）。目标能覆盖攻击者才有反击资格，弓兵互射除外。步骑射程 1，弓兵 2。'])+
+ body.innerHTML=overview('一次交战，双方各损失多少兵力和组织度？',[
+  ['计算单兵质量',['主将与光环','统帅加成全队，武力强化亲卫','attributes'],['部队经验','等级越高，单兵质量越高','experience']],
+  ['计算本次攻防',['组织度','同时影响攻击和防御','order'],['兵种与地形','按克制关系和受击格修正','terrain']],
+  ['结算双方损失',['攻击与反击','攻方攻击对比守方防御','exchange'],['战后状态','兵力减少，组织度下降','aftermath']]
+ ],[
+ ['attributes','主将如何影响全队？','统帅提高全队的单兵质量。武力给前一千名亲兵完整加成，随后两千名卫队获得一半加成。因此同样的主将带兵超过三千后，亲卫加成会被更多人分摊。','政治减少受击时的组织损失，也加快恢复。智力在汉中暂未参与结算。<a href="#talent">查武将四维 →</a>'],
+ ['aura','光环如何补足弱项？','统帅和政治各自选取最强的友军加成。单项达到 75 可覆盖一格，达到 85 可覆盖两格。每远一格，属性差带来的增益减半。来源部队组织度降低时，增益也按比例降低。',compare(['刘备统帅 87','相邻','相隔两格'],['高翔基础 65','+11','+5.5'],['有效统帅','76','70.5'])+'例中刘备组织度为 100，范围外高翔仍为 65。'],
+ ['experience','部队怎样升级？','每次交战双方各获 1 点经验。升到下一等级需要的经验逐级增加。经验系数与统帅系数取平均，再加上每人分到的亲卫加成，得到单兵质量。','累计经验　0 → 1 → 3 → 6 → 10<br>部队等级　1 → 2 → 3 → 4 → 5<br>每次训练得 ⅓ 点经验，最多练到 4 级。实战可继续升级。'],
+ ['order','为什么疲军更难进攻？','组织度降低时，攻击下降得比防御更快。组织度还必须高于招式消耗才能发动攻击。组织度为 20 的部队还能普攻，已经不能强攻。',compare(['组织度','攻击倍率','防御倍率'],['100','100%','100%'],['50','65%','80%'])],
+ ['terrain','地形看哪一格？','攻击先看双方兵种相克，再看目标格对该攻击兵种的修正。防御使用守方所在格。反击时双方互换，地形也随目标切换。',compare(['骑兵攻弓兵','攻击地形倍率','守方地形倍率'],['平原','1.14','1.00'],['林地','0.80','1.20'])+'两种情况下骑兵对弓兵的相克倍率都是 1.30。'],
+ ['exchange','反击何时发生？','攻方兵力越多、攻击相对守方防御越高，杀伤越大。反击按普攻独立计算。步骑射程一格，弓兵两格，守方必须能打到攻方。弓兵互射不反击。','弓兵隔两格射击步兵 → 步兵够不到射手。<br>弓兵贴身射击步兵 → 步兵可以反击。'],
+ ['aftermath','一次攻击如何改变下一回合？','强攻提高杀伤，扰乱侧重打掉组织度。攻击者支付招式消耗，受击者按损兵比例和政治扣除组织度。损兵与组织度下降都会削弱地图控制。','例如 8,000 人满组织时能影响两格。组织度跌到 90，军力变为 7,200，控制半径缩到一格。<a href="#march">查看粮道影响 →</a>']
+ ])+
+
  fold('附录 · 招式与组织度',table([['兵种','普攻 · 5','强攻 · 20','扰乱 · 15'],['步兵','普攻','奋击','震慑'],['骑兵','普攻','突击','冲阵'],['弓兵','普攻','强射','扰射']])+'受击组织损失 = round[(基础值 + 损兵比例 × 冲击系数) × (1.1 − 0.002 × 有效政治)]。普攻与强攻取 3 和 50，扰乱取 12 和 70。反击按普攻计算。<br>通粮时，回合开始恢复 10 × 恢复倍率，原地休整恢复 25 × 恢复倍率，结果四舍五入。恢复倍率 = 0.8 + 0.004 × 有效政治。')+
- fold('附录 · 攻防与伤害函数','有效属性 = 原值 + max(0, 友军属性差 × 来源组织度 / 100 ÷ 2^距离)，仅比较范围内来源。<br>亲卫 = 武力 / 100 × [min(兵力,1000) + 0.5 × 限制在 0～2000 的超千兵力]<br>质量 Q = (0.5 + 有效统帅 / 100 + 等级^log₁₀(1.5)) / 2 + 亲卫 / 兵力<br>攻击 = Q × (0.3 + 0.007 × 组织度) × 兵种攻击 × 目标格攻击 × 相克<br>防御 = Q × (0.6 + 0.004 × 组织度) × 兵种防御 × 本格防御<br>杀伤 = round(0.16 × 攻方兵力 × 攻击 / 对方防御 × 招式倍率)，最多为目标现有兵力。普通 / 强攻 / 扰乱倍率为 1 / 1.5 / 0.8。'+table([['兵种','攻','防','对步','对骑','对弓'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],...rules.match[i]])])),
- ()=>{
- const [name,,,k,,,,,,xp]=roster[idx('hero')],n=val('hp'),o=val('org'),d=val('dist'),tile=rules.terrain[$('#land').value],r=roster[idx('hero')];
- const eff=j=>r[j]+(d<=2?Math.max(0,roster[0][j]-r[j])*val('source')/100/2**d:0);
- const l=Math.floor((1+Math.sqrt(1+8*xp))/2),q=(.5+eff(5)/100+l**Math.log10(1.5))/2+r[6]/100*(Math.min(n,1000)+.5*Math.min(2000,Math.max(0,n-1000)))/n;
- const a=q*(.3+.007*o)*rules.attack[k]*rules.terrain[$('#target').value][2][k]*rules.match[k][idx('enemy')],b=q*(.6+.004*o)*rules.defense[k]*tile[1];
- return '<small>统帅光环　/　政治光环</small>'+ (name==='刘备'?'刘备本队 · 无外部光环':flow('刘备<br>87 / 92',d+' 格<br>'+(d>2?'超出范围':val('source')/2**d+'% 差值'),name+'<br>'+eff(5).toFixed(1)+' / '+eff(8).toFixed(1)))+'<div>'+name+' · '+types[k]+'　等级 '+l+'　单兵质量 '+q.toFixed(3)+'</div><div>'+bar('攻击　<strong>'+a.toFixed(3)+'</strong>',a,4)+bar('防御　<strong>'+b.toFixed(3)+'</strong>',b,4)+'</div><small>攻击取目标格并计入兵种相克，防御取本队所在格。</small>'
- })
+ fold('附录 · 攻防与伤害函数','有效属性 = 原值 + max(0, 友军属性差 × 来源组织度 / 100 ÷ 2^距离)，仅比较范围内来源。<br>亲卫 = 武力 / 100 × [min(兵力,1000) + 0.5 × 限制在 0～2000 的超千兵力]<br>质量 Q = (0.5 + 有效统帅 / 100 + 等级^log₁₀(1.5)) / 2 + 亲卫 / 兵力<br>攻击 = Q × (0.3 + 0.007 × 组织度) × 兵种攻击 × 目标格攻击 × 相克<br>防御 = Q × (0.6 + 0.004 × 组织度) × 兵种防御 × 本格防御<br>杀伤 = round(0.16 × 攻方兵力 × 攻击 / 对方防御 × 招式倍率)，最多为目标现有兵力。普通 / 强攻 / 扰乱倍率为 1 / 1.5 / 0.8。'+table([['兵种','攻','防','对步','对骑','对弓'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],...rules.match[i]])]))
 }
 function domestic(){
- lab('城市人口 · 单回合示例',pick('势力税率','tax',['低税','高税','极高税'])+range('民间人口','pop',10000,100000,50000,1000)+range('自然增长','growth',0,2000,800,50)+range('实际征兵','draft',0,3000,600,50)+'<small>直接输入增长和征兵结果。税率只展示影响方向。</small>',
- cards(['势力政策','税率影响钱粮征收比例和繁荣度。征兵率决定人口转入预备役的数量。全境统一执行，人口与繁荣度共同影响后续产出。'],['库存与建设','本城金钱支付施工和生产。市场改善繁荣与收入，内部粮仓扩大容量。兵器和战马产量受预算、库存资金与完工建筑产能约束。'],['太守与易主','政治影响人口增长、繁荣、钱粮、征兵、生产与工期。攻陷城市时，攻方政治影响繁荣损失比例。<a href="#talent">查政治 →</a>'],['组建与解散','步兵、弓兵消耗对应装备，骑兵需要战马。补员按人数加权经验。仅城市可解散，剩余兵员回归民间，装备与马匹入库，经验清零。'],['驻城训练','每回合训练或休整二选一。训练消耗组织度，基础经验为实战的 1/3，最高练至 4 级。混合政策在低组织度时优先休整。'],['回合开始 · 建议结算顺序','锁定快照 → 计算增长、征兵与收入 → 更新库存 → 生产 → 施工 → 训练或休整 → 核验容量。新建筑下回合参与经济结算。'])+
- '<h2>内政 V1 · 规则与函数</h2>'+sections.map(s=>{let [h,...lines]=s.trim().split('\n');return fold(h,lines.join('\n').split(/(^(?:\|.*\n?)+)/gm).map(t=>t.startsWith('|')?table(t.trim().split('\n').filter(l=>!l.startsWith('|---')).map(l=>l.split('|').slice(1,-1).map(esc))):'<pre>'+esc(t.replaceAll('### ','').replaceAll(String.fromCharCode(96),'').replaceAll('**',''))+'</pre>').join(''))}).join(''),
- ()=>{let x=val('growth')-val('draft');return '<small>税率 → 当期征收与长期繁荣</small>'+flow($('#tax').value,['征收比例低','征收比例高','征收比例极高'][idx('tax')],['促进繁荣增长','抑制繁荣增长','繁荣可能下降'][idx('tax')])+'<small>人口 → 预备役</small>'+flow('民间 '+val('pop'),'增长 +'+val('growth'),'征兵 −'+val('draft'))+'<div>下回合人口　<strong>'+(val('pop')+x)+'</strong>　净变化 '+(x>0?'+':'')+x+'</div>'+bar('预备役新增 '+val('draft'),val('draft'),3000)})
+ body.innerHTML=overview('每回合开始，城市怎样把人口和产出转为军需？',[
+ ['势力统一施政',['税率','决定征收比例，影响繁荣','tax'],['征兵率','决定多少人转入预备役','draft']],
+ ['城市分别结算',['人口与繁荣','共同决定钱粮产出','tax'],['太守与建筑','改变增长、产能和工期','build']],
+ ['资源进入本城',['库存与生产','金钱支付施工和军备生产','build'],['组建与补员','预备役配合装备或战马','army']]
+ ],[
+ ['tax','高税为什么会影响后续收入？','人口决定生产规模，繁荣度决定人均产出。提高税率可提高当期征收比例，但会压低繁荣增长。税率过高时，繁荣度甚至会下降。','税率 → 繁荣变化 → 后续人均产出。市场可促进繁荣并提高金钱收入。'],
+ ['draft','征兵怎样改变人口？','自然增长补充民间人口，征兵将人口转入预备役。征兵量超过自然增长时，人口净减少。征兵率不直接改变繁荣度。','示例　50,000 人 + 自然增长 800 − 征兵 600<br>下回合民间人口 50,200，预备役增加 600。'],
+ ['build','城市怎样扩大产能？','太守政治影响增长、征兵、收入、生产效率和施工速度。施工占用容量，内部粮仓提高储粮上限。装备和战马生产同时受产能、预算和本城资金限制。','建议顺序　回合初快照 → 收支入库 → 生产 → 推进施工 → 驻军训练或休整 → 核验容量。完工建筑下回合参与经济结算。'],
+ ['army','兵员如何进出部队？','步兵、弓兵需要对应装备，骑兵需要战马。补员按人数加权经验。驻城部队每回合在训练和休整中选一项，前者积累经验，后者恢复组织度。','仅城市可解散部队。剩余兵员回到民间人口，装备和战马入库，部队经验清零。']
+ ])+
+
+ '<h2>内政 V1 · 规则与函数</h2>'+sections.map(s=>{let [h,...lines]=s.trim().split('\n');return fold(h,lines.join('\n').split(/(^(?:\|.*\n?)+)/gm).map(t=>t.startsWith('|')?table(t.trim().split('\n').filter(l=>!l.startsWith('|---')).map(l=>l.split('|').slice(1,-1).map(esc))):'<pre>'+esc(t.replaceAll('### ','').replaceAll(String.fromCharCode(96),'').replaceAll('**',''))+'</pre>').join(''))}).join('')
 }
 function march(){
- lab('关口推演 · 单一路径',range('我军兵力','men',1000,12000,8000,500)+range('组织度','morale',0,100,100)+range('邻敌军力','foe',0,9000,3500,500)+range('断粮回合','days',1,4,1)+'<small>双方各距关口一格，关口无驻军。断粮回合用于独立查表。</small>',
- cards(['行军与 ZOC','步、骑、弓移动力为 4 / 6 / 4。组织度高于 10 可强行军，多走 2 点并消耗 10 组织度。进入非起点格后，军力低于邻敌合计的两倍就须停步。'],['粮道与绕行','从基地沿可通行格寻找最短路径，等长优先少转运。中立格可通粮，敌控格阻断，驻军优先占格。恢复通粮即清零连续断粮计数。'],['运输粮耗 · 规划中','城市出库 → 独立粮仓转运 → 前线接收。独立粮仓只储运。未来需确定各段损耗与装卸规则，再计算到达量。汉中当前只判连通。<a href="#domestic">查看库存 →</a>'])+
- fold('附录 · 控制力、地形与断粮','军力 = 兵力 × 组织度 / 100。军力达到 3000 / 8000 时控制半径为 1 / 2 格，否则只控本格。同方控制力按军力 ÷ 2^距离累加，平局中立。'+table([['地形','步骑弓消耗','步骑弓攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,b,a]])=>[t,c.join(' / '),a.join(' / '),b])])+table([['断粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])),
- ()=>{let x=val('men')*val('morale')/100,y=val('foe'),a=x>=3000?x/2:0,b=y>=3000?y/2:0,[o,p]=rules.hunger[val('days')-1];
- return '<svg viewBox="0 0 400 188"><path d="M45 128H355 M250 128L302 39" stroke="#ead197" stroke-width="3" stroke-dasharray="6 5"/>'+[[45,128,'基地'],[148,128,'我 '+x],[250,128,a===b?'中立':a>b?'我控':'敌控'],[353,128,'前线'],[302,39,'敌 '+y]].map(([cx,cy,t],i)=>'<g transform="translate('+cx+' '+cy+')"><path d="M-43 0L-22 -37H22L43 0L22 37H-22Z" fill="'+(i===4||i===2&&b>a?'#9e4f39':i===2&&a===b?'#6e705e':'#286156')+'" stroke="#e5cf99"/><text fill="white" text-anchor="middle" y="5" font-size="14">'+t+'</text></g>').join('')+'</svg><div>关口控制力　'+a+' 对 '+b+'　<strong>'+(a>=b?'通粮':'断路')+'</strong></div><div>ZOC　'+x+(x<2*y?' ＜ '+2*y+'，入格停步':' ≥ '+2*y+'，可继续移动（需剩余移动力）')+'</div><small>若断粮至第 '+val('days')+' 回合，本次损失组织度 '+Math.min(o,val('morale'))+'、兵力 '+Math.ceil(p*val('men'))+'。</small>'})
+ body.innerHTML=overview('同一片战场，部队能否通过，粮草能否送到？',[
+ ['看部队状态',['移动力','兵种决定起点，地形扣点','move'],['有效军力','兵力乘以组织度比例','control']],
+ ['分开判断',['行军 · ZOC','比较邻敌军力，决定是否停步','zoc'],['粮道 · 控制权','避开敌控格，寻找可通路线','control']],
+ ['看抵达结果',['部队落点','射程内仍可交战','move'],['补给状态','通粮恢复，断粮逐回合受损','food']]
+ ],[
+ ['move','一回合能走多远？','步兵和弓兵有 4 点移动力，骑兵有 6 点。进入地形时按兵种扣点。组织度高于 10 时可以强行军，多走 2 点并消耗 10 组织度。','骑兵走一格平原花 1 点，走一格山地花 3 点。抵达后可攻击射程内的敌人。'],
+ ['zoc','ZOC 什么时候迫使部队停步？','进入一个新格子后，若本队军力低于该格相邻敌军总军力的两倍，就不能在本次移动中继续前进。起点不受这项限制。',compare(['邻敌 3,500','本队军力','结果'],['低于两倍','6,000','入格停步'],['恰好两倍','7,000','有余力可走'])],
+ ['control','为什么人走不动，粮却能通过？','军力达到 3,000 和 8,000 时，控制半径分别为一格和两格。空格比较双方控制力，同方叠加，平局中立。驻军直接控制所在格。','沿用上例，双方各距空格一格。我军贡献 3,000，敌军贡献 1,750。该格归我方，粮道可通过，6,000 军力的部队进入后仍须停步。'],
+ ['food','粮道怎样绕行？','基地沿可通行的友方格和中立格找最短路线，等长时优先少转运。所有路径都被切断才算断粮。重新连通后连续断粮计数清零。','基地 ── 敌控格 × ── 前线<br>　└── 中立格 ─ 友方格 ─┘<br>通粮时回合开始恢复组织度，连续断粮从第二回合开始损兵。'],
+ ['transport','运输粮耗 · 规划中','城市出库 → 独立粮仓转运 → 前线接收。独立粮仓只负责储存和转运。运输粮耗将影响实际送达量。','当前汉中只判断路线连通。沿途消耗、节点装卸和容量规则待定。<a href="#domestic">查看城市粮仓 →</a>']
+ ])+
+
+ fold('附录 · 控制力、地形与断粮','军力 = 兵力 × 组织度 / 100。军力达到 3000 / 8000 时控制半径为 1 / 2 格，否则只控本格。同方控制力按军力 ÷ 2^距离累加，平局中立。'+table([['地形','步骑弓消耗','步骑弓攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,b,a]])=>[t,c.join(' / '),a.join(' / '),b])])+table([['断粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])]))
 }
 function talent(query=''){
- body.innerHTML='<h2>武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、岗位、特技" aria-label="筛选武将">'+pick('归属 ','group',['全部','刘备军','曹军','候选'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ body.innerHTML=overview('武将通过哪些能力影响部队与城市？',[
+ ['人物能力',['四维属性','统帅、武力、智力、政治','stats'],['特技','按条件触发额外效果','skills']],
+ ['任职场景',['带队与协同','影响本队或附近友军','stats'],['治理城市','太守政治影响城市结算','office']],
+ ['作用结果',['战场','质量、光环与恢复','stats'],['城市','增长、征兵与生产','office']]
+ ],[
+ ['stats','四维各管什么？','统帅影响单兵质量与训练效率，武力强化亲卫，政治影响战场恢复和受击组织损失。统帅与政治可通过光环影响友军。汉中暂未使用智力。','<a href="#combat">查看战斗加成</a>　·　<button data-go="atlas">查询武将四维 ↓</button>'],
+ ['skills','特技怎样读？','图鉴中的候选特技列出适用对象、触发条件和效果限制。它们属于设计提案，尚未计入汉中战斗。','例如赵云的候选特技「从容」仅在整顿期间撤回时多移动一格，且不能借此进入目标城。'],
+ ['office','太守与调任','内政 V1 中，太守政治影响人口增长、繁荣、钱粮、征兵、生产与施工。武将调动耗时取决于两地物理距离。','<a href="#domestic">查看城市结算 →</a>']
+ ])+
+
+ '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、岗位、特技" aria-label="筛选武将">'+pick('归属 ','group',['全部','刘备军','曹军','候选'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  function draw(){
  let a=people.filter(p=>(!idx('group')||p.group===$('#group').value)&&p.keywords.includes($('#who').value.trim())),j=idx('sort');
@@ -76,24 +133,43 @@ function talent(query=''){
  for(let id of ['who','group','sort'])$('#'+id).oninput=draw;draw()
 }
 function ai(){
- lab('汉中 · 候选落点评分',range('接近目标','goal',-3,3,1)+range('附近友军','friends',0,5,2)+pick('粮道','supply',['断开','连通'],1)+pick('敌方干道','road',['否','是'])+pick('移动','fast',['普通','强行军'])+'<small>对照点无支援、断粮、远离干道。设有目标，双方均不邻城，其他条件与后续行动相同。</small>',
- cards(['筛选行动','生成合法移动、交战、休整、训练与待命。刘军围绕南郑推进，曹军根据敌军接近情况调整目标。'],['比较位置','综合敌距、目标距离、友军、攻防、邻敌压力和补给。先取移动得分最高的十个落点，再模拟移动后最佳行动。'],['Utility AI · 研究方向','在状态副本上推演候选行动，比较行动前后的收益与风险。用相同的状态价值函数测试单步排序和多步搜索。'])+
- fold('附录 · 位置与行动效用','位置分 = −120 × 最近敌距 − 190 × 目标距离（有目标时）+ 1200 × 有目标且邻城 + 30 × min(2 格内友军数,3) + 120 × 防御 × 地形防御 + 60 × 攻击 − 0.035 × max(0,邻敌军力 − 自身军力) + 240 × 敌干道 + 150 × 通粮。<br>移动分 = 新位置分 − 原位置分 − 110 × 强行军。休整分 = 9 × 缺失组织度，训练分 = 50。交战额外考虑击杀、反击和城边目标。<br>研究方案　V(s) = Σ wᵢ gᵢ(xᵢ(s))，U = E[V(s′)] − V(s) − 尚未计入状态的成本。'),
- ()=>{let a=[val('goal')*190,Math.min(3,val('friends'))*30,idx('supply')*150,idx('road')*240,-idx('fast')*110];return flow('合法行动','前十落点','后续行动','择优')+'<div>'+a.map((v,i)=>bar(['目标距离','友军支援','粮道','敌方干道','强行军'][i]+'　'+(v>0?'+':'')+v,Math.abs(v),570)).join('')+'</div><div>移动分差　<strong>'+a.reduce((s,v)=>s+v)+'</strong></div>'})
+ body.innerHTML=overview('AI 怎样在原地行动和移动后进攻之间选择？',[
+ ['列出合法选项',['原地行动','攻击、休整、训练或待命','legal'],['移动路线','地形、占位与 ZOC 限制','legal']],
+ ['评估收益与风险',['行动得分','杀伤、反击风险与恢复收益','value'],['位置分差','推进、支援、补给与压力','position']],
+ ['比较完整方案',['移动前十名','模拟抵达后的最佳行动','rank'],['最终选择','与原地行动一起排序','rank']]
+ ],[
+ ['legal','先排除做不到的事','射程和组织度限制攻击。休整和训练要求尚未移动、粮道连通，并满足组织度或经验条件。移动遵循与玩家相同的行军规则。','<a href="#march">查看行军限制 →</a>'],
+ ['value','进攻值得承担反击吗？','交战得分同时考虑双方损兵、组织损失、等级和歼灭可能。攻击南郑周边的敌人有额外收益。休整收益随组织度缺口增大。','只比较原地休整和训练，且两者都合法时，缺 4 点组织度的休整得 36 分，低于训练的 50 分。缺 10 点时休整得 90 分，排序反转。'],
+ ['position','为什么有时会绕路？','AI 评估离敌军和目标的距离，也检查友军支援、地形防御、敌方干道、通粮和邻敌压力。强行军还要扣分。','其他条件相同，有目标时靠近一格加 190 分。如果同时失去补给并强行军，净变化为 190 − 150 − 110 = −70。'],
+ ['rank','落点分高就一定会去吗？','先取移动分最高的十个落点，再分别加上抵达后最佳行动的分数。原地行动直接参选，最后执行总分最高的方案。','示例　甲地 180 + 待命 0 = 180<br>乙地 100 + 攻击 250 = 350<br>在这两个候选方案中，能接续攻击的乙地胜出。'],
+ ['future','研究方向 · Utility AI','在状态副本上模拟行动，比较行动前后的整体价值。相同价值函数可用于单步排序或多步搜索。','当前汉中使用上面的局部搜索。']
+ ])+
+
+ fold('附录 · 位置与行动效用','位置分 = −120 × 最近敌距 − 190 × 目标距离（有目标时）+ 1200 × 有目标且邻城 + 30 × min(2 格内友军数,3) + 120 × 防御 × 地形防御 + 60 × 攻击 − 0.035 × max(0,邻敌军力 − 自身军力) + 240 × 敌干道 + 150 × 通粮。<br>移动分 = 新位置分 − 原位置分 − 110 × 强行军。休整分 = 9 × 缺失组织度，训练分 = 50。交战额外考虑击杀、反击和城边目标。<br>研究方案　V(s) = Σ wᵢ gᵢ(xᵢ(s))，U = E[V(s′)] − V(s) − 尚未计入状态的成本。')
 }
 const pages=[combat,domestic,march,talent,ai],link=i=>'<a href="#'+ids[i]+'">'+titles[i]+'</a>';
 $('nav').innerHTML=pages.map((_,i)=>link(i)).join('');
-const index=pages.map(f=>{f();return body.textContent});
+const index=pages.map(f=>{
+ f();
+ return [...body.querySelectorAll('.notes article,details')].map((e,j)=>({
+  key:e.id||'ref'+j,label:e.querySelector('h3,summary').textContent.replace(/^\d{2}/,''),text:e.textContent
+ }))
+});
 function render(){
  let [id,q]=location.hash.slice(1).split('/'),i=Math.max(0,ids.indexOf(id));
  $('h1').textContent=titles[i];$('#chapter').textContent='系统设计　/　0'+(i+1)+'　—　05';
  document.querySelectorAll('nav a').forEach((a,j)=>a.classList.toggle('active',j===i));
  pages[i](people.find(p=>encodeURIComponent(p.name)===q)?.name||'');
  $('footer').innerHTML='← '+link((i+4)%5)+link((i+1)%5)+' →';
- $('#results').replaceChildren();$('#search').value='';window.scrollTo(0,0)
+ $('#results').replaceChildren();$('#search').value='';window.scrollTo(0,0);
+ body.querySelectorAll('.notes article,details').forEach((e,j)=>{if(!e.id)e.id='ref'+j});
+ if(q){
+  const target=index[i].some(entry=>entry.key===q)?document.getElementById(q):i===3?$('#atlas'):null;
+  if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView()}
+ }
 }
 $('#search').oninput=e=>{
- let q=e.target.value.trim(),a=index.map((s,i)=>s.includes(q)||titles[i].includes(q)?link(i):'').join('')+people.filter(p=>p.keywords.includes(q)).map(p=>'<a href="#talent/'+encodeURIComponent(p.name)+'">'+p.name+'</a>').join('');
+ let q=e.target.value.trim(),a=index.map((entries,i)=>titles[i].includes(q)?link(i):entries.filter(x=>x.text.includes(q)).map(x=>'<a href="#'+ids[i]+'/'+x.key+'">'+titles[i]+' · '+esc(x.label)+'</a>').join('')).join('')+people.filter(p=>p.keywords.includes(q)).map(p=>'<a href="#talent/'+encodeURIComponent(p.name)+'">'+p.name+'</a>').join('');
  $('#results').innerHTML=q?a||'未找到匹配项':''
 };
 $('#results').onclick=e=>{if(e.target.href===location.href)render()};
