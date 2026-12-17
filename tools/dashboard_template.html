@@ -70,6 +70,17 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 <p id="delta" aria-live="polite"></p>
 <button data-doc="11">效用公式与十项特征 →</button></div>
 </div></div>
+<div id="march" class="panel">
+<small>已确认机制 · 数值为试玩示例</small><h2>抢先到桥头，还是留力应战？</h2>
+<div class="tabs"><button>普通行军</button><button>急行军</button></div>
+<div class="pair"><div><svg viewBox="0 0 340 90" role="img" aria-label="桥头距离起点四格">
+<path d="M26 37H314" stroke="#d2dcd7" stroke-width="6"/>
+<path id="distance" stroke="#16776b" stroke-width="6"/>
+<g fill="white" stroke="#16776b" stroke-width="2"><circle cx="26" cy="37" r="7"/><circle cx="98" cy="37" r="7"/><circle cx="170" cy="37" r="7"/><circle cx="242" cy="37" r="7"/><circle cx="314" cy="37" r="7"/></g>
+<text x="26" y="73">起点</text><text x="314" y="73">桥头</text>
+<path id="marchFlag" fill="#b06421" d="M0 37V5L22 13 3 21V37Z"/></svg></div>
+<div><label><input type="checkbox" id="impact"> 模拟随后受到 15 点冲击</label>
+<p id="balance" aria-live="polite"></p><button data-doc="01">查看组织度规则 →</button></div></div></div>
 <h2>河谷推演 <small> / 试玩提案</small></h2>
 <div class="pair"><div class="panel" id="routes"><h3>补给路线</h3>
 <div class="tabs"><button aria-pressed="true">短桥畅通</button><button aria-pressed="false">林地绕行</button><button aria-pressed="false">两路中断</button></div>
@@ -253,6 +264,17 @@ for(const [id,title] of [['06','示例账本'],['04','光环覆盖'],['01','组�
   const card=add(get('#demos'),'div','');card.className='panel';
   add(card,'h3',title);demo(card,id);add(card,'button','查看规则 →',()=>openDoc(id));
 }
+function previewMarch(){
+  const fast=get('#march .tabs button:nth-child(2)').getAttribute('aria-pressed')==='true';
+  const x=fast?314:242, cost=fast?10:0, hit=get('#impact').checked?15:0;
+  const left=25-cost-hit;
+  get('#distance').setAttribute('d','M26 37H'+x);
+  get('#marchFlag').setAttribute('transform','translate('+x+' 0)');
+  get('#balance').textContent=(fast?'走 4 格，到达桥头':'走 3 格，还差 1 格')+'。组织度 25 − '+cost+(hit?' − 15':'')+' = '+left+(left?'。':'，进入整顿。');
+}
+for(const b of document.querySelectorAll('#march .tabs button'))b.onclick=()=>{selectTab(b);previewMarch()};
+get('#impact').onchange=previewMarch;
+get('#march .tabs button').click();
 function compareActions(){
   const cost=Number(get('#fee').value);
   get('#feeVal').value=cost;
