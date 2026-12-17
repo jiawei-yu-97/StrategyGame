@@ -22,7 +22,7 @@ const {roster,skills,sections}={"roster": [["刘备", 7, 14, 0, 8000, 87, 75, 78
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统'],ids=['combat','domestic','march','talent','ai'],types=['步兵','骑兵','弓兵'];
 const people=[...new Set([...roster,...skills].map(r=>r[0]))].map(name=>{
  const i=roster.findIndex(r=>r[0]===name),r=roster[i],s=skills.find(r=>r[0]===name);
- return {name,r,s,group:r?(i<10?'刘备军':'曹军'):'候选',keywords:[name,s?.slice(2,5).join(' '),r&&types[r[3]]].join(' ')}
+ return {name,r:r?.slice(5,9),s,group:r?(i<10?'刘备军':'曹军'):'候选',keywords:[name,s?.slice(2,5).join(' ')].join(' ')}
 });
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const cards=(...pairs)=>'<div class="grid">'+pairs.map(([h,p])=>'<article><h3>'+h+'</h3>'+p+'</article>').join('')+'</div>';
@@ -65,13 +65,13 @@ function march(){
  return '<svg viewBox="0 0 400 188"><path d="M45 128H355 M250 128L302 39" stroke="#ead197" stroke-width="3" stroke-dasharray="6 5"/>'+[[45,128,'基地'],[148,128,'我 '+x],[250,128,a===b?'中立':a>b?'我控':'敌控'],[353,128,'前线'],[302,39,'敌 '+y]].map(([cx,cy,t],i)=>'<g transform="translate('+cx+' '+cy+')"><path d="M-43 0L-22 -37H22L43 0L22 37H-22Z" fill="'+(i===4||i===2&&b>a?'#9e4f39':i===2&&a===b?'#6e705e':'#286156')+'" stroke="#e5cf99"/><text fill="white" text-anchor="middle" y="5" font-size="14">'+t+'</text></g>').join('')+'</svg><div>关口控制力　'+a+' 对 '+b+'　<strong>'+(a>=b?'通粮':'断路')+'</strong></div><div>ZOC　'+x+(x<2*y?' ＜ '+2*y+'，入格停步':' ≥ '+2*y+'，可继续移动（需剩余移动力）')+'</div><small>若断粮至第 '+val('days')+' 回合，本次损失组织度 '+Math.min(o,val('morale'))+'、兵力 '+Math.ceil(p*val('men'))+'。</small>'})
 }
 function talent(query=''){
- body.innerHTML='<h2>武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、兵种、岗位、特技" aria-label="筛选武将">'+pick('归属 ','group',['全部','刘备军','曹军','候选'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ body.innerHTML='<h2>武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、岗位、特技" aria-label="筛选武将">'+pick('归属 ','group',['全部','刘备军','曹军','候选'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  function draw(){
  let a=people.filter(p=>(!idx('group')||p.group===$('#group').value)&&p.keywords.includes($('#who').value.trim())),j=idx('sort');
- if(j)a.sort((a,b)=>(b.r?.[4+j]??-1)-(a.r?.[4+j]??-1));
+ if(j)a.sort((a,b)=>(b.r?.[j-1]??-1)-(a.r?.[j-1]??-1));
  $('#count').textContent=a.length+' / '+people.length+' 人';
- $('#list').innerHTML=a.map(({name,r,s,group})=>'<article><div class="row"><img alt="" src="assets/portraits/'+name+'.jpg"><div><h2>'+name+'</h2>'+group+(r?' · '+types[r[3]]+' '+r[4]:' · '+s[2])+'</div></div><hr color="#eee">'+(r?['统帅','武力','智力','政治'].map((k,i)=>bar(k+'　'+r[i+5],r[i+5],100)).join(''):'<p>四维待配置</p>')+(s?'<div class="tag">候选特技 · '+s[4]+' / '+s[3]+'</div>'+s[5]+'<br><small>'+s[6]+'</small>':'<small>暂无特技</small>')+'</article>').join('')||'未找到武将，试试清空筛选。'
+ $('#list').innerHTML=a.map(({name,r,s,group})=>'<article><div class="row"><img alt="" src="assets/portraits/'+name+'.jpg"><div><h2>'+name+'</h2>'+group+(s?' · '+s[2]:'')+'</div></div><hr color="#eee">'+(r?['统帅','武力','智力','政治'].map((k,i)=>bar(k+'　'+r[i],r[i],100)).join(''):'<p>四维待配置</p>')+(s?'<div class="tag">候选特技 · '+s[4]+' / '+s[3]+'</div>'+s[5]+'<br><small>'+s[6]+'</small>':'<small>暂无特技</small>')+'</article>').join('')||'未找到武将，试试清空筛选。'
  }
  for(let id of ['who','group','sort'])$('#'+id).oninput=draw;draw()
 }
