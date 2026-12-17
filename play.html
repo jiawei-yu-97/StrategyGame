@@ -160,7 +160,7 @@ async function animateAction(u,a){
  }
  const victim=$('map').querySelector('[data-army="'+at(a.to).id+'"]');
  if(u.k===2){
-  $('map').insertAdjacentHTML('beforeend','<circle r="5" fill="#ffe795" stroke="#583823" id="bolt"/>');
+  $('overlays').insertAdjacentHTML('beforeend','<circle r="5" fill="#ffe795" stroke="#583823" id="bolt"/>');
   await fx($('bolt'),[{transform:translate(u.p)},{transform:translate(a.to)}],290)
  }else{
   const mid='translate('+(x(u.p)*.55+x(a.to)*.45)+'px,'+(y(u.p)*.55+y(a.to)*.45)+'px)';
@@ -168,8 +168,8 @@ async function animateAction(u,a){
  }
  const flash=fx(victim,[{opacity:1},{opacity:.25},{opacity:1}],280);
  const nums=[[a.to,a.damage],[u.p,a.counter]].filter(pair=>pair[1]).map(([p,n])=>{
-  $('map').insertAdjacentHTML('beforeend',textAt(x(p),y(p)-8,'−'+n,22,'#ffe481'));
-  return fx($('map').lastElementChild,[{transform:'translateY(0)'},{transform:'translateY(-32px)'}],470)
+  $('overlays').insertAdjacentHTML('beforeend',textAt(x(p),y(p)-8,'−'+n,22,'#ffe481'));
+  return fx($('overlays').lastElementChild,[{transform:'translateY(0)'},{transform:'translateY(-32px)'}],470)
  });
  await Promise.all([flash,...nums])
 }
@@ -191,11 +191,12 @@ async function enemy(){
  advance()
 }
 function landscape(){
+ if(terrainStyle===3)return defs+paintedLandscape(x,y);
  let art=defs+'<rect width="100%" height="100%" fill="'+terrainColors[terrainStyle][0]+'"/>';
  for(const i of cells)art+='<g transform="translate('+x(i)+' '+y(i)+')">'+terrainTile(land[i],i,terrainStyle)+'</g>';
  return art+trunks.flat().map(t=>route(t,'#84613e','6 4')).join('')
 }
-const background=landscape();
+$('map').innerHTML=landscape()+'<g id="overlays"></g>';
 function mini(){
  const c=$('mini').getContext('2d');
  for(const i of cells){
@@ -220,7 +221,7 @@ function route(path,color,dash){
 }
 function scene(legal){
  const viewer=proposal?selected:at(focusCell)||selected;
- let art=background;
+ let art='';
  const view=$('layers').selectedIndex;
  const targets=new Map(legal.map(a=>[a.to,a]));
  for(const i of cells){
@@ -352,7 +353,7 @@ function paint(){
  $('hold').textContent='刘 '+sum(0)+' / 曹 '+sum(1)+'　南郑 '+(['无主','刘','曹'][cityOwner()+1])+' '+(secured?'已获胜':held+'/'+rules.hold)+(controls()?' 连通':' 待控城通粮');
  $('supplyStatus').textContent='断粮 刘 '+living(0).filter(v=>!lines[0][v.p]).length+' 曹 '+living(1).filter(v=>!lines[1][v.p]).length;
  mini();
- $('map').innerHTML=scene(actions());
+ $('overlays').innerHTML=scene(actions());
  $('inspect').textContent=place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u,focusCell)));
  $('unit').hidden=!showCard||busy||finished;
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];

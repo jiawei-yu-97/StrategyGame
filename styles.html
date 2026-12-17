@@ -15,20 +15,20 @@ h1,h2{font-family:Georgia,"STKaiti","KaiTi",serif;letter-spacing:.09em}
 h1{margin:6px 0 16px}h2{font-size:20px;margin:26px 0 10px}
 small{letter-spacing:.16em;color:#dbbb7d}
 p{font-size:14px;line-height:1.7}
-#formations{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:740px){#formations{grid-template-columns:repeat(2,minmax(0,1fr))}.hero button{font-size:11px;top:4px;right:4px;padding:4px}.hero svg{width:144%;margin-left:-22%}.hero.near svg{width:177%;margin-left:-42%}}
+#formations,#lands{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:740px){#formations,#lands{grid-template-columns:repeat(2,minmax(0,1fr))}.hero button{font-size:11px;top:4px;right:4px;padding:4px}.hero svg{width:144%;margin-left:-22%}.hero.near svg{width:177%;margin-left:-42%}}
 </style>
-<small>汉中之战　 /　 美术试样 02</small><h1>汉水列阵</h1>
+<small>汉中之战　 /　 美术试样 03</small><h1>汉水列阵</h1>
 <div class="hero" id="hero"><svg viewBox="0 0 768 255"><image href="assets/field/valley.jpg" width="768" height="255"/><g id="troops"></g></svg><button id="magnify">近看军阵 ＋</button></div>
-<p>朱旗为刘备军，青旗为曹军。上方依次为兵力与组织度，左侧军徽标明等级。山水长卷是概念背景，试玩仍按真实通行格绘制地形。</p>
+<p>朱旗为刘备军，青旗为曹军。上方依次为兵力与组织度，左侧军徽标明等级。长卷为意境图。试玩默认采用丹青甲骑与汉中山河，山林、桥梁和城关按实际地形布置。</p>
 <h2>军阵　/　选择后查看上方预览</h2>
 <section id="formations"></section><h2>地形</h2><section id="lands"></section>
 <footer><a id="preview"></a></footer>
 <script src="battle-art.js"></script><script>
 const sample=(body)=>'<svg viewBox="0 0 200 106">'+body+'</svg>';
-document.body.insertAdjacentHTML('beforeend','<svg style="position:absolute;width:0;height:0">'+defs+'</svg>');
-let chosen=[0,0];
-const ids=['formations','lands'],labels=[['A · 三人小队','B · 主将与军旗','C · 双排军阵','D · 丹青甲骑'],['1 · 暖色绢本','2 · 淡墨青山','3 · 苍翠密林']];
+document.body.insertAdjacentHTML('beforeend','<svg style="position:absolute;width:0;height:0">'+defs+fieldDefs+'</svg>');
+let chosen=[3,3];
+const ids=['formations','lands'],labels=[['A · 三人小队','B · 主将与军旗','C · 双排军阵','D · 丹青甲骑'],['1 · 暖色绢本','2 · 淡墨青山','3 · 苍翠密林','4 · 汉中山河']];
 function select(group,index){
  chosen[group]=index;
  document.getElementById('troops').innerHTML=[

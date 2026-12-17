@@ -11,14 +11,82 @@ const textAt=(a,b,t,size=15,fill='#fff2cb')=>`<text x="${a}" y="${b}" font-size=
 const use=(s,a,b,z=1)=>`<use href="#${s}" transform="translate(${a} ${b}) scale(${z})"/>`;
 const hex=(fill,stroke='none',w=1,scale=1,dash='none')=>`<polygon points="${points}" transform="scale(${scale})" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
 const visualOptions=new URLSearchParams(location.search);
-const armyStyle=Math.max(0,['A','B','C','D'].indexOf(visualOptions.get('army')));
-const terrainStyle=Math.max(0,['1','2','3'].indexOf(visualOptions.get('land')));
+const armyStyle=['A','B','C','D'].indexOf(visualOptions.get('army')||'D');
+const terrainStyle=['1','2','3'].includes(visualOptions.get('land'))?Number(visualOptions.get('land'))-1:3;
 const terrainColors=[
  ['#daca96','#97ab72','#aaa773','#9b9677','#657666','#5795a3','#96c8bf','#e1c18a'],
  ['#e7dfc6','#bec6aa','#c9c6ab','#afb4a3','#8b9993','#82adb4','#b4c9c2','#ddc493'],
- ['#a7b978','#658956','#9da966','#827e63','#495956','#377f94','#6ec2ba','#d6b372']
+ ['#a7b978','#658956','#9da966','#827e63','#495956','#377f94','#6ec2ba','#d6b372'],['#c1aa6d']
 ];
+// A mirrored pattern avoids hard seams when the ground repeats.
+function texture(name,size){
+ const image='<image href="assets/field/'+name+'.jpg" width="'+size+'" height="'+size+'" preserveAspectRatio="none"/>';
+ return `<pattern id="ground-${name}" patternUnits="userSpaceOnUse" width="${size*2}" height="${size*2}">${image}<g transform="translate(${size*2} 0) scale(-1 1)">${image}</g><g transform="translate(0 ${size*2}) scale(1 -1)">${image}</g><g transform="translate(${size*2} ${size*2}) scale(-1 -1)">${image}</g></pattern>`
+}
+const fieldDefs='<defs>'+['grass','meadow','water','farm'].map((n,i)=>texture(n,[275,290,182,245][i])).join('')+'</defs>';
+function paintedFeature(t,i){
+ const hash=((i*7919+i*i*19)%101)/101;
+ const [asset,width,height,offset]=({
+  险峰:[hash>.5?'peak':'ridge',85+hash*22,78+hash*19,-15],
+  山地:[hash>.5?'peak':'ridge',61+hash*7,49+hash*7,-5],丘陵:['hill',60,39,0],
+  林地:['pine',42+hash*18,35+hash*16,0],关隘:['gate',69,56,-5],
+  城池:['city',73,70,-10],营垒:['depot',60,53,-4],渡口:['bridge',23,68,0]
+ })[t]||[];
+ if(!asset)return '';
+ const mirror=hash>.55&&['险峰','山地','丘陵','林地'].includes(t)?-1:1;
+ return `<image href="assets/field/${asset}.png" transform="scale(${mirror} 1)" x="${-width/2}" y="${offset-height/2}" width="${width}" height="${height}" preserveAspectRatio="none"/>`
+}
+function paintedLandscape(x,y){
+ let ground=fieldDefs+'<rect width="2822" height="1818" fill="url(#ground-grass)"/>';
+ ground+='<rect width="2822" height="1818" fill="#d1b679" opacity=".52"/>';
+ // A continuous skyline joins the densely packed impassable peaks.
+ const skyline='<svg width="1411" height="217" overflow="hidden"><image href="assets/field/valley.jpg" width="2048" height="950" preserveAspectRatio="none"/></svg>';
+ const mountains='<svg width="2822" height="217" overflow="hidden">'+skyline+
+  '<g transform="translate(2822 0) scale(-1 1)">'+skyline+'</g></svg>';
+ ground+='<defs><linearGradient id="haze" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset=".46" stop-color="white"/></linearGradient><mask id="mist"><rect width="2822" height="217" fill="url(#haze)"/></mask></defs>'+mountains;
+ const foreground='<g transform="translate(0 1601)"><g mask="url(#mist)">'+mountains+'</g></g>';
+ let details='',grid='',buildings='';
+ for(const i of cells){
+  const t=land[i],at=(body,opacity=1)=>'<g opacity="'+opacity+'" transform="translate('+x(i)+' '+y(i)+')">'+body+'</g>';
+  if(t==='林地'||t==='山地'||t==='丘陵')ground+=at(hex('url(#ground-meadow)'),.38);
+  if(t==='平原'&&dist(i,city)<6)ground+=at(hex('url(#ground-farm)'),.46);
+  if(pass(i))grid+=at(hex('none','#563b254a',.9));
+  const depth=Math.min(row(i),H-1-row(i));
+  if(t==='险峰'&&depth<3)continue;
+  const detail=paintedFeature(t,i);
+  if(!detail)continue;
+  if(t==='险峰'){
+   const size=depth===3?1.5:1;
+   details+=at('<g transform="translate('+Math.round(11*Math.sin(i))+' '+Math.round(9*Math.cos(i*7))+') scale('+size+')">'+detail+'</g>',depth===3 ? .86 : 1)
+  }else if(['山地','林地','丘陵'].includes(t))details+=at(detail);
+  else buildings+=at(detail)
+ }
+ // Shoreline stays inside the river row. Crossings use actual ford coordinates.
+ const river=cells.filter(i=>land[i]==='汉水'||land[i]==='渡口');
+ const curve=pts=>{
+  let d='M'+pts[0];
+  for(let i=1;i<pts.length-1;i++){
+   const [a,b]=pts[i],[c,e]=pts[i+1];
+   d+=' Q'+a+','+b+' '+(a+c)/2+','+(b+e)/2
+  }
+  return d+' L'+pts.at(-1)
+ };
+ const path=curve([[-40,y(river[0])],...river.map(i=>[x(i),y(i)+Math.sin(i*.65)*7]),[2860,y(river[0])]]);
+ const stroke=(d,color,w)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const water=stroke(path,'#947743',49)+stroke(path,'#efcf95',46)+stroke(path,'url(#ground-water)',42);
+ let roads='';
+ for(const route of trunks.flat()){
+  const d=curve(route.map((i,k)=>{
+   const straight=k>0&&k<route.length-1&&col(route[k-1])===col(i)&&col(route[k+1])===col(i);
+   return [straight?x(i)+(row(i)%2?-11:11):x(i),y(i)]
+  }));
+  roads+=stroke(d,'#926737',9)+stroke(d,'#eac88d',6)
+ }
+ return ground+details+foreground+water+roads+grid+buildings
+}
 function terrainTile(t,i,v){
+ if(v===3)return (t==='汉水'||t==='渡口'?'<rect x="-32" y="-28" width="64" height="56" fill="url(#ground-water)"/>':hex('url(#ground-grass)','#53351655'))+paintedFeature(t,i);
+
  const n=['平原','林地','丘陵','山地','险峰','汉水','渡口','古道'].indexOf(t);
  const c=terrainColors[v][n]||'#c49761',j=i*17%9-4;
  if(n===4){
@@ -38,12 +106,12 @@ function formation(k,c,hp,org,lv,name,v,used=false,hungry=false){
   const team=c==='#b3241d'?'shu':'wei';
   const flag=team==='shu'?'#9e2b1b':'#203b5b';
   return `<g text-anchor="middle" font-weight="bold" aria-label="${name} 等级${lv}">
-   <ellipse cy="13" rx="21" ry="5" fill="#21170c66"/>
-   <image href="assets/field/${team}${k}.png" x="-23" y="-23" width="46" height="42" opacity="${used ? .6 : 1}"/>
+   <ellipse cy="10" rx="22" ry="8" fill="#21170c88"/>
+   <image href="assets/field/${team}${k}.png" x="-25" y="-25" width="50" height="45" opacity="${used ? .6 : 1}"/>
    <path d="M-28 -15H-15V-2L-21.5 2 -28 -2Z" fill="${flag}" stroke="#ffe4a6"/>
    ${textAt(-21.5,-4,lv,10)}
-   <path d="M-12 -27H28L25 -16H-15Z" fill="#17211ff2" stroke="#e0bc79" stroke-width=".6"/>
-   <g font-size="9"><text x="0" y="-18" fill="#fff5d8">${hp}</text><text x="18" y="-18" fill="#ffd06e">${org}</text></g>
+   <path d="M-16 -27H29L26 -16H-19Z" fill="#17211ff2" stroke="#e0bc79" stroke-width=".6"/>
+   <g font-size="9"><text x="-4" y="-18" fill="#fff5d8">${hp}</text><text x="17" y="-18" fill="#ffd06e">${org}</text></g>
    ${textAt(0,26,name,11)}${textAt(22,12,hungry?'!':used?'✓':'',13,'#ffdc76')}</g>`
  }
  const horse=k===1?'M-8 0L5 -1 7 -8 12 -5 12 -2 9 -3 7 4 9 10 6 10 3 5 -4 5 -6 10 -9 10 -7 4 -11 6Z':'M-3 2H3L5 9H2L0 5 -2 9H-5Z';
