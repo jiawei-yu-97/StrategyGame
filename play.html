@@ -1,22 +1,25 @@
 ﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>河谷争夺战 · StrategyGame</title>
+<title>汉中之战 · 定军山 · StrategyGame</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;background:#101f23;color:#edf1df;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header,.row,nav,.top{display:flex;align-items:center;justify-content:space-between;gap:7px}h1,h2,p{margin:0}h1{font:700 30px serif;letter-spacing:3px}small,a,summary{color:#e5c787}button,a{touch-action:manipulation}button{font:inherit;color:inherit;background:#223a40;border:1px solid #456167;border-radius:9px;padding:9px 12px;cursor:pointer}button:hover,button.on{border-color:#ecc277;color:#ffdb93}button:disabled{opacity:.45;cursor:default}.gold{background:#edca83;color:#162a2d;font-weight:700;border-color:transparent}.gold:hover{color:#132629;background:#ffe2a9}
 .top{margin:16px 0;padding:12px 16px;border:1px solid #415354;border-radius:12px;background:#1c3235;flex-wrap:wrap}.blue{color:#83caff}.red{color:#ffa595}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}.board,aside,details{background:#182d31;border:1px solid #384e50;border-radius:15px;overflow:hidden}nav{padding:10px;justify-content:flex-start}nav button{font-size:14px;flex:1;padding:8px 0}svg{display:block;user-select:none;width:100%;background:#233b3e;touch-action:manipulation}g.tile{cursor:pointer}g.tile:hover>polygon:first-child{stroke:white;stroke-width:2}svg text{text-anchor:middle;font-family:system-ui,sans-serif;font-weight:bold;pointer-events:none}.legend{padding:9px 12px;font-size:13px;color:#bed2cd}aside{padding:16px}#roster{display:flex;gap:5px}#roster button{padding:7px 2px;flex:1;font-size:13px}#info{margin:14px 0}.bar{height:6px;background:#3d5457;border-radius:5px;margin:4px 0 8px}.bar div{height:100%;border-radius:5px}#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#modes button{padding:9px 1px}#hint{padding:12px 0;min-height:70px;color:#c4d8d3}#go,#end{width:100%;margin-top:7px}#go{background:#256456}#inspect{font-size:13px;padding:8px 12px;background:#102629}details{margin-top:12px;padding:12px}summary{cursor:pointer}li{margin-bottom:6px}#log{max-height:210px;overflow:auto;color:#b7d0cc}dialog{background:#1a3439;color:white;border:1px solid #708079;border-radius:15px;max-width:min(92%,430px)}dialog::backdrop{background:#061417bb}dialog p{margin:15px 0}a{text-decoration:none}
 @media(max-width:850px){main{display:block}body{padding:8px}aside{margin-top:8px;padding:10px}h1{font-size:23px}.top{margin:8px 0;padding:7px 10px;font-size:13px}header button{padding:7px}nav{padding:6px}#info{margin:6px 0}#hint{min-height:0;padding:6px 0;font-size:14px}#info .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}#go,#end{font-size:15px;padding:9px 2px}.buttons{display:flex;gap:6px}.legend{padding:5px 10px;font-size:12px}#inspect{padding:4px 10px}}
+.brief{margin-top:10px;background:linear-gradient(110deg,#533a26,#273634);border-left:3px solid #d3ac61;padding:8px 12px;font-size:14px}.brief b{color:#ffda90}h1{font-family:STKaiti,KaiTi,serif}.top{margin:8px 0}#roster button{min-height:40px}@media(max-width:600px){header{flex-wrap:wrap}h1{font-size:20px;letter-spacing:1px}header a{font-size:13px}header small{font-size:11px}.brief{font-size:13px}.top{font-size:12px}header button{font-size:13px}}
 </style>
-<header><div><small>STRATEGYGAME　/　POC 01</small><h1>河谷争夺战</h1></div><a href="design.html">设计工作台</a><button id="reset">重开</button></header>
-<div class="top"><b id="turn"></b><span>占住中央金城，连续守过三轮</span><div id="hold"></div></div>
+<header><div><small>建安二十四年 · 春　/　公元 219 年</small><h1>汉中之战 · 定军山</h1></div><a href="design.html">设计工作台</a><button id="reset">重开</button></header>
+<div class="brief"><b>刘备军 · 你　对阵　曹军 · AI</b>　南渡沔水，抢占定军山。驻军乘高出击，伤害增加 20%。</div>
+<div class="top"><b id="turn"></b><span>定军山 · 连守三轮</span><div id="hold"></div></div>
 <main><div class="board"><nav id="layers"></nav>
-<svg id="map" viewBox="0 0 594 408" aria-label="河谷六角地图，蓝方在左，红方在右"></svg>
+<svg id="map" viewBox="0 0 594 408" aria-label="汉中战场，沔水横贯北部，刘备军在西，曹军在东"></svg>
 <div id="inspect"></div><div class="legend" id="legend"></div></div>
 <aside><div id="roster"></div><div id="info"></div><div id="modes"></div>
 <p id="hint" aria-live="polite"></p><div class="buttons"><button id="go">确认行动</button><button class="gold" id="end">结束回合</button></div>
 <details open><summary>战报</summary><div id="log"></div></details></aside></main>
+<details><summary>战前简报 · 为何要争定军山？</summary><p>建安二十四年春，刘备自阳平南渡沔水，沿山推进，在定军山一带设营。夏侯渊率军来争，刘备命黄忠乘高进击，夏侯渊战死。此役改变了汉中争夺的局势。</p><p>本局从渡河途中开始。阳平行营在西北，渡口是刘备军补给的要道。赵云可先登山，黄忠能隔格接应，刘备的步队可留守渡口或南下。曹军由夏侯渊、张郃、郭淮领队。地图、渡口、兵种编配、数值和守山胜负均为游戏演绎，结局由本局行动决定。</p><a href="https://zh.wikisource.org/wiki/三國志/卷32" target="_blank" rel="noreferrer">史料 ·《三国志》卷三十二〈先主传〉 ↗</a></details>
 <details id="rules"><summary>玩法与试验参数 · 点击展开</summary>
-<p>蓝方先手，每队每轮一次行动。选蓝队，再点亮格移动或点红队攻击，最后确认。点敌队可看状态。确认前可随时重选。红方由本机 AI 操作。每轮双方行动结束后，实际驻守中央城的一方计一次。连续三次或消灭全部对手获胜。第十轮末仍无胜者则平局。刷新网页会重新开始。</p>
-<ul><li>步、骑、弓移动力为 2、3、2。森林消耗 2，步队只需 1。河水不可穿越，北桥、中城、南渡可通。不能穿越部队或进入对方基地。敌方控制区不禁止行军。</li>
-<li>急行军多走 1 移动力，超出普通范围才扣 10 组织度。普通攻击射程 1，弓队射程 2。战法额外消耗 15 组织度，伤害提高 50%。森林和城池减免 20% 兵力损失。组织度归零时可休整或向基地撤回一格。主动消耗须留至少 1 点。</li>
+<p>蓝方先手，每队每轮一次行动。选蓝队，再点亮格移动或点红队攻击，最后确认。点敌队可看状态。确认前可随时重选。红方由本机 AI 操作。每轮双方行动结束后，实际驻守定军山的一方计一次。连续三次或消灭全部对手获胜。第十轮末仍无胜者则平局。刷新网页会重新开始。</p>
+<ul><li>步、骑、弓移动力为 2、3、2。森林消耗 2，步队只需 1。河水不可穿越，西渡、中渡、东渡可通。不能穿越部队或进入对方基地。敌方控制区不禁止行军。</li>
+<li>急行军多走 1 移动力，超出普通范围才扣 10 组织度。定军山驻军乘高出击，兵力伤害提高 20%。普通攻击射程 1，弓队射程 2。战法额外消耗 15 组织度，伤害提高 50%。森林和山顶营垒减免 20% 兵力损失。组织度归零时可休整或向基地撤回一格。主动消耗须留至少 1 点。</li>
 <li>有效军力 = 兵力 × 组织度百分比。低于 3000、达到 3000、达到 8000 分别控制 0、1、2 圈。每远一格影响减半，同方相加，平手无控制。驻军所在格优先归驻军。点格查看双方影响力，显示值四舍五入。</li>
 <li>每方从自己的旗帜出发，补给可穿越己方和无控制陆地，绕开敌控格。己方回合开始时连通恢复 10 组织度，断供损失 10。休整分别恢复 25 或 10。切换补给层查看所选部队的路线。所有数字均为试玩参数。</li></ul></details>
 <dialog id="popup"><h2></h2><p></p><div class="row"><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
@@ -25,15 +28,15 @@
 const $=id=>document.getElementById(id), cells=Array.from({length:63},(_,i)=>i), row=i=>Math.floor(i/9), col=i=>i%9,
 q=i=>col(i)-Math.floor(row(i)/2), x=i=>34+62*col(i)+31*(row(i)%2), y=i=>43+54*row(i),
 dist=(i,j)=>Math.max(Math.abs(q(i)-q(j)),Math.abs(row(i)-row(j)),Math.abs(q(i)-q(j)+row(i)-row(j))),
-water=i=>col(i)===4&&row(i)%2===0, trees=i=>[2,6,12,15,19,24,38,42,48,50,56,60].includes(i),
-near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&!water(j))),base=[27,35],city=31,
-colors=['#235e97','#ae4037'], names=['蓝','红'], types=['步','骑','弓'];
+water=i=>row(i)===2&&![19,22,25].includes(i), trees=i=>[2,6,12,15,38,42,48,50,56,60].includes(i),
+near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&!water(j))),base=[9,35],city=31,
+colors=['#235e97','#ae4037'], names=['刘备军','曹军'], generals=['刘备','赵云','黄忠','张郃','夏侯渊','郭淮'], types=['步','骑','弓'];
 let army,round,streak,side,finished,selected,view,mode,focusCell,proposal,historyLog,area,lines,busy=false;
 const living=s=>army.filter(u=>u.hp>0&&u.s===s), at=i=>army.find(u=>u.hp>0&&u.p===i),
 strength=u=>u.hp*u.org/100, radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0;
 function start(){
- army=[19,28,46,25,34,52].map((p,i)=>({p,id:i,s:Math.floor(i/3),k:i%3,hp:[9000,6500,5000][i%3],org:100,used:false}));
- round=1;streak=[0,0];side=0;finished=false;busy=false;view=0;historyLog=['蓝方先行。骑队可直达中城，注意红方反击。'];choose(1);paint()
+ army=[10,28,46,16,34,52].map((p,i)=>({p,id:i,s:Math.floor(i/3),k:i%3,hp:[9000,6500,5000][i%3],org:100,used:false}));
+ round=1;streak=[0,0];side=0;finished=false;busy=false;view=0;historyLog=['刘备军已分兵渡沔。赵云可先登定军山，黄忠随后接应。'];choose(1);paint()
 }
 function refresh(){
  area=cells.map(i=>{
@@ -65,13 +68,13 @@ function options(u){
  }
  if(u.org)for(const v of living(1-u.s))if(dist(u.p,v.p)<=(u.k===2?2:1)){
   for(const kind of u.org>15?[2,4]:[2]){
-   const damage=Math.round((600+u.hp*.14)*(kind===4?1.5:1)*(trees(v.p)||v.p===city||base.includes(v.p) ? 0.8 : 1));
+   const damage=Math.round((600+u.hp*.14)*(kind===4?1.5:1)*(u.p===city?1.2:1)*(trees(v.p)||v.p===city||base.includes(v.p) ? 0.8 : 1));
    acts.push({kind,to:v.p,damage:Math.min(v.hp,damage)})
   }
  }
  return acts
 }
-const tag=u=>names[u.s]+types[u.k], title=['行军','急行军','普攻','休整','战法'];
+const tag=u=>generals[u.id]+'·'+types[u.k], title=['行军','急行军','普攻','休整','战法'];
 function describe(u,a){
  if(a.kind===3)return '休整，恢复 '+Math.min(100-u.org,lines[u.s][u.p]?25:10)+' 组织度';
  if(a.damage)return title[a.kind]+' → '+tag(at(a.to))+'，减员 '+a.damage+'，组织 −'+Math.min(at(a.to).org,a.kind===4?25:15)+(a.kind===4?'，自身 −15':'');
@@ -109,8 +112,8 @@ function endRound(){
  if(finished)return;
  const owner=at(city)?.s;
  streak=streak.map((v,s)=>owner===s?v+1:0);
- if(streak.includes(3))return finish(owner,'连续三轮守住中央城');
- if(round===10)return finish(-1,'十轮结束，双方均未连续守城三轮');
+ if(streak.includes(3))return finish(owner,'连续三轮守住定军山');
+ if(round===10)return finish(-1,'十轮结束，双方均未连续守山三轮');
  round++;begin(0);choose(living(0)[0].id);busy=false;paint()
 }
 async function enemy(){
@@ -122,7 +125,7 @@ async function enemy(){
  endRound()
 }
 const points=Array.from({length:6},(_,i)=>[Math.sin(i*Math.PI/3)*35.8,Math.cos(i*Math.PI/3)*35.8].join(',')).join(' ');
-const place=i=>i===city?'中央城':base.includes(i)?names[base.indexOf(i)]+'方基地':water(i)?'河流':i===13?'北桥':i===49?'南渡':trees(i)?'林地':'平原';
+const place=i=>i===city?'定军山':base.includes(i)?(i===9?'阳平行营':'曹军大营'):water(i)?'沔水':i===19?'西渡':i===22?'中渡':i===25?'东渡':trees(i)?'林地':'平原';
 function tile(i,legal){
  const u=at(i),o=area[i].owner,terrain=water(i)?'#4f8d9d':trees(i)?'#819672':['#bdc392','#c6c99b','#b2bd8b'][i%3],
  fill=view===1&&o>=0?['#76b4d9','#da9380'][o]:view===2&&!water(i)?lines[0][i]?'#97bd9f':o===1?'#ce917e':'#888e79':terrain;
@@ -130,14 +133,15 @@ function tile(i,legal){
  let shape='<polygon points="'+points+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="'+(edge.length===9?1:4)+'"/>';
  if(water(i))shape+='<path d="M-20 -7q10 -6 20 0t20 0M-14 6q8 -5 16 0t15 0" stroke="#bce1de" fill="none" stroke-width="2"/>';
  else if(trees(i))shape+=[[-13,5],[12,4],[0,-6]].map(([a,b])=>'<path transform="translate('+a+' '+b+')" d="M0-17l-10 17h5l-7 10H12L5 0h5Z" fill="#3e6854" stroke="#a3b085"/>').join('');
- else if(i===city)shape+='<polygon points="'+points+'" fill="#f1c16b" transform="scale(.85)"/><path d="M-19 14V-12h8v7h6v-12H5v12h6v-7h8v26H5V3H-5v11Z" fill="#875528"/>';
+ else if(!u&&[9,35,31,21].includes(i))shape+='<text y="20" font-size="17" fill="#fff6dc" stroke="#273937" stroke-width="3" paint-order="stroke">'+({9:'阳平',35:'曹营',31:'定军山',21:'沔水'})[i]+'</text>';
+ if(i===city)shape+='<polygon points="'+points+'" fill="#f1c16b" transform="scale(.85)"/><path d="M-24 14 -7-13 -1-3 7-19 25 14Z" fill="#875528"/>';
  else if(base.includes(i))shape+='<path d="M-12 20V-19L17-10-9 0V20Z" fill="'+colors[base.indexOf(i)]+'"/>';
- else if(col(i)===4)shape+='<path d="M-26 0H26" stroke="#7b6042" stroke-width="20"/><path d="M-24 0H26" stroke="#e3c997" stroke-width="15" stroke-dasharray="6 2"/>';
+ else if([19,22,25].includes(i))shape+='<path d="M-26 0H26" stroke="#7b6042" stroke-width="20"/><path d="M-24 0H26" stroke="#e3c997" stroke-width="15" stroke-dasharray="6 2"/>';
  else shape+='<path d="M-9 6l-4-6m5 7 2-9m1 10 5-5" stroke="#627b5844" stroke-width="2"/>';
  if(view===2&&lines[selected.s][selected.p]?.includes(i))shape+='<circle r="9" fill="#ffe197" stroke="#594429" stroke-width="3"/>';
- if(target&&!u)shape+='<circle r="6" fill="'+(target.kind===1?'#b56827':'#215744')+'" stroke="white" stroke-width="2"/>';
+ if(target&&!u&&i!==city)shape+='<circle r="6" fill="'+(target.kind===1?'#b56827':'#215744')+'" stroke="white" stroke-width="2"/>';
  if(u){
- shape+='<circle r="24" fill="'+colors[u.s]+'" stroke="'+(u===selected?'#ffdd82':'#f0f3df')+'" stroke-width="3"/><text y="5" fill="white" font-size="23">'+types[u.k]+'</text>';
+ shape+='<circle r="24" fill="'+colors[u.s]+'" stroke="'+(u===selected?'#ffdd82':'#f0f3df')+'" stroke-width="3"/><text y="4" fill="white" font-size="15">'+(u.id===4?'夏侯':generals[u.id])+'</text>';
  for(const [j,v,c] of [[0,u.hp/[9000,6500,5000][u.k],'#d6f0cb'],[1,u.org/100,'#efc16b']])shape+='<rect x="-16" y="'+(9+j*5)+'" width="32" height="4" fill="#11292d"/><rect x="-16" y="'+(9+j*5)+'" width="'+v*32+'" height="4" fill="'+c+'"/>';
  if(u.used)shape+='<circle cx="18" cy="-16" r="10" fill="#1b3135"/><text x="18" y="-11" fill="white" font-size="15">✓</text>';
  if(!lines[u.s][u.p])shape+='<text x="-20" y="-12" font-size="20" fill="#fff1a1" stroke="#633" stroke-width="1">!</text>';
@@ -163,17 +167,17 @@ function group(id,items,index,fn){
 function paint(){
  refresh();
  const u=selected,teams=living(0),f=area[focusCell],available=actions();
- $('turn').textContent='第 '+round+' / 10 轮 · '+(finished?'已结束':side?'红方思考中':'蓝方行动');
+ $('turn').textContent='第 '+round+' / 10 轮 · '+(finished?'已结束':side?'曹军思考中':'刘备军行动');
  $('hold').innerHTML='<span class="blue">蓝 '+streak[0]+'/3</span>　<span class="red">红 '+streak[1]+'/3</span>';
- group('layers',['地形','控制权','蓝方补给'],view,i=>{view=i;paint()});
+ group('layers',['地形','控制权','刘备军补给'],view,i=>{view=i;paint()});
  $('map').innerHTML=cells.map(i=>tile(i,available)).join('');
- $('inspect').textContent=place(focusCell)+' · '+(water(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控')+'　蓝 '+Math.round(f.f[0])+' / 红 '+Math.round(f.f[1]))+(at(focusCell)?.s===1?'　敌军 '+at(focusCell).hp+' 人 · 组织 '+at(focusCell).org:'');
+ $('inspect').textContent=place(focusCell)+' · '+(water(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控')+'　蓝 '+Math.round(f.f[0])+' / 红 '+Math.round(f.f[1]))+(at(focusCell)?.s===1?'　'+tag(at(focusCell))+' '+at(focusCell).hp+' 人 · 组织 '+at(focusCell).org:'');
  $('legend').textContent=['亮格可走 · 红框可攻 · 旗帜为补给源 · 金色三角为目标','蓝 / 红底为控制区 · 原地形色为无控制 · 驻军优先','浅绿可达 · 黄点为补给路径 · 叹号为断供'][view];
- group('roster',teams.map(v=>types[v.k]+'队 '+(v.used?'✓':v.hp)),teams.indexOf(u),i=>{choose(teams[i].id);paint()});
- $('info').innerHTML='<div class="row"><b class="blue">'+types[u.k]+'队 · '+(u.hp?(u.org?'控制 '+radius(u)+' 圈':'整顿'):'退场')+'</b><span>'+(lines[0][u.p]?'补给连通':'补给中断')+'</span></div><div class="stats">'+[['兵力',u.hp,u.hp/[9000,6500,5000][u.k]*100,'#85c7ed'],['组织度',u.org,u.org,'#ebc372']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('')+'</div>';
+ group('roster',teams.map(v=>generals[v.id]+'·'+types[v.k]+(v.used?' ✓':'')),teams.indexOf(u),i=>{choose(teams[i].id);paint()});
+ $('info').innerHTML='<div class="row"><b class="blue">'+tag(u)+'队 · '+(u.hp?(u.org?'控制 '+radius(u)+' 圈':'整顿'):'退场')+'</b><span>'+(lines[0][u.p]?'补给连通':'补给中断')+'</span></div><div class="stats">'+[['兵力',u.hp,u.hp/[9000,6500,5000][u.k]*100,'#85c7ed'],['组织度',u.org,u.org,'#ebc372']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('')+'</div>';
  group('modes',['常规','急行军','战法','休整'],[0,1,4,3].indexOf(mode),i=>{mode=[0,1,4,3][i];proposal=mode===3?options(u).find(a=>a.kind===3):null;paint()});
  for(const [i,b] of [...$('modes').children].entries())b.disabled=b.disabled||u.used||i===1&&!options(u).some(a=>a.kind===1)||i===2&&!options(u).some(a=>a.kind===4);
- $('hint').textContent=finished?historyLog[0]:busy?'红方正在行动…':proposal?describe(u,proposal):u.used?'本队已行动，请切换部队或结束回合。':mode===1?'橙点消耗 10 组织度，绿点不扣费。':mode===4?'点红框敌队，消耗 15 组织度发动战法。':!u.org?'整顿中，可向基地撤一步或休整。':'点亮格移动，或点红框敌队普攻。';
+ $('hint').textContent=finished?historyLog[0]:busy?'曹军正在行动…':proposal?describe(u,proposal):u.used?'本队已行动，请切换部队或结束回合。':mode===1?'橙点消耗 10 组织度，绿点不扣费。':mode===4?'点红框敌队，消耗 15 组织度发动战法。':!u.org?'整顿中，可向基地撤一步或休整。':'点亮格移动，或点红框敌队普攻。';
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished;$('reset').disabled=busy&&!finished;
  $('log').replaceChildren(...historyLog.slice(0,12).map(t=>{let p=document.createElement('p');p.textContent=t;return p}))
 }
@@ -189,10 +193,10 @@ function ask(t,p,label,fn){
  $('no').textContent=finished?'查看战场':'取消';$('no').onclick=()=>box.close();box.showModal()
 }
 function finish(s,why){
- finished=true;busy=false;proposal=null;const t=s<0?'平局':names[s]+'方胜利';
+ finished=true;busy=false;proposal=null;const t=s<0?'平局':names[s]+'胜利';
  historyLog.unshift(t+' · '+why);paint();ask(t,why,'再来一局',start)
 }
-$('end').onclick=()=>{const n=living(0).filter(u=>!u.used).length;if(n)ask('交给红方行动？','还有 '+n+' 支部队未行动。未确认的指令会取消。','结束回合',enemy);else enemy()};
+$('end').onclick=()=>{const n=living(0).filter(u=>!u.used).length;if(n)ask('交给曹军行动？','还有 '+n+' 支部队未行动。未确认的指令会取消。','结束回合',enemy);else enemy()};
 $('reset').onclick=()=>ask('重新开始？','当前战局将被重置。','重开',start);
 start()
 </script></html>
