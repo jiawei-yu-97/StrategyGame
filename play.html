@@ -59,7 +59,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #unit{width:228px;padding:7px;font-size:12px}#unit .row b{font-size:14px}#unit .meta,#plan{font-size:12px}#unit #modes button{min-height:32px;padding:4px 1px}
 }
 #unit{top:6px;left:6px;width:min(266px,96%);padding:8px}
-#face{float:left;width:64px;aspect-ratio:1;background:#554e3c url("assets/generals.png") no-repeat;background-size:300% 200%;border:2px solid;border-radius:6px;margin:0 8px 4px 0}
+#face{float:left;width:64px;aspect-ratio:1;background:#554e3c center/cover;border:2px solid;border-radius:6px;margin:0 8px 4px 0}
 #unit .meta{font-size:12px}#unit .row b{font-size:15px}#unit .stats{clear:both;margin:0;font-size:13px}
 #unit .row button{font-size:18px;padding:0 8px}#plan:empty{display:none}
 @media(max-width:680px),(max-height:560px){#unit{width:222px;padding:6px;top:4px;left:4px}#face{width:47px;margin:0 6px 3px 0}#unit .meta{font-size:11px;line-height:1.3}#unit .row b{font-size:13px}#unit .stats{font-size:12px}#unit #modes button{min-height:32px}#plan{font-size:12px;line-height:1.35}#unit .bar{margin:1px 0 4px}}
@@ -182,7 +182,7 @@ function landscape(){
  }
  return art+trunks.flat().map(t=>route(t,'#84613e','6 4')).join('')
 }
-const background=landscape(),faces={0:0,1:1,2:2,10:4,11:3,12:5};
+const background=landscape();
 function mini(){
  const c=$('mini').getContext('2d');
  for(const i of cells){
@@ -198,11 +198,11 @@ function mini(){
 $('mini').onclick=e=>center(pos(Math.floor(W*e.offsetX/e.target.clientWidth),Math.floor(H*e.offsetY/e.target.clientHeight)));
 $('scroll').onscroll=mini;$('layers').onchange=()=>paint();
 function portrait(u){
- const n=faces[u.id],c=colors[u.s],hp=u.hp/u.max,org=u.org/100;
+ const c=colors[u.s],hp=u.hp/u.max,org=u.org/100;
  const label=generals[u.id];
  return `<g class="counter" aria-label="${label}，兵力 ${u.hp}，组织度 ${u.org}">
  <rect x="-29" y="-26" width="58" height="52" rx="5" fill="${c}" stroke="${selected===u?'#fff39b':'#f3dbac'}" stroke-width="${selected===u?2.6:1}"/>
- ${n==null?textAt(-10,13,label[0],23):`<svg x="-27"  y="-7" width="32" height="32" viewBox="${512*(n%3)+5} ${512*Math.floor(n/3)+5} 502 502" overflow="hidden"><image href="assets/generals.png" width="1536" height="1024"/></svg>`}
+ <image href="assets/portraits/${label}.jpg" x="-27" y="-7" width="32" height="32"/>
  <rect x="-28" y="-25" width="56" height="17" rx="3" fill="#101918"/>
  <text x="-13" y="-14.5" style="font: bold 12px Arial" fill="#b6edb4">${u.hp}</text>
  <text x="16" y="-14.5" style="font: bold 12px Arial" fill="#ffd479">${u.org}</text>
@@ -327,9 +327,8 @@ function paint(){
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];
  $('ground').textContent=place(i)+' · '+(tile?land[i]+' 行军 '+tile[0][u.k]+' 防 ×'+tile[1]:'不可通行');
  $('unit').classList.toggle('landOnly',!at(i)&&!proposal);
- const face=faces[info.id],st=stats(info);
- $('face').hidden=face==null;
- $('face').style.backgroundPosition=(face%3)*50+'% '+Math.floor(face/3)*100+'%';
+ const st=stats(info);
+ $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
  $('more').innerText='统 '+info.t+'→'+st.t.toFixed(1)+'　武 '+info.w+'　智 '+info.int+'　政 '+info.poli+'→'+st.p.toFixed(1)+'\nLv.'+st.l+'　XP '+info.xp.toFixed(2)+' / '+(st.l*(st.l+1)/2)+'　亲卫 +'+Math.round(st.bonus)+'\n攻 '+st.atk.toFixed(2)+'　防 '+st.def.toFixed(2)+'　有效军力 '+Math.round(strength(info));
  $('face').style.borderColor=colors[info.s];
  $('who').textContent=tag(info)+'兵 · '+(info.s?'曹军':'刘备军');

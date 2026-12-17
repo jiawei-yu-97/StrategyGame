@@ -26,6 +26,10 @@ svg{width:100%;display:block}svg text{fill:#173d38;font-size:15px;text-anchor:mi
 .crest,.roster button{display:flex;align-items:center;gap:10px}
 .crest{margin-bottom:12px}.crest small{color:#ffd494}.crest strong{display:block;font-size:21px}
 .sigil{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;color:#18685f;background:#def1ec;font:700 21px serif}
+img.sigil{object-fit:cover}
+.commanders{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 18px}
+.commanders div{text-align:center;font-size:13px}
+.commanders img{display:block;width:100%;max-width:92px;aspect-ratio:1;border-radius:10px;margin:0 auto 3px}
 .sigil svg{width:75%}.crest .sigil{width:50px;height:50px;background:#ffe5b5;color:#684715;font-size:30px}
 .rating{display:grid;align-items:center;gap:4px;grid-template-columns:36px repeat(5,1fr) 30px;font-size:14px}
 .rating i{height:7px;border-radius:3px;background:#ffffff2b}.rating i.lit{background:#efbf76}
@@ -102,7 +106,19 @@ function add(parent,tag,text,action){let e=document.createElement(tag);e.textCon
 function show(d,focusName){
 let a=get('article'),f=get('footer');a.replaceChildren();f.replaceChildren();
 add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(['06','04','01'].includes(d.id))demo(a,d.id);if(catalogs[d.id])atlas(a,d.id,focusName);else if(tables[d.id])grid(a,d.id);
-for(let line of d.body)if(!line.startsWith("|")&&!line.endsWith("图鉴"))add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
+for(let line of d.body){
+  if(d.id==='03' && /^(刘备军|曹军)：/.test(line)){
+    const [team,members]=line.split('：');
+    add(a,'h3',team);
+    const group=add(a,'div','');group.className='commanders';
+    for(const name of members.split('、')){
+      const item=add(group,'div','');
+      headshot(item,name);add(item,'span',name);
+    }
+    continue;
+  }
+  if(!line.startsWith("|")&&!line.endsWith("图鉴"))add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
+}
 add(a,'h3','关联模块');for(let id of d.links){let x=data.find(y=>y.id===id);add(f,'button',x.title,()=>show(x))}
 if(!modal.open)modal.showModal();modal.scrollTop=0}
 function render(){let m=get('main');m.replaceChildren();for(let d of data){
@@ -142,9 +158,15 @@ const badges=[
 'M4 10 16 4l12 6v13l-12 6-12-6Zm0 0 12 6 12-6M16 16v13',
 'M3 19h26l-6 7H9ZM16 4v15M17 5l9 10h-9M3 29h26'
 ];
+function headshot(parent,name){
+  const image=add(parent,'img','');
+  image.alt='';image.src='assets/portraits/'+name+'.jpg';
+  return image;
+}
 function portrait(el,row,unit){
-  const icon=add(el,'span',unit?'':row[0][0]);icon.className='sigil';
-  if(unit)icon.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="none" d="'+badges[catalogs['02'].indexOf(row)]+'"/></svg>';
+  if(!unit){headshot(el,row[0]).className='sigil';return}
+  const icon=add(el,'span','');icon.className='sigil';
+  icon.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="none" d="'+badges[catalogs['02'].indexOf(row)]+'"/></svg>';
 }
 function atlas(host,id,focusName){
   const unit=id==='02', rows=catalogs[id], panel=add(host,'div','');
