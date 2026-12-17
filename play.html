@@ -1,4 +1,4 @@
-﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>汉中之战 · 定军山 · StrategyGame</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;background:#101f23;color:#edf1df;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header,.row,nav,.top{display:flex;align-items:center;justify-content:space-between;gap:7px}h1,h2,p{margin:0}h1{font:700 30px serif;letter-spacing:3px}small,a,summary{color:#e5c787}button,a{touch-action:manipulation}button{font:inherit;color:inherit;background:#223a40;border:1px solid #456167;border-radius:9px;padding:9px 12px;cursor:pointer}button:hover,button.on{border-color:#ecc277;color:#ffdb93}button:disabled{opacity:.45;cursor:default}.gold{background:#edca83;color:#162a2d;font-weight:700;border-color:transparent}.gold:hover{color:#132629;background:#ffe2a9}
@@ -58,16 +58,21 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #bottom #hint{position:static;font-size:12px;width:auto;padding:0;line-height:1.3}
 #unit{width:228px;padding:7px;font-size:12px}#unit .row b{font-size:14px}#unit .meta,#plan{font-size:12px}#unit #modes button{min-height:32px;padding:4px 1px}
 }
+#unit{top:6px;left:6px;width:min(266px,96%);padding:8px}
+#face{float:left;width:64px;aspect-ratio:1;background:#554e3c url("assets/generals.png") no-repeat;background-size:300% 200%;border:2px solid;border-radius:6px;margin:0 8px 4px 0}
+#unit .meta{font-size:12px}#unit .row b{font-size:15px}#unit .stats{clear:both;margin:0;font-size:13px}
+#unit .row button{font-size:18px;padding:0 8px}#plan:empty{display:none}
+@media(max-width:680px),(max-height:560px){#unit{width:222px;padding:6px;top:4px;left:4px}#face{width:47px;margin:0 6px 3px 0}#unit .meta{font-size:11px;line-height:1.3}#unit .row b{font-size:13px}#unit .stats{font-size:12px}#unit #modes button{min-height:32px}#plan{font-size:12px;line-height:1.35}#unit .bar{margin:1px 0 4px}}
 </style>
 <header><div><small>建安二十四年 · 春　/　公元 219 年</small><h1>汉中之战 · 定军山</h1></div><a href="design.html">设计工作台</a></header>
 <div class="top"><b id="turn"></b><span>定军山 · 连守三轮</span><div id="hold"></div></div>
 <main><div class="board">
 <div id="tools"><b>↑ 北　<span class="liuText">朱红 刘备</span>　<span class="caoText">墨黑 曹操</span></b><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
 <div id="field"><div id="scroll"><svg id="map" viewBox="0 0 966 626" aria-label="汉中战场，汉水北岸为阳平关，南岸为定军山"></svg></div>
-<div id="unit" hidden><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
+<div id="unit" hidden><div id="face" aria-hidden="true"></div><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="modes"></div><div id="plan"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
-<div class="legend" id="legend"><span>◆ 青绿 · 常规可达</span><span>» 橙色 · 急行军</span><span>◎ 金环 · 可攻击</span><span>虚线 · 所选部队补给</span><span>淡红 / 墨灰 · 控制区</span></div>
+<div class="legend" id="legend"><span style="color:#b6edb4">▰ 兵力</span><span style="color:#ffd479">▰ 组织度</span><span>◆ 青绿 · 常规可达</span><span>» 橙色 · 急行军</span><span>◎ 金环 · 可攻击</span><span>虚线 · 所选部队补给</span><span>淡红 / 墨灰 · 控制区</span></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><p id="hint" aria-live="polite"></p><button class="gold" id="end">结束回合</button></div></div></main>
 <dialog id="sheet"><div class="row"><a href="design.html">设计工作台</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
 <details><summary>建安二十四年正月 · 战场与史料</summary>
@@ -80,7 +85,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <ul><li>步、骑、弓移动力为 2、3、2。森林消耗 2，步队只需 1。险峰和深水不可穿越，西渡、中渡、东渡可通。不能穿越部队或进入对方基地。敌方控制区不禁止行军。</li>
 <li>急行军多走 1 移动力，超出普通范围才扣 10 组织度。定军山驻军乘高出击，兵力伤害提高 20%。普通攻击射程 1，弓队射程 2。战法额外消耗 15 组织度，伤害提高 50%。森林和山顶营垒减免 20% 兵力损失。组织度归零时可休整或向基地撤回一格。主动消耗须留至少 1 点。</li>
 <li>有效军力 = 兵力 × 组织度百分比。低于 3000、达到 3000、达到 8000 分别控制 0、1、2 圈。每远一格影响减半，同方相加，平手无控制。驻军所在格优先归驻军。点格查看双方影响力，显示值四舍五入。</li>
-<li>每方从自己的旗帜出发，补给可穿越己方和无控制陆地，绕开敌控格。己方回合开始时连通恢复 10 组织度，断供损失 10。休整分别恢复 25 或 10。点选双方头像查看补给虚线。常规模式的橙格可直接预览急行军。所有数字均为试玩参数。</li></ul></details>
+<li>头像上方左侧浅绿数字和条表示当前兵力及剩余比例，右侧金色表示组织度。点头像在左上角查看详情。每方从自己的粮站出发，补给可穿越己方和无控制陆地，绕开敌控格。己方回合开始时连通恢复 10 组织度，断供损失 10。休整分别恢复 25 或 10。点选双方头像查看补给虚线。常规模式的橙格可直接预览急行军。所有数字均为试玩参数。</li></ul></details>
 </dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <script>
 'use strict';
@@ -224,18 +229,20 @@ function landscape(){
 }
 const background=landscape();
 function portrait(u){
- const n=u.id,c=colors[u.s],hair=['#30241d','#372520','#ddd5bc','#302822','#201b18','#453128'][n],helm=[0,1,1,1,1,0][n];
- return `<circle r="29" cy="-5" fill="#37291f66"/><circle r="27" cy="-6" fill="${c}" stroke="#ffe5ad" stroke-width="2"/>
- <path d="M-22 9Q-15-2 0 0T22 9L14 16H-14Z" fill="${helm?'#76664d':c}" stroke="#c7a463"/>
- <path d="M-14-14L-11 1Q0 15 11 1L14-14Q0-31-14-14" fill="${['#f6cea0','#f8d2a5','#deae83','#d99e74','#d48b5e','#efbd90'][n]}"/>
- <path d="M-13-10Q-12 6 0 ${[15,5,19,11,14,10][n]}Q11 6 13-10L8 1 0 3-8 1Z" fill="${hair}"/>
- <path d="M-10-11L-3 -9M3-9L10-11M-8-7h4M4-7h4" stroke="#39271c" stroke-width="1.8"/>
- <path d="M0-7L-2-3H1" stroke="#ac673e" fill="none"/>
- <path d="M-8 1Q0-5 8 1" fill="none" stroke="${hair}" stroke-width="${n===1?0:2.7}"/>
- ${helm?`<path d="M-18-6Q-19-28 0-29Q19-28 18-6L12-14H-12Z" fill="${['','#879a9d','#b58749','#777364','#43484d'][n]}" stroke="#ecc282"/><path d="M0-28V-13M-14-16H14" stroke="#f5d28b" stroke-width="2"/><path d="M0-27Q-6-38 ${n%2?14:-14}-34L0-23" fill="${u.s?'#322c29':'#ab2d23'}"/>`:'<path d="M-15-11L-12-26H12L15-11L0-16Z" fill="#292828" stroke="#d6b070"/><path d="M-11-20H11" stroke="#c89956"/>'}
- <circle cx="19" cy="6" r="13" fill="${c}" stroke="#ffdf98" stroke-width="1.6"/>${textAt(19,12,types[u.k],17,'white')}
- <rect x="-29" y="16" width="58" height="20" rx="5" fill="${c}" stroke="#ffdc92"/>${textAt(0,31,generals[n],15)}
- ${u.used?textAt(-22,-13,'✓',20):''}${!lines[u.s][u.p]?textAt(-20,9,'!',20):''}`
+ const n=u.id,c=colors[u.s],hp=u.hp/[9000,6500,5000][u.k],org=u.org/100;
+ const label=generals[n];
+ return `<g class="counter" aria-label="${label}，兵力 ${u.hp}，组织度 ${u.org}">
+ <rect x="-29" y="-26" width="58" height="52" rx="5" fill="${c}" stroke="${selected===u?'#fff39b':'#f3dbac'}" stroke-width="${selected===u?2.6:1}"/>
+ <svg x="-27" y="-7" width="32" height="32" viewBox="${512*(n%3)+5} ${512*Math.floor(n/3)+5} 502 502" overflow="hidden"><image href="assets/generals.png" width="1536" height="1024"/></svg>
+ <rect x="-28" y="-25" width="56" height="17" rx="3" fill="#101918"/>
+ <text x="-13" y="-14.5" style="font: bold 12px Arial" fill="#b6edb4">${u.hp}</text>
+ <text x="16" y="-14.5" style="font: bold 12px Arial" fill="#ffd479">${u.org}</text>
+ <rect x="-27" y="-12" width="54" height="3" fill="#49554a"/>
+ <rect x="-27" y="-12" width="${30*hp}" height="3" fill="#94e392"/>
+ <rect x="5" y="-12" width="${22*org}" height="3" fill="#f4b744"/>
+ ${Array.from(label,(ch,i)=>textAt(16,label.length===3?2+i*11:6+i*15,ch,label.length===3?11:14,'#fff8e8')).join('')}
+ <circle cx="-25" cy="20" r="10" fill="${c}" stroke="#f4da99"/>${textAt(-25,25,types[u.k],14,'white')}
+ ${u.used?textAt(-24,5,'✓',16):''}${!lines[u.s][u.p]?textAt(1,19,'!',18,'#ffe868'):''}</g>`
 }
 function route(path,color,dash){
  if(!path||path.length<2)return '';
@@ -293,25 +300,11 @@ $('full').onclick=async()=>{
 };
 document.addEventListener('fullscreenchange',()=>immersive(!!document.fullscreenElement));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){immersive(false);$('fold').click()}});
-function positionCard(){
- const card=$('unit');if(card.hidden)return;
- const r=$('map').getBoundingClientRect(),field=$('field').getBoundingClientRect(),i=proposal?.to??focusCell;
- const cx=r.left-field.left+x(i)*r.width/966,cy=r.top-field.top+y(i)*r.height/626;
- if(cx<0||cx>field.width||cy<0||cy>field.height){card.style.visibility='hidden';return}
- card.style.visibility='visible';
- const w=card.offsetWidth,h=card.offsetHeight,gap=37*r.width/966+3;
- let left=cx-w/2,top=cy+gap;
- if(cx>w+gap){left=cx-gap-w;top=cy-h/2}
- else if(field.width-cx>w+gap){left=cx+gap;top=cy-h/2}
- else if(cy>field.height/2)top=cy-gap-h;
- card.style.left=Math.max(3,Math.min(field.width-w-3,left))+'px';
- card.style.top=Math.max(3,Math.min(field.height-h-3,top))+'px'
-}
 function center(i){
  const el=$('scroll'),m=$('map');
  el.scrollLeft=x(i)*m.clientWidth/966-el.clientWidth/2;
  el.scrollTop=y(i)*m.clientHeight/626-el.clientHeight/2;
- positionCard()
+
 }
 function size(z){
  const el=$('scroll'),fit=Math.min(el.clientWidth/966,el.clientHeight/626);
@@ -319,7 +312,7 @@ function size(z){
  $('map').style.width=Math.floor(966*(zoom||fit))+'px';
  center(focusCell)
 }
-$('scroll').onscroll=positionCard;
+
 $('minus').onclick=()=>size(zoom-.25);
 $('plus').onclick=()=>size((zoom||$('map').clientWidth/966)+.25);
 $('fit').onclick=()=>{showCard=false;proposal=null;mode=0;paint();size(0)};
@@ -336,21 +329,23 @@ function paint(){
  $('turn').textContent='第 '+round+' / 10 轮 · '+(finished?'已结束':side?'曹军思考中':'刘备军行动');
  $('hold').innerHTML='<span class="liuText">刘备 '+streak[0]+'/3</span>　<span class="caoText">曹操 '+streak[1]+'/3</span>';
  $('map').innerHTML=scene(actions());
- $('inspect').textContent=place(focusCell)+' · '+(water(focusCell)||peak(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1]))+'　'+generals[v.id]+(lines[v.s][v.p]?' · 补给通':' · 断供');
+ $('inspect').textContent=place(focusCell)+' · '+(water(focusCell)||peak(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1]))+'　'+generals[v.id]+(lines[v.s][v.p]?' · 连通':' · 断供');
  $('unit').hidden=!showCard||busy||finished;
  const info=proposal?.damage?v:proposal?u:v;
+ $('face').style.backgroundPosition=(info.id%3)*50+'% '+Math.floor(info.id/3)*100+'%';
+ $('face').style.borderColor=colors[info.s];
  $('who').textContent=tag(info)+'兵 · '+(info.s?'曹军':'刘备军');
  $('who').className=info.s?'caoText':'liuText';
- $('meta').textContent='移动 '+[2,3,2][info.k]+'　射程 '+(info.k===2?2:1)+'　控制 '+radius(info)+' 圈 · '+(lines[info.s][info.p]?'补给通':'断供');
- $('stats').innerHTML=[['兵力',info.hp,info.hp/[9000,6500,5000][info.k]*100,'#b8d3b6'],['组织',info.org,info.org,'#ebc372']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
+ $('meta').textContent='移动 '+[2,3,2][info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(lines[info.s][info.p]?'连通':'断供');
+ $('stats').innerHTML=[['兵力',info.hp,info.hp/[9000,6500,5000][info.k]*100,'#b8d3b6'],['组织度',info.org,info.org,'#ebc372']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
  group('modes',info.s?[]:['常规','急行军','战法','休整'],[0,1,4,3].indexOf(mode),i=>{mode=[0,1,4,3][i];proposal=mode===3?options(u).find(a=>a.kind===3):null;focusCell=u.p;showCard=mode===3;paint()});
  for(const [i,b] of [...$('modes').children].entries())b.disabled=b.disabled||u.used||i===1&&!options(u).some(a=>a.kind===1)||i===2&&!options(u).some(a=>a.kind===4);
- $('plan').textContent=proposal?describe(u,proposal):info.s?'敌军情报 · '+(lines[1][info.p]?'南郑方向来粮':'粮道中断'):u.used?'本轮已行动':'点 × 收起后仍可选格';
+ $('plan').textContent=proposal?describe(u,proposal):info.s?'敌军情报 · '+(lines[1][info.p]?'南郑方向来粮':'粮道中断'):u.used?'本轮已行动':'';
  $('hint').textContent=finished?historyLog[0]:busy?'曹军正在行动…':proposal?'点确认执行，点其他格改选。':u.used?'本队已行动，请切换部队或结束回合。':mode===4?'点金环目标使用战法。':!u.org?'整顿中，可向基地撤一步或休整。':'选中 '+tag(u)+' · 点青格移动、橙格急行军或金环敌军普攻。';
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished;$('reset').disabled=busy&&!finished;
  $('next').disabled=busy||finished||!living(0).some(a=>!a.used);
  $('log').replaceChildren(...historyLog.slice(0,16).map(t=>{let p=document.createElement('p');p.textContent=t;p.className=generals.slice(3).some(n=>t.includes('· '+n))?'cao':'liu';return p}));
- positionCard()
+
 }
 $('map').onclick=e=>{const g=e.target.closest('[data-cell]');if(g)tap(+g.dataset.cell)};
 $('go').onclick=()=>{
