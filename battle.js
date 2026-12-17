@@ -76,14 +76,16 @@ function refresh(){
  }
  for(const a of area)a.owner=a.f[0]===a.f[1]?-1:+(a.f[1]>a.f[0]);
  for(const u of army)if(u.hp)area[u.p].owner=u.s;
- lines=trunks.map((routes,s)=>{
-  const paths=[],queue=[];
-  for(const t of routes){
-   if(t.some(i=>area[i].owner===1-s))continue;
-   paths[t.at(-1)]=t;queue.push(t.at(-1))
-  }
-  for(const i of queue)for(const j of near[i])if(!paths[j]&&area[j].owner!==1-s){
-   paths[j]=[...paths[i],j];queue.push(j)
+ lines=sources.map((source,s)=>{
+  // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
+  const paths=[],stops=[],queue=[source];
+  paths[source]=[source];stops[source]=0;
+  for(const i of queue)for(const j of near[i]){
+   if(area[j].owner===1-s)continue;
+   const count=stops[i]+Number(depots.includes(j));
+   if(!paths[j])queue.push(j);
+   else if(paths[j].length<paths[i].length+1||stops[j]<=count)continue;
+   paths[j]=[...paths[i],j];stops[j]=count
   }
   return paths
  });

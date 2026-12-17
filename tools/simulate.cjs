@@ -4,6 +4,15 @@ const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8'
 new Function('assert',src+'\n('+simulate.toString()+')()')(assert);
 function simulate(){
  init();
+ const guo=army.find(u=>roster[u.id][0]==='郭淮');
+ army=[army[0],guo];
+ Object.assign(army[0],{p:depots[2],hp:100});
+ guo.p=pos(13,10);refresh();
+ const direct=lines[1][guo.p];
+ assert.equal(direct[0],sources[1]);
+ assert(direct.includes(pos(11,4))&&!direct.some(i=>depots.includes(i)));
+ assert.equal(direct.length-1,19);
+ init();
  for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),50000);
  assert(army.every(u=>pass(u.p)&&lines[u.s][u.p]));
  const [u,v,w]=army;
