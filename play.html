@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>汉中之战 · 定军山 · StrategyGame</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;background:#101f23;color:#edf1df;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header,.row,nav,.top{display:flex;align-items:center;justify-content:space-between;gap:7px}h1,h2,p{margin:0}h1{font:700 30px serif;letter-spacing:3px}small,a,summary{color:#e5c787}button,a{touch-action:manipulation}button{font:inherit;color:inherit;background:#223a40;border:1px solid #456167;border-radius:9px;padding:9px 12px;cursor:pointer}button:hover,button.on{border-color:#ecc277;color:#ffdb93}button:disabled{opacity:.45;cursor:default}.gold{background:#edca83;color:#162a2d;font-weight:700;border-color:transparent}.gold:hover{color:#132629;background:#ffe2a9}
@@ -63,13 +63,21 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #unit .meta{font-size:12px}#unit .row b{font-size:15px}#unit .stats{clear:both;margin:0;font-size:13px}
 #unit .row button{font-size:18px;padding:0 8px}#plan:empty{display:none}
 @media(max-width:680px),(max-height:560px){#unit{width:222px;padding:6px;top:4px;left:4px}#face{width:47px;margin:0 6px 3px 0}#unit .meta{font-size:11px;line-height:1.3}#unit .row b{font-size:13px}#unit .stats{font-size:12px}#unit #modes button{min-height:32px}#plan{font-size:12px;line-height:1.35}#unit .bar{margin:1px 0 4px}}
+#unit #modes.sub button{padding:4px;min-height:29px}#unit{overscroll-behavior:contain}
+#supplyStatus{font-size:12px}#tools{flex-wrap:wrap}
+@media(max-width:680px){#tools b{display:none}.top>span{display:none}#supplyStatus{margin-right:auto;font-size:11px}}
+@media(max-height:560px) and (orientation:landscape){#supplyStatus{background:#17201ef2;padding:3px 6px;border-radius:4px}.top>span{display:block}}
+#ground{font-size:12px;color:#f6dba0;line-height:1.5;margin-bottom:5px;border-bottom:1px solid #766846;padding-bottom:4px}
+#unit.landOnly>*:not(#ground):not(.row),#unit.landOnly #who{display:none}
+#unit.landOnly .row{position:absolute;right:5px;top:5px}
+#unit.landOnly #ground{margin:0;padding:2px 32px 2px 0;min-height:28px;border:0}
 </style>
-<header><div><small>建安二十四年 · 春　/　公元 219 年</small><h1>汉中之战 · 定军山</h1></div><a href="design.html">设计工作台</a></header>
-<div class="top"><b id="turn"></b><span>定军山 · 连守三轮</span><div id="hold"></div></div>
+<header><div><small>建安二十四年 · 春　/　公元 219 年</small><h1>定军山 · 破夏侯，保黄忠</h1></div><a href="design.html">设计工作台</a></header>
+<div class="top"><b id="turn"></b><span>全歼夏侯渊 · 黄忠存活</span><div id="hold"></div></div>
 <main><div class="board">
-<div id="tools"><b>↑ 北　<span class="liuText">朱红 刘备</span>　<span class="caoText">墨黑 曹操</span></b><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
+<div id="tools"><small id="supplyStatus"></small><b>↑ 北　<span class="liuText">朱红 刘备</span>　<span class="caoText">墨黑 曹操</span></b><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
 <div id="field"><div id="scroll"><svg id="map" viewBox="0 0 966 626" aria-label="汉中战场，汉水北岸为阳平关，南岸为定军山"></svg></div>
-<div id="unit" hidden><div id="face" aria-hidden="true"></div><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
+<div id="unit" hidden><div id="ground"></div><div id="face" aria-hidden="true"></div><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="modes"></div><div id="plan"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
 <div class="legend" id="legend"><span style="color:#b6edb4">▰ 兵力</span><span style="color:#ffd479">▰ 组织度</span><span>◆ 青绿 · 常规可达</span><span>» 橙色 · 急行军</span><span>◎ 金环 · 可攻击</span><span>虚线 · 所选部队补给</span><span>淡红 / 墨灰 · 控制区</span></div>
@@ -81,11 +89,11 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <p>本图压缩距离和时间。营垒相对方位参考史载，关隘、渡口和山脊均为示意。赵云、郭淮作为战役人物加入推演，六队的兵种、人数、坐标及补给路径均为试玩设定，不代表史料有如此精确的记录。</p>
 <a href="https://zh.wikisource.org/wiki/三國志/卷32">先主传</a>　<a href="https://zh.wikisource.org/wiki/三國志/卷09">夏侯渊传</a>　<a href="https://hzdqw.hanzhong.gov.cn/hzdfz/zjsy/202608/ca8a0e6df08c465985a51202e338b581.shtml">汉中市地方志办公室 · 古阳平关</a></details>
 <details id="rules"><summary>玩法与试验参数 · 点击展开</summary>
-<p>刘备军（朱红）先手，每队每轮一次行动。选己方部队，再点亮格移动或点金环敌军攻击，最后确认。点敌队可看状态。确认前可随时重选。曹军（墨黑）由本机 AI 操作。每轮双方行动结束后，实际驻守定军山的一方计一次。连续三次或消灭全部对手获胜。第十轮末仍无胜者则平局。刷新网页会重新开始。</p>
+<p>十轮内使夏侯渊部队兵力归零，并保持黄忠部队存活。黄忠阵亡、同归于尽或超时均判曹军胜。定军山提供高地加成。刷新重开。</p><p>每队可先移动一次，再攻击一次，也可直接攻击。移动后没有目标则自动结束本队行动。有目标可以普攻、展开战法或收兵。休整代替整次行动。步骑主动攻击承受反击，弓队主动出手免反击，也会被主动攻击。战前可预览损失。</p>
 <ul><li>步、骑、弓移动力为 2、3、2。森林消耗 2，步队只需 1。险峰和深水不可穿越，西渡、中渡、东渡可通。不能穿越部队或进入对方基地。敌方控制区不禁止行军。</li>
-<li>急行军多走 1 移动力，超出普通范围才扣 10 组织度。定军山驻军乘高出击，兵力伤害提高 20%。普通攻击射程 1，弓队射程 2。战法额外消耗 15 组织度，伤害提高 50%。森林和山顶营垒减免 20% 兵力损失。组织度归零时可休整或向基地撤回一格。主动消耗须留至少 1 点。</li>
+<li>急行军多走 1 移动力，超出普通范围才扣 10 组织度。定军山驻军乘高出击，兵力伤害提高 20%。普通攻击射程 1，弓队射程 2。奋击、突击、强射消耗 20 组织度，兵力伤害提高 50%。震慑、冲阵、扰射消耗 15，造成 80% 兵力伤害，削减 38 组织度。森林和山顶营垒减免 20% 兵力损失。组织度归零时可休整或向基地撤回一格。主动消耗须留至少 1 点。</li>
 <li>有效军力 = 兵力 × 组织度百分比。低于 3000、达到 3000、达到 8000 分别控制 0、1、2 圈。每远一格影响减半，同方相加，平手无控制。驻军所在格优先归驻军。点格查看双方影响力，显示值四舍五入。</li>
-<li>头像上方左侧浅绿数字和条表示当前兵力及剩余比例，右侧金色表示组织度。点头像在左上角查看详情。每方从自己的粮站出发，补给可穿越己方和无控制陆地，绕开敌控格。己方回合开始时连通恢复 10 组织度，断供损失 10。休整分别恢复 25 或 10。点选双方头像查看补给虚线。常规模式的橙格可直接预览急行军。所有数字均为试玩参数。</li></ul></details>
+<li>头像上方左侧浅绿数字和条表示当前兵力及剩余比例，右侧金色表示组织度。点头像在左上角查看详情。金牛道至刘军粮栈、南郑方向至曹军粮栈各有一段固定运输线。控制任一沿途格即可截断该点及下游，夺回后恢复；粮栈向各队配送时，补给可穿越己方和无控制陆地，绕开敌控格。己方回合开始时连通恢复 10 组织度，断供损失 15 且主动攻击兵力伤害降低 30%。休整分别恢复 25 或 10。点选双方头像查看补给虚线。常规模式的橙格可直接预览急行军。南侧山径可绕向曹军粮栈，郭淮可能从北岸绕向刘军粮栈。所有数字均为试玩参数。</li></ul></details>
 </dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <script>
 'use strict';
@@ -93,16 +101,17 @@ const $=id=>document.getElementById(id), cells=Array.from({length:165},(_,i)=>i)
 q=i=>col(i)-Math.floor(row(i)/2), x=i=>34+62*col(i)+31*(row(i)%2), y=i=>43+54*row(i),
 dist=(i,j)=>Math.max(Math.abs(q(i)-q(j)),Math.abs(row(i)-row(j)),Math.abs(q(i)-q(j)+row(i)-row(j))),
 water=i=>row(i)===4&&![62,67,72].includes(i),
-peak=i=>row(i)===0||[15,16,18,19,21,23,24,25,28,29,30,35,39,44,105,119,122,135,136,140,141,145,148,149,150,151,152,153,154,155,157,158,159,161,162,163,164].includes(i),
-trees=i=>[17,20,22,26,27,31,33,36,37,42,47,51,55,58,75,78,80,84,86,90,91,96,99,102,104,107,109,113,117,121,124,125,131,133,137,139,144,147,156,160].includes(i),
+peak=i=>row(i)===0||[15,16,18,19,21,23,24,25,28,29,30,35,39,44,105,119,122,135,136,141,148,149,150,151,152,153,154,155,157,158,159,161,162,163,164].includes(i),
+trees=i=>[17,20,22,26,27,31,33,36,37,42,47,51,55,58,75,78,80,84,86,90,91,96,99,102,104,107,109,113,117,121,124,125,131,133,137,139,140,145,147,156,160].includes(i),
 near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&!water(j)&&!peak(j))),base=[120,89],city=112,
 colors=['#b3241d','#151820'], names=['刘备军','曹军'], generals=['刘备','赵云','黄忠','张郃','夏侯渊','郭淮'], types=['步','骑','弓'];
-let army,round,streak,side,finished,selected,mode,focusCell,proposal,historyLog,area,lines,busy=false;
+const trunks=[[120,121,106,91,92],[89,88,87,86]];
+let army,round,side,finished,selected,mode,focusCell,proposal,historyLog,area,lines,busy=false;
 const living=s=>army.filter(u=>u.hp>0&&u.s===s), at=i=>army.find(u=>u.hp>0&&u.p===i),
 strength=u=>u.hp*u.org/100, radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0;
 function start(){
- army=[95,78,110,115,143,57].map((p,i)=>({p,id:i,s:Math.floor(i/3),k:i%3,hp:[9000,6500,5000][i%3],org:100,used:false}));
- round=1;streak=[0,0];side=0;finished=false;busy=false;historyLog=['黄忠沿山推进，赵云可回护西渡；郭淮在汉水北岸。'];choose(2);showCard=false;paint();size(innerWidth<700 ? 0.86 : innerHeight<560 ? 0.87 : Math.max(1,Math.min(1.45,$('scroll').clientWidth/966)))
+ army=[95,78,110,115,143,55].map((p,i)=>({p,id:i,s:Math.floor(i/3),k:i%3,hp:[9000,6500,5000][i%3],org:100,used:false}));
+ round=1;side=0;finished=false;busy=false;historyLog=['黄忠沿山推进，赵云可回护西渡；郭淮在汉水北岸。'];choose(2);showCard=false;paint();size(innerWidth<700 ? 0.86 : innerHeight<560 ? 0.87 : Math.max(1,Math.min(1.45,$('scroll').clientWidth/966)))
 }
 function refresh(){
  area=cells.map(i=>{
@@ -111,88 +120,143 @@ function refresh(){
   return {f,owner:water(i)||peak(i)?-1:(at(i)?.s??(f[0]===f[1]?-1:f[0]>f[1]?0:1))}
  });
  lines=base.map((b,s)=>{
-  const paths={};if(area[b].owner===1-s)return paths;
-  paths[b]=[b];const queue=[b];
+  const paths={},road=trunks[s];
+  for(const i of road){
+   if(area[i].owner===1-s)return paths;
+   paths[i]=road.slice(0,road.indexOf(i)+1)
+  }
+  const queue=[road.at(-1)];
   for(const i of queue)for(const j of near[i])if(!paths[j]&&area[j].owner!==1-s){
     paths[j]=paths[i].concat(j);queue.push(j)
   }return paths
  })
 }
 function choose(i){showCard=false;selected=army[i];mode=0;proposal=null;focusCell=selected.p}
+const tactics=[
+ [['奋击','伤害 ×1.5'],['震慑','压低组织度']],
+ [['突击','伤害 ×1.5'],['冲阵','压低组织度']],
+ [['强射','伤害 ×1.5'],['扰射','压低组织度']]
+];
 function options(u){
  if(!u||!u.hp||u.used||finished)return [];
- const acts=[{kind:3,to:u.p}], speed=[2,3,2][u.k], paths={[u.p]:[u.p]},costs={[u.p]:0}, queue=[u.p];
- for(const i of queue)for(const j of near[i]){
-  const c=costs[i]+(trees(j)&&u.k!==0?2:1);
-  if(c>speed+1||at(j)||j===base[1-u.s]||costs[j]<=c)continue;
-  paths[j]=paths[i].concat(j);costs[j]=c;queue.push(j)
- }
- for(const [key,c] of Object.entries(costs)){
-  const j=+key;if(!c)continue;
-  if(!u.org&&(dist(j,u.p)>1||dist(j,base[u.s])>=dist(u.p,base[u.s])))continue;
-  if(c<=speed||u.org>10)acts.push({kind:c>speed?1:0,to:j,cost:c,path:paths[j]})
+ const acts=[{kind:u.moved?6:3,to:u.p}];
+ if(!u.moved){
+  const speed=[2,3,2][u.k],paths={[u.p]:[u.p]},costs={[u.p]:0},queue=[u.p];
+  for(const i of queue)for(const j of near[i]){
+   const c=costs[i]+(trees(j)&&u.k!==0?2:1);
+   if(c>speed+1||at(j)||j===base[1-u.s]||costs[j]<=c)continue;
+   paths[j]=paths[i].concat(j);costs[j]=c;queue.push(j)
+  }
+  for(const [key,c] of Object.entries(costs)){
+   const j=+key;if(!c)continue;
+   if(!u.org&&(dist(j,u.p)>1||dist(j,base[u.s])>=dist(u.p,base[u.s])))continue;
+   if(c<=speed||u.org>10)acts.push({kind:c>speed?1:0,to:j,cost:c,path:paths[j]})
+  }
  }
  if(u.org)for(const v of living(1-u.s))if(dist(u.p,v.p)<=(u.k===2?2:1)){
-  for(const kind of u.org>15?[2,4]:[2]){
-   const damage=Math.round((600+u.hp*.14)*(kind===4?1.5:1)*(u.p===city?1.2:1)*(trees(v.p)||v.p===city||base.includes(v.p) ? 0.8 : 1));
-   acts.push({kind,to:v.p,damage:Math.min(v.hp,damage)})
+  for(const kind of [2,4,5]){
+   const cost=kind===4?20:kind===5?15:0;
+   if(cost>=u.org)continue;
+   const power=(300+u.hp*.075)*(u.p===city?1.2:1)*(lines[u.s][u.p]?1:0.7)*(trees(v.p)||v.p===city||base.includes(v.p)?0.8:1);
+   const damage=Math.min(v.hp,Math.round(power*(kind===4?1.5:kind===5 ? 0.8:1)));
+   const counter=u.k===2?0:Math.min(u.hp,Math.round((150+v.hp*.048)*(v.org?1:.5)*(v.p===city?1.2:1)));
+   acts.push({kind,to:v.p,damage,counter,cost,shock:Math.min(v.org,kind===5?38:15),label:kind===2?'普攻':tactics[u.k][kind-4][0]})
   }
  }
  return acts
 }
 const tag=u=>generals[u.id]+'·'+types[u.k], title=['行军','急行军','普攻','休整','战法'];
 function describe(u,a){
+ if(a.kind===6)return '收兵，不再攻击';
  if(a.kind===3)return '休整，恢复 '+Math.min(100-u.org,lines[u.s][u.p]?25:10)+' 组织度';
- if(a.damage)return title[a.kind]+' → '+tag(at(a.to))+'，减员 '+a.damage+'，组织 −'+Math.min(at(a.to).org,a.kind===4?25:15)+(a.kind===4?'，自身 −15':'');
- const remaining=u.org-(a.kind===1?10:0);
- return title[a.kind]+' '+a.cost+' 点至 '+place(a.to)+'，组织 '+u.org+' → '+remaining+'，控制 '+radius({...u,org:remaining})+' 圈'
+ if(a.damage)return a.label+' → '+generals[at(a.to).id]+' −'+a.damage+'兵 / −'+a.shock+'组织；己方 −'+a.counter+'兵 / −'+a.cost+'组织'+(a.counter===u.hp?' ⚠ 本队覆灭':'');
+ return title[a.kind]+'至'+place(a.to)+' · '+a.cost+'移动力，组织 −'+(a.kind?10:0)
 }
+const cuts=()=>trunks.map((t,s)=>t.find(i=>area[i].owner===1-s));
 function act(u,a){
+ const old=cuts();
  historyLog.unshift('R'+round+' '+tag(u)+' · '+describe(u,a));
  if(a.kind===3)u.org=Math.min(100,u.org+(lines[u.s][u.p]?25:10));
  else if(a.damage){
-  const v=at(a.to);v.hp-=a.damage;v.org=Math.max(0,v.org-(a.kind===4?25:15));if(a.kind===4)u.org-=15;
-  if(!v.hp)historyLog.unshift(tag(v)+' 已退场')
- }else{u.p=a.to;if(a.kind===1)u.org-=10}
- u.used=true;refresh();
- if(!living(1-u.s).length)finish(u.s,'对方部队已全部退场')
+  const v=at(a.to);v.hp-=a.damage;v.org-=a.shock;u.org-=a.cost;u.hp-=a.counter;
+  for(const p of [u,v])if(!p.hp)historyLog.unshift(tag(p)+' 已退场')
+ }else if(a.path){u.p=a.to;u.moved=true;if(a.kind===1)u.org-=10}
+ u.used=!a.path;refresh();
+ if(a.path&&!options(u).some(b=>b.damage))u.used=true;
+ cuts().forEach((i,s)=>{if(i!==old[s])historyLog.unshift(names[s]+(i==null?'粮道恢复':'粮道被截断'))});
+ if(!army[2].hp)finish(1,'黄忠部队覆灭，未能完成任务。');
+ else if(!army[4].hp)finish(0,'夏侯渊部队全灭，黄忠存活。')
 }
 function begin(s){
  side=s;refresh();
  for(const u of living(s)){
-  u.used=false;const linked=lines[s][u.p];u.org=Math.max(0,Math.min(100,u.org+(linked?10:-10)));
-  if(!linked)historyLog.unshift(tag(u)+' 断供，组织度下降')
+  u.used=false;u.moved=false;const linked=lines[s][u.p];u.org=Math.max(0,Math.min(100,u.org+(linked?10:-15)));
+  if(!linked)historyLog.unshift(tag(u)+' 断供，组织度 −15')
  }refresh()
 }
 function ai(u){
+ const raid=u.id===5&&army[4].hp>2000;
+ const goal=raid?92:u.id===4?(army[4].hp<2400?115:city):army[2].p;
+ const steps={[goal]:0},queue=[goal];
+ for(const i of queue)for(const j of near[i])if(steps[j]==null){steps[j]=steps[i]+1;queue.push(j)}
  const score=a=>{
-  if(a.damage)return 60+a.damage/110+(a.to===city?80:0)+(a.damage===at(a.to).hp?80:0)-(a.kind===4&&u.org<35?28:0);
-  if(a.kind===3)return u.p===city?50:u.org<25?45:0;
-  if(u.p===city)return -100;
-  return (a.to===city?115:0)+35-10*dist(a.to,city)+(lines[1][a.to]?5:0)-(a.kind===1?4:0)+
-  (u.k===2&&dist(a.to,city)===2?12:0)
+  if(a.damage)return (raid&&!u.moved&&dist(u.p,92)>1?5:105)+a.damage/70-a.counter/55+(at(a.to).id===2?36:0)+(a.damage===at(a.to).hp?55:0)-(a.counter===u.hp&&u.id===4?260:0)+(a.kind===5&&a.shock>=at(a.to).org&&a.shock>15?29:0);
+  if(a.kind===6)return 0;
+  if(a.kind===3)return u.org<18?96:u.p===goal?65:4;
+  const canHit=living(0).some(v=>dist(a.to,v.p)<=(u.k===2?2:1));
+  return 70-(raid?9:6)*steps[a.to]+(canHit?(raid?2:18):0)+(a.to===goal?19:0)+(lines[1][a.to]?6:0)-(a.kind===1?3:0)
  };
  return options(u).sort((a,b)=>score(b)-score(a))[0]
 }
 function endRound(){
  if(finished)return;
- const owner=at(city)?.s;
- streak=streak.map((v,s)=>owner===s?v+1:0);
- if(streak.includes(3))return finish(owner,'连续三轮守住定军山');
- if(round===10)return finish(-1,'十轮结束，双方均未连续守山三轮');
+ if(round===10)return finish(1,'十轮已过，夏侯渊仍在战场。');
  round++;begin(0);choose(living(0)[0].id);busy=false;paint();center(selected.p)
+}
+async function animateAction(u,a){
+ if(!a.path&&!a.damage)return;
+ const node=$('map').querySelector('[data-army="'+u.id+'"]');
+ if(!node||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const translate=i=>'translate('+x(i)+'px,'+y(i)+'px)';
+ const fx=(el,frames,duration)=>el.animate(frames,{duration,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+ if(a.path){
+  await fx(node,a.path.map(i=>({transform:translate(i)})),a.path.length*155);return
+ }
+ const victim=$('map').querySelector('[data-army="'+at(a.to).id+'"]');
+ if(u.k===2){
+  $('map').insertAdjacentHTML('beforeend','<circle r="5" fill="#ffe795" stroke="#583823" id="bolt"/>');
+  await fx($('bolt'),[{transform:translate(u.p)},{transform:translate(a.to)}],290)
+ }else{
+  const mid='translate('+(x(u.p)*.55+x(a.to)*.45)+'px,'+(y(u.p)*.55+y(a.to)*.45)+'px)';
+  await fx(node,[{transform:translate(u.p)},{transform:mid},{transform:translate(u.p)}],300)
+ }
+ const flash=fx(victim,[{opacity:1},{opacity:.25},{opacity:1}],280);
+ const nums=[[a.to,a.damage],[u.p,a.counter]].filter(pair=>pair[1]).map(([p,n])=>{
+  $('map').insertAdjacentHTML('beforeend',textAt(x(p),y(p)-8,'−'+n,22,'#ffe481'));
+  return fx($('map').lastElementChild,[{transform:'translateY(0)'},{transform:'translateY(-32px)'}],470)
+ });
+ await Promise.all([flash,...nums])
+}
+async function execute(u,a){
+ $('hint').textContent=tag(u)+' · '+describe(u,a);
+ if(side)center(a.path?a.path[Math.floor(a.path.length/2)]:a.to);
+ try{await animateAction(u,a)}catch(e){console.warn(e)}
+ act(u,a)
 }
 async function enemy(){
  busy=true;proposal=null;showCard=false;begin(1);paint();
  for(const u of living(1)){
-  await new Promise(resolve=>setTimeout(resolve,430));
-  act(u,ai(u));if(finished)return;if(!selected.hp)choose(living(0)[0].id);paint()
+  if(!u.hp)continue;
+  do{
+   await new Promise(resolve=>setTimeout(resolve,190));
+   await execute(u,ai(u));if(finished)return;if(!selected.hp)choose(living(0)[0].id);paint()
+  }while(!u.used)
  }
  endRound()
 }
 const points=Array.from({length:6},(_,i)=>[Math.sin(i*Math.PI/3)*35.8,Math.cos(i*Math.PI/3)*35.8].join(',')).join(' ');
 const place=i=>locations[i]|| (water(i)?'汉水':peak(i)?'险峰':trees(i)?'林地':'河谷');
-const locations={46:'阳平关',62:'西渡',67:'中渡',72:'东渡',112:'定军山',120:'金牛道',89:'南郑方向',115:'东围',143:'南围'};
+const locations={140:'山径',145:'间道',92:'刘军粮栈',86:'曹军粮栈',33:'天荡山麓',46:'阳平关',62:'西渡',67:'中渡',72:'东渡',112:'定军山',120:'金牛道',89:'南郑方向',115:'东围',143:'南围'};
 const defs=`<defs>
 <linearGradient id="land" x2=".3" y2="1"><stop stop-color="#acac78"/><stop offset=".46" stop-color="#dfce97"/><stop offset=".7" stop-color="#d3bc82"/><stop offset="1" stop-color="#96a06f"/></linearGradient>
 <linearGradient id="cliff" x2="0" y2="1"><stop stop-color="#ece1ba"/><stop offset=".3" stop-color="#aaa688"/><stop offset="1" stop-color="#54614c"/></linearGradient>
@@ -214,13 +278,69 @@ function terrain(i){
  }
  return `<g transform="translate(${x(i)} ${y(i)})">${art}</g>`
 }
+function detail(){
+ let out='';
+ function line(d,c,w,alpha=1){out+='<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-linecap="round" opacity="'+alpha+'"/>'}
+ // Foothill contours along the southern ridge, fading into the basin.
+ for(let n=0;n<11;n++){
+  const b=395+n*9;
+  line('M120 '+b+'q75 -30 138 5t105 -5q72 -54 141 -24t98 2q78 -27 145 25t194 14','#866943',1,.35)
+ }
+ for(let n=0;n<6;n++)line('M15 '+(156+n*8)+'Q160 75 292 '+(135+n*7)+'T595 134T961 '+(166+n*4),'#807446',1.3,.32);
+ for(const i of [34,40,49,53,56,76,81,85,88,93,97,100,103,108,116,123,130,138]){
+  const a=x(i),b=y(i);
+  out+='<g transform="translate('+a+' '+b+') rotate('+(i%2?15:-16)+')">';
+  for(let k=0;k<5;k++)out+='<path d="M-22 '+(k*6-18)+'h42l-2 5h-42Z" fill="'+['#a89958','#c39848','#afad61','#d5b977'][(i+k)%4]+'" opacity=".62"/>';
+  if(i%2)for(let k=0;k<3;k++)out+='<g transform="translate('+(k*12-14)+' '+(k%2*9-6)+')"><rect width="11" height="8" fill="#f7dba0"/><path d="M-3 2L5-6 14 2Z" fill="#5c503e"/><rect x="4" y="4" width="3" height="4" fill="#785736"/></g>';
+  out+='</g>'
+ }
+ for(const i of [15,18,23,26,31,39,105,141,148,158]){
+  for(let k=0;k<7;k++){
+   const px=x(i)+k*7-26,py=y(i)+12+6*Math.sin(i+k);
+   line('M'+px+' '+py+'l-6 9 4-1 -4 6','#334732',.9,.62)
+  }
+ }
+ for(const i of [62,67,72]){
+  for(let k=0;k<3;k++){
+   const a=x(i)-28-k*7,b=228+k*5;
+   line('M'+a+' '+b+'l2 -11m-2 11 -3-7m3 7 5-6','#696e40',1.6,.9)
+  }
+ }
+ const stream='M83 0Q145 87 91 144T88 257';
+ line(stream,'#bba670',17);line(stream,'#548787',12);line(stream,'#9cc2b7',5);
+ for(const i of [112,115,143,46]){
+  const a=x(i),b=y(i);out+='<g transform="translate('+a+' '+b+')">';
+  for(let k=-3;k<=3;k++)line('M'+(k*8-2)+' 11l4 8m-4 0l4-8','#593b26',2);
+  for(const sign of [-1,1])out+='<path d="M'+sign*21+' -2v-24l13 4-13 6" fill="'+colors[i===112||i===46?0:1]+'" stroke="#604533"/>';
+  out+='</g>'
+ }
+ return out
+}
+function supplyOverlay(){
+ let out='';
+ for(const [s,path] of trunks.entries()){
+  const cut=cuts()[s];
+  out+=route(path,colors[s],'4 5');
+  const i=path.at(-1);
+  out+=`<g transform="translate(${x(i)} ${y(i)})"><path d="M-15 9V-8H15V9Z" fill="#ffe2a4" stroke="#634c2c"/><path d="M-20-7L0-19 20-7Z" fill="${colors[s]}"/><path d="M-6 9V-3H6V9" fill="#805631"/></g>`;
+  if(cut!=null)out+=textAt(x(cut),y(cut)-23,'断粮',15,'#ffbf66')
+ }
+ return out
+}
 function landscape(){
  let art=defs+'<rect width="966" height="626" fill="url(#land)"/><rect width="966" height="626" fill="url(#grain)"/>'+cells.map(terrain).join('');
- const river='M-30 257 Q120 236 231 261T455 259T704 261T1000 245';
+ art+=detail();
+ const river='M-30 257 Q110 222 182 257C275 305 339 216 468 259S680 221 780 258Q875 291 1000 240';
  for(const [stroke,width] of [['#857a50',55],['#f1dba8',51],['#4a8285',45],['#74aaab',34],['#8db9b2',16]])art+=`<path d="${river}" fill="none" stroke="${stroke}" stroke-width="${width}"/>`;
  for(let k=0;k<30;k++)art+=`<path d="M${k*34} ${248+k%4*6}q9 -3 20 0" stroke="#edf1cb" opacity=".65" fill="none"/>`;
- for(const d of ['M0 490Q96 478 158 259L189 205Q305 165 466 240L499 400 691 425 779 343 970 316','M158 259Q170 365 310 375L499 420','M965 317L780 318 778 238Q640 168 189 205']){
+ for(const d of ['M96 478Q242 580 375 529L456 484Q547 487 682 531T848 396L780 343','M0 490Q96 478 158 259L189 205Q305 165 466 240L499 400 691 425 779 343 970 316','M158 259Q170 365 310 375L499 420','M965 317L780 318 778 238Q640 168 189 205']){
   for(const [c,w] of [['#957043',6],['#efd59f',3]])art+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+ }
+ for(const i of [46,112,115,143,86,92]){
+  for(let k=0;k<3;k++){
+   const a=x(i)-25+k*18,b=y(i)-18-(k%2)*6;
+   art+='<g transform="translate('+a+' '+b+')"><path d="M-10 6L0-6 10 6Z" fill="#f8de9b" stroke="#8c6037"/><path d="M0-6L4 6H0Z" fill="#785635"/></g>'
+  }
  }
  for(const i of [62,67,72])art+=`<g transform="translate(${x(i)} 259)"><path stroke="#67472d" stroke-width="25" d="M0-34V34"/><path stroke="#dcac6e" stroke-width="21" stroke-dasharray="5 2" d="M0-34V34"/></g>`;
  for(const dx of [-40,-19,10,35])art+=use('mt',x(city)+dx,y(city)-10+Math.abs(dx)*.33,dx===10?1.35:.86);
@@ -261,12 +381,12 @@ function scene(legal){
   if(i===selected.p||i===proposal?.to)layer+=hex('none','#fff8d6',4,.98);
   art+=`<g transform="translate(${x(i)} ${y(i)})">${layer}</g>`
  }
- art+=route(lines[viewer.s][viewer.p],colors[viewer.s],'9 6')+route(proposal?.path,'#007464','none');
+ art+=supplyOverlay()+route(lines[viewer.s][viewer.p],colors[viewer.s],'9 6')+route(proposal?.path,'#007464','none');
  for(const [key,name] of Object.entries(locations)){
   const i=+key;
   art+=textAt(x(i)+(at(i)&&[115,143].includes(i)?51:0),y(i)+(at(i)?[115,143].includes(i)?0:-36:25),name,i===city?19:15,i===city?'#ffde6e':'#fff1c5')
  }
- for(const u of army)if(u.hp)art+=`<g transform="translate(${x(u.p)} ${y(u.p)})">${portrait(u)}</g>`;
+ for(const u of army)if(u.hp)art+=`<g data-army="${u.id}" transform="translate(${x(u.p)} ${y(u.p)})">${portrait(u)}</g>`;
  return art+cells.map(i=>`<g class="tile" data-cell="${i}" transform="translate(${x(i)} ${y(i)})">${hex('transparent')}</g>`).join('')
 }
 function actions(){
@@ -274,12 +394,12 @@ function actions(){
 }
 function tap(i){
  if(busy||finished)return;
- if(showCard&&i===focusCell){showCard=false;proposal=null;mode=0;paint();return}
+ if(showCard&&i===focusCell&&at(i)!==selected&&!proposal){showCard=false;proposal=null;mode=0;paint();return}
  const a=actions().find(a=>a.to===i),u=at(i);
  if(u&&u.s===0)choose(u.id);
  else if(a)proposal=a;
  else proposal=null;
- focusCell=i;showCard=!!(a||u);paint()
+ focusCell=i;showCard=true;paint()
 }
 function group(id,items,index,fn){
  const el=$(id);el.replaceChildren();
@@ -327,31 +447,65 @@ function paint(){
  refresh();
  const u=selected, f=area[focusCell],v=at(focusCell)||u;
  $('turn').textContent='第 '+round+' / 10 轮 · '+(finished?'已结束':side?'曹军思考中':'刘备军行动');
- $('hold').innerHTML='<span class="liuText">刘备 '+streak[0]+'/3</span>　<span class="caoText">曹操 '+streak[1]+'/3</span>';
+ $('hold').innerHTML='<span class="liuText">黄忠 '+army[2].hp+'</span>　<span class="caoText">夏侯渊 '+army[4].hp+'</span>';
+ $('supplyStatus').textContent=cuts().map((v,i)=>names[i]+(v==null?' · 粮道通':' · 粮道断')).join('　');
  $('map').innerHTML=scene(actions());
  $('inspect').textContent=place(focusCell)+' · '+(water(focusCell)||peak(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1]))+'　'+generals[v.id]+(lines[v.s][v.p]?' · 连通':' · 断供');
  $('unit').hidden=!showCard||busy||finished;
- const info=proposal?.damage?v:proposal?u:v;
+ const info=at(focusCell)||u;
+ const i=focusCell;
+ const effect=i===city?'高地 · 主动兵力伤害 +20% · 受击兵力损失 −20%':
+   peak(i)||water(i)?'不可通行 · 阻断补给':trees(i)?'林地 · 步耗 1，骑弓耗 2 · 受击 −20%':
+   base.includes(i)?'粮源 · 受击 −20%':row(i)===4?'渡口 · 可通行':trunks.some(t=>t.includes(i))?'粮道 · 敌控可截断':'移动消耗 1';
+ $('ground').textContent=place(i)+' · '+effect;
+ $('unit').classList.toggle('landOnly',!at(i)&&!proposal);
  $('face').style.backgroundPosition=(info.id%3)*50+'% '+Math.floor(info.id/3)*100+'%';
  $('face').style.borderColor=colors[info.s];
  $('who').textContent=tag(info)+'兵 · '+(info.s?'曹军':'刘备军');
  $('who').className=info.s?'caoText':'liuText';
  $('meta').textContent='移动 '+[2,3,2][info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(lines[info.s][info.p]?'连通':'断供');
  $('stats').innerHTML=[['兵力',info.hp,info.hp/[9000,6500,5000][info.k]*100,'#b8d3b6'],['组织度',info.org,info.org,'#ebc372']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
- group('modes',info.s?[]:['常规','急行军','战法','休整'],[0,1,4,3].indexOf(mode),i=>{mode=[0,1,4,3][i];proposal=mode===3?options(u).find(a=>a.kind===3):null;focusCell=u.p;showCard=mode===3;paint()});
- for(const [i,b] of [...$('modes').children].entries())b.disabled=b.disabled||u.used||i===1&&!options(u).some(a=>a.kind===1)||i===2&&!options(u).some(a=>a.kind===4);
- $('plan').textContent=proposal?describe(u,proposal):info.s?'敌军情报 · '+(lines[1][info.p]?'南郑方向来粮':'粮道中断'):u.used?'本轮已行动':'';
- $('hint').textContent=finished?historyLog[0]:busy?'曹军正在行动…':proposal?'点确认执行，点其他格改选。':u.used?'本队已行动，请切换部队或结束回合。':mode===4?'点金环目标使用战法。':!u.org?'整顿中，可向基地撤一步或休整。':'选中 '+tag(u)+' · 点青格移动、橙格急行军或金环敌军普攻。';
+ const choices=options(u);
+ const skills=tactics[u.k];
+ const target=proposal?.damage?proposal.to:null;
+ function selectMode(m){
+  mode=m;proposal=null;focusCell=u.p;showCard=m===7||m===3||m===6;
+  if(m===3||m===6)proposal=choices.find(a=>a.kind===m);
+  if(m===4||m===5){
+   const targets=choices.filter(a=>a.kind===m);
+   proposal=targets.find(a=>a.to===target)||(targets.length===1?targets[0]:null);
+   if(proposal){focusCell=proposal.to;showCard=true}
+  }
+  paint()
+ }
+ const menu=mode===7, ids=menu?[4,5,0]:u.moved?[0,7,6]:[0,1,7,3];
+ const labels=menu?skills.map(([name,e],i)=>name+' · '+e+' / −'+(i?15:20)).concat('返回'):u.moved?['普攻','战法','收兵']:['常规','急行军','战法','休整'];
+ $('modes').classList.toggle('sub',menu);
+ $('modes').style.gridTemplateColumns=menu?'1fr':'repeat('+ids.length+',1fr)';
+ const active=!info.s||proposal?.damage;
+ group('modes',active&&!u.used?labels:[],ids.indexOf(mode),i=>selectMode(ids[i]));
+ for(const [i,b] of [...$('modes').children].entries()){
+  const id=ids[i];
+  b.disabled=b.disabled||[1,4,5].includes(id)&&!choices.some(a=>a.kind===id)
+ }
+ $('plan').textContent=proposal?describe(u,proposal):menu?(choices.some(a=>a.damage)?'伤害型耗 20，组织型耗 15。':'暂无目标，先移动到射程内。'):info.s?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 可选攻击或收兵':'';
+ $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'确认执行或重新选格':u.used?'请选择下一队或结束回合':mode===4||mode===5?'点金环目标使用'+skills[mode-4][0]:u.moved?'点敌军普攻，或点本队选择战法、收兵。':!u.org?'整顿中，可向基地撤一步或休整。':tag(u)+' · 青格行军，橙格急行，金环攻击';
+ $('go').textContent=proposal?.damage?'确认'+proposal.label:proposal?.kind===6?'不攻击，结束本队行动':'确认行动';
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished;$('reset').disabled=busy&&!finished;
+ for(const id of ['fit','plus','minus'])$(id).disabled=busy;
  $('next').disabled=busy||finished||!living(0).some(a=>!a.used);
  $('log').replaceChildren(...historyLog.slice(0,16).map(t=>{let p=document.createElement('p');p.textContent=t;p.className=generals.slice(3).some(n=>t.includes('· '+n))?'cao':'liu';return p}));
 
 }
 $('map').onclick=e=>{const g=e.target.closest('[data-cell]');if(g)tap(+g.dataset.cell)};
-$('go').onclick=()=>{
+$('go').onclick=async()=>{
  if(!proposal||busy||finished)return;
- const a=proposal;proposal=null;act(selected,a);if(finished)return;
- choose((living(0).find(u=>!u.used)||selected).id);paint();center(selected.p)
+ const a=proposal,u=selected;proposal=null;busy=true;showCard=false;paint();
+ await execute(u,a);if(finished)return;
+ busy=false;
+ if(!u.used){choose(u.id);showCard=true}
+ else choose((living(0).find(v=>!v.used)||living(0)[0]).id);
+ paint();center(selected.p)
 };
 function ask(t,p,label,fn){
  const box=$('popup');box.querySelector('h2').textContent=t;box.querySelector('p').textContent=p;
