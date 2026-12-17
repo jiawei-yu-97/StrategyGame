@@ -486,7 +486,7 @@ function paint(){
  group('modes',active&&!u.used?labels:[],ids.indexOf(mode),i=>selectMode(ids[i]));
  for(const [i,b] of [...$('modes').children].entries()){
   const id=ids[i];
-  b.disabled=b.disabled||(id===7&&!choices.some(a=>a.kind===4||a.kind===5))||[1,4,5].includes(id)&&!choices.some(a=>a.kind===id)
+  b.disabled=b.disabled||(id===3&&u.org>=100)||(id===7&&!choices.some(a=>a.kind===4||a.kind===5))||[1,4,5].includes(id)&&!choices.some(a=>a.kind===id)
  }
  $('plan').textContent=proposal?describe(u,proposal):menu?(choices.some(a=>a.damage)?'伤害型耗 20，组织型耗 15。':'暂无目标，先移动到射程内。'):info.s?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 可选攻击或收兵':'';
  $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'确认执行或重新选格':u.used?'请选择下一队或结束回合':mode===4||mode===5?'点金环目标使用'+skills[mode-4][0]:u.moved?'点敌军普攻，或点本队选择战法、收兵。':!u.org?'整顿中，可向基地撤一步或休整。':tag(u)+' · 青格行军，橙格急行，金环攻击';
