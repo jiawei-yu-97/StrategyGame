@@ -4,6 +4,11 @@ const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8'
 new Function('assert',src+'\n('+simulate.toString()+')()')(assert);
 function simulate(){
  init();
+ assert.equal(cityCells.size,12);
+ for(const i of cityCells)assert(!pass(i));
+ assert.equal(outskirts.length,10);
+ assert(outskirts.every(i=>cityDistance(i)===1));
+ assert(lines[1][pos(22,1)]?.length===2);
  const archer={...army[0],k:2,p:pos(14,14)},other={...army[10],k:2,p:pos(15,14)};
  for(const k of [2,4,5]){
   const shot=duel(archer,other,k);
@@ -74,9 +79,9 @@ function simulate(){
    assert(!moves(u).some(a=>a.path.some(i=>land[i]==='城池')))
   }
  }
- init();army[0].p=pos(29,19);refresh();assert(controls());
+ init();army[0].p=pos(28,19);refresh();assert(controls());
  army[16].hp=army[0].hp;refresh();assert.equal(cityOwner(),-1);assert(!controls());
- init();army[16].hp=0;army[0].p=pos(29,19);refresh();
+ init();army[16].hp=0;army[0].p=pos(28,19);refresh();
  for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
  living(1).forEach(u=>u.hp=0);assert(result()[1].includes('完全'));
  init();living(0).forEach(u=>u.hp=0);assert.equal(result()[0],1);

@@ -20,6 +20,12 @@ const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 const sources=[pos(6,31),pos(20,1)];
 locations[sources[0]]='剑阁';locations[sources[1]]='长安';
+// Offset rows: each city occupies two columns on two successive rows.
+const footprint=(c,r)=>[pos(c,r),pos(c+1,r),pos(c,r+1),pos(c+1,r+1)];
+const cities=new Map([[city,footprint(29,19)],[sources[0],footprint(6,31)],[sources[1],footprint(20,0)]]);
+const cityCells=new Set([...cities.values()].flat());
+const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
+const cityDistance=i=>cityDistances[i];
 const trunks=[
  [seq(13,i=>pos(6,31-i)),[...seq(12,i=>pos(6,31-i)),pos(5,19),pos(4,19),pos(3,19)]],
  [[...seq(10,i=>pos(20-i,1)),...seq(11,i=>pos(11,i+2))],
@@ -29,7 +35,7 @@ const roads=new Set(trunks.flat(2)),depots=trunks.flat().map(t=>t.at(-1));
 depots.forEach((p,i)=>locations[p]=i<2?'刘军粮栈':'曹军粮栈');
 const land=cells.map(i=>{
  const r=row(i),c=col(i),seed=(i*71+c*c*23+r*r*11)%101;
- if(i===city||sources.includes(i))return '城池';
+ if(cityCells.has(i))return '城池';
  if(i===gate)return '关隘';
  if(depots.includes(i))return '营垒';
  if(roads.has(i))return '古道';
@@ -39,6 +45,9 @@ const land=cells.map(i=>{
  return seed<17?'林地':seed<32?'丘陵':'平原'
 });
 const pass=i=>land[i]!=='城池'&&!!rules.terrain[land[i]],near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&pass(j)));
+const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
+const outskirts=perimeter(city);
+const exits=new Map(sources.map(i=>[i,perimeter(i)]));
 const roster=[
  ['刘备',7,14,0,8000,87,75,78,92,3],['赵云',8,13,1,5000,91,96,78,68,6],
  ['黄忠',9,15,2,5000,88,94,68,52,6],['张飞',8,18,0,6000,83,98,56,34,3],
@@ -80,7 +89,7 @@ function refresh(){
   // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
   const paths=[],stops=[],queue=[source];
   paths[source]=[source];stops[source]=0;
-  for(const i of queue)for(const j of near[i]){
+  for(const i of queue)for(const j of exits.get(i)??near[i]){
    if(area[j].owner===1-s)continue;
    const count=stops[i]+Number(depots.includes(j));
    if(!paths[j])queue.push(j);
@@ -94,10 +103,10 @@ function refresh(){
 }
 function cityOwner(){
  const totals=[0,0];
- for(const u of army)if(u.hp&&dist(city,u.p)===1)totals[u.s]+=u.hp;
+ for(const u of army)if(u.hp&&cityDistance(u.p)===1)totals[u.s]+=u.hp;
  return totals[0]===totals[1]?-1:+(totals[1]>totals[0])
 }
-const controls=()=>cityOwner()===0&&near[city].some(i=>at(i)?.s===0&&lines[0][i]);
+const controls=()=>cityOwner()===0&&outskirts.some(i=>at(i)?.s===0&&lines[0][i]);
 const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
 function auraEffect(u,key){
@@ -217,13 +226,13 @@ function result(end=false){
 function ai(u){
  const acts=options(u),foes=living(1-u.s),friends=living(u.s).filter(v=>v!==u);
  const nearest=p=>Math.min(99,...foes.map(v=>dist(p,v.p)));
- const defend=u.s&&foes.some(v=>dist(city,v.p)<=7);
- const goal=defend||!u.s&&(!controls()||dist(u.p,city)===1&&!secured)?city:null;
+ const defend=u.s&&foes.some(v=>cityDistance(v.p)<=7);
+ const goal=defend||!u.s&&(!controls()||cityDistance(u.p)===1&&!secured)?city:null;
  const value=a=>{
   if(a.label){
    const v=at(a.to);
    return a.damage*(1+level(v.xp)*.04)+a.loss*20-a.counter*(.85+level(u.xp)*.06)-a.self*9+
-    (a.damage===v.hp?2600:0)-(a.counter===u.hp?2400:0)+(dist(v.p,city)===1?4000:0)
+    (a.damage===v.hp?2600:0)-(a.counter===u.hp?2400:0)+(cityDistance(v.p)===1?4000:0)
   }
   if(a.kind===3)return (u.cap-u.org)*9;
   if(a.kind===8)return 50;
@@ -233,7 +242,7 @@ function ai(u){
   const d=nearest(p),support=friends.filter(v=>dist(v.p,p)<=2).length;
   const pressure=zoc(u,p),road=trunks[1-u.s].some(t=>t.includes(p));
   const probe={...u,p},power=stats(probe);
-  return -d*120-(goal===null?0:dist(p,goal)*190)+(dist(p,city)===1&&goal!==null?1200:0)
+  return -d*120-(goal===null?0:cityDistance(p)*190)+(cityDistance(p)===1&&goal!==null?1200:0)
    +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(road?240:0)+(lines[u.s][p]?150:0)
  };
