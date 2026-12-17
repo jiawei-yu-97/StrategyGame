@@ -48,9 +48,9 @@ svg{width:100%;display:block}svg text{fill:#173d38;font-size:15px;text-anchor:mi
 main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table{margin-top:16px}
 @media(max-width:760px){.pair{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.flow button{padding:10px;font-size:13px}.flow strong{font-size:16px}nav>*{width:100%}dialog{padding:18px}.panel{padding:13px}td,th{font-size:14px}}
 </style>
-<header><a href="play.html" style="display:block;background:#ffe1a2;color:#163b37;text-align:center;padding:12px;border-radius:9px;font-weight:bold;text-decoration:none;margin-bottom:16px">▶　汉中之战 · 定军山　｜　破夏侯，保黄忠</a><a style="color:#f4d399;display:block;margin-bottom:12px" href="river.html">原型对照 · 河谷争夺战 →</a><small>STRATEGYGAME　 /　 设计工作台</small><h1>一回合，四个决策</h1>点击步骤，查看对应规则
+<header><a href="play.html" style="display:block;background:#ffe1a2;color:#163b37;text-align:center;padding:12px;border-radius:9px;font-weight:bold;text-decoration:none;margin-bottom:16px">▶　汉中之战　｜　阳平对峙 · 争夺南郑</a><a style="color:#f4d399;display:block;margin-bottom:12px" href="river.html">原型对照 · 河谷争夺战 →</a><small>STRATEGYGAME　 /　 设计工作台</small><h1>一回合，四个决策</h1>点击步骤，查看对应规则
 <div class="flow"><button data-doc="06"><small>01 →</small><strong>查看局势</strong>收入与预警</button><button data-doc="03"><small>02 →</small><strong>调配人才</strong>带队或治理</button><button data-doc="01"><small>03 →</small><strong>地图行动</strong>预览与确认</button><button data-doc="05"><small>04 ↺</small><strong>回合结算</strong>补给与恢复</button></div></header>
-<div class="library"><button data-doc="02"><strong>兵种图鉴　08 →</strong>首轮 3 种 · 对比能力</button><button data-doc="03"><strong>人物图鉴　16 →</strong>首轮 6 人 · 查看特技</button></div><div id="ai">
+<div class="library"><button data-doc="07"><strong>汉中战役 →</strong>45 × 33 格 · 南郑驻守与胜负</button><button data-doc="05"><strong>双线补给 →</strong>古道截断与逐轮减员</button></div><div class="library"><button data-doc="02"><strong>兵种图鉴　08 →</strong>首轮 3 种 · 对比能力</button><button data-doc="03"><strong>人物图鉴　16 →</strong>首轮 6 人 · 查看特技</button></div><div id="ai">
 <h2>AI 决策实验室 <small> / 初步提案</small></h2>
 <div class="pair">
 <div class="panel"><h3>哪一步最值得走？</h3>
@@ -71,12 +71,12 @@ main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table
 <button data-doc="11">效用公式与十项特征 →</button></div>
 </div></div>
 <div id="march" class="panel">
-<small>已确认机制 · 数值为试玩示例</small><h2>抢先到桥头，还是留力应战？</h2>
+<small>已确认机制 · 数值为试玩示例</small><h2>步队急行 · 抢桥还是留力？</h2>
 <div class="tabs"><button>普通行军</button><button>急行军</button></div>
-<div class="pair"><div><svg viewBox="0 0 340 90" role="img" aria-label="桥头距离起点四格">
+<div class="pair"><div><svg viewBox="0 0 340 90" role="img" aria-label="桥头距离起点六格">
 <path d="M26 37H314" stroke="#d2dcd7" stroke-width="6"/>
 <path id="distance" stroke="#16776b" stroke-width="6"/>
-<g fill="white" stroke="#16776b" stroke-width="2"><circle cx="26" cy="37" r="7"/><circle cx="98" cy="37" r="7"/><circle cx="170" cy="37" r="7"/><circle cx="242" cy="37" r="7"/><circle cx="314" cy="37" r="7"/></g>
+<g fill="white" stroke="#16776b" stroke-width="2"><circle cx="26" cy="37" r="7"/><circle cx="74" cy="37" r="7"/><circle cx="122" cy="37" r="7"/><circle cx="170" cy="37" r="7"/><circle cx="218" cy="37" r="7"/><circle cx="266" cy="37" r="7"/><circle cx="314" cy="37" r="7"/></g>
 <text x="26" y="73">起点</text><text x="314" y="73">桥头</text>
 <path id="marchFlag" fill="#b06421" d="M0 37V5L22 13 3 21V37Z"/></svg></div>
 <div><label><input type="checkbox" id="impact"> 模拟随后受到 15 点冲击</label>
@@ -198,7 +198,7 @@ const tables={
 '02':['兵种','兵种|阶段|定位',...catalogs['02'].map(r=>r.slice(0,3).join('|'))],
 '03':['岗位','人物|岗位|特技',...catalogs['03'].filter(r=>r[1]==='首轮').map(r=>[r[0],r[2],r[4]].join('|'))],
 '06':['收支','项目|变动|余额','期初|—|60','城市收入|+20|80','固定开销|−15|65','建设需 70|顺延|65'],
-'04':['光环','范围|来源|恢复加成','仅甲|甲|5','重叠|甲、乙|8','乙离开|甲|5'],
+'04':['光环','范围|来源|统帅增益','仅甲|甲|5','重叠|甲、乙|8','乙离开|甲|5'],
 '09':['路线图','阶段|内容|验收','一|纸面推演|三回合有取舍','二|单局原型|手机完成一局','三|逐项比较|记录耗时与选择']};
 function grid(el,id){let table=add(el,'table','');tables[id].slice(1).forEach((row,i)=>{let tr=add(table,'tr','');row.split('|').forEach(v=>add(tr,i?'td':'th',v))})}
 const openDoc=id=>show(data.find(d=>d.id===id));
@@ -239,11 +239,11 @@ get('#routes button').click();function demo(host,id){
       caption=['60 + 20 − 15 = 65。建设需要 70，余额全部保留。','沿用上回合的 65，净收入仍为 5。刚好达到门槛，只扣一次。','从 0 开始，本回合净收入 5。已完成的项目不会再次扣费。'][i];
     }else if(id==='04'){
       const away=i===1, bx=away?282:222;
-      art=label(180,21,'友军恢复 +'+(away?5:8),ink,18);
+      art=label(180,21,'友军统帅 +'+(away?5:8),ink,18);
       for(const [x,c] of [[114,ink],[bx,gold]])art+='<circle cx="'+x+'" cy="112" r="73" fill="'+c+'" fill-opacity=".12" stroke="'+c+'" stroke-dasharray="4 3"/>';
       for(const [x,c,t] of [[114,ink,'甲 +5'],[bx,'#996114','乙 +8'],[168,'#33475b','友军']])art+=rect(x-24,97,48,30,c)+label(x,117,t,'white',13);
       art+=label(180,210,away?'乙移出范围，甲生效':'同类取最高值，乙生效');
-      caption=away?'友军只处于甲的覆盖范围，恢复加成从 8 降到 5。':'两种同类效果同时覆盖友军，只取较大的 8，不叠加到 13。圆圈仅表示覆盖关系。';
+      caption=away?'友军只处于甲的覆盖范围，统帅增益从 8 降到 5。':'两种同类效果同时覆盖友军，只取较大的 8，不叠加到 13。圆圈仅表示覆盖关系。';
     }else{
       const loss=[10,25,30][i], left=Math.max(25-loss,0);
       art=label(180,24,left?'可继续行动':'进入整顿',left?ink:red,18);
@@ -252,7 +252,7 @@ get('#routes button').click();function demo(host,id){
         art+=label(30,y+15,t)+rect(60,y,242,20,pale)+rect(60,y,242*v/30,20,j===1?red:ink)+label(329,y+15,v);
       }
       art+=label(180,218,'组织度下限为 0');
-      caption=left?'组织度从 25 降至 15，尚未触发整顿。':'组织度归零，保留剩余兵力。整顿期间可以撤回，恢复到阈值后才能再行动。';
+      caption=left?'组织度从 25 降至 15，尚未触发整顿。':'组织度归零，保留剩余兵力。可以移动和反击，恢复后才可主动攻击。';
     }
     fig.innerHTML='<svg viewBox="0 0 360 233" role="img" aria-label="'+options[0]+' · '+options[i+1]+'">'+art+'</svg>';
     note.textContent=caption;
@@ -266,11 +266,11 @@ for(const [id,title] of [['06','示例账本'],['04','光环覆盖'],['01','组�
 }
 function previewMarch(){
   const fast=get('#march .tabs button:nth-child(2)').getAttribute('aria-pressed')==='true';
-  const x=fast?314:242, cost=fast?10:0, hit=get('#impact').checked?15:0;
+  const x=fast?314:218, cost=fast?10:0, hit=get('#impact').checked?15:0;
   const left=25-cost-hit;
   get('#distance').setAttribute('d','M26 37H'+x);
   get('#marchFlag').setAttribute('transform','translate('+x+' 0)');
-  get('#balance').textContent=(fast?'走 4 格，到达桥头':'走 3 格，还差 1 格')+'。组织度 25 − '+cost+(hit?' − 15':'')+' = '+left+(left?'。':'，进入整顿。');
+  get('#balance').textContent=(fast?'走 6 格，到达桥头':'走 4 格，还差 2 格')+'。组织度 25 − '+cost+(hit?' − 15':'')+' = '+left+(left?'。':'，进入整顿。');
 }
 for(const b of document.querySelectorAll('#march .tabs button'))b.onclick=()=>{selectTab(b);previewMarch()};
 get('#impact').onchange=previewMarch;

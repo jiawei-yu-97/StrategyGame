@@ -1,0 +1,55 @@
+// Run with node tools/simulate.cjs. No browser or DOM required.
+const assert=require('node:assert/strict');
+const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8');
+new Function('assert',src+'\n('+simulate.toString()+')()')(assert);
+function simulate(){
+ init();
+ for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),50000);
+ assert(army.every(u=>pass(u.p)&&lines[u.s][u.p]));
+ const [u,v,w]=army;
+ army=[u,v,w];
+ Object.assign(u,{p:pos(15,14),k:0,w:100,hp:3000,xp:0});
+ Object.assign(v,{...u,id:1,p:pos(16,14)});
+ Object.assign(w,{...u,id:10,p:pos(22,14),s:1});
+ refresh();
+ assert.equal(stats(u).bonus,2000);
+ assert(!moves(u).some(a=>a.to===v.p));
+ assert(moves(u).some(a=>a.path.includes(v.p)));
+ v.hp=1;v.t=95;u.t=65;
+ assert.equal(stats(u).t,80);
+ v.p=pos(17,14);assert.equal(stats(u).t,72.5);
+ v.hp=0;w.p=pos(17,14);
+ const through=()=>moves(u).some(a=>a.path.slice(1,-1).includes(pos(16,14)));
+ assert(!through());u.hp=20000;assert(through());
+ w.p=pos(16,14);Object.assign(u,{hp:3000,t:w.t});
+ const old=[land[w.p],land[u.p]];
+ land[w.p]=land[u.p]='平原';refresh();
+ const a=duel(u,w,2);assert.equal(a.damage,a.counter);
+ act(u,a);assert.equal(u.xp,1);assert.equal(w.xp,1);
+ assert(duel(u,w,2).counter<a.counter);
+ land[w.p]='关隘';assert(duel(u,w,2).damage<duel(u,w,2).counter);
+ [land[w.p],land[u.p]]=old;
+ const full=stats(u);u.org=0;assert(stats(u).atk<full.atk&&stats(u).def<full.def);
+ u.hp=1000;u.xp=55;assert.equal(level(u.xp),11);reinforce(u,1000);assert.equal(u.xp,27.5);
+ v.hp=2000;v.xp=1;merge(u,v);assert.equal(u.xp,14.25);
+ init();
+ const trainee=army[8];
+ for(let i=0;i<18;i++){begin(0);act(trainee,options(trainee).find(a=>a.kind===8))}
+ begin(0);assert.equal(level(trainee.xp),4);assert(!options(trainee).some(a=>a.kind===8));
+ army[10].p=trunks[0][0][3];army[11].p=trunks[0][1][2];refresh();
+ begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
+ begin(0);assert(trainee.hp<4000&&trainee.hungry===2);
+ init();army[16].hp=0;army[0].p=city;refresh();
+ for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
+ living(1).forEach(u=>u.hp=0);assert(result()[1].includes('完全'));
+ init();living(0).forEach(u=>u.hp=0);assert.equal(result()[0],1);
+ init();
+ for(round=1;round<=6;round++)for(const s of [0,1]){
+  begin(s);
+  for(const u of living(s))while(u.hp&&!u.used){
+   const a=ai(u);
+   assert(options(u).some(b=>b.kind===a.kind&&b.to===a.to));act(u,a)
+  }
+ }
+ console.log('OK · 6 rounds',historyLog.length-1,'actions',...[0,1].map(s=>living(s).reduce((n,u)=>n+u.hp,0)))
+}
