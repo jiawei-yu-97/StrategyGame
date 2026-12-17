@@ -1,5 +1,5 @@
 from pathlib import Path
-import json
+import json, re, ast
 root = Path(__file__).absolute().parents[1]
 data = {}
 for file in sorted((root / 'docs').glob('*.md')):
@@ -14,7 +14,20 @@ for item in data.values():
         if link not in data:
             raise ValueError(link)
 template = (root/'tools/dashboard_template.html').read_text(encoding='utf-8-sig')
-payload = json.dumps(list(data.values()),ensure_ascii=False).replace('<',r'\u003c')
-(root/'design.html').write_text(template.replace('@@DATA@@',payload),encoding='utf-8')
-print(len(data), 'documents')
+battle = (root/'battle.js').read_text(encoding='utf-8-sig')
+rules = battle.split('const rules=',1)[1].split(';',1)[0]
+roster = ast.literal_eval(battle.split('const roster=',1)[1].split(';',1)[0])
+skills = [line.split('|')[1:-1] for line in '\n'.join(data['03']['body']).splitlines()
+          if re.match(r'^\|[^|]+\|(首轮|扩展)\|', line)]
+names = {row[0] for row in roster + skills}
+for name in names:
+    if not (root/'assets/portraits'/f'{name}.jpg').exists():
+        raise ValueError(name)
+domestic = (root/'domestic_system_v1.md').read_text(encoding='utf-8-sig')
+sections = re.split(r'^## ', domestic, flags=re.M)[2:12]
+payload = json.dumps(dict(roster=roster, skills=skills, sections=sections),
+                     ensure_ascii=False).replace('<',r'\u003c')
+html = template.replace('@@RULES@@',rules).replace('@@DATA@@',payload)
+(root/'design.html').write_text(html,encoding='utf-8')
+print(len(names), 'generals,', len(sections), 'domestic sections')
 

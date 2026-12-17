@@ -1,331 +1,90 @@
-﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StrategyGame · 设计工作台</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>山河志 · 设计工作台</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:4vw;background:#f5f4ee;color:#183b38;font:16px/1.8 system-ui}header{padding:3vw;background:#133d39;color:white;border-radius:16px}small,b{color:#a45a25;letter-spacing:1px}header small{color:#edc58b}h1{margin:8px 0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d5ddd5;border-radius:10px;padding:10px 15px}button{cursor:pointer;text-align:left}button:hover{border-color:#ae713c;background:#fffaf1}nav,section,footer{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}input{flex:1;min-width:140px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));gap:15px}main button{padding:22px;display:flex;flex-direction:column}h3{margin:10px 0}dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(540px,calc(100% - 44px));max-width:100%;border:0;padding:28px;color:inherit}dialog::backdrop{background:#10292688}#close{float:right;position:sticky;top:0}p{white-space:pre-line}summary{cursor:pointer}details button{display:block;margin:8px 0;width:100%}
-#ai input{display:block;width:100%;accent-color:#17675b;padding:0;height:32px}
-#ai label{display:block;font-weight:600}#ai output{color:#a45020}
-#ai p{font-weight:600;background:#eef4ef;padding:10px;border-radius:8px}
-#scores{margin:14px 0}#scores strong{float:right;color:#145b51}
-#scores>div>div:last-child{height:8px;background:#b9cec8;border-radius:6px;margin:4px 0 10px}
+*{box-sizing:border-box}body{margin:0;background:#f6f4ed;color:#233933;font:15px/1.75 system-ui,"Microsoft YaHei",sans-serif}header{background:#183b35;color:white}header>div,main{width:min(1140px,93%);margin:auto}header>div,.row,nav,.flow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header>div{padding:18px 0;justify-content:space-between}b,h1,h2,h3{font-family:Georgia,"Songti SC",serif}b{font-size:21px}h1{font-size:34px;margin:4px 0}h2,h3,p{margin:0 0 10px}small,.muted{color:#64766e}header a{color:#eed8a9}nav{gap:4px}a{text-decoration:none;color:#226859}nav a{color:#dae4db;padding:7px 14px;border-radius:6px}nav a.active,button.active{background:#d9b779;color:#183b35}main{padding:30px 0 70px}button,input,select{font:inherit;max-width:100%;accent-color:#ac552f}button,select,input[type=search]{background:white;border:1px solid #d3d9cd;color:inherit;padding:6px 12px;border-radius:6px}button,summary,select{cursor:pointer}button:hover{border-color:#ac552f}input[type=search]{width:210px}.row{justify-content:space-between}.grid,.lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin:18px 0}article,details,.lab{background:#fffefa;border:1px solid #deded2;border-radius:12px;overflow:hidden}article,.controls,details,.scene{padding:22px}.lab{grid-template-columns:2fr 3fr;gap:0}.scene{background:radial-gradient(ellipse at top right,#37695d,#143832);color:#fff;display:flex;flex-direction:column;justify-content:center;gap:14px}.scene small,.scene strong{color:#f6d18d}.scene strong{font: bold 29px Georgia,serif}.scene p{color:#dfeae4}.flow{gap:8px;justify-content:center}.flow span{padding:10px;border:1px solid #ffffff50;background:#ffffff12;border-radius:7px;text-align:center;flex:1}.controls label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.controls input{width:48%}output{min-width:46px;text-align:right;color:#a44a29}svg{width:100%;max-height:210px}summary{font-weight:600}details{margin:10px 0;padding:14px 20px}details[open] summary{margin-bottom:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.9}img{width:62px;height:72px;object-fit:cover;border-radius:6px}.bar{background:#e5eae1;height:6px;border-radius:4px;margin:4px 0 9px}.bar i{display:block;height:100%;background:#397769;border-radius:4px}.scene .bar i{background:#edc580}.scene .bar{background:#ffffff26;height:10px}.tag{color:#a34d2b;font-size:13px;letter-spacing:2px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px;border-bottom:1px solid #deded2;text-align:left}#results{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}footer{display:flex;justify-content:space-between;margin-top:26px}
+@media(max-width:760px){.lab{grid-template-columns:1fr}nav{order:3;width:100%;justify-content:space-between}nav a{font-size:13px;padding:6px 3px}.scene,.controls,article{padding:16px}main{padding-top:16px}.flow{font-size:13px;gap:4px}.flow span{padding:7px 3px}h1{font-size:28px}input[type=search]{width:100%}}
 </style>
-<style>
-body{background:#f3f4ef;padding:clamp(14px,4vw,52px);font:16px/1.7 "Microsoft YaHei",system-ui;color:#163b37}
-header{padding:clamp(20px,4vw,44px);background:radial-gradient(ellipse at 90% 0,#32675d,transparent 65%),#103732}
-h1{font-size:clamp(25px,4vw,40px);letter-spacing:.04em}h2{margin:26px 0 14px;font-size:22px}
-.flow,.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
-.flow button{background:#ffffff10;color:white;border-color:#ffffff36;position:relative;padding:15px}
-.flow button:hover{background:#ffffff25}.flow small,.flow strong{display:block}.flow small{color:#efc98b}.flow strong{font-size:18px}
-.pair{grid-template-columns:1fr 1fr;gap:16px}.panel{min-width:0;background:white;padding:18px;border:1px solid #d5ddd5;border-radius:14px}
-.panel h3{margin-top:0}table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:10px 6px;text-align:left;border-bottom:1px solid #e1e8e4}th{background:#edf3ef;color:#416860;font-weight:500}
-td:first-child{font-weight:600;white-space:nowrap}
-svg{width:100%;display:block}svg text{fill:#173d38;font-size:15px;text-anchor:middle}
-.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button{padding:5px 12px;font-size:14px}.tabs [aria-pressed=true]{background:#15584f;color:white}
-.library{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
-.library button{background:#fffdf7;border-color:#dbd6c6;padding:16px 20px}
-.library strong{display:block;color:#184d46;font-size:20px}
-.profile{background:#103e39;color:#fff;padding:16px;border-radius:15px;margin:12px 0}
-.crest,.roster button{display:flex;align-items:center;gap:10px}
-.crest{margin-bottom:12px}.crest small{color:#ffd494}.crest strong{display:block;font-size:21px}
-.sigil{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;color:#18685f;background:#def1ec;font:700 21px serif}
-img.sigil{object-fit:cover}
-.commanders{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 18px}
-.commanders div{text-align:center;font-size:13px}
-.commanders img{display:block;width:100%;max-width:92px;aspect-ratio:1;border-radius:10px;margin:0 auto 3px}
-.sigil svg{width:75%}.crest .sigil{width:50px;height:50px;background:#ffe5b5;color:#684715;font-size:30px}
-.rating{display:grid;align-items:center;gap:4px;grid-template-columns:36px repeat(5,1fr) 30px;font-size:14px}
-.rating i{height:7px;border-radius:3px;background:#ffffff2b}.rating i.lit{background:#efbf76}
-.profile p{font-size:15px;margin:10px 0}.profile .cost{color:#c1ded6;font-size:14px}
-.profile button{color:#13493f}.atlas .tabs{gap:5px}.atlas .tabs button{padding:6px 9px}
-.roster{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 20px}
-.roster button{padding:9px;line-height:1.5;gap:7px}
-.roster small{display:block;color:#476660;letter-spacing:0;font-size:12px}
-.roster [aria-pressed=true]{background:#ecf6f2;border-color:#197362;box-shadow:inset 0 0 0 1px #197362}
-@media(max-width:520px){.library{gap:6px}.library button{padding:10px;font-size:13px}.library strong{font-size:16px}.roster button{padding:7px 4px;gap:4px}.roster .sigil{width:26px;height:30px;font-size:17px}.roster small{font-size:11px}}
-@media(max-width:360px){.roster{grid-template-columns:1fr}}
-#demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:14px}
-#demos .panel{display:flex;flex-direction:column}
-#demos .panel>button{margin-top:auto;align-self:flex-start}
-.demo{margin:12px 0}.demo svg{max-width:420px;margin:10px auto;background:#f7f9f6;border-radius:10px}
-.demo p{font-size:15px;margin:6px 0;color:#395954}
-.demo .tabs button{padding:6px 10px}
-@media(max-width:480px){.demo .tabs button{padding:6px 7px;font-size:13px}}
-#note{font-size:15px;min-height:3.4em;margin:8px 0 0}
-main button{box-shadow:0 3px 9px #163b3705}main span{color:#48645e}article table{margin-top:16px}
-@media(max-width:760px){.pair{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.flow button{padding:10px;font-size:13px}.flow strong{font-size:16px}nav>*{width:100%}dialog{padding:18px}.panel{padding:13px}td,th{font-size:14px}}
-</style>
-<header><a href="styles.html" style="display:block;text-align:center;padding:8px;color:inherit">军阵与地形 · 方案对比 ↗</a><a href="play.html" style="display:block;background:#ffe1a2;color:#163b37;text-align:center;padding:12px;border-radius:9px;font-weight:bold;text-decoration:none;margin-bottom:16px">▶　汉中之战　｜　阳平对峙 · 争夺南郑</a><a style="color:#f4d399;display:block;margin-bottom:12px" href="river.html">原型对照 · 河谷争夺战 →</a><small>STRATEGYGAME　 /　 设计工作台</small><h1>一回合，四个决策</h1>点击步骤，查看对应规则
-<div class="flow"><button data-doc="06"><small>01 →</small><strong>查看局势</strong>收入与预警</button><button data-doc="03"><small>02 →</small><strong>调配人才</strong>带队或治理</button><button data-doc="01"><small>03 →</small><strong>地图行动</strong>预览与确认</button><button data-doc="05"><small>04 ↺</small><strong>回合结算</strong>补给与恢复</button></div></header>
-<div class="library"><button data-doc="07"><strong>汉中战役 →</strong>45 × 33 格 · 南郑驻守与胜负</button><button data-doc="05"><strong>双线补给 →</strong>古道截断与逐轮减员</button></div><div class="library"><button data-doc="02"><strong>兵种图鉴　08 →</strong>首轮 3 种 · 对比能力</button><button data-doc="03"><strong>人物图鉴　16 →</strong>首轮 6 人 · 查看特技</button></div><div id="ai">
-<h2>AI 决策实验室 <small> / 初步提案</small></h2>
-<div class="pair">
-<div class="panel"><h3>哪一步最值得走？</h3>
-从局势价值 60 开始，比较三个动作。拖动滑块，给支援动作加入尚未计入的成本。
-<div id="scores"></div>
-<label>支援额外成本　<output id="feeVal"></output><input type="range" min="0" max="15" value="0" id="fee"></label>
-<p id="choice" aria-live="polite"></p>
-<button data-doc="10">三层指挥与搜索算法 →</button></div>
-<div class="panel"><h3>补给增加 20 点，收益一样吗？</h3>
-虚线表示线性收益，曲线表示补给接近门槛时的价值变化。金色区间是本次补给。
-<svg viewBox="0 0 340 145" role="img" aria-label="补给从零到满值的响应曲线"><path d="M20 114H320M20 114V12" stroke="#b5c6be" fill="none"/><path d="M20 114L320 14" stroke="#758b86" stroke-dasharray="5 4"/>
-<rect id="zone" y="14" width="60" height="100" fill="#e6ac41" opacity=".22"/>
-<path id="sigmoid" fill="none" stroke="#17675b" stroke-width="3"/>
-<path id="gain" fill="none" stroke="#a35818" stroke-width="3"/>
-<text x="20" y="136">0</text><text x="110" y="136">30</text><text x="312" y="136">100%</text></svg>
-<label>起始补给　<output id="stockVal"></output><input id="stock" type="range" min="0" max="80" value="20"></label>
-<p id="delta" aria-live="polite"></p>
-<button data-doc="11">效用公式与十项特征 →</button></div>
-</div></div>
-<div id="march" class="panel">
-<small>已确认机制 · 数值为试玩示例</small><h2>步队急行 · 抢桥还是留力？</h2>
-<div class="tabs"><button>普通行军</button><button>急行军</button></div>
-<div class="pair"><div><svg viewBox="0 0 340 90" role="img" aria-label="桥头距离起点六格">
-<path d="M26 37H314" stroke="#d2dcd7" stroke-width="6"/>
-<path id="distance" stroke="#16776b" stroke-width="6"/>
-<g fill="white" stroke="#16776b" stroke-width="2"><circle cx="26" cy="37" r="7"/><circle cx="74" cy="37" r="7"/><circle cx="122" cy="37" r="7"/><circle cx="170" cy="37" r="7"/><circle cx="218" cy="37" r="7"/><circle cx="266" cy="37" r="7"/><circle cx="314" cy="37" r="7"/></g>
-<text x="26" y="73">起点</text><text x="314" y="73">桥头</text>
-<path id="marchFlag" fill="#b06421" d="M0 37V5L22 13 3 21V37Z"/></svg></div>
-<div><label><input type="checkbox" id="impact"> 模拟随后受到 15 点冲击</label>
-<p id="balance" aria-live="polite"></p><button data-doc="01">查看组织度规则 →</button></div></div></div>
-<h2>河谷推演 <small> / 试玩提案</small></h2>
-<div class="pair"><div class="panel" id="routes"><h3>补给路线</h3>
-<div class="tabs"><button aria-pressed="true">短桥畅通</button><button aria-pressed="false">林地绕行</button><button aria-pressed="false">两路中断</button></div>
-<svg viewBox="0 0 360 172" role="img" aria-label="甲城与乙城分列河谷两端，甲城经短桥或林地连接目标城">
-<path d="M125 5 Q95 55 130 93 T140 170" stroke="#b7dbdf" stroke-width="22" fill="none"/>
-<path d="M40 68H316" stroke="#c9d0c9" stroke-width="4" stroke-dasharray="6 5"/>
-<path id="bridge" d="M40 68H210" stroke="#168578" stroke-width="5"/>
-<path id="forest" d="M40 68L85 133H171L210 68" fill="none" stroke="#acbcb6" stroke-width="4" stroke-dasharray="6 4"/>
-<g fill="#164f46"><rect x="24" y="53" width="32" height="30" rx="5"/><rect x="300" y="53" width="32" height="30" rx="5" fill="#a6553c"/><path d="M210 47l21 21-21 21-21-21z" fill="#ce923d"/></g>
-<text x="40" y="39">甲城</text><text x="210" y="36">目标城</text><text x="316" y="39">乙城</text><text x="117" y="46">短桥</text><text x="130" y="157">林地</text></svg>
-<p id="note" aria-live="polite"></p></div>
-<div class="panel"><h3>规则速查</h3><div class="tabs" id="switch"></div><div id="matrix"></div></div></div>
-<h2>规则演示 <small> / 切换情境看结果</small></h2><div id="demos"></div><h2>设计模块</h2><nav><input id="q" type="search" placeholder="搜索全文，如组织度" aria-label="搜索全文"><select id="filter" aria-label="设计状态"><option value="">全部状态</option></select></nav>
-<main></main><h2>最近设计决策</h2><section></section><details><summary>待决问题清单</summary></details>
-<dialog closedby="any"><button id="close">关闭 ×</button><article></article><footer></footer></dialog>
+<header><div><b>山河志　/　设计工作台</b><nav></nav><a href="play.html">试玩汉中 ↗</a></div></header>
+<main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
 <script>
-const data=@@DATA@@,get=s=>document.querySelector(s), modal=get('dialog'), search=get('#q'),filter=get('#filter');
-function add(parent,tag,text,action){let e=document.createElement(tag);e.textContent=text;if(action)e.onclick=action;parent.append(e);return e}
-function show(d,focusName){
-let a=get('article'),f=get('footer');a.replaceChildren();f.replaceChildren();
-add(a,'small',d.status);add(a,'h2',d.title);add(a,'p',d.summary);if(['06','04','01'].includes(d.id))demo(a,d.id);if(catalogs[d.id])atlas(a,d.id,focusName);else if(tables[d.id])grid(a,d.id);
-for(let line of d.body){
-  if(d.id==='03' && /^(刘备军|曹军)：/.test(line)){
-    const [team,members]=line.split('：');
-    add(a,'h3',team);
-    const group=add(a,'div','');group.className='commanders';
-    for(const name of members.split('、')){
-      const item=add(group,'div','');
-      headshot(item,name);add(item,'span',name);
-    }
-    continue;
-  }
-  if(!line.startsWith("|")&&!line.endsWith("图鉴"))add(a,line.startsWith('## ')?'h3':'p',line.replace(/^## /,''));
+const rules=@@RULES@@;
+const {roster,skills,sections}=@@DATA@@;
+const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统'],ids=['combat','domestic','march','talent','ai'],types=['步兵','骑兵','弓兵'];
+const people=[...new Set([...roster,...skills].map(r=>r[0]))].map(name=>{
+ const i=roster.findIndex(r=>r[0]===name),r=roster[i],s=skills.find(r=>r[0]===name);
+ return {name,r,s,group:r?(i<10?'刘备军':'曹军'):'候选',keywords:[name,s?.slice(2,5).join(' '),r&&types[r[3]]].join(' ')}
+});
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const cards=(...pairs)=>'<div class="grid">'+pairs.map(([h,p])=>'<article><h3>'+h+'</h3>'+p+'</article>').join('')+'</div>';
+const fold=(h,p)=>'<details><summary>'+h+'</summary>'+p+'</details>';
+const flow=(...steps)=>'<div class="flow">'+steps.map(s=>'<span>'+s+'</span>').join(' → ')+'</div>';
+const bar=(t,x,max)=>t+'<div class="bar"><i style="width:'+Math.min(100,100*x/max)+'%"></i></div>';
+const pick=(label,id,arr,i=0)=>'<label>'+label+'<select id="'+id+'">'+arr.map((v,j)=>'<option '+(i===j?'selected':'')+'>'+v+'</option>').join('')+'</select></label>';
+const range=(label,id,min,max,v,step=1)=>'<label>'+label+'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output></output></label>';
+const val=id=>+$('#'+id).value,idx=id=>$('#'+id).selectedIndex;
+function lab(title,controls,rest,calc){
+ body.innerHTML='<div class="lab"><div class="controls"><h3>'+title+'</h3>'+controls+'</div><div class="scene" aria-live="polite"></div></div>'+rest;
+ const refresh=()=>{body.querySelectorAll('[type=range]').forEach(e=>e.nextElementSibling.value=e.value);$('.scene').innerHTML=calc()};
+ $('.controls').oninput=refresh;refresh()
 }
-add(a,'h3','关联模块');for(let id of d.links){let x=data.find(y=>y.id===id);add(f,'button',x.title,()=>show(x))}
-if(!modal.open)modal.showModal();modal.scrollTop=0}
-function render(){let m=get('main');m.replaceChildren();for(let d of data){
-if(filter.value&&d.status!==filter.value||!JSON.stringify(d).toLowerCase().includes(search.value.trim().toLowerCase()))continue;
-let c=add(m,'button','',()=>show(d));add(c,'small',(d.id==='decisions'?'LOG':d.id)+'　/　'+d.status);add(c,'h3',d.title);add(c,'span',d.summary)}
-if(!m.children.length)m.textContent='没有匹配项，请调整关键词或状态。'}
-for(let s of new Set(data.map(d=>d.status)))add(filter,'option',s);
-for(let d of data){add(get('details'),'button',d.body.at(-1),()=>show(d));if(d.id==='decisions')for(let l of d.body.filter(x=>x.startsWith('## D')).slice(0,3))add(get('section'),'button',l.slice(3),()=>show(d))}
-get('#close').onclick=()=>modal.close();search.oninput=filter.onchange=render;render()
-// Older browsers need explicit backdrop dismissal.
-if (!('closedBy' in modal)) {
-  const outside = e => {
-    const r = modal.getBoundingClientRect();
-    return e.target === modal && (e.clientX < r.left || e.clientX >= r.right ||
-      e.clientY < r.top || e.clientY >= r.bottom);
-  };
-  let startedOutside = false;
-  modal.addEventListener('pointerdown', e => { startedOutside = outside(e); });
-  modal.addEventListener('pointercancel', () => { startedOutside = false; });
-  modal.addEventListener('click', e => {
-    if (startedOutside && outside(e)) modal.close();
-    startedOutside = false;
-  });
+const table=rows=>'<div class="scroll"><table>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>';
+function combat(){
+ lab('汉中 · 部队攻防',pick('主将','hero',roster.map(r=>r[0]),8)+pick('对手兵种','enemy',types,1)+pick('本队地形','land',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('目标地形','target',Object.keys(rules.terrain).filter(t=>t!=='城池'))+range('兵力','hp',100,10000,4000,100)+range('组织度','org',0,100,90)+range('刘备距离','dist',1,3,1)+range('刘备组织度','source',0,100,100),
+ cards(['光环如何传递','统帅与政治分别取最高有效值。属性达到 75 覆盖一格，85 覆盖两格。友军每远一格，属性差的加成减半，再按来源组织度折算。<a href="#talent">查武将 →</a>'],['亲卫与经验','武力强化前 1,000 人和随后 2,000 人，后者权重减半。亲卫加成摊入单兵质量。经验等级按 0、1、3、6… 经验逐级提升。'],['交战与反击','移动后仍可攻击。交战双方各得 1 经验。组织度须高于行动消耗（普通 5、强攻 20、扰乱 15）。目标能覆盖攻击者才有反击资格，弓兵互射除外。步骑射程 1，弓兵 2。'])+
+ fold('附录 · 招式与组织度',table([['兵种','普攻 · 5','强攻 · 20','扰乱 · 15'],['步兵','普攻','奋击','震慑'],['骑兵','普攻','突击','冲阵'],['弓兵','普攻','强射','扰射']])+'受击组织损失 = round[(基础值 + 损兵比例 × 冲击系数) × (1.1 − 0.002 × 有效政治)]。普攻与强攻取 3 和 50，扰乱取 12 和 70。反击按普攻计算。<br>通粮时，回合开始恢复 10 × 恢复倍率，原地休整恢复 25 × 恢复倍率，结果四舍五入。恢复倍率 = 0.8 + 0.004 × 有效政治。')+
+ fold('附录 · 攻防与伤害函数','有效属性 = 原值 + max(0, 友军属性差 × 来源组织度 / 100 ÷ 2^距离)，仅比较范围内来源。<br>亲卫 = 武力 / 100 × [min(兵力,1000) + 0.5 × 限制在 0～2000 的超千兵力]<br>质量 Q = (0.5 + 有效统帅 / 100 + 等级^log₁₀(1.5)) / 2 + 亲卫 / 兵力<br>攻击 = Q × (0.3 + 0.007 × 组织度) × 兵种攻击 × 目标格攻击 × 相克<br>防御 = Q × (0.6 + 0.004 × 组织度) × 兵种防御 × 本格防御<br>杀伤 = round(0.16 × 攻方兵力 × 攻击 / 对方防御 × 招式倍率)，最多为目标现有兵力。普通 / 强攻 / 扰乱倍率为 1 / 1.5 / 0.8。'+table([['兵种','攻','防','对步','对骑','对弓'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],...rules.match[i]])])),
+ ()=>{
+ const [name,,,k,,,,,,xp]=roster[idx('hero')],n=val('hp'),o=val('org'),d=val('dist'),tile=rules.terrain[$('#land').value],r=roster[idx('hero')];
+ const eff=j=>r[j]+(d<=2?Math.max(0,roster[0][j]-r[j])*val('source')/100/2**d:0);
+ const l=Math.floor((1+Math.sqrt(1+8*xp))/2),q=(.5+eff(5)/100+l**Math.log10(1.5))/2+r[6]/100*(Math.min(n,1000)+.5*Math.min(2000,Math.max(0,n-1000)))/n;
+ const a=q*(.3+.007*o)*rules.attack[k]*rules.terrain[$('#target').value][2][k]*rules.match[k][idx('enemy')],b=q*(.6+.004*o)*rules.defense[k]*tile[1];
+ return '<small>统帅光环　/　政治光环</small>'+ (name==='刘备'?'刘备本队 · 无外部光环':flow('刘备<br>87 / 92',d+' 格<br>'+(d>2?'超出范围':val('source')/2**d+'% 差值'),name+'<br>'+eff(5).toFixed(1)+' / '+eff(8).toFixed(1)))+'<div>'+name+' · '+types[k]+'　等级 '+l+'　单兵质量 '+q.toFixed(3)+'</div><div>'+bar('攻击　<strong>'+a.toFixed(3)+'</strong>',a,4)+bar('防御　<strong>'+b.toFixed(3)+'</strong>',b,4)+'</div><small>攻击取目标格并计入兵种相克，防御取本队所在格。</small>'
+ })
 }
-const catalogs={};
-for(const id of ['02','03']){
-  const table=data.find(d=>d.id===id).body.find(line=>line.startsWith('|'));
-  catalogs[id]=table.split('\n').slice(2).map(line=>line.split('|').slice(1,-1));
+function domestic(){
+ lab('城市人口 · 单回合示例',pick('势力税率','tax',['低税','高税','极高税'])+range('民间人口','pop',10000,100000,50000,1000)+range('自然增长','growth',0,2000,800,50)+range('实际征兵','draft',0,3000,600,50)+'<small>直接输入增长和征兵结果。税率只展示影响方向。</small>',
+ cards(['势力政策','税率影响钱粮征收比例和繁荣度。征兵率决定人口转入预备役的数量。全境统一执行，人口与繁荣度共同影响后续产出。'],['库存与建设','本城金钱支付施工和生产。市场改善繁荣与收入，内部粮仓扩大容量。兵器和战马产量受预算、库存资金与完工建筑产能约束。'],['太守与易主','政治影响人口增长、繁荣、钱粮、征兵、生产与工期。攻陷城市时，攻方政治影响繁荣损失比例。<a href="#talent">查政治 →</a>'],['组建与解散','步兵、弓兵消耗对应装备，骑兵需要战马。补员按人数加权经验。仅城市可解散，剩余兵员回归民间，装备与马匹入库，经验清零。'],['驻城训练','每回合训练或休整二选一。训练消耗组织度，基础经验为实战的 1/3，最高练至 4 级。混合政策在低组织度时优先休整。'],['回合开始 · 建议结算顺序','锁定快照 → 计算增长、征兵与收入 → 更新库存 → 生产 → 施工 → 训练或休整 → 核验容量。新建筑下回合参与经济结算。'])+
+ '<h2>内政 V1 · 规则与函数</h2>'+sections.map(s=>{let [h,...lines]=s.trim().split('\n');return fold(h,lines.join('\n').split(/(^(?:\|.*\n?)+)/gm).map(t=>t.startsWith('|')?table(t.trim().split('\n').filter(l=>!l.startsWith('|---')).map(l=>l.split('|').slice(1,-1).map(esc))):'<pre>'+esc(t.replaceAll('### ','').replaceAll(String.fromCharCode(96),'').replaceAll('**',''))+'</pre>').join(''))}).join(''),
+ ()=>{let x=val('growth')-val('draft');return '<small>税率 → 当期征收与长期繁荣</small>'+flow($('#tax').value,['征收比例低','征收比例高','征收比例极高'][idx('tax')],['促进繁荣增长','抑制繁荣增长','繁荣可能下降'][idx('tax')])+'<small>人口 → 预备役</small>'+flow('民间 '+val('pop'),'增长 +'+val('growth'),'征兵 −'+val('draft'))+'<div>下回合人口　<strong>'+(val('pop')+x)+'</strong>　净变化 '+(x>0?'+':'')+x+'</div>'+bar('预备役新增 '+val('draft'),val('draft'),3000)})
 }
-const badges=[
-'M3 26 12 9l4 7 5-11 9 21H3Zm9-17v18m9-21v21',
-'M4 25 14 16 4 7m10 18 10-9L14 7m4 9h11',
-'M4 25h24M7 21a9 9 0 0 1 18 0M4 16l-2-2m14-6V4m12 12 2-2',
-'M5 6 16 3l11 3v10q-1 8-11 13Q5 24 5 16Zm11-2v24',
-'M2 26 14 5l8 14 3-5 6 12ZM10 13l4 3 4-3',
-'M2 16Q16-3 30 16 16 35 2 16Zm9 0a5 5 0 1 0 10 0 5 5 0 1 0-10 0',
-'M4 10 16 4l12 6v13l-12 6-12-6Zm0 0 12 6 12-6M16 16v13',
-'M3 19h26l-6 7H9ZM16 4v15M17 5l9 10h-9M3 29h26'
-];
-function headshot(parent,name){
-  const image=add(parent,'img','');
-  image.alt='';image.src='assets/portraits/'+name+'.jpg';
-  return image;
+function march(){
+ lab('关口推演 · 单一路径',range('我军兵力','men',1000,12000,8000,500)+range('组织度','morale',0,100,100)+range('邻敌军力','foe',0,9000,3500,500)+range('断粮回合','days',1,4,1)+'<small>双方各距关口一格，关口无驻军。断粮回合用于独立查表。</small>',
+ cards(['行军与 ZOC','步、骑、弓移动力为 4 / 6 / 4。组织度高于 10 可强行军，多走 2 点并消耗 10 组织度。进入非起点格后，军力低于邻敌合计的两倍就须停步。'],['粮道与绕行','从基地沿可通行格寻找最短路径，等长优先少转运。中立格可通粮，敌控格阻断，驻军优先占格。恢复通粮即清零连续断粮计数。'],['运输粮耗 · 规划中','城市出库 → 独立粮仓转运 → 前线接收。独立粮仓只储运。未来需确定各段损耗与装卸规则，再计算到达量。汉中当前只判连通。<a href="#domestic">查看库存 →</a>'])+
+ fold('附录 · 控制力、地形与断粮','军力 = 兵力 × 组织度 / 100。军力达到 3000 / 8000 时控制半径为 1 / 2 格，否则只控本格。同方控制力按军力 ÷ 2^距离累加，平局中立。'+table([['地形','步骑弓消耗','步骑弓攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,b,a]])=>[t,c.join(' / '),a.join(' / '),b])])+table([['断粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])),
+ ()=>{let x=val('men')*val('morale')/100,y=val('foe'),a=x>=3000?x/2:0,b=y>=3000?y/2:0,[o,p]=rules.hunger[val('days')-1];
+ return '<svg viewBox="0 0 400 188"><path d="M45 128H355 M250 128L302 39" stroke="#ead197" stroke-width="3" stroke-dasharray="6 5"/>'+[[45,128,'基地'],[148,128,'我 '+x],[250,128,a===b?'中立':a>b?'我控':'敌控'],[353,128,'前线'],[302,39,'敌 '+y]].map(([cx,cy,t],i)=>'<g transform="translate('+cx+' '+cy+')"><path d="M-43 0L-22 -37H22L43 0L22 37H-22Z" fill="'+(i===4||i===2&&b>a?'#9e4f39':i===2&&a===b?'#6e705e':'#286156')+'" stroke="#e5cf99"/><text fill="white" text-anchor="middle" y="5" font-size="14">'+t+'</text></g>').join('')+'</svg><div>关口控制力　'+a+' 对 '+b+'　<strong>'+(a>=b?'通粮':'断路')+'</strong></div><div>ZOC　'+x+(x<2*y?' ＜ '+2*y+'，入格停步':' ≥ '+2*y+'，可继续移动（需剩余移动力）')+'</div><small>若断粮至第 '+val('days')+' 回合，本次损失组织度 '+Math.min(o,val('morale'))+'、兵力 '+Math.ceil(p*val('men'))+'。</small>'})
 }
-function portrait(el,row,unit){
-  if(!unit){headshot(el,row[0]).className='sigil';return}
-  const icon=add(el,'span','');icon.className='sigil';
-  icon.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="none" d="'+badges[catalogs['02'].indexOf(row)]+'"/></svg>';
+function talent(query=''){
+ body.innerHTML='<h2>武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、兵种、岗位、特技" aria-label="筛选武将">'+pick('归属 ','group',['全部','刘备军','曹军','候选'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ $('#who').value=query;
+ function draw(){
+ let a=people.filter(p=>(!idx('group')||p.group===$('#group').value)&&p.keywords.includes($('#who').value.trim())),j=idx('sort');
+ if(j)a.sort((a,b)=>(b.r?.[4+j]??-1)-(a.r?.[4+j]??-1));
+ $('#count').textContent=a.length+' / '+people.length+' 人';
+ $('#list').innerHTML=a.map(({name,r,s,group})=>'<article><div class="row"><img alt="" src="assets/portraits/'+name+'.jpg"><div><h2>'+name+'</h2>'+group+(r?' · '+types[r[3]]+' '+r[4]:' · '+s[2])+'</div></div><hr color="#eee">'+(r?['统帅','武力','智力','政治'].map((k,i)=>bar(k+'　'+r[i+5],r[i+5],100)).join(''):'<p>四维待配置</p>')+(s?'<div class="tag">候选特技 · '+s[4]+' / '+s[3]+'</div>'+s[5]+'<br><small>'+s[6]+'</small>':'<small>暂无特技</small>')+'</article>').join('')||'未找到武将，试试清空筛选。'
+ }
+ for(let id of ['who','group','sort'])$('#'+id).oninput=draw;draw()
 }
-function atlas(host,id,focusName){
-  const unit=id==='02', rows=catalogs[id], panel=add(host,'div','');
-  panel.className='atlas';
-  const detail=add(panel,'div','');detail.className='profile';
-  const tabs=add(panel,'div','');tabs.className='tabs';
-  const list=add(panel,'div','');list.className='roster';
-  function pick(r){
-    detail.replaceChildren();
-    const top=add(detail,'div','');top.className='crest';
-    portrait(top,r,unit);
-    const title=add(top,'div','');add(title,'small',r[1]+' · '+r[2]);add(title,'strong',r[0]+(unit?'':' · '+r[4]));
-    if(unit){
-      ['机动','坚韧','支援'].forEach((name,i)=>{
-        const line=add(detail,'div','');line.className='rating';
-        add(line,'span',name);
-        for(let k=1;k<=5;k++)add(line,'i','').className=k<=+r[i+3]?'lit':'';
-        add(line,'span',r[i+3]+'/5');
-      });
-    }
-    add(detail,'p',r[unit?6:5]);
-    add(detail,'p','限制 · '+r[unit?7:6]).className='cost';
-    const targets=unit?catalogs['03'].filter(x=>x[3]===r[0]).map(x=>x[0]):[r[3]];
-    const links=add(detail,'div','');links.className='tabs';
-    for(const name of targets){
-      const target=unit?'03':name==='城市'?'06':'02';
-      add(links,'button',(unit?'搭配 ':'适配 ')+name+' →',()=>show(data.find(d=>d.id===target),name));
-    }
-    for(const b of list.children)b.setAttribute('aria-pressed',String(b.dataset.name===r[0]));
-  }
-  for(const tag of ['全部','首轮',...(unit?['扩展']:['带队','协同','治理'])]){
-    const subset=rows.filter(r=>tag==='全部'||r[1]===tag||r[2]===tag);
-    const tab=add(tabs,'button',tag+' '+subset.length,()=>{
-      selectTab(tab);list.replaceChildren();
-      for(const r of subset){
-        const b=add(list,'button','',()=>{
-          pick(r);
-          if(detail.getBoundingClientRect().top<0)modal.scrollTop=detail.offsetTop-12;
-        });
-        b.dataset.name=r[0];portrait(b,r,unit);
-        const text=add(b,'span','');add(text,'strong',r[0]);add(text,'small',unit?r[2]:r[2]+' · '+r[4]);
-      }
-      pick(subset[0]);
-    });
-  }
-  tabs.children[0].click();
-  const key=focusName||search.value.trim();
-  if(key)pick(rows.find(r=>r[0]===key)||rows.find(r=>r.join('').includes(key))||rows[0]);
+function ai(){
+ lab('汉中 · 候选落点评分',range('接近目标','goal',-3,3,1)+range('附近友军','friends',0,5,2)+pick('粮道','supply',['断开','连通'],1)+pick('敌方干道','road',['否','是'])+pick('移动','fast',['普通','强行军'])+'<small>对照点无支援、断粮、远离干道。设有目标，双方均不邻城，其他条件与后续行动相同。</small>',
+ cards(['筛选行动','生成合法移动、交战、休整、训练与待命。刘军围绕南郑推进，曹军根据敌军接近情况调整目标。'],['比较位置','综合敌距、目标距离、友军、攻防、邻敌压力和补给。先取移动得分最高的十个落点，再模拟移动后最佳行动。'],['Utility AI · 研究方向','在状态副本上推演候选行动，比较行动前后的收益与风险。用相同的状态价值函数测试单步排序和多步搜索。'])+
+ fold('附录 · 位置与行动效用','位置分 = −120 × 最近敌距 − 190 × 目标距离（有目标时）+ 1200 × 有目标且邻城 + 30 × min(2 格内友军数,3) + 120 × 防御 × 地形防御 + 60 × 攻击 − 0.035 × max(0,邻敌军力 − 自身军力) + 240 × 敌干道 + 150 × 通粮。<br>移动分 = 新位置分 − 原位置分 − 110 × 强行军。休整分 = 9 × 缺失组织度，训练分 = 50。交战额外考虑击杀、反击和城边目标。<br>研究方案　V(s) = Σ wᵢ gᵢ(xᵢ(s))，U = E[V(s′)] − V(s) − 尚未计入状态的成本。'),
+ ()=>{let a=[val('goal')*190,Math.min(3,val('friends'))*30,idx('supply')*150,idx('road')*240,-idx('fast')*110];return flow('合法行动','前十落点','后续行动','择优')+'<div>'+a.map((v,i)=>bar(['目标距离','友军支援','粮道','敌方干道','强行军'][i]+'　'+(v>0?'+':'')+v,Math.abs(v),570)).join('')+'</div><div>移动分差　<strong>'+a.reduce((s,v)=>s+v)+'</strong></div>'})
 }
-const tables={
-'02':['兵种','兵种|阶段|定位',...catalogs['02'].map(r=>r.slice(0,3).join('|'))],
-'03':['岗位','人物|岗位|特技',...catalogs['03'].filter(r=>r[1]==='首轮').map(r=>[r[0],r[2],r[4]].join('|'))],
-'06':['收支','项目|变动|余额','期初|—|60','城市收入|+20|80','固定开销|−15|65','建设需 70|顺延|65'],
-'04':['光环','范围|来源|统帅增益','仅甲|甲|5','重叠|甲、乙|8','乙离开|甲|5'],
-'09':['路线图','阶段|内容|验收','一|纸面推演|三回合有取舍','二|单局原型|手机完成一局','三|逐项比较|记录耗时与选择']};
-function grid(el,id){let table=add(el,'table','');tables[id].slice(1).forEach((row,i)=>{let tr=add(table,'tr','');row.split('|').forEach(v=>add(tr,i?'td':'th',v))})}
-const openDoc=id=>show(data.find(d=>d.id===id));
-document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>openDoc(b.dataset.doc));
-function selectTab(b){for(let sibling of b.parentElement.children)sibling.setAttribute('aria-pressed',String(b===sibling))}
-for(let id of Object.keys(tables).sort()){let btn=add(get('#switch'),'button',tables[id][0],()=>{selectTab(btn);let m=get('#matrix');m.replaceChildren();grid(m,id);add(m,'button','阅读相关规则 →',()=>openDoc(id)).style.marginTop='12px'})}
-get('#switch button').click();
-document.querySelectorAll('#routes button').forEach((b,i)=>b.onclick=()=>{selectTab(b);get('#bridge').setAttribute('stroke',i?'#c5775d':'#168578');get('#bridge').setAttribute('stroke-dasharray',i?'3 7':'none');get('#forest').setAttribute('stroke',['#acbcb6','#168578','#c5775d'][i]);get('#note').textContent=['甲方经短桥连接目标城。虚线为备用路线。','短桥关闭，补给改走南侧林地。只要仍可连通，就不会触发断供。','两路均中断，先发出预警。下个己方回合开始仍未连通，组织恢复降低。'][i]});
-get('#routes button').click();function demo(host,id){
-  const box=add(host,'div','');
-  box.className='demo';
-  const options={
-    '06':['城市账本','本回合','下回合','建设后'],
-    '04':['指挥光环','重叠','乙离开','撤销移动'],
-    '01':['组织度','损失 10','损失 25','损失 30']
-  }[id];
-  const tabs=add(box,'div','');tabs.className='tabs';
-  const fig=add(box,'div','');
-  const note=add(box,'p','');note.setAttribute('aria-live','polite');
-  const ink='#174f47', gold='#b77721', red='#b55139', pale='#e5ece7';
-  const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'"/>';
-  const label=(x,y,t,c=ink,size=14)=>'<text x="'+x+'" y="'+y+'" style="font-size:'+size+'px;fill:'+c+';font-weight:600">'+t+'</text>';
-  const path=(d,c)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>';
-  function draw(i){
-    let art='',caption='';
-    if(id==='06'){
-      const start=60+i*5, available=start+5, paid=i===1;
-      const rows=[['期初',0,start,start,ink],['收入',start,20,'+20','#248575'],['开销',available,15,'−15',red],['可用',0,available,available,gold],['期末',0,paid?0:available,paid?0:available,ink]];
-      const y=v=>170-v*1.4;
-      art=label(180,19,['建设顺延 · 还差 5','支付 70 · 完成建设','已完成 · 不再扣款'][i]);
-      art+=path('M8 170H352','#9cafa8');
-      rows.forEach(([name,base,h,value,color],j)=>{
-        const x=16+69*j;
-        if(j<3)art+=path('M'+(x+44)+' '+y([start,start+20,available][j])+'h25','#839b91');
-        art+=rect(x,y(base+h),44,Math.max(h*1.4,2),color)+label(x+22,y(base+h)-7,value,color)+label(x+22,191,name);
-      });
-      art+=label(180,219,paid?'70 可用 − 70 建设 = 0 结余':available+' 可用 − 0 建设 = '+available+' 结余',ink,15);
-      caption=['60 + 20 − 15 = 65。建设需要 70，余额全部保留。','沿用上回合的 65，净收入仍为 5。刚好达到门槛，只扣一次。','从 0 开始，本回合净收入 5。已完成的项目不会再次扣费。'][i];
-    }else if(id==='04'){
-      const away=i===1, bx=away?282:222;
-      art=label(180,21,'友军统帅 +'+(away?5:8),ink,18);
-      for(const [x,c] of [[114,ink],[bx,gold]])art+='<circle cx="'+x+'" cy="112" r="73" fill="'+c+'" fill-opacity=".12" stroke="'+c+'" stroke-dasharray="4 3"/>';
-      for(const [x,c,t] of [[114,ink,'甲 +5'],[bx,'#996114','乙 +8'],[168,'#33475b','友军']])art+=rect(x-24,97,48,30,c)+label(x,117,t,'white',13);
-      art+=label(180,210,away?'乙移出范围，甲生效':'同类取最高值，乙生效');
-      caption=away?'友军只处于甲的覆盖范围，统帅增益从 8 降到 5。':'两种同类效果同时覆盖友军，只取较大的 8，不叠加到 13。圆圈仅表示覆盖关系。';
-    }else{
-      const loss=[10,25,30][i], left=Math.max(25-loss,0);
-      art=label(180,24,left?'可继续行动':'进入整顿',left?ink:red,18);
-      for(const [j,v,t] of [[0,25,'初始'],[1,loss,'损失'],[2,left,'剩余']]){
-        const y=53+j*52;
-        art+=label(30,y+15,t)+rect(60,y,242,20,pale)+rect(60,y,242*v/30,20,j===1?red:ink)+label(329,y+15,v);
-      }
-      art+=label(180,218,'组织度下限为 0');
-      caption=left?'组织度从 25 降至 15，尚未触发整顿。':'组织度归零，保留剩余兵力。可以移动和反击，恢复后才可主动攻击。';
-    }
-    fig.innerHTML='<svg viewBox="0 0 360 233" role="img" aria-label="'+options[0]+' · '+options[i+1]+'">'+art+'</svg>';
-    note.textContent=caption;
-  }
-  options.slice(1).forEach((t,i)=>{const b=add(tabs,'button',t,()=>{selectTab(b);draw(i)});});
-  tabs.children[id==='01'?2:0].click();
+const pages=[combat,domestic,march,talent,ai],link=i=>'<a href="#'+ids[i]+'">'+titles[i]+'</a>';
+$('nav').innerHTML=pages.map((_,i)=>link(i)).join('');
+const index=pages.map(f=>{f();return body.textContent});
+function render(){
+ let [id,q]=location.hash.slice(1).split('/'),i=Math.max(0,ids.indexOf(id));
+ $('h1').textContent=titles[i];$('#chapter').textContent='系统设计　/　0'+(i+1)+'　—　05';
+ document.querySelectorAll('nav a').forEach((a,j)=>a.classList.toggle('active',j===i));
+ pages[i](people.find(p=>encodeURIComponent(p.name)===q)?.name||'');
+ $('footer').innerHTML='← '+link((i+4)%5)+link((i+1)%5)+' →';
+ $('#results').replaceChildren();$('#search').value='';window.scrollTo(0,0)
 }
-for(const [id,title] of [['06','示例账本'],['04','光环覆盖'],['01','组织度变化']]){
-  const card=add(get('#demos'),'div','');card.className='panel';
-  add(card,'h3',title);demo(card,id);add(card,'button','查看规则 →',()=>openDoc(id));
-}
-function previewMarch(){
-  const fast=get('#march .tabs button:nth-child(2)').getAttribute('aria-pressed')==='true';
-  const x=fast?314:218, cost=fast?10:0, hit=get('#impact').checked?15:0;
-  const left=25-cost-hit;
-  get('#distance').setAttribute('d','M26 37H'+x);
-  get('#marchFlag').setAttribute('transform','translate('+x+' 0)');
-  get('#balance').textContent=(fast?'走 6 格，到达桥头':'走 4 格，还差 2 格')+'。组织度 25 − '+cost+(hit?' − 15':'')+' = '+left+(left?'。':'，进入整顿。');
-}
-for(const b of document.querySelectorAll('#march .tabs button'))b.onclick=()=>{selectTab(b);previewMarch()};
-get('#impact').onchange=previewMarch;
-get('#march .tabs button').click();
-function compareActions(){
-  const cost=Number(get('#fee').value);
-  get('#feeVal').value=cost;
-  const scores=get('#scores');scores.replaceChildren();
-  const actions=[['直接攻击',72,0],['支援友军',78,cost],['撤退补给',65,0]];
-  const best=Math.max(...actions.map(([,v,c])=>v-c-60));
-  const leaders=[];
-  for(const [name,value,fee] of actions){
-    const diff=value-60-fee;
-    const row=add(scores,'div','');
-    const line=add(row,'div',name+'　'+value+' − 60'+(fee?' − '+fee:''));
-    add(line,'strong','+'+diff);
-    const bar=add(row,'div','');
-    bar.style.width=100*diff/18+'%';
-    if(diff===best){leaders.push(name);bar.style.background='#147568'}
-  }
-  get('#choice').textContent=(leaders.length>1?'并列最高 · ':'优先 · ')+leaders.join('、')+'（+'+best+'）';
-}
-const supplyValue=x=>1/(1+Math.exp(-.111*(x-30)));
-const point=x=>(20+3*x)+' '+(114-100*supplyValue(x));
-get('#sigmoid').setAttribute('d','M'+Array.from({length:101},(_,x)=>point(x)).join(' L'));
-function compareSupply(){
-  const x=Number(get('#stock').value), y=x+20;
-  get('#stockVal').value=x+'% → '+y+'%';
-  get('#zone').setAttribute('x',20+3*x);
-  get('#gain').setAttribute('d','M'+point(x)+'H'+(20+3*y)+'L'+point(y));
-  get('#delta').textContent='曲线收益 +'+(supplyValue(y)-supplyValue(x)).toFixed(3)+'　线性收益 +0.200';
-}
-get('#fee').oninput=compareActions;get('#stock').oninput=compareSupply;
-compareActions();compareSupply();
+$('#search').oninput=e=>{
+ let q=e.target.value.trim(),a=index.map((s,i)=>s.includes(q)||titles[i].includes(q)?link(i):'').join('')+people.filter(p=>p.keywords.includes(q)).map(p=>'<a href="#talent/'+encodeURIComponent(p.name)+'">'+p.name+'</a>').join('');
+ $('#results').innerHTML=q?a||'未找到匹配项':''
+};
+$('#results').onclick=e=>{if(e.target.href===location.href)render()};
+window.onhashchange=render;render()
 </script></html>
-
