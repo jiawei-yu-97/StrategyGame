@@ -100,14 +100,17 @@ function cityOwner(){
 const controls=()=>cityOwner()===0&&near[city].some(i=>at(i)?.s===0&&lines[0][i]);
 const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
-function effective(u,key){
- let best=u[key];
+function auraEffect(u,key){
+ let value=u[key],source=null;
  for(const v of living(u.s)){
   const d=dist(u.p,v.p);
-  if(v.id!==u.id&&d<=reach(v,key))best=Math.max(best,u[key]+(v[key]-u[key])*v.org/100/2**d)
+  if(v.id===u.id||d>reach(v,key))continue;
+  const candidate=u[key]+(v[key]-u[key])*v.org/100/2**d;
+  if(candidate>value){value=candidate;source=v}
  }
- return best
+ return {value,source}
 }
+const effective=(u,key)=>auraEffect(u,key).value;
 function stats(u){
  const t=effective(u,'t'),p=effective(u,'poli'),l=level(u.xp),[g,r,b]=rules.guards;
  const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
@@ -121,7 +124,8 @@ function merge(u,v){reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>.8+.004*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v?rules.match[u.k][v.k]:1;
- return {...st,atk:st.atk*tile[2][u.k]*match,def:st.def*tile[1],match}
+ const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
+ return {...st,atk:st.atk*attackTerrain*match,def:st.def*tile[1],match,attackTerrain}
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
@@ -129,9 +133,8 @@ function starvation(u){
 }
 const canCounter=(u,v)=>!(u.k===2&&v.k===2)&&dist(u.p,v.p)<=rules.range[v.k];
 function hit(u,v,kind=2){
- const a=stats(u),b=stats(v),terrain=rules.terrain;
- const factor=terrain[land[u.p]][2][u.k]/terrain[land[v.p]][1]*rules.match[u.k][v.k];
- const n=Math.min(v.hp,Math.round(rules.damage*u.hp*a.atk/b.def*factor*(kind===4?1.5:kind===5 ? .8 : 1)));
+ const a=fieldStats(u,v),b=fieldStats(v);
+ const n=Math.min(v.hp,Math.round(rules.damage*u.hp*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1)));
  const loss=(kind===5?12+70*n/v.hp:3+50*n/v.hp)*(1.1-.002*b.p);
  return [n,Math.min(v.org,Math.round(loss))]
 }

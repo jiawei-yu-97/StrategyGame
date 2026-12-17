@@ -99,6 +99,12 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #map .geo{font:normal 15px KaiTi,serif;fill:#302718;stroke:#fff0bd;stroke-width:1.6;paint-order:stroke;opacity:.7}
 #map.compact .ratings{display:none}
 @media(max-width:740px){#balance{order:3;width:100%;font-size:11px}#balance i{flex:1;width:auto}.top{gap:2px;font-size:11px}#unit{width:min(243px,94%);padding:6px}#bottom button{padding:5px 6px}#bottom #hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+#officer{width:198px}
+#attributes .boost{color:#85e0b6;font-weight:600}
+#attributes p{font-size:12px;color:#dfc18e;margin:5px 0}
+#attributes div{gap:4px;font-size:13px}
+#unit{left:6px;top:6px;right:auto;bottom:auto}
+@media(max-width:600px){#unit{max-height:46%;width:min(264px,95%)}}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战</h1></div><a href="design.html">设计工作台</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
@@ -115,7 +121,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <p>城市禁止进入。南郑邻格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
 <p>点小地图定位。全屏下双指或滚轮缩放。剑阁经金牛道供应刘军，长安经陈仓道、褒斜道供应曹军。补给从粮源走最短可通行路线，避开敌控，等长优先直供。断粮禁止休整和训练，每轮损失组织 10 / 15 / 20 / 20，减员 0 / 1 / 3 / 5%。</p></details>
 <details><summary>行军与交战</summary><p>可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
-<p>每队可先移动再攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地取消。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。双方各得 1 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
+<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地取消。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。双方各得 1 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
 </dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
@@ -159,17 +165,26 @@ function advance(){
  if(side!==player){enemy();return}
  clearSelection()
 }
-async function follow(path){
+let cameraId=0;
+async function follow(path,centered=false,stepDuration=0){
+ const id=++cameraId;
  const el=$('scroll'),scale=$('map').clientWidth/2822;
  function shift(axis,start,width){
-  const points=path.map(i=>axis(i)*scale),lo=Math.min(...points)-44,hi=Math.max(...points)+44;
-  const goal=hi-lo>width?points.at(-1)-width/2:Math.max(hi-width,Math.min(start,lo));
+  const points=path.map(i=>axis(i)*scale);
+  const pad=Math.min(width*.32,Math.max(98,85*scale));
+  const lo=Math.min(...points)-pad;
+  const reserve=axis===y&&!centered?Math.min(width*.4,$('mini').offsetHeight+46):0;
+  const hi=Math.max(...points)+Math.max(pad,reserve);
+  const goal=centered||hi-lo>width?points.at(-1)-width/2:Math.max(hi-width,Math.min(start,lo));
   return goal-start
  }
- const l=el.scrollLeft,t=el.scrollTop,dx=shift(x,l,el.clientWidth),dy=shift(y,t,el.clientHeight);
- if(!dx&&!dy)return;
- const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(650,220+Math.hypot(dx,dy)*.35);
+ const l=el.scrollLeft,t=el.scrollTop;
+ const dx=Math.max(-l,Math.min(el.scrollWidth-el.clientWidth-l,shift(x,l,el.clientWidth)));
+ const dy=Math.max(-t,Math.min(el.scrollHeight-el.clientHeight-t,shift(y,t,el.clientHeight)));
+ if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+ const start=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:stepDuration||Math.min(650,220+Math.hypot(dx,dy)*.35);
  await new Promise(done=>requestAnimationFrame(function frame(now){
+  if(id!==cameraId)return done();
   const p=Math.max(0,Math.min(1,(now-start)/duration)),k=p*p*(3-2*p);
   el.scrollTo(l+dx*k,t+dy*k);
   if(p<1)requestAnimationFrame(frame);else done()
@@ -178,31 +193,52 @@ async function follow(path){
 async function animateAction(u,a){
  if(!a.path&&!a.label)return;
  const node=$('map').querySelector('[data-army="'+u.id+'"]');
- if(!node||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!node||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  if(side!==player&&a.path)await follow([a.to]);
+  return
+ }
  const translate=i=>'translate('+x(i)+'px,'+y(i)+'px)';
  const fx=(el,frames,duration)=>el.animate(frames,{duration,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
  if(a.path){
-  await fx(node,a.path.map(i=>({transform:translate(i)})),a.path.length*(side!==player?65:130));return
+  const aiTurn=side!==player;
+  if(aiTurn)await follow([u.p]);
+  node.parentNode.append(node);
+  for(let n=1;n<a.path.length;n++){
+   const from=a.path[n-1],to=a.path[n];
+   const duration=aiTurn?230:250;
+   const step=node.animate([{transform:translate(from)},{transform:translate(to)}],
+    {duration,easing:'linear',fill:'forwards'});
+   await Promise.all([step.finished,aiTurn?follow([from,to],false,duration):null]);
+   node.setAttribute('transform','translate('+x(to)+' '+y(to)+')');
+   step.cancel()
+  }
+  return
  }
  const victim=$('map').querySelector('[data-army="'+at(a.to).id+'"]');
- const icons=[
-  '<path fill="#e1eee9" d="M-9 -3L13 -4 22 0 13 4 -9 3Z"/><path stroke="#ffcb65" stroke-width="4" d="M-20 0H-8M-9 -8V8"/>',
-  '<path fill="#b97839" d="M-19 -5Q-10 -10 0 -7L8 -19 10 -13 20 -5 16 0 10 -3 5 5 19 12 15 14 0 8 -8 7 -19 16 -22 13 -15 4 -17 0 -26 6 -23 -4Z"/><path stroke="#fce1ab" d="M-9 -6V1H0L3 -7"/>',
-  '<path stroke="#fff0be" stroke-width="2" d="M-17 0H14"/><path fill="#fff6df" d="M21 0L9 -5 12 0 9 5ZM-10 0L-20 -5 -17 0 -20 5Z"/>'
- ];
- async function strike(from,to){
-  const dx=x(to.p)-x(from.p),dy=y(to.p)-y(from.p),angle=Math.atan2(dy,dx)*180/Math.PI,k=from.k;
-  const facing=k===1?(dx<0?'scale(-1 1)':''):('rotate('+angle+')');
-  $('overlays').insertAdjacentHTML('beforeend','<g><g transform="'+facing+'" stroke="#392615" stroke-width="1.6" stroke-linejoin="round">'+icons[k]+'</g></g>');
-  const icon=$('overlays').lastElementChild;
-  const frames=[0,.25,.5,.75,1].map(p=>({
-   transform:'translate('+(x(from.p)+dx*p)+'px,'+(y(from.p)+dy*p-(k===2?22:6)*Math.sin(Math.PI*p))+'px) rotate('+(k===0?65*(p-1):0)+'deg)'
-  }));
-  await fx(icon,frames,k===1?360:285);icon.remove()
- }
- const defender=at(a.to);
- await strike(u,defender);
- if(canCounter(u,defender))await strike(defender,u);
+ const dx=x(a.to)-x(u.p),dy=y(a.to)-y(u.p),k=u.k;
+ const blade=`<path stroke="#321e10" stroke-width="5" d="M-24 0H-7"/>
+ <path stroke="#c08b46" stroke-width="2" d="M-23 0H-6M-8 -6V6"/>
+ <path fill="#d6dfe0" stroke="#322b25" d="M-7 -3Q12 -2 29 -7Q22 4 -7 3Z"/>
+ <path fill="#798489" d="M-6 -2Q15 -2 27 -6Q17 -1 -6 1Z"/>
+ <path stroke="#fffbd7" fill="none" d="M-5 2Q19 3 27 -5"/>`;
+ const arrow=`<path stroke="#2a1c12" stroke-width="2.7" d="M-23 0H17"/>
+ <path stroke="#dbb070" d="M-23 -.5H15"/>
+ <path fill="#bfc6c4" stroke="#231c18" d="M12 -3L24 0 12 3 15 0Z"/>
+ <path fill="#e4d7b5" stroke="#4e3722" d="M-24 0L-27 -4 -17 -4 -12 0 -17 4 -27 4Z"/>
+ <path stroke="#702f1b" d="M-26 0H-11M-11 -1H-7"/>`;
+ const cavalry=`<ellipse cy="19" rx="25" ry="5" fill="#291c1266"/>
+ <image transform="scale(${dx<0?-1:1} 1)" href="assets/field/${u.s?'wei':'shu'}1.png" x="-29" y="-35" width="58" height="60"/>`;
+ $('overlays').insertAdjacentHTML('beforeend','<g pointer-events="none">'+[blade,cavalry,arrow][k]+'</g>');
+ const icon=$('overlays').lastElementChild;
+ const arc=k===2?Math.min(32,Math.hypot(dx,dy)*.24):0;
+ const frames=Array.from({length:25},(_,i)=>{
+  const t=i/24,p=k===1?t*.78:t;
+  const lift=k===1?4*Math.abs(Math.sin(t*Math.PI*3)):4*arc*t*(1-t);
+  const tangent=Math.atan2(dy-4*arc*(1-2*t),dx)*180/Math.PI;
+  const angle=k===1?0:tangent+(dx<0&&tangent<0?360:0)+(k===0?110*(t-.8):0);
+  return {transform:'translate('+(x(u.p)+dx*p)+'px,'+(y(u.p)+dy*p-lift)+'px) rotate('+angle+'deg)',opacity:Math.min(1,t*8)}
+ });
+ await fx(icon,frames,[355,450,390][k]);icon.remove();
  const flash=fx(victim,[{opacity:1},{opacity:.25},{opacity:1}],280);
  const nums=[[a.to,a.damage],[u.p,a.counter]].filter(pair=>pair[1]).map(([p,n])=>{
   $('overlays').insertAdjacentHTML('beforeend',textAt(x(p),y(p)-8,'−'+n,22,'#ffe481'));
@@ -212,7 +248,7 @@ async function animateAction(u,a){
 }
 async function execute(u,a){
  $('hint').textContent=tag(u)+' · '+(a.label||describe(u,a));
- if(side!==player)await follow(a.path||[u.p,a.to]);
+ if(side!==player&&!a.path)await follow([u.p,a.to]);
  try{await animateAction(u,a)}catch(e){console.warn(e)}
  act(u,a);check()
 }
@@ -376,6 +412,7 @@ function zoomAt(px,py,factor){
  viewport.scrollBy(after.left+fx*after.width-px,after.top+fy*after.height-py)
 }
 viewport.addEventListener('wheel',e=>{
+ cameraId++;
  if(!immersiveMode())return;
  e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-Math.sign(e.deltaY)*.13))
 },{passive:false});
@@ -394,6 +431,7 @@ viewport.addEventListener('touchmove',e=>{
 },{passive:false});
 let drag=null;
 viewport.onpointerdown=e=>{
+ cameraId++;
  if(e.pointerType!=='mouse'||e.button!==0)return;
  drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
 };
@@ -406,18 +444,13 @@ viewport.onpointermove=e=>{
  }
 };
 viewport.onpointerup=viewport.onpointercancel=()=>{drag=null};
-function center(i){
- const el=$('scroll'),m=$('map');
- el.scrollLeft=x(i)*m.clientWidth/2822-el.clientWidth/2;
- el.scrollTop=y(i)*m.clientHeight/1818-el.clientHeight/2;
-
-}
+function center(i){return follow([i],true)}
 function size(z,recenter=true){
  const el=$('scroll'),fit=Math.min(el.clientWidth/2822,el.clientHeight/1818);
  zoom=z<=fit?0:Math.min(2,z);
  $('map').style.width=Math.floor(2822*(zoom||fit))+'px';
  $('map').classList.toggle('compact',$('map').clientWidth/2822<.78);
- if(recenter)center(focusCell);mini()
+ if(recenter&&focusCell!=null)center(focusCell);mini()
 }
 
 $('minus').onclick=()=>size(zoom-.25);
@@ -439,7 +472,7 @@ $('dismiss').onclick=()=>$('face').click();
 function comparison(u,v){
  const row=(a,b)=>{
   const t=fieldStats(a,b);
-  return tag(a)+' 攻 '+t.atk.toFixed(2)+' 防 '+t.def.toFixed(2)+'（'+land[a.p]+' · 克制 ×'+t.match+'）'
+  return tag(a)+' 攻 '+t.atk.toFixed(2)+' 防 '+t.def.toFixed(2)+'\n攻击'+land[b.p]+' ×'+t.attackTerrain+' · 克制 ×'+t.match
  };
  return [row(u,v),row(v,u),canCounter(u,v)?'敌方可反击':'敌方不反击'].join('\n')
 }
@@ -456,13 +489,12 @@ function paint(){
  $('inspect').textContent=place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
  $('unit').hidden=!showCard||busy||finished;
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished;$('reset').disabled=busy&&!finished;
- for(const id of ['fit','plus','minus'])$(id).disabled=busy;
+ for(const id of ['fit','plus','minus','layers'])$(id).disabled=busy;
  $('next').disabled=busy||finished||!living(player).some(a=>!a.used);
  $('log').replaceChildren(...historyLog.slice(0,16).map(t=>{let p=document.createElement('p');p.textContent=t;p.className=generals.slice(10).some(n=>t.includes('· '+n))?'cao':'liu';return p}));
  $('officer').hidden=true;
  $('hint').textContent=finished?historyLog[0]:busy?'行动中…':'点部队选择行动';
  if(!u){
-  $('unit').style.maxHeight='96%';
   $('unit').classList.add('landOnly');
   $('ground').textContent=place(focusCell)+' · '+land[focusCell];
   return
@@ -475,20 +507,21 @@ function paint(){
  $('experience').innerHTML='经验 '+Number(progress.toFixed(2))+' / '+st.l+'<div class="bar"><div style="background:#8ccac7;width:'+100*progress/st.l+'%"></div></div>';
  const loss=starvation(info);
  $('warning').textContent=lines[info.s][info.p]?'':'若仍断粮，下回合组织 −'+loss.org+' · 兵力 −'+loss.hp;
- const card=$('unit'),box=$('map').getBoundingClientRect(),field=$('field').getBoundingClientRect();
- const px=box.left-field.left+x(i)*box.width/2822,py=box.top-field.top+y(i)*box.height/1818;
- const right=px<field.width/2;
- card.style.left=right?'auto':'4px';card.style.right=right?'4px':'auto';
- card.style.top=py<field.height/2?'auto':'4px';card.style.bottom=py<field.height/2?'4px':'auto';
- const narrow=Math.max(px,field.width-px)<card.offsetWidth+25;
- card.style.maxHeight=narrow?Math.max(90,Math.max(py,field.height-py)-32)+'px':'96%';
- $('officer').style.left=right?'4px':'auto';$('officer').style.right=right?'auto':'4px';
+ const card=$('unit');
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
  $('officer').hidden=true;
  $('face').setAttribute('aria-expanded','false');
  $('more').innerHTML='<b>Lv.'+st.l+'</b><span>攻 '+st.atk.toFixed(2)+'</span><span>防 '+st.def.toFixed(2)+'</span><span>军力 '+Math.round(strength(info))+'</span>';
  $('attributes').innerHTML='<strong>'+generals[info.id]+'</strong><img alt="" src="assets/portraits/'+generals[info.id]+'.jpg">'+
- [['统帅',Math.ceil(st.t)],['武力',Math.ceil(info.w)],['智力',Math.ceil(info.int)],['政治',Math.ceil(st.p)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+ [['统帅','t'],['武力','w'],['智力','int'],['政治','poli']].map(([label,key])=>{
+  const base=Math.ceil(info[key]);
+  const {source,value}=key==='t'||key==='poli'?auraEffect(info,key):{};
+  const extra=source?'<span class="boost">+'+(Math.ceil(value)-base)+'（'+generals[source.id]+'）</span>':'';
+  return '<div>'+label+'<b>'+base+'</b>'+extra+'</div>'
+ }).join('')+'<p>自身光环</p>'+(['t','poli'].map((key,i)=>{
+  const radius=reach(info,key);
+  return radius?['统帅','政治'][i]+' '+radius+' 格':''
+ }).filter(Boolean).join(' · ')||'无');
  $('face').style.borderColor=colors[info.s];
  $('who').textContent=tag(info)+'兵 · '+(info.s?'曹军':'刘备军');
  $('who').className=info.s?'caoText':'liuText';

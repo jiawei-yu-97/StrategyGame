@@ -35,7 +35,7 @@ function simulate(){
  assert(!moves(u).some(a=>a.to===v.p));
  assert(moves(u).some(a=>a.path.includes(v.p)));
  v.hp=1;v.t=95;u.t=65;
- assert.equal(stats(u).t,80);
+ assert.equal(stats(u).t,80);assert.equal(auraEffect(u,"t").source,v);
  v.p=pos(17,14);assert.equal(stats(u).t,72.5);
  v.hp=0;w.p=pos(17,14);
  const through=()=>moves(u).some(a=>a.path.slice(1,-1).includes(pos(16,14)));
@@ -44,6 +44,11 @@ function simulate(){
  const old=[land[w.p],land[u.p]];
  land[w.p]=land[u.p]='平原';refresh();
  const a=duel(u,w,2);assert.equal(a.damage,a.counter);
+ land[u.p]='林地';
+ assert.equal(duel(u,w,2).damage,a.damage);
+ assert.equal(fieldStats(w,u).attackTerrain,1.05);
+ assert.equal(duel(u,w,2).counter,Math.round(rules.damage*w.hp*stats(w).atk*1.05/(stats(u).def*1.2)));
+ land[u.p]='平原';
  act(u,a);assert.equal(u.xp,1);assert.equal(w.xp,1);
  assert(duel(u,w,2).counter<a.counter);
  land[w.p]='关隘';assert(duel(u,w,2).damage<duel(u,w,2).counter);
