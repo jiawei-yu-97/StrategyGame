@@ -119,6 +119,15 @@ function reinforce(u,n,xp=0){
 }
 function merge(u,v){reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>.8+.004*effective(u,'poli');
+function fieldStats(u,v){
+ const st=stats(u),tile=rules.terrain[land[u.p]],match=v?rules.match[u.k][v.k]:1;
+ return {...st,atk:st.atk*tile[2][u.k]*match,def:st.def*tile[1],match}
+}
+function starvation(u){
+ const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
+ return {org:Math.min(u.org,loss),hp:Math.ceil(u.hp*rate)}
+}
+const canCounter=(u,v)=>!(u.k===2&&v.k===2)&&dist(u.p,v.p)<=rules.range[v.k];
 function hit(u,v,kind=2){
  const a=stats(u),b=stats(v),terrain=rules.terrain;
  const factor=terrain[land[u.p]][2][u.k]/terrain[land[v.p]][1]*rules.match[u.k][v.k];
@@ -127,8 +136,8 @@ function hit(u,v,kind=2){
  return [n,Math.min(v.org,Math.round(loss))]
 }
 function duel(u,v,kind){
- const [damage,loss]=hit(u,v,kind),[counter,back]=dist(u.p,v.p)<=rules.range[v.k]?hit(v,u):[0,0];
- return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,back+rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4][0]}
+ const [damage,loss]=hit(u,v,kind),[counter,back]=canCounter(u,v)?hit(v,u):[0,0];
+ return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,back+rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
 }
 const tactics=[['奋击','震慑'],['突击','冲阵'],['强射','扰射']];
 function moves(u){
@@ -186,8 +195,8 @@ function begin(s){
   u.used=u.moved=false;
   if(gain)u.org=Math.min(u.cap,u.org+gain);
   else{
-   const [loss,rate]=rules.hunger[Math.min(u.hungry++,rules.hunger.length-1)];
-   u.org=Math.max(0,u.org-loss);u.hp=Math.max(0,u.hp-Math.ceil(u.hp*rate))
+   const loss=starvation(u);
+   u.hungry++;u.org-=loss.org;u.hp-=loss.hp
   }
  }
  refresh();

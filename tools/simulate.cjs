@@ -4,6 +4,14 @@ const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8'
 new Function('assert',src+'\n('+simulate.toString()+')()')(assert);
 function simulate(){
  init();
+ const archer={...army[0],k:2,p:pos(14,14)},other={...army[10],k:2,p:pos(15,14)};
+ for(const k of [2,4,5]){
+  const shot=duel(archer,other,k);
+  assert.equal(shot.counter,0);assert.equal(shot.self,rules.costs[k]);
+  assert(duel({...archer,k:0},other,k).counter>0);
+  assert(duel(archer,{...other,k:1},k).counter>0)
+ }
+ assert.deepEqual(starvation({...archer,hungry:3,hp:101,org:8}),{hp:6,org:8});
  const guo=army.find(u=>roster[u.id][0]==='郭淮');
  army=[army[0],guo];
  Object.assign(army[0],{p:depots[2],hp:100});
@@ -12,6 +20,8 @@ function simulate(){
  assert.equal(direct[0],sources[1]);
  assert(direct.includes(pos(11,4))&&!direct.some(i=>depots.includes(i)));
  assert.equal(direct.length-1,19);
+ army[0].p=pos(11,4);refresh();
+ assert(lines[1][guo.p].includes(pos(28,4)));
  init();
  for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),50000);
  assert(army.every(u=>pass(u.p)&&lines[u.s][u.p]));
