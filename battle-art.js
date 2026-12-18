@@ -111,14 +111,15 @@ function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,stats,rightEdge=
  const formationArt=v===3
   ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
   : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
- return `<g text-anchor="middle" font-weight="bold" opacity="${used ? .78 : 1}">
+ return `<g text-anchor="middle" font-weight="bold">
   ${formationArt}
   ${textAt(-23,21,['步','骑','弓'][k],10)}
-  ${textAt(7,22,hungry?'断':used?'✓':'',11,hungry?'#ff9875':'#ffe09a')}
+  ${hungry?textAt(7,22,'断',11,'#ff9875'):''}
   <g transform="translate(${rightEdge?-29:-17} -41)" class="plaque">
    <rect width="75" height="44" fill="url(#plaque)" rx="2"/>
-   <path d="M0 0H58L54 12H0Z" fill="${flag}" opacity=".72"/>
-   ${textAt(17,10,name,10)}${textAt(46,10,'Lv'+lv,8,'#ffdf95')}
+   <path d="M0 0H63L60 12H0Z" fill="${flag}" opacity=".72"/>
+   ${used?'':'<rect width="12" height="12" fill="#16733e"/><text x="6" y="10" font-size="10" fill="#fff">未</text>'}
+   ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}
    <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
    <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
    ${textAt(43,21,'兵 '+hp,9.5)}${textAt(43,31,'组 '+org,9.5,'#c8ebd5')}

@@ -127,7 +127,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><a href="styles.html" target="_blank">查看部队与地形设计小样 ↗</a></dialog>
-<script src="battle.js?v=9bd2f9ef"></script><script src="battle-art.js?v=7e231f64"></script>
+<script src="battle.js?v=9bd2f9ef"></script><script src="battle-art.js?v=aab50362"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*row(i);
@@ -145,7 +145,7 @@ function setup(){brief();$('setup').showModal()}
 $('launch').onclick=()=>{
  player=$('faction').selectedIndex;
  init(player,$('difficulty').selectedIndex);finished=busy=false;
- $('setup').close();choose(player*10);paint();size(innerWidth<700 ? 1.22 : 1.5);
+ $('setup').close();focusCell=army[player*10].p;clearSelection();size(innerWidth<700 ? 1.22 : 1.5);
  if(player)enemy()
 };
 function check(end=false){
@@ -374,7 +374,7 @@ function scene(legal){
   if(!depots.includes(i)&&i!==gate){
    art+='<text class="geo" x="'+x(i)+'" y="'+(y(i)+22)+'">'+name+'</text>';continue
   }
-  art+=at(i)?textAt(x(i)-46,y(i)-14,name,13,'#fff1c5'):textAt(x(i),y(i)+25,name,15,'#fff1c5')
+  art+=textAt(x(i),y(i)+25,name,15,'#fff1c5')
  }
  art+='<g id="units">';
  for(const u of army.filter(u=>u.hp).sort((a,b)=>Number(a===selected)-Number(b===selected)||a.p-b.p))art+=`<g data-army="${u.id}" transform="translate(${x(u.p)} ${y(u.p)})">${portrait(u)}</g>`;
