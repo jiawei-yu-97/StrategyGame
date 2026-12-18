@@ -13,21 +13,21 @@ const rules={
  关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
 };
 const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
- row=i=>Math.floor(i/W),col=i=>i%W,q=i=>col(i)-Math.floor(row(i)/2),
- dist=(i,j)=>Math.max(Math.abs(q(i)-q(j)),Math.abs(row(i)-row(j)),Math.abs(q(i)-q(j)+row(i)-row(j))),
+ row=i=>Math.floor(i/W),col=i=>i%W,
+ dist=(i,j)=>Math.abs(col(i)-col(j))+Math.abs(row(i)-row(j)),
  city=pos(30,19),gate=pos(11,14),hill=pos(14,19),
  locations={[city]:'南郑',[gate]:'古阳平关',[hill]:'定军山',[pos(6,22)]:'金牛道',[pos(11,4)]:'陈仓道',[pos(28,4)]:'褒斜道',[pos(21,2)]:'秦 岭',[pos(24,29)]:'大巴山',[pos(37,16)]:'汉 水',[pos(21,14)]:'汉中盆地'};
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 const sources=[pos(6,31),pos(20,1)];
 locations[sources[0]]='剑阁';locations[sources[1]]='长安';
-// Offset rows: each city occupies two columns on two successive rows.
+// Square grid: each city occupies two columns on two successive rows.
 const footprint=(c,r)=>[pos(c,r),pos(c+1,r),pos(c,r+1),pos(c+1,r+1)];
 const cities=new Map([[city,footprint(29,19)],[sources[0],footprint(6,31)],[sources[1],footprint(20,0)]]);
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
 const trunks=[
- [seq(13,i=>pos(6,31-i)),[...seq(12,i=>pos(6,31-i)),pos(5,19),pos(4,19),pos(3,19)]],
+ [seq(13,i=>pos(6,31-i)),[...seq(13,i=>pos(6,31-i)),pos(5,19),pos(4,19),pos(3,19)]],
  [[...seq(10,i=>pos(20-i,1)),...seq(11,i=>pos(11,i+2))],
   [...seq(9,i=>pos(20+i,1)),...seq(12,i=>pos(28,i+2))]]
 ];

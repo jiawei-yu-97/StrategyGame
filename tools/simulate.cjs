@@ -4,9 +4,11 @@ const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8'
 new Function('assert',src+'\n('+simulate.toString()+')()')(assert);
 function simulate(){
  init();
+ assert.equal(dist(pos(11,11),pos(12,12)),2);
+ assert.equal(near[pos(11,11)].length,4);
  assert.equal(cityCells.size,12);
  for(const i of cityCells)assert(!pass(i));
- assert.equal(outskirts.length,10);
+ assert.equal(outskirts.length,8);
  assert(outskirts.every(i=>cityDistance(i)===1));
  assert(lines[1][pos(22,1)]?.length===2);
  const archer={...army[0],k:2,p:pos(14,14)},other={...army[10],k:2,p:pos(15,14)};
@@ -24,7 +26,7 @@ function simulate(){
  const direct=lines[1][guo.p];
  assert.equal(direct[0],sources[1]);
  assert(direct.includes(pos(11,4))&&!direct.some(i=>depots.includes(i)));
- assert.equal(direct.length-1,19);
+ assert.equal(direct.length-1,20);
  army[0].p=pos(11,4);refresh();
  assert(lines[1][guo.p].includes(pos(28,4)));
  init();

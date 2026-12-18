@@ -1,4 +1,4 @@
-const points=Array.from({length:6},(_,i)=>[Math.sin(i*Math.PI/3)*35.8,Math.cos(i*Math.PI/3)*35.8].join(',')).join(' ');
+const points='-31,-27 31,-27 31,27 -31,27';
 const defs=`<defs>
 <linearGradient id="land" x2=".3" y2="1"><stop stop-color="#acac78"/><stop offset=".46" stop-color="#dfce97"/><stop offset=".7" stop-color="#d3bc82"/><stop offset="1" stop-color="#96a06f"/></linearGradient>
 <linearGradient id="cliff" x2="0" y2="1"><stop stop-color="#ece1ba"/><stop offset=".3" stop-color="#aaa688"/><stop offset="1" stop-color="#54614c"/></linearGradient>
@@ -9,7 +9,7 @@ const defs=`<defs>
 </defs>`;
 const textAt=(a,b,t,size=15,fill='#fff2cb')=>`<text x="${a}" y="${b}" font-size="${size}" fill="${fill}" stroke="#292b23" stroke-width="3" paint-order="stroke">${t}</text>`;
 const use=(s,a,b,z=1)=>`<use href="#${s}" transform="translate(${a} ${b}) scale(${z})"/>`;
-const hex=(fill,stroke='none',w=1,scale=1,dash='none')=>`<polygon points="${points}" transform="scale(${scale})" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
+const tileShape=(fill,stroke='none',w=1,scale=1,dash='none')=>`<polygon points="${points}" transform="scale(${scale})" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
 const visualOptions=new URLSearchParams(location.search);
 const armyStyle=['A','B','C','D'].indexOf(visualOptions.get('army')||'D');
 const terrainStyle=['1','2','3'].includes(visualOptions.get('land'))?Number(visualOptions.get('land'))-1:3;
@@ -43,13 +43,13 @@ function paintedLandscape(x,y){
  for(const i of cells){
   const t=land[i],at=(body,opacity=1)=>'<g opacity="'+opacity+'" transform="translate('+x(i)+' '+y(i)+')">'+body+'</g>';
   if(t==='城池')continue;
-  if(t==='古道')ground+=at(hex('#c7be89'),.58);
-  if(t==='平原'&&cityDistance(i)<5)ground+=at(hex('url(#ground-farm)'),.24);
-  if(pass(i))grid+=at(hex('none','#42462c60',.9));
+  if(t==='古道')ground+=at(tileShape('#c7be89'),.58);
+  if(t==='平原'&&cityDistance(i)<5)ground+=at(tileShape('url(#ground-farm)'),.24);
+  if(pass(i))grid+='M'+(x(i)-31)+' '+(y(i)-27)+'h62v54h-62Z';
   const depth=Math.min(row(i),H-1-row(i));
   // Let the painted massif span the back rows. Mark walkable slopes with grid and grass.
   if(t==='山地'&&depth<=10){
-   ground+=at(hex('#ced396'),.43);
+   ground+=at(tileShape('#ced396'),.43);
    details+=at('<path d="M-11 4l6-8 3 4 5-8 9 12Z" fill="#59664c" stroke="#e4e2be" stroke-width=".9"/>',.8);
    continue
   }
@@ -82,16 +82,14 @@ function paintedLandscape(x,y){
  const water=stroke(path,'#596953',50)+stroke(path,'#ded3af',47)+stroke(path,'url(#ground-water)',43)+stroke(path,'#50998788',42);
  let roads='';
  for(const route of trunks.flat()){
-  const d=curve(route.map((i,k)=>{
-   const straight=k>0&&k<route.length-1&&col(route[k-1])===col(i)&&col(route[k+1])===col(i);
-   return [straight?x(i)+(row(i)%2?-11:11):x(i),y(i)]
-  }));
+  const d=curve(route.map(i=>[x(i),y(i)]));
   roads+=stroke(d,'#8a744b',9)+stroke(d,'#edd39f',6)
  }
- return ground+details+water+banks+roads+grid+buildings
+ const lattice='<g fill="none" stroke="#fff7d3" stroke-linejoin="round"><path d="'+grid+'" opacity=".08" stroke-width="3"/><path d="'+grid+'" opacity=".23" stroke-width=".8"/></g>';
+ return ground+details+water+banks+roads+lattice+buildings
 }
 function terrainTile(t,i,v){
- if(v===3)return (t==='汉水'||t==='渡口'?'<rect x="-32" y="-28" width="64" height="56" fill="url(#ground-water)"/>':hex('url(#ground-grass)','#53351655'))+paintedFeature(t,i);
+ if(v===3)return (t==='汉水'||t==='渡口'?'<rect x="-32" y="-28" width="64" height="56" fill="url(#ground-water)"/>':tileShape('url(#ground-grass)','#fffae321'))+paintedFeature(t,i);
 
  const n=['平原','林地','丘陵','山地','险峰','汉水','渡口','古道'].indexOf(t);
  const c=terrainColors[v][n]||'#c49761',j=i*17%9-4;
@@ -105,39 +103,31 @@ function terrainTile(t,i,v){
  use('pine',-10,3)+use('pine',9,-5)+use('pine',4,10,.7):
  n===0?'<path d="M-15 4l-3 -5m3 5 2 -4m22 9 3 -4" stroke="#766c39" opacity=".5"/>':'';
  if(v===2&&[1,3].includes(n))icon+=use('pine',-17,-7,.7)+use('pine',16,10,.8);
- return hex(c,v===1?'#6b61432a':'#5547224a')+icon
+ return tileShape(c,'#fffae321')+icon
 }
-function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,cap=100,stats=null){
- if(v===3){
-  const team=c==='#b3241d'?'shu':'wei';
-  const flag=team==='shu'?'#9e2b1b':'#203b5b';
-  const width=35*Math.min(1,org/cap);
-  const rating=stats?'<g class="ratings" font-size="8" text-anchor="middle"><rect x="-27" y="-1" width="54" height="9" rx="2" fill="#19201f"/>'+
-   '<path d="M-25 1l5 5m-5 0 5-5M3 1h5v3L5.5 6 3 4Z" stroke="#e5e3d4" fill="none"/>'+
-   '<text x="-10" y="6.5" fill="#ffad86">'+stats.atk.toFixed(2)+'</text><text x="18" y="6.5" fill="#aee2ff">'+stats.def.toFixed(2)+'</text></g>':'';
-  return `<g text-anchor="middle" font-weight="bold" font-family="Microsoft YaHei,sans-serif" aria-label="${name} 等级${lv}">
-   <ellipse cy="-3" rx="19" ry="4" fill="#24281266"/>
-   <image href="assets/field/${team}${k}.png" x="-21" y="-29" width="42" height="31" preserveAspectRatio="none" opacity="${used ? .58 : 1}"/>
-   ${rating}
-   <path d="M-27 8H27L29 10V24L27 26H-27L-29 24V10Z" fill="#f3e8cd" stroke="#493e2e"/>
-   <path d="M-28 10L-26 9H-17V18H-28Z" fill="${flag}"/>
-   <g font-size="9" fill="#211e19"><text x="-22.5" y="17" fill="white">${lv}</text>
-    <text x="-6" y="17" font-size="${name.length>2?7:9}">${name}</text>
-    <text x="17" y="17" font-size="8">${hp}</text><text x="19" y="24.6" font-size="7.5">${org}</text></g>
-   <rect x="-26" y="20" width="35" height="4" rx="1" fill="#b9af97"/>
-   <rect x="-26" y="20" width="${width}" height="4" rx="1" fill="${org<30?'#b94623':'#42784e'}"/>
-   <path d="M-19 20v4m7-4v4m7-4v4m7-4v4" stroke="#efe5c5" stroke-width=".55"/>
-   ${used?textAt(-22,-14,'✓',12):''}${hungry?textAt(22,-14,'断',10,'#ffb34f'):''}</g>`
- }
+function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,stats){
+ const team=c==='#b3241d'?'shu':'wei',flag=team==='shu'?'#912f24':'#243f61';
+ const formationArt=v===3
+  ? `<image href="assets/field/${team}${k}.png" x="-29" y="11" width="35" height="16" preserveAspectRatio="none"/>`
+  : '<g transform="translate(-13 20) scale(.44)">'+soldiers(k,c,v)+'</g>';
+ return `<g text-anchor="middle" font-weight="bold" opacity="${used ? .78 : 1}">
+  ${formationArt}
+  <rect x="-29" y="-25" width="58" height="39" rx="2" fill="#10191ef2" stroke="#c8b894"/>
+  <path d="M-28 -24H28V-14H-28Z" fill="${flag}"/>
+  <text x="-10" y="-16" font-size="9" fill="#fff3dc">${name}</text>
+  <text x="18" y="-16" font-size="7.5" fill="#ffdf95">Lv${lv}</text>
+  <image href="assets/portraits/${name}.jpg" x="-28" y="-13" width="22" height="26" preserveAspectRatio="xMidYMin slice"/>
+  <g font-size="8.5" fill="#fff5db"><text x="11" y="-5">兵 ${hp}</text>
+  <text x="11" y="4" fill="#c8ebd5">组 ${org}</text></g>
+  <g font-size="6.9" class="ratings"><title>攻 ${stats.atk.toFixed(2)} · 防 ${stats.def.toFixed(2)}</title><text x="1.5" y="12" fill="#ffae86">${stats.atk.toFixed(2)}</text><text x="19" y="12" fill="#aee2ff">${stats.def.toFixed(2)}</text></g>
+  ${textAt(11,23,['步','骑','弓'][k],9)}${textAt(23,23,hungry?'断':used?'✓':'',9,hungry?'#ff9875':'#ffe09a')}
+ </g>`
+}
+function soldiers(k,c,v){
  const horse=k===1?'M-8 0L5 -1 7 -8 12 -5 12 -2 9 -3 7 4 9 10 6 10 3 5 -4 5 -6 10 -9 10 -7 4 -11 6Z':'M-3 2H3L5 9H2L0 5 -2 9H-5Z';
  const weapon=['M5 6V-11L4 -8H6L5 -11','M2 0L12 -10','M3 -8Q13 -1 3 7L3 -8M0 0H11'][k];
  const soldier='<path d="'+horse+'" fill="#734833"/><path d="M-4 3V-3L0 -5 4 -3V3Z" fill="'+c+'"/><circle cy="-6" r="3" fill="#f2c28c"/><path d="M-4 -6Q0 -15 4 -6Z" fill="#a3b5b6"/><path d="'+weapon+'" fill="none" stroke="#fff0c1" stroke-width="1.4"/>'+(k===0?'<circle cx="-3" cy="1" r="4" fill="#bd8139"/>':'');
  const ranks=v===1?[[0,0,1.38]]:v===2?[[-13,-4,.68],[0,-4,.68],[13,-4,.68],[-7,5,.72],[7,5,.72]]:[[-10,-3,.85],[9,-3,.85],[0,4,.9]];
  const troops=ranks.map(([a,b,z])=>'<g transform="translate('+a+' '+b+') scale('+z+')">'+soldier+'</g>').join('');
- const badge=v===1?'<path d="M-28 -15H-12V3L-20 9 -28 3Z"/>':'<circle cx="-21" cy="-8" r="8"/>';
- return '<g text-anchor="middle" font-weight="bold" aria-label="'+name+' 等级'+lv+'"><ellipse cy="8" rx="22" ry="6" fill="#28261e55"/>'+
- '<g stroke="#26221c" stroke-linejoin="round" opacity="'+(used ? .58 : 1)+'">'+troops+'</g>'+
- '<g fill="'+c+'" stroke="#f7dd97">'+badge+'</g>'+textAt(-21,v===1?0:-4,lv,11)+
- textAt(-10,-17,hp,12,'#b6edb4')+textAt(18,-17,org,11,'#ffd479')+
- textAt(0,24,name,12)+textAt(23,10,hungry?'!':used?'✓':'',14,'#ffdc76')+'</g>'
+ return '<g stroke="#26221c" stroke-linejoin="round">'+troops+'</g>'
 }

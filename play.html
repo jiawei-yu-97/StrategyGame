@@ -97,7 +97,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #warning{color:#ffac89;font-size:12px}
 #plan{white-space:pre-line}
 #map .geo{font:normal 15px KaiTi,serif;fill:#302718;stroke:#fff0bd;stroke-width:1.6;paint-order:stroke;opacity:.7}
-#map.compact .ratings{display:none}
+
 @media(max-width:740px){#balance{order:3;width:100%;font-size:11px}#balance i{flex:1;width:auto}.top{gap:2px;font-size:11px}#unit{width:min(243px,94%);padding:6px}#bottom button{padding:5px 6px}#bottom #hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #officer{width:198px}
 #attributes .boost{color:#85e0b6;font-weight:600}
@@ -118,7 +118,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
 <dialog id="sheet"><div class="row"><a href="design.html">设计工作台</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
-<p>南郑、长安和剑阁各占 2×2 格，禁止进入。南郑外围十格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
+<p>方格按上下左右相邻。南郑、长安和剑阁各占 2×2 格，禁止进入。南郑外围八格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
 <p>点小地图定位。全屏下双指或滚轮缩放。剑阁经金牛道供应刘军，长安经陈仓道、褒斜道供应曹军。补给从粮源走最短可通行路线，避开敌控，等长优先直供。断粮禁止休整和训练，每轮损失组织 10 / 15 / 20 / 20，减员 0 / 1 / 3 / 5%。</p></details>
 <details><summary>行军与交战</summary><p>可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
 <p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地取消。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。双方各得 1 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
@@ -127,10 +127,10 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><a href="styles.html" target="_blank">查看部队与地形设计小样 ↗</a></dialog>
-<script src="battle.js?v=bb4efc96"></script><script src="battle-art.js?v=fc77f47d"></script>
+<script src="battle.js?v=9bd2f9ef"></script><script src="battle-art.js?v=49691cd3"></script>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),x=i=>34+62*col(i)+31*(row(i)%2),y=i=>43+54*row(i);
+const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*row(i);
 let finished,selected,mode,focusCell,proposal,busy=false;
 function choose(i){showCard=false;selected=army[i];mode=0;proposal=null;focusCell=selected.p}
 let player=0;
@@ -145,7 +145,7 @@ function setup(){brief();$('setup').showModal()}
 $('launch').onclick=()=>{
  player=$('faction').selectedIndex;
  init(player,$('difficulty').selectedIndex);finished=busy=false;
- $('setup').close();choose(player*10);paint();size(innerWidth<700 ? .83 : 1);
+ $('setup').close();choose(player*10);paint();size(innerWidth<700 ? 1.22 : 1.5);
  if(player)enemy()
 };
 function check(end=false){
@@ -267,9 +267,8 @@ function cityCenter(i,coord){
  return cities.get(i).reduce((sum,p)=>sum+coord(p),0)/4
 }
 function cityArt(){
- return [...cities].map(([anchor,tiles])=>{
-  const base=tiles.map(p=>'<g transform="translate('+x(p)+' '+y(p)+')">'+hex('#c4ae7399',anchor===city?'#f8d582':'#75674c',1.3)+'</g>').join('');
-  return base+'<g transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+') scale(1.75 1.55) translate(0 8)">'+paintedFeature('城池',anchor)+'</g>'
+ return [...cities].map(([anchor])=>{
+  return '<g transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+')"><rect x="-62" y="-54" width="124" height="108" rx="4" fill="#c4ae7370" stroke="#f4dfac99"/><g transform="scale(1.8 1.58) translate(0 9)">'+paintedFeature('城池',anchor)+'</g></g>'
  }).join('')
 }
 function landscape(){
@@ -300,11 +299,7 @@ function mini(){
 $('mini').onclick=e=>center(pos(Math.floor(W*e.offsetX/e.target.clientWidth),Math.floor(H*e.offsetY/e.target.clientHeight)));
 $('scroll').onscroll=mini;$('layers').onchange=()=>paint();
 function portrait(u){
- const st=fieldStats(u);
- if(armyStyle===3)return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.used,!lines[u.s][u.p],u.cap,st);
- const ratings='<g class="ratings"><rect x="-28" y="5" width="45" height="11" rx="3" fill="#131e1ef2"/>'+
-  textAt(-17,14,st.atk.toFixed(2),9,'#ffad86')+textAt(6,14,st.def.toFixed(2),9,'#aee2ff')+'</g>';
- return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.used,!lines[u.s][u.p])+ratings
+ return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.used,!lines[u.s][u.p],fieldStats(u))
 }
 function route(path,color,dash){
  if(!path||path.length<2)return '';
@@ -340,22 +335,28 @@ function scene(legal){
  for(const i of cells){
   if(!pass(i))continue;
   const o=area[i].owner,a=targets.get(i);
-  let layer=view||o<0?'':hex(o?'#10182160':'#ce261952',colors[o]+'77',1.4);
+  let layer=view||o<0?'':tileShape(o?'#10182160':'#ce261952','none');
   if(view===1&&pass(i)){
    const threat=zoc({s:player},i);
-   if(threat)layer+=hex(selected?.s===player&&strength(selected)<2*threat?'#9f193388':'#ffbc4f80')+textAt(0,-12,Math.round(threat),11)
+   if(threat)layer+=tileShape(selected?.s===player&&strength(selected)<2*threat?'#9f193388':'#ffbc4f80')+textAt(0,-12,Math.round(threat),11)
   }
-  if(viewer&&(view===3||view===4)&&dist(i,viewer.p)<=reach(viewer,view===3?'t':'poli'))layer+=hex('#298b9077','#97ffdf',2);
-  if(a)layer+=a.label?'<circle r="32" stroke="#ffe43b" stroke-width="5" fill="none"/>':
-    hex(a.kind?'#ffb12651':'#4ce4ba50',a.kind?'#9c4a10':'#006653',3,.91,a.kind?'6 3':'none')+textAt(0,6,a.kind?'»':'◆',a.kind?24:14,a.kind?'#ffce60':'#94ffe2');
-  if(i===selected?.p||i===proposal?.to)layer+=hex('none','#fff8d6',4,.98);
+  if(viewer&&(view===3||view===4)&&dist(i,viewer.p)<=reach(viewer,view===3?'t':'poli'))layer+=tileShape('#298b9077','#97ffdf',2);
+  if(a?.label)layer+=tileShape('none','#ffe43b',3,.97);
+  else if(a){
+   const edges=[[-W,'M-31 -27h62'],[W,'M-31 27h62'],[-1,'M-31 -27v54'],[1,'M31 -27v54']];
+   const border=edges.filter(([step])=>dist(i,i+step)!==1||targets.get(i+step)?.kind!==a.kind).map(([,d])=>d).join('');
+   layer+=tileShape(a.kind?'#ffb12648':'#4ce4ba48');
+   if(border)layer+='<path d="'+border+'" fill="none" stroke="'+(a.kind?'#a25e27':'#136556')+'" stroke-width="1.4" opacity=".75"/>';
+   if(a.kind)layer+=textAt(0,5,'»',16,'#ffce60')
+  }
+  if(i===selected?.p||i===proposal?.to)layer+=tileShape('none','#fff8d6',4,.98);
   art+=`<g transform="translate(${x(i)} ${y(i)})">${layer}</g>`
  }
  if(viewer&&(view===2||view===0)){
   const line=lines[viewer.s][viewer.p],source=sources[viewer.s];
   art+=route(line,'#007343','none');
   if(view===2){
-   for(const p of cities.get(source))art+='<g transform="translate('+x(p)+' '+y(p)+')">'+hex('none','#96ffb9',2)+'</g>';
+   for(const p of cities.get(source))art+='<g transform="translate('+x(p)+' '+y(p)+')">'+tileShape('none','#96ffb9',2)+'</g>';
    if(!line){
     const path=blockedRoute(viewer);
     art+=route(path,'#992a22','7 5');
@@ -375,7 +376,7 @@ function scene(legal){
   art+=textAt(x(i),y(i)+(at(i)?-36:25),name,15,'#fff1c5')
  }
  for(const u of army)if(u.hp)art+=`<g data-army="${u.id}" transform="translate(${x(u.p)} ${y(u.p)})">${portrait(u)}</g>`;
- return art+cells.map(i=>`<g class="${pass(i)?'tile':''}" data-cell="${i}" transform="translate(${x(i)} ${y(i)})">${hex('transparent')}</g>`).join('')
+ return art+cells.map(i=>`<g class="${pass(i)?'tile':''}" data-cell="${i}" transform="translate(${x(i)} ${y(i)})">${tileShape('transparent')}</g>`).join('')
 }
 function actions(){
  return !selected||selected.s!==player||busy?[]:options(selected).filter(a=>a.kind!==3&&a.kind!==6&&a.kind!==8&&(mode===7&&a.kind===2||a.kind===mode||mode===0&&(a.kind===2||a.kind===1)||mode===1&&a.kind===0))
@@ -461,7 +462,7 @@ function size(z,recenter=true){
  const el=$('scroll'),fit=Math.min(el.clientWidth/2822,el.clientHeight/1818);
  zoom=z<=fit?0:Math.min(2,z);
  $('map').style.width=Math.floor(2822*(zoom||fit))+'px';
- $('map').classList.toggle('compact',$('map').clientWidth/2822<.78);
+
  if(recenter&&focusCell!=null)center(focusCell);mini()
 }
 
