@@ -1,0 +1,142 @@
+'use strict';
+
+window.Guide = {
+  init() {
+    const tips = {
+      fresh: '新建地图。未保存的修改会提示确认。',
+      openMap: '打开本机 .map 文件。',
+      save: '下载增量存档。再次打开需要相同版本底图。',
+      full: '下载包含底图的完整存档。打开时仍需要编辑器组件。',
+      undo: '撤销最近一次编辑。',
+      redo: '恢复刚撤销的编辑。',
+      height: '填写选格海拔（米）。留空保持原值。',
+      land: '选择格子的地貌分类。',
+      cover: '选择格子的地表覆盖。',
+      apply: '将填写的属性应用到当前选格。',
+      reset: '恢复选格的采样属性，不清除路线。',
+      rule: '选择共边通行规则，再点地图共边或方向按钮。',
+      layer: '切换地图显示方式，不会修改数据。',
+      locate: '选择地名，地图将定位到附近。',
+      shade: '显示或隐藏地形阴影。',
+      labels: '显示或隐藏地名。',
+      lines: '显示或隐藏格网。',
+      contour: '设置等高线间距。',
+      rivers: '控制原始水系的显示范围。',
+      riparian: '标出原始河线穿过的格子，不会自动改变地形。',
+      unit: '按每格公里数或指定行列数生成格网。',
+      km: '设置每格的近似公里数。',
+      cols: '设置格网列数。',
+      rows: '设置格网行数。',
+      region: '预览秦蜀范围，点击生成格网后生效。',
+      hanzhong: '预览汉中范围和建议行列，点击生成格网后生效。',
+      generate: '按预览范围和尺度生成新格网，替换当前地图。',
+      plus: '放大地图。',
+      minus: '缩小地图。',
+      fit: '显示整个底图。',
+      focusGrid: '缩放到当前格网范围。',
+      help: '打开分组使用指南。'
+    };
+    const modes = {
+      pan: '拖动浏览地图，点击格子查看信息。滚轮或双指缩放。',
+      box: '拖出范围，再设置尺度并生成格网。',
+      paint: '先设置属性，再拖动涂绘格子。',
+      edge: '选中格子后设置相邻共边的双向通行规则。'
+    };
+    const style = document.createElement('style');
+    style.textContent = `
+      .guide-tip { position: fixed; z-index: 10002; max-width: min(300px, 90vw); padding: 7px 10px; border: 1px solid #b99d6d; border-radius: 5px; background: #102524; color: #fff4da; box-shadow: 0 3px 15px #0008; pointer-events: none; font: 13px/1.5 system-ui; }
+      .guide-dialog { width: min(640px, 94vw); max-height: 85dvh; overflow: auto; background: #172e2c; color: #efe9d7; border: 1px solid #b99d6d; border-radius: 9px; padding: 18px; font: 14px/1.6 system-ui; }
+      .guide-dialog::backdrop { background: #000a; }
+      .guide-dialog h2 { margin: 0; color: #edce93; }
+      .guide-dialog details { border-top: 1px solid #516661; padding: 10px 0; }
+      .guide-dialog summary { cursor: pointer; color: #edce93; font-size: 15px; }
+      .guide-dialog p { margin: 8px 0; }
+      .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      @media (max-width: 600px) { .guide-dialog { max-height: 90dvh; padding: 14px; } }
+    `;
+    document.head.append(style);
+
+    const tip = document.createElement('div');
+    tip.className = 'guide-tip';
+    tip.id = 'guide-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    tip.hidden = true;
+    document.body.append(tip);
+    const descriptions = new WeakMap();
+    let active;
+    let keyboardFocus = false;
+
+    function prepare(el) {
+      if (!el || descriptions.has(el)) return;
+      let value = tips[el.id] || modes[el.dataset.mode] || el.getAttribute('title');
+      if (!value && el.closest('#edges')) value = '设置当前格与该方向邻格之间的双向通行规则。';
+      if (!value) return;
+      descriptions.set(el, value.replaceAll('；', '。'));
+      el.removeAttribute('title');
+    }
+    function hide() {
+      tip.hidden = true;
+      if (active?.getAttribute('aria-describedby') === tip.id) active.removeAttribute('aria-describedby');
+      active = null;
+    }
+    function show(el) {
+      prepare(el);
+      const value = descriptions.get(el);
+      if (!value) return;
+      hide();
+      active = el;
+      tip.textContent = value;
+      tip.hidden = false;
+      const r = el.getBoundingClientRect();
+      const t = tip.getBoundingClientRect();
+      tip.style.left = Math.max(5, Math.min(innerWidth - t.width - 5, r.left)) + 'px';
+      tip.style.top = (r.bottom + t.height + 8 < innerHeight ? r.bottom + 5 : Math.max(5, r.top - t.height - 5)) + 'px';
+      el.setAttribute('aria-describedby', tip.id);
+    }
+    document.querySelectorAll('button, select, input, #details').forEach(prepare);
+    document.addEventListener('pointerdown', () => { keyboardFocus = false; hide(); }, true);
+    document.addEventListener('pointerover', e => {
+      if (e.pointerType === 'touch') return;
+      const el = e.target.closest('button, select, input, #details');
+      if (el) show(el);
+    });
+    document.addEventListener('pointerout', e => {
+      if (e.target.closest('button, select, input, #details') === active) hide();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') hide();
+      else if (e.key === 'Tab') keyboardFocus = true;
+    });
+    document.addEventListener('focusin', e => {
+      if (keyboardFocus && e.target.matches('button, select, input, #details')) show(e.target);
+    });
+    document.addEventListener('focusout', hide);
+    document.addEventListener('click', hide, true);
+    document.addEventListener('scroll', hide, true);
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'guide-dialog';
+    dialog.setAttribute('aria-labelledby', 'guide-title');
+    dialog.innerHTML = `
+      <div class="guide-head"><h2 id="guide-title">地图编辑指南</h2><button type="button" aria-label="关闭使用指南">关闭</button></div>
+      <details open><summary>快速开始：汉中</summary><p>在“建网”页签选择“汉中”预设，检查行列数，点击“生成格网”。放大后点选格子查看采样和属性，再按需要修改。完成后保存存档。</p></details>
+      <details><summary>浏览与编辑模式</summary><p>浏览模式拖动平移，点击检查。框选模式拖出范围后生成格网。笔刷模式先选择属性再拖动涂绘。格边模式设置相邻格之间的通行。滚轮或双指可缩放，放大、缩小、全图和格网按钮可调整视野。</p></details>
+      <details><summary>格子：查看与编辑</summary><p>点击格子查看采样信息。在“格子”页签填写海拔或选择地貌、覆盖，点击“应用到选格”修改单格。地貌和覆盖下拉仅预览，点击应用或笔刷落笔才写入。应用后切换到游戏地形。“恢复采样”恢复该格属性，不清除路线。撤销和重做可回退或恢复编辑。</p></details>
+      <details><summary>图层与通行</summary><p>“图层”页签可切换综合游戏地形、坡度、平坦占比和通行建议图，也可控制阴影、地名、格网、等高线与水系显示。通行建议仅供参考，尚非正式规则。地貌和通行独立，采样结果受格网尺度影响。平坦占比统计格内坡度小于 5° 的采样点。浅青色显示贴近谷底且连续通往两侧的低缓区域。格边按钮上的易行、困难、险阻是基于原始高程的建议，选择自动可移除人工设置。</p></details>
+      <details><summary>道路与河流</summary><p>在“道路河流”页签使用路线工具。原始水系是地理参考，游戏河道是另行生成的地图要素。选择河名后，可沿格边生成不占格的河，或生成目标宽度为 1、2、3 格的水域。转弯处和汇合处可能多占格。重复生成覆盖同名河道。若想专看生成结果，到图层页隐藏水系。道路、山道和栈道可用对应工具手绘，点击开始手绘，拖动经过多个格子，完成后切回浏览。擦除会同时移除所经格的水域与相连的道路和格边河。</p></details>
+      <details><summary>建网与存档</summary><p>“建网”页签可选秦蜀、汉中或框选范围，按公里数或行列数生成格网。生成会替换当前地图，请先保存需要保留的工作。顶部“新建”和“打开”用于切换地图。“保存”下载增量存档，打开时需要相同版本底图。“完整导出”包含底图，打开时仍需编辑器组件。</p></details>
+    `;
+    document.body.append(dialog);
+    const close = dialog.querySelector('button');
+    let opener;
+    close.onclick = () => dialog.close();
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => opener?.focus());
+    document.getElementById('help')?.addEventListener('click', e => {
+      opener = e.currentTarget;
+      hide();
+      dialog.showModal();
+      close.focus();
+    });
+  }
+};

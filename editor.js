@@ -33,14 +33,137 @@ for(let z=0;z<=9000;z++){
 }
 const rgbColors=colors.map(s=>s.slice(1).match(/../g).map(x=>parseInt(x,16)));
 const heightKey=$('key').innerHTML;
+const layerKeys=[
+ heightKey,
+ swatches(vegetation,colors),
+ swatches(lands,rock),
+ swatches(lands,rock)+'<br><small>地貌底色 · 覆盖纹理 · 金角为已修改</small>',
+ swatches(['< 5°','5–15°','15–25°','≥ 25°'],['#86bf9a','#d5ce85','#dd884a','#b94839']),
+ swatches(['< 10%','10–30%','30–60%','≥ 60%'],['#956657','#bf965d','#b8c679','#5ab99b'])+'<br><small>格内坡度小于 5° 的采样点比例</small>',
+ swatches(['易行','困难','险阻'],['#4dd49c','#ffb94a','#e95444'])+'<br><small>放大查看共边建议。人工设置优先，谷道以浅青色标记。</small>'
+];
+function swatches(names,c){
+ return names.map((s,i)=>'<small><span style="color:'+c[i]+'">■</span> '+s+'　</small>').join('');
+}
+const slopeColors=[[134,191,154],[213,206,133],[221,136,74],[185,72,57]];
+const flatColors=['#956657','#bf965d','#b8c679','#5ab99b'];
+const passageColors=['#4dd49c','#ffb94a','#e95444'];
+const titles={inspect:'格子检查',routePanel:'道路与河流',layers:'地理图层',create:'战场范围'};
+function openTab(id){
+ for(const btn of $('tabs').children){
+  const active=btn.dataset.tab===id;
+  btn.classList.toggle('on',active);
+  btn.setAttribute('aria-pressed',active);
+  $(btn.dataset.tab).hidden=!active;
+ }
+ $('pageTitle').textContent=titles[id];
+ if(id!=='inspect'&&preview){preview=false;update()}
+ $('quick').hidden=id==='layers';
+ document.querySelector('aside').scrollTop=0;
+}
+$('tabs').onclick=e=>{
+ const id=e.target.dataset.tab;
+ if(!id||!grid)return;
+ if(mode!=='pan'&&id!==(mode==='route'?'routePanel':mode==='box'?'create':'inspect'))choose('pan');
+ openTab(id);
+};
+$('view').innerHTML=$('layer').innerHTML;
+$('view').onchange=()=>{$('layer').selectedIndex=$('view').selectedIndex;render()};
+let preview=false;
+function draft(cell){
+ const z=$('height'),land=$('land').selectedIndex,cover=$('cover').selectedIndex;
+ return {z:z.value===''||!z.validity.valid?cell.z:+z.value,land:land?land-1:cell.land,cover:cover?cover-1:cell.cover};
+}
+function gameView(){
+ if($('layer').selectedIndex!==3){$('layer').selectedIndex=3;render()}
+}
+function refreshPreview(){
+ if(!grid)return;
+ preview=selection>=0&&mode!=='paint'&&!!($('land').value||$('cover').value||$('height').value);
+ gameView();update();
+}
+for(const id of ['land','cover','height'])$(id).oninput=refreshPreview;
+for(const [id,names,swatch] of [['land',lands,rock],['cover',vegetation,colors]]){
+ names.forEach((name,i)=>{
+  const btn=document.createElement('button');
+  btn.innerHTML='<i style="background:'+swatch[i]+'"></i>'+name;
+  btn.title='选择'+name+'，再点一次取消此项。应用或落笔后生效。';
+  btn.dataset.field=id;btn.dataset.index=i+1;
+  btn.onclick=()=>{$(id).selectedIndex=$(id).selectedIndex===i+1?0:i+1;refreshPreview()};
+  $('chips').append(btn);
+ });
+}
+function paintCell(x,y,w,h,cell,changed){
+ // Keep hillshade visible beneath landform and cover. Patterns scale with the grid.
+ const {land,cover,z}=cell;
+ if(changed){
+  ctx.fillStyle='rgb('+palette[Math.max(0,z)].join(',')+')';
+  ctx.fillRect(x,y,w,h);
+ }
+ ctx.globalAlpha=.33;
+ ctx.fillStyle=rock[land];ctx.fillRect(x,y,w,h);
+ ctx.globalAlpha=cover===7?.85:changed?.64:.35;
+ ctx.fillStyle=colors[cover];ctx.fillRect(x,y,w,h);
+ ctx.globalAlpha=1;
+ if(Math.min(w,h)<16&&!changed)return;
+ const size=Math.min(w,h,48);
+ ctx.save();ctx.globalAlpha=changed?1:.78;ctx.translate(x+w/2,y+h/2);ctx.scale(size/24,size/24);
+ if(land===2||land===1){
+  ctx.fillStyle=land===2?'#51342299':'#9a682563';ctx.beginPath();
+  if(land===2){ctx.moveTo(-10,6);ctx.lineTo(-3,-8);ctx.lineTo(1,-1);ctx.lineTo(4,-5);ctx.lineTo(10,6)}
+  else ctx.ellipse(0,3,9,4,0,Math.PI,Math.PI*2);
+  ctx.fill();
+  if(land===2){ctx.fillStyle=z>=2700?'#fff7dd':'#f5d59fba';ctx.beginPath();ctx.moveTo(-3,-8);ctx.lineTo(-7,0);ctx.lineTo(-3,-3);ctx.lineTo(0,-2);ctx.fill()}
+ }
+ ctx.fillStyle='#104f39';ctx.strokeStyle='#164735a8';ctx.lineWidth=1;
+ if(cover===0||cover===1){
+  for(const [a,b] of [[-6,6],[0,4],[6,7]]){
+   ctx.beginPath();
+   if(cover===0){ctx.moveTo(a,b-8);ctx.lineTo(a-3,b);ctx.lineTo(a+3,b)}
+   else ctx.arc(a,b-2,2.5,0,2*Math.PI);
+   ctx.fill();
+  }
+ }else if(cover===3){
+  ctx.strokeStyle='#72501c';for(let i=-6;i<=6;i+=4){ctx.beginPath();ctx.moveTo(i-2,7);ctx.lineTo(i+2,-3);ctx.stroke()}
+ }else if(cover===4){ctx.fillStyle='#833f30';ctx.fillRect(-6,0,5,6);ctx.fillRect(1,-3,5,9)}
+ else if(cover===7||cover===8){
+  ctx.strokeStyle='#cefcff';for(const y of [1,5]){ctx.beginPath();ctx.moveTo(-8,y);ctx.quadraticCurveTo(-4,y-3,0,y);ctx.quadraticCurveTo(4,y+3,8,y);ctx.stroke()}
+ }else{
+  ctx.fillStyle=['','','#577437','','','#79634b','#fcfaff','','','#526b4d'][cover];
+  for(const i of [-6,0,5])ctx.fillRect(i,3+i%3,2,2);
+ }
+ ctx.restore();
+}
+function drawPassages(){
+ const [left,top]=grid.bounds,{dx,dy,n,m}=grid;
+ const width=dx*scale*aspect,height=dy*scale;
+ if(Math.min(width,height)<6){msg('放大至格宽 6 像素以上查看通行建议');return}
+ const paths=passageColors.map(()=>new Path2D());
+ for(let j=Math.max(0,Math.floor(-Y(top)/height)-1);j<m&&Y(top)+j*height<vh;j++){
+  for(let i=Math.max(0,Math.floor(-X(left)/width)-1);i<n&&X(left)+i*width<vw;i++){
+   const k=j*n+i;
+   for(const [other] of neighbors(k)){
+    if(other<=k||grid.edges[edgeKey(k,other)])continue;
+    const [a,b,c,d]=segment(k,other),path=paths[Terrain.passage(k,other,grid)];
+    path.moveTo(X(a),Y(b));path.lineTo(X(c),Y(d));
+   }
+  }
+ }
+ ctx.lineWidth=clamp(width/14,1,3);
+ paths.forEach((p,i)=>{ctx.strokeStyle=passageColors[i];ctx.stroke(p)});
+}
+
 function render(){
  if(!pixels)return;
  const layer=$('layer').selectedIndex, interval=+$('contour').value, shade=$('shade').checked;
- $('key').innerHTML=layer===0?heightKey:(layer===1?vegetation:lands).map((s,i)=>'<small><span style="color:'+(layer===1?colors:rock)[i]+'">■</span> '+s+' </small>').join('');
+ $('view').selectedIndex=layer;
+ $('key').innerHTML=layerKeys[layer];
+ $('quickKey').innerHTML=layerKeys[layer].replace('id="legend"','class="gradient"');
  const image=sc.createImageData(W,H), d=image.data;
  for(let i=0;i<W*H;i++){
   const z=elev(i),l=i%W?elev(i-1):z,u=i>=W?elev(i-W):z;
-  const c=layer===1?rgbColors[codes.indexOf(pixels[4*i+2])]:palette[z];
+  const angle=layer===4?Terrain.slope(i):0;
+  const c=layer===4?slopeColors[angle<5?0:angle<15?1:angle<25?2:3]:layer===1?rgbColors[codes.indexOf(pixels[4*i+2])]:palette[z];
   let v=shade?1+clamp((2*z-l-u)/460,-.43,.35):1;
   if(interval&&(Math.floor(z/interval)!==Math.floor(l/interval)||Math.floor(z/interval)!==Math.floor(u/interval)))v*=.53;
   for(let k=0;k<3;k++)d[4*i+k]=c[k]*v;
@@ -52,6 +175,7 @@ function render(){
 function make(bounds,n,m,p=pixels){
  const [x,y,r,b]=bounds,dx=(r-x)/n,dy=(b-y)/(m+.5);
  if(![...bounds,n,m].every(Number.isInteger)||x<0||y<0||r>W||b>H||n<1||m<1||dx<1||dy<1||n*m>500000)throw Error('请扩大范围或减少行列数（最多 50 万格）');
+ Terrain.prepare(p);
  const cells=[],freq=new Uint32Array(101);
  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
   const a=x+i*dx,t=y+(j+(i&1)/2)*dy;
@@ -60,9 +184,9 @@ function make(bounds,n,m,p=pixels){
    const k=v*W+u,z=elev(k,p);sum+=z;lo=Math.min(lo,z);hi=Math.max(hi,z);freq[p[4*k+2]]++;total++;
   }
   const code=codes.reduce((a,b)=>freq[a]>=freq[b]?a:b);
-  cells.push({z:Math.round(sum/total),land:hi-lo<100?0:hi-lo<500?1:2,cover:codes.indexOf(code),lo,hi,water:freq[80]/total});
+  cells.push({z:Math.round(sum/total),...Terrain.sample(Math.round(a),Math.round(t),Math.round(a+dx),Math.round(t+dy),lo,hi),cover:codes.indexOf(code),lo,hi,water:freq[80]/total});
  }
- return {bounds,n,m,dx,dy,cells,edits:{},edges:{}};
+ return {bounds,n,m,dx,dy,cells,edits:{},edges:{},waters:{},routes:{},streams:{}};
 }
 function origin(k,g=grid){
  const c=k%g.n;return [g.bounds[0]+c*g.dx,g.bounds[1]+(Math.floor(k/g.n)+(c&1)/2)*g.dy];
@@ -133,6 +257,17 @@ function drawRivers(){
  ctx.restore();
 }
 const labelRivers=window.RIVERS.filter(([tier])=>tier===1).sort((a,b)=>Number(/^汉[江水]$/.test(b[1]))-Number(/^汉[江水]$/.test(a[1])));
+const valleyMask=document.createElement('canvas');
+valleyMask.width=W;valleyMask.height=H;
+function mapValleys(){
+ const c=valleyMask.getContext('2d'),d=c.createImageData(W,H);
+ const [l,t,r,b]=grid.bounds;
+ for(let y=t;y<b;y++)for(let x=l;x<r;x++){
+  const i=y*W+x;
+  if(Terrain.channel(i)&&hit(x+.5,y+.5)>=0)d.data.set([119,248,228,215],4*i);
+ }
+ c.putImageData(d,0,0);
+}
 const waterMask=document.createElement('canvas');
 waterMask.width=W;waterMask.height=H;
 function mapWater(){
@@ -146,23 +281,30 @@ function draw(){
  const {dx,dy,n,m,bounds:[a,b]}=grid,w=dx*aspect*scale,h=dy*scale,layer=$('layer').selectedIndex;
  const show=$('lines').checked&&Math.min(w,h)>5;
  const i0=Math.max(0,Math.floor(-X(a)/w)),j0=Math.max(0,Math.floor(-Y(b)/h)-1);
- ctx.beginPath();
+ const lattice=new Path2D();
  for(let j=j0;j<m&&Y(b)+j*h<vh;j++)for(let i=i0;i<n&&X(a)+i*w<vw;i++){
   const k=j*n+i,x=X(a)+i*w,y=Y(b)+(j+(i&1)/2)*h,e=grid.edits[k];
-  if(layer===2||e){
-   const cell=e||grid.cells[k];
-   ctx.fillStyle=layer===2?rock[cell.land]:layer===1?colors[cell.cover]:'rgb('+palette[Math.max(0,cell.z)].join(',')+')';
-   ctx.globalAlpha=.82;ctx.fillRect(x,y,w+.2,h+.2);ctx.globalAlpha=1;
-   if(e){ctx.fillStyle='#fff4ac';ctx.fillRect(x,y,Math.min(w,4),Math.min(h,4))}
+  const raw=grid.cells[k],chosen=k===selection&&preview,cell=chosen?draft(e||raw):e||raw;
+  if(layer===3)paintCell(x,y,w,h,cell,chosen||!!e);
+  else if(layer===2||layer===5||layer===6||e&&layer<2){
+   ctx.fillStyle=layer===5?flatColors[raw.flat<10?0:raw.flat<30?1:raw.flat<60?2:3]:
+    layer===6?'#303634':layer===2?rock[cell.land]:layer===1?colors[cell.cover]:'rgb('+palette[Math.max(0,cell.z)].join(',')+')';
+   ctx.globalAlpha=layer===6?.55:.82;ctx.fillRect(x,y,w+.2,h+.2);ctx.globalAlpha=1;
   }
+  if(e||chosen){ctx.fillStyle=chosen?'#fff':'#ffdf78';ctx.fillRect(x,y,Math.min(w,4),Math.min(h,4))}
   if($('riparian').checked&&grid.rivers.has(k)&&[...grid.rivers.get(k).values()].some(t=>t<=+$('rivers').value)){
    ctx.fillStyle='#008fff50';ctx.fillRect(x,y,w,h);
    ctx.strokeStyle='#004882';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
   }
-  if(show)ctx.rect(x,y,w,h);
+  if(show)lattice.rect(x,y,w,h);
  }
- ctx.strokeStyle='#142d3329';ctx.lineWidth=.8;ctx.stroke();
+ ctx.strokeStyle='#142d3342';ctx.lineWidth=.8;ctx.stroke(lattice);
+ if(layer===6){
+  ctx.drawImage(valleyMask,ox,oy,W*aspect*scale,H*scale);
+  drawPassages();
+ }
  drawRivers();
+ Routes.draw();
  function rect([x,y,r,t],color){
   ctx.lineWidth=2;ctx.strokeStyle=color;ctx.strokeRect(X(x),Y(y),(r-x)*scale*aspect,(t-y)*scale);
  }
@@ -207,14 +349,26 @@ function update(){
  $('apply').disabled=k<0;$('reset').disabled=!g.edits[k];
  $('details').textContent=e?'列 '+(k%g.n+1)+' · 行 '+(Math.floor(k/g.n)+1)+'　'+(g.edits[k]?'已修改':'采样')+'\n'+e.z+' m · '+lands[e.land]+' · '+vegetation[e.cover]+'\n原始范围 '+g.cells[k].lo+' – '+g.cells[k].hi+' m':'点选格子查看采样，拖动浏览地图';
  if(e){
+  const raw=g.cells[k];
+  $('details').textContent+='\n平均坡度 '+raw.slope.toFixed(1)+'° · 平坦 '+raw.flat.toFixed(0)+'%'+(raw.valley?' · 候选谷道':'');
+  const route=Routes.describe(k);
+  if(route)$('details').textContent+='\n'+route;
   const names=[...(g.rivers.get(k)||[])].filter(([,t])=>t<=+$('rivers').value).map(([name])=>name);
   $('details').textContent+='\n水面采样 '+(100*g.cells[k].water).toFixed(1)+'%';
   if(+$('rivers').value)$('details').textContent+=' · '+(names.join('、')||'当前图层无河线');
  }
+ for(const chip of $('chips').children){
+  const active=$(chip.dataset.field).selectedIndex===+chip.dataset.index;
+  chip.classList.toggle('on',active);chip.setAttribute('aria-pressed',active);
+ }
+ const next=preview&&e?draft(e):null;
+ $('livePreview').hidden=!next;
+ if(next)$('livePreview').textContent='预览 · '+next.z+' m / '+lands[next.land]+' / '+vegetation[next.cover];
+ $('preview').textContent=next?'预览中 · '+next.z+' m · '+lands[next.land]+' · '+vegetation[next.cover]+'，尚未应用':mode==='paint'?'拖动涂绘，整笔可撤销。':'选属性可预览，再点一次色块取消选择。';
  $('edges').replaceChildren();
  if(k>=0&&mode==='edge')for(const [j,name] of neighbors(k)){
   const btn=document.createElement('button'),v=g.edges[edgeKey(k,j)]||0;
-  btn.textContent=name+' · '+rules[v];btn.style.borderColor=ink[v];btn.onclick=()=>changeEdge(k,j);$('edges').append(btn);
+  btn.textContent=name+' · '+(v?rules[v]:'建议'+['易行','困难','险阻'][Terrain.passage(k,j,g)]);btn.style.borderColor=ink[v];btn.onclick=()=>changeEdge(k,j);$('edges').append(btn);
  }
  const [a,b,r,t]=pending||g.bounds;
  $('bounds').textContent=(pending?'待生成 ':'当前 ')+(103+a/360).toFixed(2)+'–'+(103+r/360).toFixed(2)+'°E · '+(35-t/360).toFixed(2)+'–'+(35-b/360).toFixed(2)+'°N';
@@ -226,8 +380,8 @@ function record(batch){
  if(batch.length>1){
   const unique=new Map();
   for(const change of batch){
-   const first=unique.get(change[1]);
-   if(first)first[3]=change[3];else unique.set(change[1],change);
+   const index=change[0]+':'+change[1],first=unique.get(index);
+   if(first)first[3]=change[3];else unique.set(index,change);
   }
   batch=[...unique.values()];
  }
@@ -237,6 +391,7 @@ function setValue(group,key,value){
  if(value===undefined)delete grid[group][key];else grid[group][key]=value;
 }
 function travel(from,to){
+ preview=false;
  const changes=from.pop();if(!changes)return;
  for(const [group,key,before,after] of changes)setValue(group,key,from===past?before:after);
  to.push(changes);dirty=true;update();
@@ -260,16 +415,22 @@ function paint(k,changes,reset=false){
  }else if(!old)return;
  changes.push(['edits',k,old,value]);setValue('edits',k,value);
 }
-for(const id of ['apply','reset'])$(id).onclick=()=>{const batch=[];paint(selection,batch,id==='reset');record(batch);update()};
+for(const id of ['apply','reset'])$(id).onclick=()=>{const batch=[];paint(selection,batch,id==='reset');record(batch);preview=false;gameView();update()};
 function choose(name){
- mode=name;document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('on',el.dataset.mode===mode));
+ preview=false;
+ openTab(name==='route'?'routePanel':name==='box'?'create':'inspect');
+ if(name==='paint'||name==='route')gameView();
+ mode=name;
+ $('startRoute').textContent=mode==='route'?'结束手绘':'开始手绘';
+ $('startRoute').classList.toggle('on',mode==='route');
+ document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('on',el.dataset.mode===mode));
  $('edgePanel').hidden=mode!=='edge';$('brush').hidden=mode==='edge';
  canvas.style.cursor=mode==='pan'?'grab':'crosshair';
- msg({pan:'拖动平移 · 滚轮或双指缩放 · 点选查看',edge:'点格中心选格，点边界修改双向通行',paint:'设置属性后拖动涂绘，每笔可撤销',box:'在地图上拖出矩形，再生成格网'}[mode]);update();
+ msg({route:'在格子之间拖动绘制，点击浏览结束',pan:'拖动平移 · 滚轮或双指缩放 · 点选查看',edge:'点格中心选格，点边界修改双向通行',paint:'设置属性后拖动涂绘，每笔可撤销',box:'在地图上拖出矩形，再生成格网'}[mode]);update();
 }
 $('modes').onclick=e=>{if(grid&&e.target.dataset.mode)choose(e.target.dataset.mode)};
 function install(g){
- grid=g;grid.rivers=riverIndex(g);mapWater();selection=-1;pending=null;past.length=future.length=0;dirty=false;
+ grid=g;grid.rivers=riverIndex(g);Routes.refresh();mapWater();mapValleys();selection=-1;pending=null;past.length=future.length=0;dirty=false;
  $('height').value='';$('land').selectedIndex=$('cover').selectedIndex=0;
  $('cols').value=g.n;$('rows').value=g.m;
  choose('pan');fit(g.bounds);
@@ -277,7 +438,7 @@ function install(g){
 function preset(bounds){
  pending=bounds;fit(bounds);update();msg('已预览范围，点击生成格网替换当前地图');
 }
-$('region').onclick=()=>preset(region);
+$('region').onclick=()=>{ $('unit').selectedIndex=0;$('unit').onchange();$('km').value=10;preset(region) };
 $('hanzhong').onclick=()=>{
  $('unit').selectedIndex=1;$('unit').onchange();$('cols').value=45;$('rows').value=33;
  preset([955,480,1642,907]);
@@ -293,7 +454,7 @@ $('generate').onclick=()=>{
   n=Math.max(1,Math.round((b[2]-b[0])*km*aspect/d));m=Math.max(1,Math.round((b[3]-b[1])*km/d-.5));
  }
  if(!discard())return;
- install(make(b,n,m));dirty=true;msg('已生成格网 · 地貌按格内高差粗分');
+ install(make(b,n,m));dirty=true;msg('已生成格网 · 已分析坡度、平坦占比和谷道');
  }catch(e){msg(e.message)}
 };
 $('fresh').onclick=()=>{if(discard()){$('unit').selectedIndex=0;$('unit').onchange();$('km').value=10;install(make(region,64,66))}};
@@ -318,14 +479,15 @@ const fingers=new Map(),span=()=>{const [[a,b],[c,d]]=fingers.values();return Ma
 let drag;
 function stroke(p){
  const k=hit(...world(p));if(k<0||k===drag.last)return;
- selection=drag.last=k;paint(k,drag.changes);
+ if(mode==='route')Routes.stroke(drag.last??-1,k,drag.changes);else paint(k,drag.changes);
+ selection=drag.last=k;
 }
 canvas.onpointerdown=e=>{
  if(!grid)return;
  canvas.setPointerCapture(e.pointerId);
  const p=point(e);fingers.set(e.pointerId,p);
- if(fingers.size>1){if(drag)record(drag.changes);drag=null;update();return}
- drag={p,ox,oy,changes:[],moved:false};if(mode==='paint'){stroke(p);update()}
+ if(fingers.size>1){if(drag)for(const [group,key,old] of drag.changes.reverse())setValue(group,key,old);drag=null;update();return}
+ drag={p,ox,oy,changes:[],moved:false};if(mode==='paint'||mode==='route'){stroke(p);update()}
 };
 canvas.onpointermove=e=>{
  if(!grid)return;
@@ -338,7 +500,7 @@ canvas.onpointermove=e=>{
  if(!drag)return;
  const dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];
  if(Math.hypot(dx,dy)>4)drag.moved=true;
- if(mode==='paint'){
+ if(mode==='paint'||mode==='route'){
   const start=drag.previous||drag.p;
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(p[0]-start[0])/(grid.dx*aspect*scale),Math.abs(p[1]-start[1])/(grid.dy*scale))));
   for(let i=1;i<=steps;i++)stroke(start.map((v,j)=>v+(p[j]-v)*i/steps));
@@ -357,7 +519,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
  record(drag.changes);
  if(mode==='box'&&pending)msg('已框选，设置格子尺度后生成');
  if(!drag.moved&&['edge','pan'].includes(mode)){
-  selection=k;
+  selection=k;preview=false;openTab('inspect');
   if(mode==='edge'&&k>=0)for(const [j] of neighbors(k)){
    const [a,b,r,t]=segment(k,j);
    if(Math.hypot((x-clamp(x,a,r))*aspect,y-clamp(y,b,t))*scale<Math.min(8,grid.dx*aspect*scale*.2,grid.dy*scale*.2)){changeEdge(k,j);break}
@@ -366,8 +528,8 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
  drag=null;update();
 };
 function save(full){
- const {bounds,n,m,edits,edges}=grid;
- const file={version:1,base:base.id,bounds,n,m,edits,edges,credits};
+ const {bounds,n,m,edits,edges,streams,routes,waters}=grid;
+ const file={version:2,base:base.id,bounds,n,m,edits,edges,streams,routes,waters,credits};
  if(full)file.png=base.png;
  const blob=new Blob([JSON.stringify(file)]),link=document.createElement('a');
  link.download='秦蜀-'+n+'x'+m+(full?'-完整':'')+'.map';link.href=URL.createObjectURL(blob);
@@ -378,7 +540,8 @@ $('save').onclick=()=>save(false);$('full').onclick=()=>save(true);
 $('openMap').onclick=()=>$('file').click();
 function validate(f){
  const valid=(v,max)=>Number.isInteger(v)&&v>=0&&v<max;
- if(f.version!==1||!Array.isArray(f.bounds)||f.bounds.length!==4||typeof f.base!=='string')throw Error('不支持的地图格式');
+ if(![1,2].includes(f.version)||!Array.isArray(f.bounds)||f.bounds.length!==4||typeof f.base!=='string')throw Error('不支持的地图格式');
+ if(!Number.isInteger(f.n)||!Number.isInteger(f.m)||f.n<1||f.m<1||f.n*f.m>500000)throw Error('无效的格网尺寸');
  for(const o of [f.edits,f.edges])if(!o||o.constructor!==Object)throw Error('缺少地图记录');
  for(const [k,v] of Object.entries(f.edits)){
   if(String(+k)!==k||!valid(+k,f.n*f.m)||!Number.isInteger(v.z)||!valid(v.z+500,9501)||!valid(v.land,3)||!valid(v.cover,10))throw Error('格子记录错误');
@@ -392,19 +555,24 @@ $('file').onchange=async()=>{
   const data=f.png?{id:f.base,png:f.png}:[base,window.QINSHU].find(b=>b?.id===f.base);
   if(!data)throw Error('底图版本不同，请使用完整导出文件');
   const p=data===base?pixels:await decode(data);
-  const g=make(f.bounds,f.n,f.m,p);
+  const g={n:f.n,m:f.m,cells:{length:f.n*f.m}};
+  Routes.validate(f,g);
   for(const [key,v] of Object.entries(f.edges)){
    const [a,b]=key.split('-').map(Number);
    if(!Number.isInteger(a)||a<0||b>=g.cells.length||edgeKey(a,b)!==key||!neighbors(a,g).some(([j])=>b===j)||!Number.isInteger(v)||v<1||v>4)throw Error('格边记录错误');
   }
   if(!discard())return;
-  pixels=p;base=data;g.edges=f.edges;g.edits=f.edits;install(g);render();msg('已打开 '+file.name);
+  const next=make(f.bounds,f.n,f.m,p);
+  pixels=p;base=data;
+  Object.assign(next,{edges:f.edges,edits:f.edits,routes:g.routes,streams:g.streams,waters:g.waters});
+  install(next);render();msg('已打开 '+file.name+(f.version===1?' · 未修改地貌已按新版重算':''));
  }catch(e){msg('打开失败 · '+e.message)}
 };
 function resize(){
  vw=canvas.clientWidth;vh=canvas.clientHeight;
  const d=Math.min(devicePixelRatio,2);canvas.width=vw*d;canvas.height=vh*d;ctx.setTransform(d,0,0,d,0,0);draw();
 }
+Routes.init();Guide.init();openTab('inspect');
 resize();new ResizeObserver(resize).observe(canvas);
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
 async function start(){
