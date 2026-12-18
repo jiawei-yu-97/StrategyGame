@@ -25,7 +25,17 @@ for name in names:
         raise ValueError(name)
 domestic = (root/'domestic_system_v1.md').read_text(encoding='utf-8-sig')
 sections = re.split(r'^## ', domestic, flags=re.M)[2:12]
-payload = json.dumps(dict(scenario=data["07"]["body"], roster=roster, skills=skills, sections=sections),
+scenario = []
+for block in data['07']['body']:
+    if block.startswith('## '):
+        scenario.append([block[3:], []])
+    elif block.startswith('|'):
+        rows = [[cell.strip() for cell in line.strip('|').split('|')]
+                for line in block.splitlines()]
+        scenario[-1][1].append(rows[:1] + rows[2:])
+    else:
+        scenario[-1][1].append(block)
+payload = json.dumps(dict(scenario=scenario, roster=roster, skills=skills, sections=sections),
                      ensure_ascii=False).replace('<',r'\u003c')
 html = template.replace('@@RULES@@',rules).replace('@@DATA@@',payload)
 (root/'design.html').write_text(html,encoding='utf-8')
