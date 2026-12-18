@@ -1,5 +1,6 @@
 const points='-31,-27 31,-27 31,27 -31,27';
 const defs=`<defs>
+<linearGradient id="plaque"><stop stop-color="#101921" stop-opacity=".88"/><stop offset=".72" stop-color="#101921" stop-opacity=".63"/><stop offset="1" stop-color="#101921" stop-opacity="0"/></linearGradient>
 <linearGradient id="land" x2=".3" y2="1"><stop stop-color="#acac78"/><stop offset=".46" stop-color="#dfce97"/><stop offset=".7" stop-color="#d3bc82"/><stop offset="1" stop-color="#96a06f"/></linearGradient>
 <linearGradient id="cliff" x2="0" y2="1"><stop stop-color="#ece1ba"/><stop offset=".3" stop-color="#aaa688"/><stop offset="1" stop-color="#54614c"/></linearGradient>
 <pattern id="grain" width="11" height="13" patternUnits="userSpaceOnUse"><path d="M1 3l2 1M7 10h1" stroke="#675230" opacity=".15"/></pattern>
@@ -105,22 +106,24 @@ function terrainTile(t,i,v){
  if(v===2&&[1,3].includes(n))icon+=use('pine',-17,-7,.7)+use('pine',16,10,.8);
  return tileShape(c,'#fffae321')+icon
 }
-function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,stats){
+function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,stats,rightEdge=false){
  const team=c==='#b3241d'?'shu':'wei',flag=team==='shu'?'#912f24':'#243f61';
  const formationArt=v===3
-  ? `<image href="assets/field/${team}${k}.png" x="-29" y="11" width="35" height="16" preserveAspectRatio="none"/>`
-  : '<g transform="translate(-13 20) scale(.44)">'+soldiers(k,c,v)+'</g>';
+  ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
+  : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
  return `<g text-anchor="middle" font-weight="bold" opacity="${used ? .78 : 1}">
   ${formationArt}
-  <rect x="-29" y="-25" width="58" height="39" rx="2" fill="#10191ef2" stroke="#c8b894"/>
-  <path d="M-28 -24H28V-14H-28Z" fill="${flag}"/>
-  <text x="-10" y="-16" font-size="9" fill="#fff3dc">${name}</text>
-  <text x="18" y="-16" font-size="7.5" fill="#ffdf95">Lv${lv}</text>
-  <image href="assets/portraits/${name}.jpg" x="-28" y="-13" width="22" height="26" preserveAspectRatio="xMidYMin slice"/>
-  <g font-size="8.5" fill="#fff5db"><text x="11" y="-5">兵 ${hp}</text>
-  <text x="11" y="4" fill="#c8ebd5">组 ${org}</text></g>
-  <g font-size="6.9" class="ratings"><title>攻 ${stats.atk.toFixed(2)} · 防 ${stats.def.toFixed(2)}</title><text x="1.5" y="12" fill="#ffae86">${stats.atk.toFixed(2)}</text><text x="19" y="12" fill="#aee2ff">${stats.def.toFixed(2)}</text></g>
-  ${textAt(11,23,['步','骑','弓'][k],9)}${textAt(23,23,hungry?'断':used?'✓':'',9,hungry?'#ff9875':'#ffe09a')}
+  ${textAt(-23,21,['步','骑','弓'][k],10)}
+  ${textAt(7,22,hungry?'断':used?'✓':'',11,hungry?'#ff9875':'#ffe09a')}
+  <g transform="translate(${rightEdge?-29:-17} -41)" class="plaque">
+   <rect width="75" height="44" fill="url(#plaque)" rx="2"/>
+   <path d="M0 0H58L54 12H0Z" fill="${flag}" opacity=".72"/>
+   ${textAt(17,10,name,10)}${textAt(46,10,'Lv'+lv,8,'#ffdf95')}
+   <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
+   <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
+   ${textAt(43,21,'兵 '+hp,9.5)}${textAt(43,31,'组 '+org,9.5,'#c8ebd5')}
+   ${textAt(34,41,stats.atk.toFixed(2),8,'#ffae86')}${textAt(53,41,stats.def.toFixed(2),8,'#aee2ff')}
+  </g>
  </g>`
 }
 function soldiers(k,c,v){
