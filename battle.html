@@ -106,7 +106,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #unit{left:6px;top:6px;right:auto;bottom:auto}
 @media(max-width:600px){#unit{max-height:46%;width:min(264px,95%)}}
 </style>
-<header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="design.html">设计工作台</a></header>
+<header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
 <main><div class="board">
 <div id="tools"><small id="supplyStatus"></small><b>↑ 北　<span class="liuText">朱红 刘备</span>　<span class="caoText">墨黑 曹操</span></b><select id="layers" aria-label="战场图层"><option>控制区</option><option>敌方 ZOC</option><option>补给线</option><option>统帅光环</option><option>政治光环</option><option>地形</option></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
@@ -116,7 +116,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <div id="inspect"></div>
 <div class="legend" id="legend"><span style="color:#b6edb4">▰ 兵力</span><span style="color:#ffd479">▰ 组织度</span><span>青绿实框 · 常规可达</span><span>橙色虚框 · 急行军</span><span>金框 · 可攻击</span><span>橙攻 / 蓝防　绿线 · 实际粮道　红截 · 阻断</span><span>淡红 / 墨灰 · 控制区</span></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
-<dialog id="sheet"><div class="row"><a href="design.html">设计工作台</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
+<dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
 <p>相邻列错开半格，上下各一格、左右各两格相邻。南郑、长安和成都各占 2×2 格，禁止进入。南郑外围十格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
 <p>点小地图定位。全屏下双指或滚轮缩放。成都经金牛道供应刘军，长安经陈仓道、褒斜道供应曹军。补给从粮源走最短可通行路线，避开敌控，等长优先直供。断粮禁止休整和训练，每轮损失组织 10 / 15 / 20 / 20，减员 0 / 1 / 3 / 5%。</p></details>
@@ -126,7 +126,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战（战斗版）</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
-<p id="brief"></p><button class="gold" id="launch">出征</button><a href="styles.html" target="_blank">查看部队与地形设计小样 ↗</a></dialog>
+<p id="brief"></p><button class="gold" id="launch">出征</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css"><script src="officers.js"></script><script src="battle.js?v=0401"></script><script src="battle-art.js?v=0401"></script>
 <script src="domestic.js"></script>
 <script>
@@ -616,6 +616,5 @@ function finish(s,why){
 $('end').onclick=()=>{const n=living(player).filter(u=>!u.used).length;if(n)ask('交给'+names[1-player]+'行动？','还有 '+n+' 支部队未行动。未确认的指令会取消。','结束回合',advance);else advance()};
 $('reset').onclick=()=>{$('sheet').close();ask('重新开始？','当前战局将被重置。','重开',setup)};
 if(campaign)mountRealm();
-else $('setup').insertAdjacentHTML('beforeend','<a href="full.html">内政与出征 · 完全版 →</a>');
 setup()
 </script></html>

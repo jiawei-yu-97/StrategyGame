@@ -136,7 +136,6 @@ function mountRealm(){
  document.title='汉中之战（完全版）';
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
  $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标 · 汉中迁民</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征后可继续行军。未行动的邻城友军可入城。成都与长安为固定粮源，南郑易主后原守军撤回本营。各城库存独立，粮草运输与维持费待定。</p>';
- $('setup').insertAdjacentHTML('beforeend','<a href="battle.html">阳平对峙 · 战斗版 →</a>');
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="court"></dialog>');
  $('government').onclick=()=>openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??sources[player]:sources[player])

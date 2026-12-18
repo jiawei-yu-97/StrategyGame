@@ -1,1 +1,48 @@
-﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=design.html"><title>StrategyGame</title><a href="design.html">打开设计工作台</a></html>
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山河志 · 选择剧本 / 战役</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f5efdc;background:#102426;font:16px/1.6 system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(110deg,#091e20e8,#0d242591),url(assets/field/qinling.jpg) center/cover}
+main{width:min(920px,91vw);margin:auto;padding:5vh 0}
+header,section,a{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid #e2ce9555;padding-bottom:14px}
+strong,h1,h2{font-family:"STKaiti","KaiTi","Songti SC",serif}
+strong{font-size:30px;letter-spacing:.25em;color:#f1d799}
+a{color:inherit;text-decoration:none}
+header a{font-size:14px;color:#d2ded7}
+h1{font-size:clamp(26px,4vw,38px);margin:6vh 0 22px;font-weight:500}
+section{flex-direction:column;gap:15px}
+section a{width:100%;gap:24px;padding:26px 30px;border:1px solid #96b9a96b;border-radius:12px;background:linear-gradient(100deg,#102d30f7 30%,#113437cc),url(assets/field/valley.jpg) center/cover;box-shadow:0 8px 24px #06191c33}
+section a:first-child{border-color:#d4b675;background-position:center top}
+section a:last-child{background-position:center bottom}
+a:hover,a:focus-visible{color:#ffdc91;outline:2px solid #efd08d;outline-offset:3px}
+img{width:90px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 6px #0613138c)}
+h2{font-size:clamp(19px,3vw,26px);margin:0}
+small{letter-spacing:.12em;color:#e9c884}
+p{color:#c7d8d4;margin:4px 0 0;font-size:15px}
+span{margin-left:auto;color:#efd08d;font-size:26px}
+@media(max-width:600px){
+main{padding:20px 0}h1{margin:24px 0 18px}section a{gap:10px;padding:17px 12px}
+img{width:15vw}span{font-size:19px}p{font-size:13px}small{font-size:12px;letter-spacing:0}
+}
+</style>
+<main>
+<header><strong>山河志</strong><a href="design.html">设计工作台 ↗</a></header>
+<h1>选择剧本 / 战役</h1>
+<section aria-label="可玩战役">
+<a href="battle.html?full"><img src="assets/field/city.png" alt=""><div>
+<small>内政与战斗 · 30 轮</small><h2>汉中之战（完全版）</h2>
+<p>从城内整军出征，任命太守、调配武将，争夺南郑。</p></div><span>→</span></a>
+<a href="battle.html"><img src="assets/field/gate.png" alt=""><div>
+<small>野战 · 不限轮次</small><h2>汉中之战（战斗版）</h2>
+<p>从阳平对峙开始，指挥前线部队抢占要地、截断粮道。</p></div><span>→</span></a>
+<a href="river.html"><img src="assets/field/bridge.png" alt=""><div>
+<small>小型战役 · 10 轮</small><h2>河谷争夺战</h2>
+<p>率蓝军抢渡河谷，连续三轮守住中央城，或全歼红军。</p></div><span>→</span></a>
+</section>
+</main>
+</html>
