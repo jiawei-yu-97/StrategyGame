@@ -22,6 +22,7 @@ aside{background:#f2f4ed;padding:12px 16px;border-left:3px solid #b4c8b6;font-si
 </style>
 <header><div><b>山河志　/　设计工作台</b><nav></nav><div class="launch"><a href="index.html">选择剧本 / 战役 →</a></div></div></header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
+<link rel="stylesheet" href="game-ui.css"><script src="game-ui.js"></script>
 <script>
 const rules=@@RULES@@;
 const {scenario,roster,skills,sections,officers,skillBook,extras,portraits}=@@DATA@@;
@@ -124,12 +125,14 @@ function talent(query=''){
  if(j)a.sort((a,b)=>(b.r?.[j-1]??-1)-(a.r?.[j-1]??-1));
  $('#count').textContent=a.length+' / '+people.length+' 人';
  $('#list').innerHTML=a.map(({name,r,traits,group})=>{
-  const face=portraits.includes(name)?'<img loading="lazy" alt="" src="assets/portraits/'+name+'.jpg">':'<span class="seal">'+name[0]+'</span>';
+  const face=portraits.includes(name)?'<img loading="lazy" role="button" tabindex="0" style="cursor:pointer" alt="'+name+'" src="assets/portraits/'+name+'.jpg">':'<span class="seal">'+name[0]+'</span>';
   return '<article><div class="row">'+face+'<div><h2>'+name+'</h2>'+officers[name].faction+' · '+group+'</div></div><hr color="#eee">'+
    ['统帅','武力','智力','政治'].map((k,i)=>bar(k+'　'+r[i],r[i],100)).join('')+
-   (traits.map(t=>'<div class="tag">'+(t.category==='domestic'?'内政':'军事')+'候选 · '+t.name+' Lv.'+t.level+'</div>'+t.description).join('')||'<small>暂无特技</small>')+'</article>'
+   (traits.map(t=>'<div class="tag">'+(t.category==='domestic'?'内政':'军事')+'候选 · '+t.name+' '+['','Ⅰ','Ⅱ','Ⅲ'][t.level]+'</div>'+t.description).join('')||'<small>暂无特技</small>')+'</article>'
  }).join('')||'未找到武将，试试清空筛选。'
  }
+ $('#list').onclick=e=>{if(e.target.matches('img'))showOfficer(e.target.alt)};
+ $('#list').onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('img'))showOfficer(e.target.alt)};
  for(let id of ['who','group','sort'])$('#'+id).oninput=draw;draw()
 }
 function ai(){
@@ -161,7 +164,7 @@ function scenarios(){
   ['配置阵容',['历史人物','按剧本规则登场','collection'],['自创人物','选择培养方向','created']],
   ['结算与再战',['永久进度','收藏人物、培养特技','career'],['下一局','重新配置部队与资源','localProgress']]
  ],[
-  ['modes','战役与战略剧本','战役从预设阵容和地图开始，围绕占领、坚守或歼灭展开。战略剧本则计划让玩家经营城市、生产装备、调兵拓土。','汉中之战属于战役。刘军即使没有全歼曹军，也能靠控制南郑、维持粮道取胜。'],
+  ['modes','战役与战略剧本','战役从预设阵容和地图开始，围绕占领、坚守或歼灭展开。战略剧本则计划让玩家经营城市、生产装备、调兵拓土。','汉中之战属于战役。完全版攻城须耗尽驻军和预备役，战斗版按城外兵力与粮道判定。'],
   ['collection','历史人物如何跨时代登场','完成剧本可以解锁人物卡。收藏后，在允许跨时代部署的剧本里可以任命这名人物。兵种、装备和行动遵循当地时代的规则。','奖励示例 · 在汉中达成指定目标 → 解锁黄忠 → 在允许跨时代部署的隋唐剧本中任用。奖励对应关系待定。<br><a href="#talent">查阅武将图鉴 →</a> · <button data-go="deployment">查看部署模式</button>'],
   ['created','自创人物如何成长','参与并完成剧本可获得人物经验，用于提升统帅、武力、智力、政治，或解锁和升级特技。','培养方向可以是野战指挥、骑兵、城防、内政或后勤。经验公式与成长上限待定。'],
   ['career','永久进度','历史人物卡进入玩家收藏。自创人物的经验、属性和已解锁特技随档案保留。','收藏提供选将资格。若剧本中已有同一人物，原则上只保留一个身份。'],
@@ -171,7 +174,7 @@ function scenarios(){
  +'<h2>可玩战役 · 怎样才算占领目标？</h2>'+table([
   ['战役','控制条件','持续时间'],
   ['汉中之战（战斗版）','刘军在南郑邻格兵力占优，至少一支邻城部队通粮','取得控制后连续 3 个完整轮次'],
-  ['汉中之战（完全版）','曹军控制南郑，双方从城内出发','内政与战斗联动'],
+  ['汉中之战（完全版）','刘军连续占领南郑三轮，或占领长安并全歼曹军','曹军攻占成都'],
   ['河谷争夺战','部队实际驻守中央城','连续 3 次完整轮末']
  ])+'<p>战斗版与河谷均可全歼取胜。河谷另有十轮上限。</p><h2>附录 · 剧本设计与参数</h2>'+
  scenario.filter(([title])=>title!==eraTitle).map(([title,blocks])=>fold(esc(title),blocks.map(scenarioBlock).join(''))).join('')

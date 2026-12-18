@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const code=['officers','battle','domestic'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const code=['officers','battle','domestic','policy','siege'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();
@@ -15,7 +15,7 @@ function test(){
  assert(recruit(c,0,1000,u));assert.equal(u.xp,old*exp/(old+1000));
  changeOffice(c,'法正',u);changeOffice(c,'法正');assert.equal(c.gov,'诸葛亮');
  const pop=c.pop;disband(c,u);assert.equal(c.pop,pop+old+1000);assert(c.free.includes('法正'));
- const v=army[1];v.xp=7;v.train=0;buildHouse(c,4);
+ const v=army[1];v.xp=7;v.train=0;assert(buildHouse(c,4));assert(!buildHouse(c,2));
  for(let i=0;i<5;i++)settle(0);
  assert.equal(v.xp,7);assert.equal(c.build[4],1);assert(c.grain<=storage(c));
  init();
@@ -24,13 +24,33 @@ function test(){
  const stock=base.gear.slice();settle(1);
  assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[400,0,100]);assert.equal(base.cash,0);
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
+ init();
+ const home=towns.get(sources[0]),a=army[0],b=army[3];
+ const xp=(a.hp*a.xp+b.hp*b.xp)/(a.hp+b.hp);
+ assert(!combine(home,a,army[1]));assert(combine(home,a,b));
+ assert.equal(a.xp,xp);assert(home.free.includes('张飞'));assert.equal(b.hp,0);
  init();assert(deploy(towns.get(sources[0]),army[0]));
- army[0].p=outskirts[0];refresh();conquer();
- assert.equal(cityOwner(),0);assert(towns.get(city).pros<14);
- assert.equal(army[16].home,sources[1]);
+ const attacker=army[0],fort=towns.get(city);
+ attacker.hp=10000;attacker.p=outskirts[0];refresh();
+ assert.equal(result(true),undefined);assert.equal(cityOwner(),1);
+ army[16].hp=0;fort.res=10000;
+ const small=siege(attacker,fort);fort.res=100000;
+ assert.equal(siege(attacker,fort).counter,small.counter);
+ assert(small.counter>0&&small.counter<attacker.hp);
+ fort.reserveOrg=25;assert(siege(attacker,fort).counter<small.counter);
+ fort.res=50;army[16].hp=30;
+ act(attacker,options(attacker).find(x=>x.siege===city));
+ assert.equal(cityOwner(),0);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
+ assert(!result(true));assert.equal(held,0);
+ for(let i=1;i<=3;i++){begin(0);const r=result(true);if(i<3)assert(!r);else assert.equal(r[0],0)}
+ init();towns.get(sources[0]).s=1;assert.equal(result()[0],1);
+ init();for(const u of army)if(u.s)u.hp=0;
+ assert(!result());towns.get(sources[1]).s=0;assert(!result());
+ towns.get(city).res=0;assert.equal(result()[0],0);
+ init();round=31;assert(!result(true));
  init();
  let winner,attacks=0;
- for(;round<=30&&!winner;round++){
+ for(;round<=80&&!winner;round++){
   for(const s of [0,1]){
    if(round>1||s)begin(s);
    musterAI(s);

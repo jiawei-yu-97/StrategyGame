@@ -2,7 +2,7 @@
 
 打开 [选择剧本 / 战役](index.html) 进入全部试玩。双击 [design.html](design.html) 离线打开设计工作台。六个系统先用流程图说明机制，再用案例和附录展示细节。点击图中节点可跳转到说明，全局搜索可定位规则与武将。
 
-汉中之战（完全版） 从城内开始。点内政管理驻军、建设与调将。南郑初属曹军，刘军可夺城并连续通粮三轮，三十轮末由控城方取胜。离线请保留 battle.html、officers.js、domestic.js、domestic.css 及战斗版资源。运行 node tools/test_campaign.cjs 验证内政与战斗联动。
+汉中之战（完全版） 从城内开始。点内政管理驻军、建设与调将。南郑初属曹军，刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。离线请保留 battle.html、officers.js、domestic.js、domestic.css、siege.js、court.js、policy.js 与 policy.css、game-ui.js 与 game-ui.css 及战斗版资源。运行 node tools/test_campaign.cjs 验证内政与战斗联动。
 
 根据设计讨论重建，未取得原附件。已确认目标仅指模块方向。所有数值、样例和试验规则均待验证。汉中之战（战斗版） 从阳平对峙开始，可选双方与三档难度。刘军在南郑邻格取得兵力优势且保持通粮三个完整轮次可胜，双方均可全歼取胜。点击小地图定位，点部队查看属性并选择行动。默认使用写实军阵与青绿山水。离线保留 battle.js、battle-art.js 与 assets/field/、assets/portraits/ 目录（工作台也使用此目录）。运行 node tools/simulate.cjs 可直接模拟底层规则。河谷争夺战 保留旧规则作对照。
 

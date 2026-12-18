@@ -54,7 +54,7 @@ const land=cells.map(i=>{
 const pass=i=>land[i]!=='城池'&&!!rules.terrain[land[i]],near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&pass(j)));
 const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
-const exits=new Map(sources.map(i=>[i,perimeter(i)]));
+const exits=new Map([...cities.keys()].map(i=>[i,perimeter(i)]));
 const roster=[
  ['刘备',7,14,0,8000,85,74,80,92,3],['赵云',8,13,1,5000,83,93,77,68,6],
  ['黄忠',9,15,2,5000,85,91,69,52,6],['张飞',8,18,0,6000,87,96,67,36,3],
@@ -93,6 +93,7 @@ function refresh(){
  for(const a of area)a.owner=a.f[0]===a.f[1]?-1:+(a.f[1]>a.f[0]);
  for(const u of army)if(u.hp&&u.home==null)area[u.p].owner=u.s;
  lines=sources.map((source,s)=>{
+  if(campaign){source=capital(s);if(source==null)return []}
   // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
   const paths=[],stops=[],queue=[source];
   paths[source]=[source];stops[source]=0;
@@ -114,7 +115,7 @@ function cityOwner(){
  for(const u of army)if(u.hp&&cityDistance(u.p)===1)totals[u.s]+=u.hp;
  return totals[0]===totals[1]?-1:+(totals[1]>totals[0])
 }
-const controls=()=>cityOwner()===0&&outskirts.some(i=>at(i)?.s===0&&lines[0][i]);
+const controls=()=>cityOwner()===0&&(campaign||outskirts.some(i=>at(i)?.s===0&&lines[0][i]));
 const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
 function auraEffect(u,key){
@@ -185,11 +186,15 @@ function options(u){
  }
  for(const v of living(1-u.s))if(dist(u.p,v.p)<=rules.range[u.k])
   for(const k of [2,4,5])if(u.org>rules.costs[k])acts.push(duel(u,v,k));
+ if(campaign&&u.org>rules.costs[2])for(const c of towns.values()){
+  if(c.s!==u.s&&cities.get(c.p).some(i=>dist(i,u.p)<=rules.range[u.k]))acts.push(siege(u,c))
+ }
  return acts
 }
 const tag=u=>generals[u.id]+'·'+types[u.k];
 function describe(u,a){
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+(u.org-a.kind*rules.fatigue);
+ if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
  if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self;
  return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
@@ -200,7 +205,8 @@ function act(u,a){
  if(a.path){
   u.p=a.to;u.moved=true;u.org-=a.kind*rules.fatigue;u.used=false;
   if(!options(u).some(b=>b.label))u.used=true
- }else if(a.label){
+ }else if(a.siege!=null)resolveSiege(u,a);
+ else if(a.label){
   const v=at(a.to);
   v.hp-=a.damage;u.hp-=a.counter;v.org-=a.loss;u.org-=a.self;
   v.xp++;u.xp++
@@ -224,14 +230,7 @@ function begin(s){
  if(!s)continuous=controls()
 }
 function result(end=false){
- if(campaign){
-  if(end)conquer();
-  if(!army.some(u=>u.hp))return [-1,'双方覆灭'];
-  for(const s of [0,1])if(!army.some(u=>u.hp&&u.s===s))return [1-s,'全歼'+names[s]];
-  if(end&&continuous&&controls()&&++held>=rules.hold)return [0,'南郑稳固 · 连续三轮通粮'];
-  if(end&&round>=economy.deadline)return [cityOwner(),'决战结束 · 控制南郑'];
-  return
- }
+ if(campaign)return campaignResult(end);
  if(!living(0).length)return living(1).length?[1,cityOwner()===1?'完全胜利 · 守住南郑并全歼刘军':'战略胜利 · 全歼刘军']:[-1,'双方覆灭'];
  if(!living(1).length&&cityOwner()!==0)return [0,'战略胜利 · 全歼曹军'];
  if(cityOwner()===0&&!living(1).length)return [0,'完全胜利 · 占领南郑并全歼曹军'];
@@ -244,8 +243,9 @@ function ai(u){
  const acts=options(u),foes=living(1-u.s),friends=living(u.s).filter(v=>v!==u);
  const nearest=p=>Math.min(99,...foes.map(v=>dist(p,v.p)));
  const defend=u.s&&foes.some(v=>cityDistance(v.p)<=7);
- const goal=campaign?city:defend||!u.s&&(!controls()||cityDistance(u.p)===1&&!secured)?city:null;
+ const goal=campaign?campaignGoal(u):defend||!u.s&&(!controls()||cityDistance(u.p)===1&&!secured)?city:null;
  const value=a=>{
+  if(a.siege!=null)return 5000+a.damage-a.counter+(a.damage===a.hp?15000:0);
   if(a.label){
    const v=at(a.to);
    return a.damage*(1+level(v.xp)*.04)+a.loss*20-a.counter*(.85+level(u.xp)*.06)-a.self*9+
@@ -259,7 +259,7 @@ function ai(u){
   const d=nearest(p),support=friends.filter(v=>dist(v.p,p)<=2).length;
   const pressure=zoc(u,p),road=!campaign&&trunks[1-u.s].some(t=>t.includes(p));
   const probe={...u,p},power=stats(probe);
-  return -d*120-(goal===null?0:(campaign?(toCity[p]??100):cityDistance(p))*190)+(cityDistance(p)===1&&goal!==null?1200:0)
+  return -d*120-(goal===null?0:(campaign?(cityRoutes.get(goal)[p]??100):cityDistance(p))*190)+(goal!==null&&(campaign?cityRoutes.get(goal)[p]:cityDistance(p))===1?1200:0)
    +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(road?240:0)+(lines[u.s][p]?150:0)
  };

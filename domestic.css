@@ -1,22 +1,55 @@
-#court{box-sizing:border-box;width:min(920px,96vw);max-width:96vw;max-height:92dvh;padding:0 18px 18px;background:#11282b;color:#e8e5d6;border:1px solid #937c50;text-align:left;font-size:15px;overscroll-behavior:contain}
-#court .strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#court .courtHead{position:sticky;top:0;padding:14px 0;background:#11282b;z-index:1;border-bottom:1px solid #52645a}
-#court .courtHead button:last-child{margin-left:auto}
-#court .panel{background:#1c3739;padding:10px;margin-top:8px;border:1px solid #385454;border-radius:9px}
-#court .identity{min-width:172px;flex:1;line-height:1.65}
-#court img{float:left;width:50px;height:50px;border-radius:7px;margin-right:10px}
-#court h2,#court b,#court .ledger{color:#f3d699}
-#court h2{font-size:22px;margin:14px 0 0}
-#court h3{font-size:15px;margin:22px 0 12px}
-#court small,#court p{font-size:14px;line-height:1.65;color:#b4d0c9}
-#court label{display:grid;gap:4px;font-size:12px;color:#c9d8cf;margin:0}
-#court input,#court select,#court button{width:auto;margin:0;font-size:14px;padding:8px;border-radius:6px;min-height:36px}
-#court input,#court select{max-width:110px;background:#11282b;border:1px solid #547474;color:white}
-#court button.on,#government{background:#255953;color:#fff2c5}
-#court button.gold{background:#edc87d;color:#202519}
-@media(max-width:740px){
- #court{padding:0 9px 10px}#court .strip{gap:5px}#court button,#court select{padding:6px;font-size:13px}
- #court .identity{min-width:145px;font-size:13px}#court .panel{padding:7px}
- #court .courtHead button{font-size:12px;padding:5px}
- #bottom:has(#government) button{padding:4px 6px}
+#court{position:fixed;inset:0 auto auto 0;margin:0;width:min(960px,100vw);max-width:none;height:min(94vh,900px);max-height:94vh;overflow:auto;box-sizing:border-box;background:linear-gradient(145deg,#102c30,#071b20 70%);color:#e9e2cb;border:1px solid #ad945b;border-radius:0 0 14px 0;box-shadow:0 18px 70px #000b;padding:18px;font-family:inherit}#court::backdrop{background:#0009}#court button,#court select,#court input{font:inherit;color:#e9e2cb;background:#173e40;border:1px solid #52716a;border-radius:5px;padding:7px}#court button{cursor:pointer}#court button:hover,#court .on,#court .gold{border-color:#e1c77d;color:#ffe5a0;background:#365048}#court button:disabled{opacity:.45;cursor:default}#court h2{color:#f2d88d;margin:18px 0 10px}#court h2 small{font-size:.55em;color:#aebfb2}#court .courtHead,#court .courtTabs,#court .strip,#court .panel,#court .ledger{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#court .courtHead button:last-child{margin-left:auto}#court .ledger{padding:12px;background:#071b1e;border:1px solid #365653;border-radius:6px}#court .ledger span{display:inline-flex;align-items:center;gap:4px}#court svg{width:20px;height:20px}#court .courtTabs{margin:16px 0;border-bottom:1px solid #6d785c;padding-bottom:8px}#court .panel{padding:12px;margin:8px 0;background:#173438;border:1px solid #385a55;border-radius:7px}#court .unitCard{align-items:center}#court .identity{min-width:160px;cursor:pointer}#court .identity img,#court .officerTable img{width:44px;height:50px;object-fit:cover;float:left;margin-right:8px;border:1px solid #bc9f60;border-radius:4px}#court label{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}#court input{width:90px}#court .officerTable{width:100%;border-collapse:collapse}#court th,#court td{padding:8px;border-bottom:1px solid #355451;text-align:left}#court th button{white-space:nowrap}#court td:first-child{cursor:pointer;white-space:nowrap}@media(max-width:650px){#court{width:100vw;height:100dvh;max-height:100dvh;padding:12px;border-radius:0}#court .courtBody{overflow-x:auto}#court .courtTabs{flex-wrap:nowrap;overflow-x:auto}#court .courtTabs button{white-space:nowrap}#court .officerTable{min-width:640px}#court .unitCard{align-items:stretch}#court .identity{width:100%}}
+.cityHit,.mapFace{cursor:pointer}.mapFace:hover{stroke:#fff3b4;stroke-width:2}
+[data-town].hover .townGlow{stroke:#ffe998;fill:#ffda6d38;filter:drop-shadow(0 0 5px #ffe98b)}
+#court svg.gui-icon,.policy-page svg.gui-icon{display:inline-block;background:none}
+#court .unitCard input{width:75px}
+#court .identity img,#court td img{cursor:pointer}
+#court .gui-select-button{padding:8px 26px 8px 10px;background:linear-gradient(#204549,#102f34);border-color:#5b786e;min-width:72px}
+#court .gui-select-button:after{right:8px;top:50%;transform:translateY(-50%);color:#f3d288}
+#court .gui-options{background:#0f292c;padding:5px;box-shadow:0 10px 28px #071011bf}
+#court .gui-option{padding:9px 12px;background:none;border:none;color:#d5e6df}
+#court .gui-option:hover,#court .gui-option:focus{background:#285755;color:white}
+#court .gui-option[aria-selected=true]{color:#ffdb8f;background:#384d42}
+#court .gui-option[aria-selected=true]:before{content:"✓ ";color:#ffd784}
+#court .gui-select{max-width:100%;flex-wrap:wrap}
+#court .policy-controls .gui-select{display:grid;gap:5px}
+#court .policy-page>.gold{margin-top:14px;padding:10px 22px}
+#court .policy-page>.gold:enabled,#court .unitCard .gold:enabled{background:linear-gradient(120deg,#ffe2a2,#cea763);color:#182d2a;font-weight:bold}
+#court .unitCard .identity{flex:1 0 210px}
+#court .unitCard{gap:12px;align-items:center}
+#court .unitCard .gui-select{flex-direction:column;align-items:flex-start;font-size:13px}
+#court .unitCard .gui-select-button{font-size:14px}
+#court .unitCard .identity img{height:62px;width:56px}
+#court .gui-meter{margin-right:5px}
+#court .courtHead{position:sticky;top:-18px;background:#102a2e;z-index:5;padding:8px 0}
+#court .courtTabs button.on{background:#81693940;box-shadow:inset 0 -2px #d6b873}
+#court .courtTabs{padding:0 0 8px;justify-content:flex-start}
+#court .officerTable th:first-child,#court .officerTable td:first-child{position:sticky;left:0;background:#102b2e;min-width:112px}
+#court .courtBody{overflow-x:auto}
+#court .unitCard .identity .gui-meter{font-size:12px}
+#court .building-details .down{color:#f58e82}
+#court .building-details .up{color:#87e0a1}
+#court .ledger span{font-variant-numeric:tabular-nums}
+#court .courtBody .panel small{font-size:12px}
+#court .unitCard .gui-select-button{max-width:245px}
+#court .unitCard .gui-select:nth-child(3){flex:1 0 205px}
+#court .unitCard .gui-select:nth-child(3) button{width:100%}
+#court .unitCard input{width:82px}
+#court .unitCard .gold{margin-left:auto}
+#experience .gui-meter{display:flex;font-size:12px}
+#court .policy-page small{line-height:1.5}
+@media(max-width:600px){
+ #court .courtHead{top:-12px;gap:4px}
+ #court .courtHead button{font-size:12px;padding:8px 5px}
+ #court .courtTabs{gap:4px}
+ #court .courtTabs button{padding:7px 4px;flex:1}
+ #court h2{margin-top:6px}
+ #court .unitCard{gap:8px;padding:10px}
+ #court .unitCard .identity{flex-basis:100%}
+ #court .unitCard .gui-select:nth-child(3){flex-basis:190px}
+ #court .unitCard .gui-select:nth-child(3) button{font-size:12px}
+ #court .unitCard .gui-select:nth-child(6){order:8}
+ #court .ledger{padding:8px}
+ #court .policy-metrics>div{padding:7px;font-size:13px}
+ #court .policy-controls .gui-select button{font-size:13px}
 }

@@ -106,7 +106,7 @@ function terrainTile(t,i,v){
  if(v===2&&[1,3].includes(n))icon+=use('pine',-17,-7,.7)+use('pine',16,10,.8);
  return tileShape(c,'#fffae321')+icon
 }
-function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false){
+function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null){
  const team=c==='#b3241d'?'shu':'wei',flag=team==='shu'?'#912f24':'#243f61';
  const formationArt=v===3
   ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
@@ -123,6 +123,7 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
    <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
    <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
    ${textAt(43,21,'兵 '+hp,9.5)}${textAt(43,31,'组 '+org,9.5,'#c8ebd5')}
+   ${unit?`<rect x="27" y="32" width="46" height="2" fill="#14382f"/><rect x="27" y="32" width="${46*org/unit.cap}" height="2" fill="#4fe38e"/><rect x="48" y="11" width="26" height="2" fill="#352b1d"/><rect x="48" y="11" width="${26*(unit.xp-lv*(lv-1)/2)/lv}" height="2" fill="#fadc81"/>`:''}
    ${textAt(34,41,stats.atk.toFixed(2),8,'#ffae86')}${textAt(53,41,stats.def.toFixed(2),8,'#aee2ff')}
   </g>
  </g>`

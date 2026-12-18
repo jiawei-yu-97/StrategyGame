@@ -138,7 +138,7 @@ function tile(i,legal){
  if(target&&!u)shape+='<circle r="6" fill="'+(target.kind===1?'#b56827':'#215744')+'" stroke="white" stroke-width="2"/>';
  if(u){
  shape+='<circle r="24" fill="'+colors[u.s]+'" stroke="'+(u===selected?'#ffdd82':'#f0f3df')+'" stroke-width="3"/><text y="5" fill="white" font-size="23">'+types[u.k]+'</text>';
- for(const [j,v,c] of [[0,u.hp/[9000,6500,5000][u.k],'#d6f0cb'],[1,u.org/100,'#efc16b']])shape+='<rect x="-16" y="'+(9+j*5)+'" width="32" height="4" fill="#11292d"/><rect x="-16" y="'+(9+j*5)+'" width="'+v*32+'" height="4" fill="'+c+'"/>';
+ for(const [j,v,c] of [[0,u.hp/[9000,6500,5000][u.k],'#d6f0cb'],[1,u.org/100,'#50d986']])shape+='<rect x="-16" y="'+(9+j*5)+'" width="32" height="4" fill="#11292d"/><rect x="-16" y="'+(9+j*5)+'" width="'+v*32+'" height="4" fill="'+c+'"/>';
  if(u.used)shape+='<circle cx="18" cy="-16" r="10" fill="#1b3135"/><text x="18" y="-11" fill="white" font-size="15">✓</text>';
  if(!lines[u.s][u.p])shape+='<text x="-20" y="-12" font-size="20" fill="#fff1a1" stroke="#633" stroke-width="1">!</text>';
  }
@@ -170,7 +170,7 @@ function paint(){
  $('inspect').textContent=place(focusCell)+' · '+(water(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控')+'　蓝 '+Math.round(f.f[0])+' / 红 '+Math.round(f.f[1]))+(at(focusCell)?.s===1?'　敌军 '+at(focusCell).hp+' 人 · 组织 '+at(focusCell).org:'');
  $('legend').textContent=['亮格可走 · 红框可攻 · 旗帜为补给源 · 金色三角为目标','蓝 / 红底为控制区 · 原地形色为无控制 · 驻军优先','浅绿可达 · 黄点为补给路径 · 叹号为断供'][view];
  group('roster',teams.map(v=>types[v.k]+'队 '+(v.used?'✓':v.hp)),teams.indexOf(u),i=>{choose(teams[i].id);paint()});
- $('info').innerHTML='<div class="row"><b class="blue">'+types[u.k]+'队 · '+(u.hp?(u.org?'控制 '+radius(u)+' 圈':'整顿'):'退场')+'</b><span>'+(lines[0][u.p]?'补给连通':'补给中断')+'</span></div><div class="stats">'+[['兵力',u.hp,u.hp/[9000,6500,5000][u.k]*100,'#85c7ed'],['组织度',u.org,u.org,'#ebc372']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('')+'</div>';
+ $('info').innerHTML='<div class="row"><b class="blue">'+types[u.k]+'队 · '+(u.hp?(u.org?'控制 '+radius(u)+' 圈':'整顿'):'退场')+'</b><span>'+(lines[0][u.p]?'补给连通':'补给中断')+'</span></div><div class="stats">'+[['兵力',u.hp,u.hp/[9000,6500,5000][u.k]*100,'#85c7ed'],['组织度',u.org,u.org,'#50d986']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('')+'</div>';
  group('modes',['常规','急行军','战法','休整'],[0,1,4,3].indexOf(mode),i=>{mode=[0,1,4,3][i];proposal=mode===3?options(u).find(a=>a.kind===3):null;paint()});
  for(const [i,b] of [...$('modes').children].entries())b.disabled=b.disabled||u.used||i===1&&!options(u).some(a=>a.kind===1)||i===2&&!options(u).some(a=>a.kind===4);
  $('hint').textContent=finished?historyLog[0]:busy?'红方正在行动…':proposal?describe(u,proposal):u.used?'本队已行动，请切换部队或结束回合。':mode===1?'橙点消耗 10 组织度，绿点不扣费。':mode===4?'点红框敌队，消耗 15 组织度发动战法。':!u.org?'整顿中，可向基地撤一步或休整。':'点亮格移动，或点红框敌队普攻。';
