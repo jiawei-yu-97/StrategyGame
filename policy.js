@@ -79,11 +79,15 @@ function renderPolicy(c, root, again) {
  const output = document.createElement('small');
  wrap.append(output);
  const button = document.createElement('button');
- button.className = 'gold'; button.textContent = locked ? '本轮已确认' : '确认施政'; button.disabled = locked;
- wrap.append(button);
+ const status = document.createElement('small');
+ status.setAttribute('role','status');
+ button.className = 'gold'; button.textContent = '确认更改';
+ wrap.append(status,button);
+ const globalChanged = () => draft.tax !== policy.tax || draft.draft !== policy.draft;
+ const hasChanges = () => globalChanged() || draft.gov !== c.gov || draft.budget.some((v,k) => v !== c.budget[k]);
  button.onclick = () => {
-  if (c.policyRound === round) return;
-  const changed = draft.tax !== policy.tax || draft.draft !== policy.draft;
+  if (c.policyRound === round || !hasChanges() || fields.some(el => !el.validity.valid)) return;
+  const changed = globalChanged();
   if (changed && policy.changedRound === round) return;
   if (changed) { policy.tax = draft.tax; policy.draft = draft.draft; policy.changedRound = round; }
   if (draft.gov !== c.gov) changeOffice(c, draft.gov);
@@ -91,8 +95,12 @@ function renderPolicy(c, root, again) {
  };
  function update() {
   const invalid = fields.find(el => !el.validity.valid);
-  button.disabled = locked || !!invalid;
+  const pending = !locked && (invalid || hasChanges());
+  button.hidden = !pending;
+  button.disabled = !pending || !!invalid;
+  status.textContent = pending ? '未确认 · 仍按原政策执行' : locked ? '已生效 · 本轮已调整' : '现行政策 · 每轮自动执行';
   if (invalid) {
+   output.textContent = '';
    preview.textContent = '请输入 0–' + invalid.max + ' 的整数';
    return;
   }
