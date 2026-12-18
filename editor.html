@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>秦蜀舆图 · 山河志</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102524;color:#efe9d7;font:14px/1.55 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
+header,nav,.row,footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header{padding:12px 18px;border-bottom:1px solid #475851}header b{font: bold 22px serif;letter-spacing:4px;color:#efce92}small,summary,footer{color:#bfcabe;font-size:12px}a{color:#e6c48e}button,input,select{font:inherit;color:inherit;background:#203c38;border:1px solid #516661;border-radius:5px;padding:6px 9px;min-width:0}
+button,select,summary,label{cursor:pointer}button:hover,button.on,.gold{color:#142723;background:#edce93;border-color:#edce93}button:disabled{opacity:.45}input[type=number]{width:72px}#brush input{width:59px}#brush select{flex:1;padding:6px 2px}#brush .row{flex-wrap:nowrap}input[type=checkbox]{accent-color:#e9bf79;vertical-align:middle}main{flex:1;min-height:0;display:flex}aside{width:304px;overflow:auto;background:#172e2c;padding:0 16px}
+section{border-bottom:1px solid #38504b;padding:14px 0}h3{margin:0 0 9px;font-size:14px;letter-spacing:2px;color:#e8c890}.row{margin:6px 0}.grow{flex:1}#stage{flex:1;position:relative;overflow:hidden;background:radial-gradient(#2f4540,#102221)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}nav,.float{position:absolute;left:12px;top:12px;background:#102524ed;padding:6px;border-radius:7px}.float{top:auto;bottom:12px;pointer-events:none;font-size:12px}#zoom{left:auto;right:12px;flex-direction:column}#zoom button{width:38px;padding:6px 0}
+#legend{display:block;height:7px;margin:4px 0;background:linear-gradient(to right,#769d84,#a5b778,#d1bb80,#b58660,#886859,#efeee5)}
+footer{padding:5px 14px;justify-content:space-between}#msg{color:#f5d79d}#details{white-space:pre-line;margin-bottom:8px}#edges button{font-size:12px}details{padding:12px 0;font-size:12px;overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:760px){main{flex-direction:column}aside{width:100%;height:37%;padding:0 12px}header{padding:5px 8px;gap:4px}header b{font-size:17px}header small,#coord{display:none}button,select{padding:5px 7px}nav{top:5px;left:5px;gap:3px;padding:3px}#zoom{right:5px;top:auto;bottom:4px;flex-direction:row}section{padding:9px 0}.float{bottom:4px;left:5px}footer{padding:3px 8px}}
+</style></head>
+<body>
+<header><b>秦蜀舆图</b><small>地图编辑器 · 0.5</small><span class="grow"></span>
+<button id="fresh">新建</button><button id="openMap">打开</button><input type="file" id="file" hidden accept=".map,.json">
+<button id="save" class="gold" title="保存增量文件">保存</button><button id="full">完整导出</button></header>
+<main><div id="stage"><canvas id="map"></canvas>
+<nav id="modes"><button data-mode="pan" class="on">浏览</button><button data-mode="box">框选</button><button data-mode="paint">笔刷</button><button data-mode="edge">格边</button></nav>
+<nav id="zoom"><button id="plus">＋</button><button id="minus">−</button><button id="fit">全图</button><button id="focusGrid">格网</button></nav>
+<div class="float"><div id="scale"></div><div id="coord"></div></div></div>
+<aside>
+<section><div class="row"><h3 class="grow">格子检查</h3><button id="undo">撤销</button><button id="redo">重做</button></div>
+<div id="details">正在读取高程…</div>
+<div id="brush">
+<div class="row"><input id="height" type="number" min="-500" max="9000" placeholder="米" title="海拔（米）"><select id="land"><option value="">地貌不变</option><option>平原</option><option>丘陵</option><option>山地</option></select><select id="cover"><option value="">覆盖不变</option></select></div>
+<div class="row"><button class="gold" id="apply">应用到选格</button><button id="reset">恢复采样</button></div></div>
+<div id="edgePanel" hidden><select id="rule"><option>自动</option><option>普通</option><option>困难</option><option>禁止</option><option>道路</option></select> 选类型，再点共边或方向<div id="edges" class="row"></div></div>
+</section>
+<section><h3>地理图层</h3>
+<div class="row"><select id="layer"><option>海拔设色</option><option>地表覆盖</option><option>格子地貌</option></select><select id="locate" class="grow"><option value="">定位地名…</option></select></div>
+<div id="key"><span id="legend"></span><small>低地　 500　 1000　 2000　 3500　 5500 m</small></div>
+<div class="row"><label><input type="checkbox" checked id="shade">阴影</label><label><input type="checkbox" checked id="labels">地名</label><label><input type="checkbox" checked id="lines">格网</label><select id="contour"><option value="0">等高线关</option><option value="100">100 m</option><option value="250">250 m</option><option value="500">500 m</option></select></div>
+<div class="row"><select id="rivers" aria-label="水系"><option value="1">主要河道</option><option value="2">全部河道</option><option value="0">隐藏水系</option></select><label><input type="checkbox" id="riparian">标出沿河格</label></div>
+<small id="hydroNote">蓝线为河道，青色为采样水面。沿河格按线穿过判定，不自动改变地形。</small><br>
+<small>现代地表 · 2021 年覆盖抽样，山河地名为示意。</small></section>
+<section><h3>战场范围</h3><div id="bounds"></div>
+<div class="row"><select id="unit"><option>每格公里</option><option>指定行列</option></select><input id="km" type="number" value="10" min="1" max="100"><span id="counts" hidden><input id="cols" type="number" value="45"> × <input id="rows" type="number" value="33"></span></div>
+<div class="row"><button id="region">秦蜀</button><button id="hanzhong">汉中</button><button id="generate" class="gold grow">生成格网</button></div><small>框选或选预设，再生成。奇数列下移半格。格边仅记录配置，尚未接入战斗。</small></section>
+<details><summary>存档说明与数据来源</summary>
+保存会下载增量 .map，须使用同版底图。河道由编辑器随附的 rivers.js 提供。完整导出包含栅格底图，可在编辑器中独立打开。文件只在本机读取。格内高差低于 100 米暂归平原，低于 500 米归丘陵，其余归山地。结果随格网尺度变化。<p id="credits"></p>
+<a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM">Copernicus GLO-90</a> · <a href="https://esa-worldcover.org/en/data-access">WorldCover v200</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0（覆盖层）</a>
+</details></aside></main>
+<footer><span id="msg">正在加载秦蜀底图…</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a><span id="stats"></span></footer>
+<script src="qinshu.js"></script><script src="places.js"></script><script src="rivers.js"></script><script src="editor.js"></script></body></html>
