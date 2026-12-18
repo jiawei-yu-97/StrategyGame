@@ -121,7 +121,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <p>相邻列错开半格，上下各一格、左右各两格相邻。南郑、长安和成都各占 2×2 格，禁止进入。南郑外围十格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
 <p>点小地图定位。全屏下双指或滚轮缩放。成都经金牛道供应刘军，长安经陈仓道、褒斜道供应曹军。补给从粮源走最短可通行路线，避开敌控，等长优先直供。断粮禁止休整和训练，每轮损失组织 10 / 15 / 20 / 20，减员 0 / 1 / 3 / 5%。</p></details>
 <details><summary>行军与交战</summary><p>点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
-<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地取消。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。双方各得 1 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
+<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地取消。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。普通交战各得 1 XP，击破敌军或夺城得 2 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
 </dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战（战斗版）</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
@@ -172,7 +172,10 @@ function nextTurn(){
  if(side)round++
  begin(1-side);if(check())return;
  if(side!==player){enemy();return}
- clearSelection()
+ const ruler=campaign?rulerPosition(player):living(player).find(u=>generals[u.id]===(player?'曹操':'刘备'))?.p;
+ if(ruler!=null)focusCell=ruler;
+ clearSelection();
+ if(ruler!=null)center(ruler)
 }
 let cameraId=0;
 async function follow(path,centered=false,stepDuration=0){
@@ -382,10 +385,10 @@ function scene(legal){
   const i=+key;
   if(cities.has(i)){
    const owner=campaign?towns.get(i).s:i===city?cityOwner():sources.indexOf(i);
-   const cx=cityCenter(i,x),cy=cityCenter(i,y),target=legal.some(a=>a.siege===i);
-   art+='<g data-town="'+i+'"><rect class="townGlow" x="'+(cx-62)+'" y="'+(cy-54)+'" width="124" height="108" rx="8" fill="transparent" stroke="'+(target?'#ffda49':'transparent')+'" stroke-width="4"/>'+
+   const cx=cityCenter(i,x),cy=cityCenter(i,y),target=legal.some(a=>a.siege===i),entry=legal.find(a=>a.enter===i);
+   art+='<g data-town="'+i+'"><rect class="townGlow" x="'+(cx-62)+'" y="'+(cy-54)+'" width="124" height="108" rx="8" fill="transparent" stroke="'+(target?'#ffda49':entry?(entry.kind?'#ffab37':'#15efca'):'transparent')+'" stroke-width="4"/>'+
     textAt(cx,cy+42,name+' · '+(['无主','刘','曹'][owner+1]),17,owner===1?'#b8dfff':owner===0?'#ffb3a3':'#ffe287')+
-    (campaign?textAt(cx,cy+22,(target?'攻城 ':'守军 ')+cityStrength(towns.get(i)),13,'#fff1c5'):'')+'</g>';continue
+    (campaign?textAt(cx,cy+22,(target?'攻城 ':entry?'回城 ':'守军 ')+cityStrength(towns.get(i)),13,'#fff1c5'):'')+'</g>';continue
   }
   if(!depots.includes(i)&&i!==gate){
    art+='<text class="geo" x="'+x(i)+'" y="'+(y(i)+22)+'">'+name+'</text>';continue
@@ -407,15 +410,15 @@ function clearSelection(){
 }
 function tap(i){
  if(campaign&&!busy&&!finished&&cityCells.has(i)){
-  const anchor=anchorAt.get(i),attack=actions().find(a=>a.siege===anchor);
-  if(!attack)return openCity(anchor);
-  i=attack.to
+  const anchor=anchorAt.get(i),order=actions().find(a=>a.siege===anchor||a.enter===anchor);
+  if(!order)return openCity(anchor);
+  i=order.to
  }
  if(busy||finished)return;
  const a=actions().find(a=>a.to===i),u=at(i);
  if(a&&proposal?.to===i&&proposal.kind===a.kind){$('go').click();return}
  if(!a&&u===selected&&showCard){clearSelection();return}
- if(a){proposal=a;mode=a.label?a.kind:0}
+ if(a){proposal=a;mode=a.enter!=null?9:a.label?a.kind:0}
  else if(u)choose(u.id);
  else if(selected){clearSelection();return}
  else if(showCard&&i===focusCell){clearSelection();return}
@@ -522,7 +525,7 @@ function paint(){
  $('supplyStatus').textContent=$('layers').selectedIndex===2?(u?'粮源 · '+(campaign?(place(capital(u.s))||'无'):place(sources[u.s])):'点选部队查看粮道'):'橙攻 · 蓝防';
  mini();
  $('overlays').innerHTML=scene(actions());
- $('inspect').textContent=place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
+ $('inspect').textContent=proposal?.enter!=null?describe(u,proposal):place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　刘 '+Math.round(f.f[0])+' / 曹 '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
  $('unit').hidden=!showCard||busy||finished;
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished;$('reset').disabled=busy&&!finished;
  for(const id of ['fit','plus','minus','layers'])$(id).disabled=busy;
@@ -536,7 +539,7 @@ function paint(){
   return
  }
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];
- $('ground').textContent=place(i)+' · '+(pass(i)?land[i]+' 行军 '+tile[0][u.k]+' 防 ×'+tile[1]:'不可通行');
+ $('ground').textContent=proposal?.enter!=null?place(proposal.enter)+' · 友城':place(i)+' · '+(pass(i)?land[i]+' 行军 '+tile[0][u.k]+' 防 ×'+tile[1]:'不可通行');
  $('unit').classList.toggle('landOnly',!at(i)&&!proposal);
  const st=fieldStats(info);
 
@@ -560,9 +563,12 @@ function paint(){
  const hits=[2,4,5],menu=mode===7||hits.includes(mode);
  const available=id=>choices.some(a=>a.kind===id);
  const ids=u.moved?[7,6]:[7,3,8,6];
+ const returning=choices.find(a=>a.enter!=null);
+ if(returning)ids.push(9);
  const active=u.s===player&&!u.used;
  function selectMode(m){
   mode=m;proposal=null;focusCell=u.p;showCard=true;
+  if(m===9){proposal=returning;focusCell=returning.to}
   if(m===3||m===6||m===8)proposal=choices.find(a=>a.kind===m);
   if(hits.includes(m)){
    const targets=choices.filter(a=>a.kind===m);
@@ -572,10 +578,10 @@ function paint(){
   paint()
  }
  $('modes').style.gridTemplateColumns='repeat('+ids.length+',1fr)';
- group('modes',active?(u.moved?['战法','收兵']:['战法','休整','训练','收兵']):[],ids.indexOf(menu?7:mode),i=>selectMode(ids[i]));
+ group('modes',active?ids.map(id=>({7:'战法',6:'收兵',3:'休整',8:'训练',9:'回城'})[id]):[],ids.indexOf(menu?7:mode),i=>selectMode(ids[i]));
  for(const [i,b] of [...$('modes').children].entries()){
   const id=ids[i];
-  b.disabled=b.disabled||(id!==7&&!available(id))||(id===7&&!hits.some(available))
+  b.disabled=b.disabled||(id!==7&&id!==9&&!available(id))||(id===7&&!hits.some(available))
  }
  group('skills',active&&menu?['普攻',...skills]:[],hits.indexOf(mode),i=>selectMode(hits[i]));
  for(const [i,b] of [...$('skills').children].entries())b.disabled=b.disabled||!available(hits[i]);

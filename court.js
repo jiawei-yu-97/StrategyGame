@@ -38,12 +38,10 @@ function openCity(p,tab=0,keep=false){
  const msg=add(form,'small','每人消耗一份装备');button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备。'});
  const sort=add(root,'div','','strip');
  const own=army.filter(u=>u.hp&&u.s===player);
- if(own.length){
-  const mode=own.every(u=>u.train===own[0].train)?own[0].train:-1;
-  const choices=trainingNames.map((t,i)=>[i,t]);
-  if(mode===-1)choices.unshift([-1,'各队不同']);
-  select(sort,'全军方针 · '+own.length+' 队',choices,mode,v=>{if(v>=0)setArmyTraining(player,v)});
- }
+ const mode=policies[player].training;
+ select(sort,'全军方针 · '+own.length+' 队',trainingNames.map((t,i)=>[i,t]),mode,v=>setArmyTraining(player,v));
+ const overrides=own.filter(u=>u.train!==mode).length;
+ if(overrides)add(sort,'small',overrides+' 队单独设置');
  const table=add(root,'table','','troopTable'),tr=add(add(table,'thead'),'tr');
  add(tr,'th','部队');
  for(const [key,title] of [['hp','兵力'],['level','等级'],['org','组织度'],['train','方针']]){

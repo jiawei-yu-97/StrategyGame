@@ -51,14 +51,14 @@ function resolveSiege(u,a){
   const casualties=Math.round(remaining*t.hp/hp);
   remaining-=casualties;hp-=t.hp;
   if(t.u){
-   t.u.hp-=casualties;t.u.org=Math.max(0,t.u.org-a.loss);t.u.xp++;
+   t.u.hp-=casualties;t.u.org=Math.max(0,t.u.org-a.loss);t.u.xp+=a.counter===u.hp?2:1;
    if(!t.u.hp&&generals[t.u.id])c.free.push(generals[t.u.id])
   }else{
    c.res-=casualties;c.reserveOrg=Math.max(0,c.reserveOrg-a.loss)
   }
  }
- u.hp-=a.counter;u.org-=a.self;if(g.hp)u.xp++;
- if(cityStrength(c))return;
+ u.hp-=a.counter;u.org-=a.self;if(cityStrength(c)){u.xp++;return}
+ u.xp+=2;
  const former=c.s;
  c.s=u.s;c.pros*=.6+u.poli*.0025;c.reserveOrg=caps[u.s];
  const refuge=towns.get(capital(former));

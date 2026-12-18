@@ -172,7 +172,17 @@ function moves(u){
    best[j]=cost;paths[j]=[...paths[i],j];queue.push(j)
   }
  }
- return [...new Set(queue)].filter(i=>!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}))
+ const routes=[...new Set(queue)].filter(i=>!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}));
+ // 友城只作终点，不能借城穿越敌方控制区。
+ if(campaign)for(const c of towns.values()){
+  if(c.s!==u.s)continue;
+  const gate=exits.get(c.p).filter(i=>best[i]+1<=budget+extra&&(i===u.p||strength(u)>=2*zoc(u,i)))
+   .sort((a,b)=>best[a]-best[b])[0];
+  if(gate==null)continue;
+  const to=cities.get(c.p).find(i=>near[i].includes(gate));
+  routes.push({kind:+(best[gate]+1>budget),to,path:[...paths[gate],to],enter:c.p})
+ }
+ return routes
 }
 function options(u){
  if(u.home!=null||!u.hp||u.used||u.s!==side)return [];
@@ -193,6 +203,7 @@ function options(u){
 }
 const tag=u=>generals[u.id]+'·'+types[u.k];
 function describe(u,a){
+ if(a.enter!=null)return (a.kind?'急行军 −10 · ':'')+'回城 → '+place(a.enter)+' · 入城后结束行动';
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+(u.org-a.kind*rules.fatigue);
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
  if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self;
@@ -203,13 +214,18 @@ function act(u,a){
  historyLog.unshift(round+' · '+tag(u)+' '+describe(u,a));
  u.used=true;
  if(a.path){
-  u.p=a.to;u.moved=true;u.org-=a.kind*rules.fatigue;u.used=false;
-  if(!options(u).some(b=>b.label))u.used=true
+  u.moved=true;u.org-=a.kind*rules.fatigue;
+  if(a.enter!=null){
+   u.home=u.p=a.enter;u.hungry=0
+  }else{
+   u.p=a.to;u.used=false;
+   if(!options(u).some(b=>b.label))u.used=true
+  }
  }else if(a.siege!=null)resolveSiege(u,a);
  else if(a.label){
   const v=at(a.to);
   v.hp-=a.damage;u.hp-=a.counter;v.org-=a.loss;u.org-=a.self;
-  v.xp++;u.xp++
+  v.xp+=u.hp?1:2;u.xp+=v.hp?1:2
  }else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(25*recover(u)));
  else if(a.kind===8)u.xp=Math.min(rules.training,u.xp+1/3);
  refresh()
@@ -265,7 +281,7 @@ function ai(u){
  };
  const base=position(u.p);
  const ranked=acts.filter(a=>!a.path).map(a=>[value(a),a]);
- const moves=acts.filter(a=>a.path).map(a=>[position(a.to)-base-a.kind*110,a]).sort((a,b)=>b[0]-a[0]);
+ const moves=acts.filter(a=>a.path&&a.enter==null).map(a=>[position(a.to)-base-a.kind*110,a]).sort((a,b)=>b[0]-a[0]);
  for(const [score,a] of moves.slice(0,10)){
   const probe={...u,p:a.to,moved:true,org:u.org-a.kind*rules.fatigue};
   ranked.push([score+Math.max(...options(probe).map(value)),a])

@@ -30,6 +30,26 @@ function test(){
  assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[400,0,100]);assert.equal(base.cash,0);
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
  init();
+ const start=towns.get(sources[0]),lord=army[0];
+ setArmyTraining(0,3);lord.train=0;
+ assert(recruit(start,0,100));assert.equal(army.at(-1).train,3);
+ assert(deploy(start,lord));assert.equal(rulerPosition(0),lord.p);
+ lord.p=near[lord.p].find(i=>!exits.get(start.p).includes(i));
+ refresh();
+ const back=options(lord).find(x=>x.enter===start.p);
+ assert(back&&back.path.length>=3&&cityCells.has(back.to));act(lord,back);
+ assert.equal(lord.home,start.p);assert(lord.used);assert(!deploy(start,lord));
+ assert.equal(rulerPosition(0),start.p);assert.equal(rulerPosition(1),sources[1]);
+ init();
+ const hero=army[0],foe=army[10];
+ deploy(towns.get(sources[0]),hero);foe.home=null;foe.p=near[hero.p][0];foe.hp=1;refresh();
+ const beforeHit=hero.xp;act(hero,options(hero).find(x=>x.kind===2&&x.to===foe.p));
+ assert.equal(foe.hp,0);assert.equal(hero.xp,beforeHit+2);
+ hero.hp=1;hero.used=false;foe.hp=8000;refresh();
+ const beforeCounter=foe.xp;
+ act(hero,options(hero).find(x=>x.kind===2&&x.to===foe.p));
+ assert.equal(hero.hp,0);assert.equal(foe.xp,beforeCounter+2);
+ init();
  const home=towns.get(sources[0]),a=army[0],b=army[3];
  const total=a.hp,leader=generals[a.id],stockBefore=JSON.stringify(home);
  for(const n of [0,-1,1.5,total,total+1,NaN])assert(!splitUnit(home,a,n));
@@ -54,7 +74,9 @@ function test(){
  assert(small.counter>0&&small.counter<attacker.hp);
  fort.reserveOrg=25;assert(siege(attacker,fort).counter<small.counter);
  fort.res=50;army[16].hp=30;
+ const siegeXP=attacker.xp;
  act(attacker,options(attacker).find(x=>x.siege===city));
+ assert.equal(attacker.xp,siegeXP+2);
  assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
  assert(!result(true));assert.equal(held,0);
  for(let i=1;i<=3;i++){begin(0);const r=result(true);if(i<3)assert(!r);else {assert.equal(r[0],0);assert.equal(r[2],true)}}

@@ -11,7 +11,15 @@ const actingGovernor='代理太守';
 const politicsOf=c=>officers[c.gov]?.politics??50;
 const politicsDelta=c=>politicsOf(c)-50;
 const trainingNames=['全训练','多训练','均衡','多休整','全休整'];
+function rulerPosition(s){
+ const name=s?'曹操':'刘备';
+ const leader=army.find(u=>u.hp&&u.s===s&&generals[u.id]===name);
+ if(leader)return leader.p;
+ for(const c of towns.values())if(c.s===s&&(c.gov===name||c.free.includes(name)))return c.p;
+ return capital(s)??living(s)[0]?.p
+}
 function setArmyTraining(s,mode){
+ policies[s].training=mode;
  for(const u of army)if(u.hp&&u.s===s)u.train=mode
 }
 const toCity=[],frontier=[...outskirts];
@@ -31,7 +39,7 @@ function assign(u,name){
 }
 function startRealm(human,difficulty){
  towns=new Map();transfers=[];generals.length=roster.length;
- policies=[0,1].map(()=>({tax:20,draft:5}));
+ policies=[0,1].map(()=>({tax:20,draft:5,training:2}));
  caps=[0,1].map(s=>difficulties[s===human?1:difficulty].cap);
  for(const [p,s,gov,free] of [[sources[0],0,'诸葛亮','法正 黄权 刘巴 马岱 陈到 孟达'],[sources[1],1,'曹操','曹真 许褚'],[city,1,'司马懿','']]){
   const poor=p===city;
@@ -74,7 +82,7 @@ function recruit(c,k,n,u){
  c.res-=n;c.gear[k]-=n;
  if(u)reinforce(u,n);
  else{
-  u={id:army.length,s:c.s,k,hp:n,max:n,xp:0,org:caps[c.s],cap:caps[c.s],p:c.p,home:c.p,train:2,credit:0,hungry:0,used:false,moved:false};
+  u={id:army.length,s:c.s,k,hp:n,max:n,xp:0,org:caps[c.s],cap:caps[c.s],p:c.p,home:c.p,train:policies[c.s].training??2,credit:0,hungry:0,used:false,moved:false};
   army.push(u);assign(u,'')
  }
  return true
@@ -147,7 +155,7 @@ const objective='刘军连续占领南郑三个完整轮次，或占领长安并
 function mountRealm(){
  document.title='汉中之战（完全版）';
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
- $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标 · 汉中迁民</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征后可继续行军。未行动的邻城友军可入城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
+ $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标 · 汉中迁民</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征后可继续行军。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="court"></dialog>');
  $('government').onclick=()=>openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
