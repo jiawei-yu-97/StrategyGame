@@ -110,15 +110,15 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
 <main><div class="board">
 <div id="tools"><small id="supplyStatus"></small><b>↑ 北　<span class="liuText">朱红 刘备</span>　<span class="caoText">墨黑 曹操</span></b><select id="layers" aria-label="战场图层"><option>控制区</option><option>敌方 ZOC</option><option>补给线</option><option>统帅光环</option><option>政治光环</option><option>地形</option></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
-<div id="field"><div id="scroll"><svg id="map" viewBox="0 0 2822 1818" aria-label="汉中战场，汉水北岸为阳平关，南岸为定军山"></svg></div>
-<canvas id="mini" width="270" height="198" title="点击定位"></canvas><div id="unit" hidden><div id="ground"></div><button id="face" aria-label="武将属性" aria-controls="officer" title="查看武将属性"></button><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
+<div id="field"><div id="scroll"><svg id="map" viewBox="0 0 2822 1845" aria-label="汉中战场，汉水北岸为阳平关，南岸为定军山"></svg></div>
+<canvas id="mini" width="270" height="201" title="点击定位"></canvas><div id="unit" hidden><div id="ground"></div><button id="face" aria-label="武将属性" aria-controls="officer" title="查看武将属性"></button><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="modes"></div><div id="skills"></div><div id="plan"></div><button id="go">确认行动</button></div><aside id="officer" hidden><button id="dismiss" aria-label="关闭属性">×</button><div id="attributes"></div></aside></div>
 <div id="inspect"></div>
 <div class="legend" id="legend"><span style="color:#b6edb4">▰ 兵力</span><span style="color:#ffd479">▰ 组织度</span><span>青绿实框 · 常规可达</span><span>橙色虚框 · 急行军</span><span>金框 · 可攻击</span><span>橙攻 / 蓝防　绿线 · 实际粮道　红截 · 阻断</span><span>淡红 / 墨灰 · 控制区</span></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
 <dialog id="sheet"><div class="row"><a href="design.html">设计工作台</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
-<p>方格按上下左右相邻。南郑、长安和剑阁各占 2×2 格，禁止进入。南郑外围八格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
+<p>相邻列错开半格，上下各一格、左右各两格相邻。南郑、长安和剑阁各占 2×2 格，禁止进入。南郑外围十格总兵力较多的一方控制城池，平局无主。刘军控制南郑且至少一支邻城部队通粮三个完整轮次即胜，可继续全歼曹军。任一方全歼敌军即胜，同时控制南郑为完全胜利。不限轮次。地图与阵容均为推演设定。</p>
 <p>点小地图定位。全屏下双指或滚轮缩放。剑阁经金牛道供应刘军，长安经陈仓道、褒斜道供应曹军。补给从粮源走最短可通行路线，避开敌控，等长优先直供。断粮禁止休整和训练，每轮损失组织 10 / 15 / 20 / 20，减员 0 / 1 / 3 / 5%。</p></details>
 <details><summary>行军与交战</summary><p>点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
 <p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地取消。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。双方各得 1 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
@@ -127,10 +127,10 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><a href="styles.html" target="_blank">查看部队与地形设计小样 ↗</a></dialog>
-<script src="battle.js?v=9bd2f9ef"></script><script src="battle-art.js?v=7058385b"></script>
+<script src="battle.js?v=f882f871"></script><script src="battle-art.js?v=7058385b"></script>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*row(i);
+const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
 let finished,selected,mode,focusCell,proposal,busy=false;
 function choose(i){showCard=false;selected=army[i];mode=0;proposal=null;focusCell=selected.p}
 let player=0;
@@ -267,8 +267,9 @@ function cityCenter(i,coord){
  return cities.get(i).reduce((sum,p)=>sum+coord(p),0)/4
 }
 function cityArt(){
- return [...cities].map(([anchor])=>{
-  return '<g transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+')"><rect x="-62" y="-54" width="124" height="108" rx="4" fill="#c4ae7370" stroke="#f4dfac99"/><g transform="scale(1.8 1.58) translate(0 9)">'+paintedFeature('城池',anchor)+'</g></g>'
+ return [...cities].map(([anchor,tiles])=>{
+  const base=tiles.map(p=>'<rect x="'+(x(p)-31)+'" y="'+(y(p)-27)+'" width="62" height="54" fill="#c4ae7370"/>').join('');
+  return base+'<g transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+')"><g transform="scale(1.8 1.58) translate(0 9)">'+paintedFeature('城池',anchor)+'</g></g>'
  }).join('')
 }
 function landscape(){
@@ -280,23 +281,28 @@ function landscape(){
 $('map').innerHTML=landscape()+cityArt()+'<g id="overlays"></g>';
 function mini(){
  const c=$('mini').getContext('2d');
+ c.clearRect(0,0,270,201);
  for(const i of cells){
   c.fillStyle=land[i]==='城池'?'#ffe581':pass(i)?'#938857':land[i]==='汉水'?'#6ca3ac':'#405248';
-  c.fillRect(col(i)*6,row(i)*6,6,6)
+  c.fillRect(col(i)*6,gridRow(i)*6,6,6)
  }
  for(const u of army)if(u.hp){
-  c.fillStyle=u.s?'#121721':'#ff6550';c.fillRect(col(u.p)*6,row(u.p)*6,6,6)
+  c.fillStyle=u.s?'#121721':'#ff6550';c.fillRect(col(u.p)*6,gridRow(u.p)*6,6,6)
  }
  if(selected&&$('layers').selectedIndex===2){
   const line=lines[selected.s][selected.p];
   c.beginPath();
-  for(const p of line||blockedRoute(selected))c.lineTo(col(p)*6+3,row(p)*6+3);
+  for(const p of line||blockedRoute(selected))c.lineTo(col(p)*6+3,gridRow(p)*6+3);
   c.lineWidth=2;c.strokeStyle=line?'#66ff9c':'#ff725d';c.stroke();c.lineWidth=1
  }
- const e=$('scroll'),m=$('map'),dx=270/m.clientWidth,dy=198/m.clientHeight;
+ const e=$('scroll'),m=$('map'),dx=270/m.clientWidth,dy=201/m.clientHeight;
  c.strokeStyle='white';c.strokeRect(e.scrollLeft*dx,e.scrollTop*dy,e.clientWidth*dx,e.clientHeight*dy)
 }
-$('mini').onclick=e=>center(pos(Math.floor(W*e.offsetX/e.target.clientWidth),Math.floor(H*e.offsetY/e.target.clientHeight)));
+$('mini').onclick=e=>{
+ const c=Math.min(W-1,Math.floor(W*e.offsetX/e.target.clientWidth));
+ const r=Math.floor((H+.5)*e.offsetY/e.target.clientHeight-(c&1)/2);
+ center(pos(c,Math.max(0,Math.min(H-1,r))))
+};
 $('scroll').onscroll=mini;$('layers').onchange=()=>paint();
 function portrait(u){
  return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.s===player&&!u.used,!lines[u.s][u.p],fieldStats(u),col(u.p)===W-1)
@@ -459,7 +465,7 @@ viewport.onpointermove=e=>{
 viewport.onpointerup=viewport.onpointercancel=()=>{drag=null};
 function center(i){return follow([i],true)}
 function size(z,recenter=true){
- const el=$('scroll'),fit=Math.min(el.clientWidth/2822,el.clientHeight/1818);
+ const el=$('scroll'),fit=Math.min(el.clientWidth/2822,el.clientHeight/1845);
  zoom=z<=fit?0:Math.min(2,z);
  $('map').style.width=Math.floor(2822*(zoom||fit))+'px';
 

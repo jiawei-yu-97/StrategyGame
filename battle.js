@@ -14,7 +14,12 @@ const rules={
 };
 const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
- dist=(i,j)=>Math.abs(col(i)-col(j))+Math.abs(row(i)-row(j)),
+ // Odd columns sit half a row lower. Each lateral step covers half a row vertically.
+ gridRow=i=>row(i)+(col(i)&1)/2,
+ dist=(i,j)=>{
+  const dx=Math.abs(col(i)-col(j));
+  return dx+Math.max(0,Math.abs(gridRow(i)-gridRow(j))-dx/2)
+ },
  city=pos(30,19),gate=pos(11,14),hill=pos(14,19),
  locations={[city]:'南郑',[gate]:'古阳平关',[hill]:'定军山',[pos(6,22)]:'金牛道',[pos(11,4)]:'陈仓道',[pos(28,4)]:'褒斜道',[pos(21,2)]:'秦 岭',[pos(24,29)]:'大巴山',[pos(37,16)]:'汉 水',[pos(21,14)]:'汉中盆地'};
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
