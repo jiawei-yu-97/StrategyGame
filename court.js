@@ -66,8 +66,19 @@ function openCity(p,tab=0,keep=false){
  select(card,'主将',offices(n),n,v=>changeOffice(c,v,u));
  const count=add(card,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,c.res,c.gear[u.k]);count.setAttribute('aria-label','补兵人数');
  button(card,'补兵',()=>{if(recruit(c,u.k,+count.value,u))again();else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});count.oninput=()=>{formState.counts[u.id]=count.value;count.setCustomValidity('')};
- const others=g.filter(v=>v!==u&&v.k===u.k);if(others.length)select(card,'合并',[['','选择同兵种'],...others.map(v=>[v.id,types[v.k]+'兵 '+v.hp+' · '+(generals[v.id]||'无主将')])],'',v=>{if(v!==''&&confirm('将所选部队并入本队？原主将转为待命。'))combine(c,u,others.find(x=>x.id===v))});
- button(card,'解散',()=>{if(confirm('解散本队？兵员归民，装备入库，经验清零。')){disband(c,u);again()}});
+ const describe=v=>(generals[v.id]||'无主将')+' · '+types[v.k]+'兵 '+v.hp+' 人';
+ const others=g.filter(v=>v!==u&&v.k===u.k);
+ if(others.length)select(card,'合并',[['','选择同兵种'],...others.map(v=>[v.id,describe(v)])],'',id=>{
+  const source=others.find(v=>v.id===id);
+  if(!source)return;
+  const officer=generals[source.id];
+  ask('合并部队','将「'+describe(source)+'」并入「'+describe(u)+'」？合并后共 '+(u.hp+source.hp)+' 人。'+(officer?officer+' 将转为待命。':''),'确认合并',()=>{
+   combine(c,u,source);again()
+  })
+ });
+ button(card,'解散',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
+  disband(c,u);again()
+ }));
  button(card,!n?'待任命':u.used?'已行动':exitTile(c)==null?'无空位':'出征',()=>{if(deploy(c,u)){box.close();choose(u.id);showCard=true;paint();center(u.p)}},!n||u.used||exitTile(c)==null,'gold');
  }
  }else if(tab===3){
