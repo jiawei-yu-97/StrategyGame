@@ -67,7 +67,9 @@
 #court .troopTable .gui-select-button{font-size:14px}
 @media(max-width:650px){
  #court .troopTable,#court .troopTable thead,#court .troopTable tbody{display:block}
- #court .troopTable tr{display:grid;grid-template-columns:1fr 1fr 1.25fr;align-items:center}
+ #court .troopTable tr{display:grid;grid-template-columns:.75fr 1fr 1fr 1.15fr;align-items:center}
+ #court .troopTable th button{font-size:12px;padding:6px 2px}
+ #court .troopTable .gui-meter{min-width:0;width:100%}
  #court .troopTable th:first-child{display:none}
  #court .troopTable .identity,#court .troopTable td[colspan]{grid-column:1/-1}
  #court .troopTable td{min-width:0;font-size:13px;padding:5px}

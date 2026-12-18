@@ -46,7 +46,7 @@ function openCity(p,tab=0,keep=false){
  }
  const table=add(root,'table','','troopTable'),tr=add(add(table,'thead'),'tr');
  add(tr,'th','部队');
- for(const [key,title] of [['level','等级'],['org','组织度'],['train','方针']]){
+ for(const [key,title] of [['hp','兵力'],['level','等级'],['org','组织度'],['train','方针']]){
   const active=courtSort===key,th=add(tr,'th');
   if(active)th.setAttribute('aria-sort',courtAscending?'ascending':'descending');
   button(th,title+(active?(courtAscending?' ↑':' ↓'):' ↕'),()=>{
@@ -56,12 +56,13 @@ function openCity(p,tab=0,keep=false){
  const sorted=[...g].sort((a,b)=>(courtSort==='level'?b.xp-a.xp:b[courtSort]-a[courtSort])*(courtAscending?-1:1));
  for(const u of sorted){
  const n=generals[u.id],body=add(table,'tbody','','unitCard'),row=add(body,'tr');
- const identity=add(row,'td',(n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'')+'<b>'+types[u.k]+'兵 '+u.hp+'</b><br>'+(n||'未任命'),'identity');if(n)identity.onclick=()=>showOfficer(n);
+ const identity=add(row,'td',(n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'')+'<b>'+types[u.k]+'兵</b><br>'+(n||'未任命'),'identity');if(n)identity.onclick=()=>showOfficer(n);
+ add(row,'td','<b>'+u.hp+'</b>');
  add(row,'td','Lv.'+level(u.xp)+'<br>'+xpMeter(u));add(row,'td',orgMeter(u));
  const plan=add(row,'td');
  const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
  select(plan,'每轮预计',choices,u.train,v=>u.train=v);
- const cell=add(add(body,'tr'),'td');cell.colSpan=4;
+ const cell=add(add(body,'tr'),'td');cell.colSpan=5;
  const card=add(cell,'div','','strip');
  select(card,'主将',offices(n),n,v=>changeOffice(c,v,u));
  const count=add(card,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,c.res,c.gear[u.k]);count.setAttribute('aria-label','补兵人数');
