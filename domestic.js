@@ -86,6 +86,13 @@ function changeOffice(c,name,u){
  if(old&&old!==actingGovernor)c.free.push(old);
  if(u)assign(u,name);else c.gov=name
 }
+function splitUnit(c,u,n){
+ if(!Number.isInteger(n)||n<1||n>=u.hp||u.s!==c.s||!stationed(c).includes(u))return false;
+ const part={...u,id:army.length,hp:n,max:n};
+ u.hp-=n;u.max-=n;
+ army.push(part);assign(part,'');
+ return part
+}
 function disband(c,u){
  if(!stationed(c).includes(u))return;
  changeOffice(c,'',u);c.pop+=u.hp;c.gear[u.k]+=u.hp;u.hp=u.xp=0

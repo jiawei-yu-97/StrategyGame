@@ -53,9 +53,42 @@ function openCity(p,tab=0,keep=false){
    courtAscending=active?!courtAscending:false;courtSort=key;again()
   });
  }
+ function splitDialog(u){
+  const d=add(document.body,'dialog','','splitDialog');
+  d.setAttribute('aria-label','拆分部队');
+  add(d,'h2','拆分部队');
+  add(d,'p',(generals[u.id]||'未任命')+' · '+types[u.k]+'兵 '+u.hp+' 人');
+  const label=add(d,'label','拆出人数'),amount=add(label,'input'),slider=add(d,'input');
+  const max=u.hp-1;
+  for(const input of [amount,slider]){
+   Object.assign(input,{type:input===amount?'number':'range',min:1,max,step:1,value:Math.floor(u.hp/2)});
+  }
+  amount.inputMode='numeric';amount.required=true;
+  slider.setAttribute('aria-label','调整拆出人数');
+  const preview=add(d,'p','','splitPreview');
+  const actions=add(d,'div','','row');
+  button(actions,'取消',()=>d.close());
+  const ok=button(actions,'确认拆分',()=>{
+   const part=splitUnit(c,u,amount.valueAsNumber);
+   if(!part)return;
+   d.close();again();
+   box.querySelector('[data-troop="'+part.id+'"]')?.scrollIntoView({block:'nearest'})
+  },false,'gold');
+  function update(){
+   ok.disabled=!amount.validity.valid;
+   if(ok.disabled){preview.textContent='请输入 1 至 '+max+' 的整数';return}
+   slider.value=amount.value;
+   preview.textContent='原队 '+(u.hp-amount.valueAsNumber)+' 人 · 新队 '+amount.value+' 人（无主将）';
+  }
+  amount.oninput=update;
+  slider.oninput=()=>{amount.value=slider.value;update()};
+  d.onclose=()=>d.remove();
+  update();d.showModal();amount.focus();amount.select()
+ }
  const sorted=[...g].sort((a,b)=>(courtSort==='level'?b.xp-a.xp:b[courtSort]-a[courtSort])*(courtAscending?-1:1));
  for(const u of sorted){
  const n=generals[u.id],body=add(table,'tbody','','unitCard'),row=add(body,'tr');
+ body.dataset.troop=u.id;
  const identity=add(row,'td',(n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'')+'<b>'+types[u.k]+'兵</b><br>'+(n||'未任命'),'identity');if(n)identity.onclick=()=>showOfficer(n);
  add(row,'td','<b>'+u.hp+'</b>');
  add(row,'td','Lv.'+level(u.xp)+'<br>'+xpMeter(u));add(row,'td',orgMeter(u));
@@ -77,6 +110,7 @@ function openCity(p,tab=0,keep=false){
    combine(c,u,source);again()
   })
  });
+ button(card,'拆分',()=>splitDialog(u),u.hp<2);
  button(card,'解散',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
   disband(c,u);again()
  }));

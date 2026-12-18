@@ -31,6 +31,16 @@ function test(){
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
  init();
  const home=towns.get(sources[0]),a=army[0],b=army[3];
+ const total=a.hp,leader=generals[a.id],stockBefore=JSON.stringify(home);
+ for(const n of [0,-1,1.5,total,total+1,NaN])assert(!splitUnit(home,a,n));
+ assert(!splitUnit(towns.get(city),a,1));
+ a.used=true;
+ const part=splitUnit(home,a,total-1);
+ assert.equal(a.hp,1);assert.equal(part.hp,total-1);assert(!splitUnit(home,a,1));
+ assert.equal(generals[a.id],leader);assert.equal(generals[part.id],'');assert.equal(part.t,0);
+ for(const key of ['train','credit','xp','org','used','moved','home','k'])assert.equal(part[key],a[key]);
+ assert.equal(JSON.stringify(home),stockBefore);assert(!deploy(home,part));
+ assert(combine(home,a,part));assert.equal(a.hp,total);
  const xp=(a.hp*a.xp+b.hp*b.xp)/(a.hp+b.hp);
  assert(!combine(home,a,army[1]));assert(combine(home,a,b));
  assert.equal(a.xp,xp);assert(home.free.includes('张飞'));assert.equal(b.hp,0);
