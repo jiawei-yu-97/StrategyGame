@@ -83,3 +83,29 @@
  #court .troopTable .gui-select-button{font-size:12px;white-space:normal}
  #court .troopTable .strip{font-size:12px}
 }
+
+#court .orders{flex-wrap:nowrap;gap:6px}
+#court .orders>button{flex:none;white-space:nowrap}
+#court .orders .reorganize{background:#285e68;border-color:#6eafb1;color:#d6ffff}
+#court .reform .strip>*:is(small,strong,.gui-select){width:100%}
+#court .reform .gui-select{flex-wrap:wrap}
+#court .reinforcement{color:#86e5ae}
+#court .reform p{margin:10px 0}
+#court .reform .gui-meter{margin:4px 0}
+#court .troopTable .identity small{white-space:nowrap}
+@media(max-width:950px){
+ #court .troopTable td{padding:4px;font-size:12px;line-height:1.35}
+ #court .troopTable .identity img{width:36px;height:42px}
+ #court .troopTable .orders{font-size:12px;gap:4px}
+ #court .orders .gui-select{min-width:0;gap:3px}
+ #court .orders .gui-select>span:first-child{display:none}
+ #court .troopTable .orders button{font-size:12px;padding:6px;white-space:nowrap}
+ #court .orders .gui-select-button{overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:600px){
+ #court .troopTable .identity br{display:none}
+ #court .troopTable .identity b{margin-right:6px}
+ #court .troopTable .identity small{display:block}
+ #court .orders .gui-select{flex:1}
+ #court .orders .gui-select-button{width:100%}
+}

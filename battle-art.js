@@ -122,9 +122,9 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
    ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}
    <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
    <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
-   ${textAt(43,21,'兵 '+hp,9.5)}${textAt(43,31,'组 '+org,9.5,'#c8ebd5')}
-   ${unit?`<rect x="27" y="32" width="46" height="2" fill="#14382f"/><rect x="27" y="32" width="${46*org/unit.cap}" height="2" fill="#4fe38e"/><rect x="48" y="11" width="26" height="2" fill="#352b1d"/><rect x="48" y="11" width="${26*(unit.xp-lv*(lv-1)/2)/lv}" height="2" fill="#fadc81"/>`:''}
-   ${textAt(34,41,stats.atk.toFixed(2),8,'#ffae86')}${textAt(53,41,stats.def.toFixed(2),8,'#aee2ff')}
+   ${textAt(49,22,hp,9.5)}
+   ${unit?`<rect x="27" y="27" width="46" height="3" fill="#14382f"/><rect x="27" y="27" width="${46*Math.max(0,Math.min(1,org/unit.cap||0))}" height="3" fill="#4fe38e"/><rect x="48" y="11" width="26" height="2" fill="#352b1d"/><rect x="48" y="11" width="${26*(unit.xp-lv*(lv-1)/2)/lv}" height="2" fill="#fadc81"/>`:''}
+   <path d="M26 39l5-5m-4 1l3 3m-5 2l2-2" fill="none" stroke="#ffae86" stroke-width="1"/><path d="M49 34l4 1v3q-1 2-2 2-2-1-2-2z" fill="none" stroke="#aee2ff" stroke-width="1"/>${textAt(39,41,stats.atk.toFixed(2),7,'#ffae86')}${textAt(63,41,stats.def.toFixed(2),7,'#aee2ff')}
   </g>
  </g>`
 }

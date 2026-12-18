@@ -105,12 +105,12 @@ function disband(c,u){
  if(!stationed(c).includes(u))return;
  changeOffice(c,'',u);c.pop+=u.hp;c.gear[u.k]+=u.hp;u.hp=u.xp=0
 }
+function deploymentTiles(c){return perimeter(c.p).filter(i=>!at(i))}
 function exitTile(c){
- return perimeter(c.p).filter(i=>!at(i)).sort((a,b)=>toCity[a]-toCity[b])[0]
+ return deploymentTiles(c).sort((a,b)=>toCity[a]-toCity[b])[0]
 }
-function deploy(c,u){
- const p=exitTile(c);
- if(p==null||!generals[u.id]||u.used||!stationed(c).includes(u))return false;
+function deploy(c,u,p=exitTile(c)){
+ if(!deploymentTiles(c).includes(p)||!generals[u.id]||u.used||!stationed(c).includes(u))return false;
  u.home=null;u.p=p;u.moved=false;refresh();return true
 }
 function trainUnit(c,u){
@@ -155,10 +155,10 @@ const objective='刘军连续占领南郑三个完整轮次，或占领长安并
 function mountRealm(){
  document.title='汉中之战（完全版）';
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
- $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标 · 汉中迁民</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征后可继续行军。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
+ $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标 · 汉中迁民</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征时点选城外高亮格，出城后可继续行军。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="court"></dialog>');
- $('government').onclick=()=>openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
+ $('government').onclick=()=>deployment?cancelDeployment():openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
 }
 function realmBrief(){
  $('brief').textContent='曹军迁民，南郑仅余杜袭一军。双方从城内整备出征。'+objective+' 敌方初始兵力系数 ×'+difficulties[$('difficulty').selectedIndex].troops

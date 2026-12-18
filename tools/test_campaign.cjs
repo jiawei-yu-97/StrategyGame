@@ -33,7 +33,9 @@ function test(){
  const start=towns.get(sources[0]),lord=army[0];
  setArmyTraining(0,3);lord.train=0;
  assert(recruit(start,0,100));assert.equal(army.at(-1).train,3);
- assert(deploy(start,lord));assert.equal(rulerPosition(0),lord.p);
+ const chosen=deploymentTiles(start).find(i=>i!==exitTile(start));
+ assert(!deploy(start,lord,start.p));assert.equal(lord.home,start.p);
+ assert(deploy(start,lord,chosen));assert.equal(lord.p,chosen);assert(!deploymentTiles(start).includes(chosen));assert.equal(rulerPosition(0),lord.p);
  lord.p=near[lord.p].find(i=>!exits.get(start.p).includes(i));
  refresh();
  const back=options(lord).find(x=>x.enter===start.p);
