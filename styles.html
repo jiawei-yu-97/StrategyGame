@@ -24,7 +24,7 @@ p{font-size:14px;line-height:1.7}
 <h2>军阵　/　选择后查看上方预览</h2>
 <section id="formations"></section><h2>地形</h2><section id="lands"></section>
 <footer><a id="preview"></a></footer>
-<script src="battle-art.js?v=aab50362"></script><script>
+<script src="battle-art.js?v=7058385b"></script><script>
 const sample=(body)=>'<svg viewBox="0 0 200 106">'+body+'</svg>';
 document.body.insertAdjacentHTML('beforeend','<svg style="position:absolute;width:0;height:0">'+defs+fieldDefs+'</svg>');
 let chosen=[3,3];
@@ -34,7 +34,7 @@ function select(group,index){
  document.getElementById('troops').innerHTML=[
  [232,146,2,'黄忠',5000,92,4],[307,117,1,'赵云',4800,87,4],[367,162,0,'张飞',6000,96,3],
  [443,119,1,'夏侯渊',8000,98,4],[515,156,0,'张郃',5700,89,4],[580,109,2,'郭淮',4000,97,3]
- ].map(([x,y,k,n,h,o,l],i)=>'<g transform="translate('+x+' '+y+')">'+formation(k,i<3?'#b3241d':'#151820',h,o,l,n,chosen[0],false,false,{atk:1.24,def:.96})+'</g>').join('');
+ ].map(([x,y,k,n,h,o,l],i)=>'<g transform="translate('+x+' '+y+')">'+formation(k,i<3?'#b3241d':'#151820',h,o,l,n,chosen[0],i<3,false,{atk:1.24,def:.96})+'</g>').join('');
  ids.forEach((id,g)=>[...document.getElementById(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',chosen[g]===i)));
  const a=document.getElementById('preview'),army='ABCD'[chosen[0]],land=chosen[1]+1;
  a.href='play.html?army='+army+'&land='+land;a.textContent='以 '+army+' + '+land+' 进入试玩 →'
@@ -50,7 +50,7 @@ ids.forEach((id,g)=>labels[g].forEach((name,v)=>{
    const t=[['险峰','险峰','险峰','险峰','险峰','险峰'],['林地','山地','平原','丘陵','林地','山地'],['汉水','汉水','渡口','汉水','汉水','汉水'],['平原','林地','古道','城池','丘陵','平原']][r][c];
    art+='<g transform="translate('+(c*38)+' '+(3+r*33)+') scale(.614)">'+terrainTile(t,c+r,v)+'</g>'
   }
- }else ['张飞','赵云','郭淮'].forEach((n,k)=>art+='<g transform="translate('+(21+k*66)+' 59) scale(.84)">'+formation(k,k===2?'#151820':'#b3241d',5000,95,4,n,v,false,false,{atk:1.24,def:.96})+'</g>');
+ }else ['张飞','赵云','郭淮'].forEach((n,k)=>art+='<g transform="translate('+(21+k*66)+' 59) scale(.84)">'+formation(k,k===2?'#151820':'#b3241d',5000,95,4,n,v,k!==2,false,{atk:1.24,def:.96})+'</g>');
  const b=document.createElement('button');b.innerHTML=sample(art)+name;b.onclick=()=>select(g,v);document.getElementById(id).append(b)
 }));
 document.getElementById('magnify').onclick=e=>{

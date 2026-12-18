@@ -106,7 +106,7 @@ function terrainTile(t,i,v){
  if(v===2&&[1,3].includes(n))icon+=use('pine',-17,-7,.7)+use('pine',16,10,.8);
  return tileShape(c,'#fffae321')+icon
 }
-function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,stats,rightEdge=false){
+function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false){
  const team=c==='#b3241d'?'shu':'wei',flag=team==='shu'?'#912f24':'#243f61';
  const formationArt=v===3
   ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
@@ -118,7 +118,7 @@ function formation(k,c,hp,org,lv,name,v,used=false,hungry=false,stats,rightEdge=
   <g transform="translate(${rightEdge?-29:-17} -41)" class="plaque">
    <rect width="75" height="44" fill="url(#plaque)" rx="2"/>
    <path d="M0 0H63L60 12H0Z" fill="${flag}" opacity=".72"/>
-   ${used?'':'<rect width="12" height="12" fill="#16733e"/><text x="6" y="10" font-size="10" fill="#fff">未</text>'}
+   ${ready?'<rect width="12" height="12" fill="#16733e"/><text x="6" y="10" font-size="10" fill="#fff">未</text>':''}
    ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}
    <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
    <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
