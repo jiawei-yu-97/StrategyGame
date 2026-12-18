@@ -1,0 +1,22 @@
+#court{box-sizing:border-box;width:min(920px,96vw);max-width:96vw;max-height:92dvh;padding:0 18px 18px;background:#11282b;color:#e8e5d6;border:1px solid #937c50;text-align:left;font-size:15px;overscroll-behavior:contain}
+#court .strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#court .courtHead{position:sticky;top:0;padding:14px 0;background:#11282b;z-index:1;border-bottom:1px solid #52645a}
+#court .courtHead button:last-child{margin-left:auto}
+#court .panel{background:#1c3739;padding:10px;margin-top:8px;border:1px solid #385454;border-radius:9px}
+#court .identity{min-width:172px;flex:1;line-height:1.65}
+#court img{float:left;width:50px;height:50px;border-radius:7px;margin-right:10px}
+#court h2,#court b,#court .ledger{color:#f3d699}
+#court h2{font-size:22px;margin:14px 0 0}
+#court h3{font-size:15px;margin:22px 0 12px}
+#court small,#court p{font-size:14px;line-height:1.65;color:#b4d0c9}
+#court label{display:grid;gap:4px;font-size:12px;color:#c9d8cf;margin:0}
+#court input,#court select,#court button{width:auto;margin:0;font-size:14px;padding:8px;border-radius:6px;min-height:36px}
+#court input,#court select{max-width:110px;background:#11282b;border:1px solid #547474;color:white}
+#court button.on,#government{background:#255953;color:#fff2c5}
+#court button.gold{background:#edc87d;color:#202519}
+@media(max-width:740px){
+ #court{padding:0 9px 10px}#court .strip{gap:5px}#court button,#court select{padding:6px;font-size:13px}
+ #court .identity{min-width:145px;font-size:13px}#court .panel{padding:7px}
+ #court .courtHead button{font-size:12px;padding:5px}
+ #bottom:has(#government) button{padding:4px 6px}
+}

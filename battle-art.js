@@ -82,7 +82,7 @@ function paintedLandscape(x,y){
  }).join('')).join('');
  const water=stroke(path,'#596953',50)+stroke(path,'#ded3af',47)+stroke(path,'url(#ground-water)',43)+stroke(path,'#50998788',42);
  let roads='';
- for(const route of trunks.flat()){
+ for(const route of campaign?[]:trunks.flat()){
   const d=curve(route.map(i=>[x(i),y(i)]));
   roads+=stroke(d,'#8a744b',9)+stroke(d,'#edd39f',6)
  }

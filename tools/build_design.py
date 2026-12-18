@@ -19,8 +19,17 @@ rules = battle.split('const rules=',1)[1].split(';',1)[0]
 roster = ast.literal_eval(battle.split('const roster=',1)[1].split(';',1)[0])
 skills = [line.split('|')[1:-1] for line in '\n'.join(data['03']['body']).splitlines()
           if re.match(r'^\|[^|]+\|(首轮|扩展)\|', line)]
-names = {row[0] for row in roster + skills}
-for name in names:
+source = (root/'officers.js').read_text(encoding='utf-8')
+officers = json.loads(source.split('const officers=',1)[1].split(';',1)[0])
+skillBook = json.loads(source.split('const skillBook=',1)[1].strip().rstrip(';'))
+extras = {line.split('增补：')[0]:line.split('增补：')[1].split('、')
+          for line in data['03']['body'] if '增补：' in line}
+names = {row[0] for row in roster}.union(*extras.values())
+assert len(names)==31 and names <= officers.keys()
+portraits = [name for name in officers if (root/'assets/portraits'/f'{name}.jpg').exists()]
+for name, *row in roster:
+    assert row[4:8] == [officers[name][key] for key in ('command','strength','intelligence','politics')], name
+for name in officers:
     if not (root/'assets/portraits'/f'{name}.jpg').exists():
         raise ValueError(name)
 domestic = (root/'domestic_system_v1.md').read_text(encoding='utf-8-sig')
@@ -35,9 +44,9 @@ for block in data['07']['body']:
         scenario[-1][1].append(rows[:1] + rows[2:])
     else:
         scenario[-1][1].append(block)
-payload = json.dumps(dict(scenario=scenario, roster=roster, skills=skills, sections=sections),
+payload = json.dumps(dict(officers=officers, skillBook=skillBook, extras=extras, portraits=portraits, scenario=scenario, roster=roster, skills=skills, sections=sections),
                      ensure_ascii=False).replace('<',r'\u003c')
 html = template.replace('@@RULES@@',rules).replace('@@DATA@@',payload)
 (root/'design.html').write_text(html,encoding='utf-8')
-print(len(names), 'generals,', len(sections), 'domestic sections')
+print(len(officers), 'generals,', len(sections), 'domestic sections')
 

@@ -12,6 +12,7 @@ const rules={
  山地:[[2,3,2],1.25,[1.1,.7,1.2]],渡口:[[2,2,2],.9,[1,1,1]],
  关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
 };
+const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
 const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
  // Odd columns sit half a row lower. Each lateral step covers half a row vertically.
@@ -24,7 +25,7 @@ const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  locations={[city]:'南郑',[gate]:'古阳平关',[hill]:'定军山',[pos(6,22)]:'金牛道',[pos(11,4)]:'陈仓道',[pos(28,4)]:'褒斜道',[pos(21,2)]:'秦 岭',[pos(24,29)]:'大巴山',[pos(37,16)]:'汉 水',[pos(21,14)]:'汉中盆地'};
 const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 const sources=[pos(6,31),pos(20,1)];
-locations[sources[0]]='剑阁';locations[sources[1]]='长安';
+locations[sources[0]]='成都';locations[sources[1]]='长安';
 // Square grid: each city occupies two columns on two successive rows.
 const footprint=(c,r)=>[pos(c,r),pos(c+1,r),pos(c,r+1),pos(c+1,r+1)];
 const cities=new Map([[city,footprint(29,19)],[sources[0],footprint(6,31)],[sources[1],footprint(20,0)]]);
@@ -36,14 +37,15 @@ const trunks=[
  [[...seq(10,i=>pos(20-i,1)),...seq(11,i=>pos(11,i+2))],
   [...seq(9,i=>pos(20+i,1)),...seq(12,i=>pos(28,i+2))]]
 ];
-const roads=new Set(trunks.flat(2)),depots=trunks.flat().map(t=>t.at(-1));
+const roads=new Set(trunks.flat(2)),depots=campaign?[]:trunks.flat().map(t=>t.at(-1));
 depots.forEach((p,i)=>locations[p]=i<2?'刘军粮栈':'曹军粮栈');
 const land=cells.map(i=>{
  const r=row(i),c=col(i),seed=(i*71+c*c*23+r*r*11)%101;
  if(cityCells.has(i))return '城池';
  if(i===gate)return '关隘';
  if(depots.includes(i))return '营垒';
- if(roads.has(i))return '古道';
+ if(campaign&&((r>=23&&r<=30&&[5,7].includes(c))||(r>=2&&r<=10&&[20,21].includes(c))))return '山地';
+ if(roads.has(i))return campaign?(r<11||r>22?'山地':'平原'):'古道';
  if(r===16)return [5,11,18,26,33,41].includes(c)?'渡口':'汉水';
  if(r<6||r>27||((r<10||r>23)&&seed<45))return '险峰';
  if(r<11||r>22||r===19&&c>=12&&c<=16)return '山地';
@@ -54,20 +56,20 @@ const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
 const exits=new Map(sources.map(i=>[i,perimeter(i)]));
 const roster=[
- ['刘备',7,14,0,8000,87,75,78,92,3],['赵云',8,13,1,5000,91,96,78,68,6],
- ['黄忠',9,15,2,5000,88,94,68,52,6],['张飞',8,18,0,6000,83,98,56,34,3],
- ['马超',6,13,1,5000,84,97,55,41,3],['魏延',9,18,0,5000,85,92,72,48,1],
- ['严颜',7,20,2,4000,77,81,70,65,3],['刘封',6,15,1,4000,69,80,52,45,1],
- ['高翔',5,19,0,4000,65,72,54,41,0],['陈式',8,21,0,4000,67,74,56,43,0],
- ['夏侯渊',13,14,1,8000,90,91,71,63,6],['张郃',11,14,0,6000,92,89,83,66,6],
- ['郭淮',13,12,2,4000,83,74,85,80,3],['徐晃',14,18,0,6000,90,90,76,57,3],
- ['曹洪',16,15,1,5000,77,83,56,62,3],['曹休',17,18,1,4000,78,81,69,68,1],
- ['杜袭',31,19,0,4000,68,56,81,89,0],['张既',26,13,2,4000,72,54,83,90,1],
- ['王平',15,20,0,5000,80,78,77,58,1],['夏侯尚',19,14,2,4000,79,77,76,72,1]
+ ['刘备',7,14,0,8000,85,74,80,92,3],['赵云',8,13,1,5000,83,93,77,68,6],
+ ['黄忠',9,15,2,5000,85,91,69,52,6],['张飞',8,18,0,6000,87,96,67,36,3],
+ ['马超',6,13,1,5000,83,94,57,37,3],['魏延',9,18,0,5000,84,89,77,54,1],
+ ['严颜',7,20,2,4000,74,78,66,63,3],['刘封',6,15,1,4000,70,80,54,45,1],
+ ['高翔',5,19,0,4000,65,69,57,45,0],['陈式',8,21,0,4000,67,71,54,43,0],
+ ['夏侯渊',13,14,1,8000,86,86,69,63,6],['张郃',11,14,0,6000,90,86,84,69,6],
+ ['郭淮',13,12,2,4000,85,72,85,81,3],['徐晃',14,18,0,6000,87,87,77,60,3],
+ ['曹洪',16,15,1,5000,74,81,57,60,3],['曹休',17,18,1,4000,77,77,68,61,1],
+ ['杜袭',31,19,0,4000,68,52,81,86,0],['张既',26,13,2,4000,72,52,82,90,1],
+ ['王平',15,20,0,5000,82,75,78,58,1],['夏侯尚',19,14,2,4000,79,75,77,71,1]
 ];
 const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],names=['刘备军','曹军'],types=['步','骑','弓'];
 let army,area,lines,round,side,historyLog,held,secured,continuous;
-const living=s=>army.filter(u=>u.hp&&u.s===s),at=i=>army.find(u=>u.hp&&u.p===i),
+const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,
  zoc=(u,i)=>living(1-u.s).reduce((n,v)=>n+(near[i].includes(v.p)?strength(v):0),0);
 const difficulties=[
@@ -81,15 +83,15 @@ function init(player=0,difficulty=1){
   hp=Math.round(hp*d.troops);
   return {id,s,p:pos(c,r),k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
  });
- round=1;side=held=0;secured=continuous=false;historyLog=['阳平对峙 · 夺取南郑，守住粮道'];refresh()
+ round=1;side=held=0;secured=continuous=false;historyLog=['阳平对峙 · 夺取南郑，守住粮道'];if(campaign)startRealm(player,difficulty);refresh()
 }
 function refresh(){
  area=cells.map(()=>({f:[0,0],owner:-1}));
- for(const u of army)if(u.hp)for(const i of cells){
+ for(const u of army)if(u.hp&&u.home==null)for(const i of cells){
   const d=dist(i,u.p);if(d<=radius(u)&&pass(i))area[i].f[u.s]+=strength(u)/2**d
  }
  for(const a of area)a.owner=a.f[0]===a.f[1]?-1:+(a.f[1]>a.f[0]);
- for(const u of army)if(u.hp)area[u.p].owner=u.s;
+ for(const u of army)if(u.hp&&u.home==null)area[u.p].owner=u.s;
  lines=sources.map((source,s)=>{
   // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
   const paths=[],stops=[],queue=[source];
@@ -107,6 +109,7 @@ function refresh(){
  if(!controls()){held=0;continuous=false}
 }
 function cityOwner(){
+ if(campaign)return towns.get(city).s;
  const totals=[0,0];
  for(const u of army)if(u.hp&&cityDistance(u.p)===1)totals[u.s]+=u.hp;
  return totals[0]===totals[1]?-1:+(totals[1]>totals[0])
@@ -171,7 +174,7 @@ function moves(u){
  return [...new Set(queue)].filter(i=>!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}))
 }
 function options(u){
- if(!u.hp||u.used||u.s!==side)return [];
+ if(u.home!=null||!u.hp||u.used||u.s!==side)return [];
  const acts=[{kind:6,to:u.p}];
  if(!u.moved){
   acts.push(...moves(u));
@@ -207,6 +210,7 @@ function act(u,a){
 }
 function begin(s){
  side=s;
+ if(campaign)settle(s);
  const updates=living(s).map(u=>[u,lines[s][u.p]?Math.round(10*recover(u)):0]);
  for(const [u,gain] of updates){
   u.used=u.moved=false;
@@ -220,6 +224,14 @@ function begin(s){
  if(!s)continuous=controls()
 }
 function result(end=false){
+ if(campaign){
+  if(end)conquer();
+  if(!army.some(u=>u.hp))return [-1,'双方覆灭'];
+  for(const s of [0,1])if(!army.some(u=>u.hp&&u.s===s))return [1-s,'全歼'+names[s]];
+  if(end&&continuous&&controls()&&++held>=rules.hold)return [0,'南郑稳固 · 连续三轮通粮'];
+  if(end&&round>=economy.deadline)return [cityOwner(),'决战结束 · 控制南郑'];
+  return
+ }
  if(!living(0).length)return living(1).length?[1,cityOwner()===1?'完全胜利 · 守住南郑并全歼刘军':'战略胜利 · 全歼刘军']:[-1,'双方覆灭'];
  if(!living(1).length&&cityOwner()!==0)return [0,'战略胜利 · 全歼曹军'];
  if(cityOwner()===0&&!living(1).length)return [0,'完全胜利 · 占领南郑并全歼曹军'];
@@ -232,7 +244,7 @@ function ai(u){
  const acts=options(u),foes=living(1-u.s),friends=living(u.s).filter(v=>v!==u);
  const nearest=p=>Math.min(99,...foes.map(v=>dist(p,v.p)));
  const defend=u.s&&foes.some(v=>cityDistance(v.p)<=7);
- const goal=defend||!u.s&&(!controls()||cityDistance(u.p)===1&&!secured)?city:null;
+ const goal=campaign?city:defend||!u.s&&(!controls()||cityDistance(u.p)===1&&!secured)?city:null;
  const value=a=>{
   if(a.label){
    const v=at(a.to);
@@ -245,9 +257,9 @@ function ai(u){
  };
  const position=p=>{
   const d=nearest(p),support=friends.filter(v=>dist(v.p,p)<=2).length;
-  const pressure=zoc(u,p),road=trunks[1-u.s].some(t=>t.includes(p));
+  const pressure=zoc(u,p),road=!campaign&&trunks[1-u.s].some(t=>t.includes(p));
   const probe={...u,p},power=stats(probe);
-  return -d*120-(goal===null?0:cityDistance(p)*190)+(cityDistance(p)===1&&goal!==null?1200:0)
+  return -d*120-(goal===null?0:(campaign?(toCity[p]??100):cityDistance(p))*190)+(cityDistance(p)===1&&goal!==null?1200:0)
    +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(road?240:0)+(lines[u.s][p]?150:0)
  };
