@@ -40,7 +40,9 @@ function campaignResult(end){
  if(towns.get(sources[0]).s===1)return [1,'攻占成都'];
  if(towns.get(sources[1]).s===0&&!army.some(u=>u.s===1&&u.hp)&&
     ![...towns.values()].some(c=>c.s===1&&c.res))return [0,'占领长安并全歼曹军'];
- if(end&&continuous&&cityOwner()===0&&++held>=rules.hold)return [0,'连续占领南郑三个完整轮次']
+ if(end&&continuous&&cityOwner()===0&&!secured&&++held>=rules.hold){
+  secured=true;return [0,'连续占领南郑三个完整轮次',true]
+ }
 }
 function resolveSiege(u,a){
  const c=towns.get(a.siege),g=defenders(c);
@@ -60,7 +62,7 @@ function resolveSiege(u,a){
  const former=c.s;
  c.s=u.s;c.pros*=.6+u.poli*.0025;c.reserveOrg=caps[u.s];
  const refuge=towns.get(capital(former));
- if(refuge)refuge.free.push(...c.free,...(c.gov?[c.gov]:[]));
- c.free=[];c.gov='';c.policyRound=c.buildRound=0;
+ if(refuge)refuge.free.push(...c.free,...(c.gov!==actingGovernor?[c.gov]:[]));
+ c.free=[];c.gov=actingGovernor;c.policyRound=c.buildRound=0;
  historyLog.unshift(tag(u)+' 攻占'+place(c.p))
 }

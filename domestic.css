@@ -53,3 +53,25 @@
  #court .policy-metrics>div{padding:7px;font-size:13px}
  #court .policy-controls .gui-select button{font-size:13px}
 }
+
+#court .troopTable{width:100%;border-spacing:0;margin-top:10px;text-align:left}
+#court .troopTable th{color:#e1c77d;background:#10292a}
+#court .troopTable th button{background:none;border:0;color:inherit}
+#court .troopTable [aria-sort] button{color:#ffe397;background:#365048}
+#court .troopTable tbody{background:#183639}
+#court .troopTable tbody:nth-child(odd){background:#143033}
+#court .troopTable td{padding:8px;border:0}
+#court .troopTable .strip{padding-top:6px;border-top:1px solid #335451;gap:6px;font-size:14px}
+#court .troopTable .strip .gui-select{flex-direction:row;align-items:center}
+#court .troopTable .strip .gold{margin-left:auto}
+#court .troopTable .gui-select-button{font-size:14px}
+@media(max-width:650px){
+ #court .troopTable,#court .troopTable thead,#court .troopTable tbody{display:block}
+ #court .troopTable tr{display:grid;grid-template-columns:1fr 1fr 1.25fr;align-items:center}
+ #court .troopTable th:first-child{display:none}
+ #court .troopTable .identity,#court .troopTable td[colspan]{grid-column:1/-1}
+ #court .troopTable td{min-width:0;font-size:13px;padding:5px}
+ #court .troopTable .identity img{width:34px;height:38px}
+ #court .troopTable .gui-select-button{font-size:12px;white-space:normal}
+ #court .troopTable .strip{font-size:12px}
+}

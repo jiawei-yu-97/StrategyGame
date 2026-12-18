@@ -11,7 +11,7 @@ function gameSelect(label,items,value,onChange){
  button.onclick=()=>list.hidden?open():close();function key(e){if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close();button.focus();return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();if(list.hidden){open();return}let i=[...list.children].indexOf(document.activeElement);i=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;list.children[i]?.focus()}}button.addEventListener('keydown',key);list.addEventListener('keydown',key);wrap.append(text,button);Object.defineProperty(wrap,'disabled',{get:()=>disabled,set:v=>{disabled=!!v;button.disabled=disabled;if(disabled)close()}});render();return wrap
 }
 function rating(value){const n=Number(value)||0;return `<strong class="gui-rating ${n>=90?'high':n>=80?'mid':n>=70?'fair':n>=60?'low':'weak'}">${n}</strong>`}
-function traits(name){const o=officers[name];return o?[o.domestic_skill,o.military_skill].filter(Boolean).map(s=>`${s.skill_id} ${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`).join(' · ')||'无特技':'无特技'}
+function traits(name){const o=officers[name];return o?[o.domestic_skill,o.military_skill].filter(Boolean).map(s=>`${s.skill_id} ${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`).join(' · '):''}
 function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=document.createElement('dialog');d.className='gui-officer';const title=document.createElement('h2');title.textContent=name;
  const portrait=document.createElement('img');
  portrait.src='assets/portraits/'+name+'.jpg';portrait.alt=name;d.append(portrait,title);
@@ -24,7 +24,7 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
   }).join('　');
   d.append(aura)
  }
- for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');p.textContent=`${s.skill_id} ${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level} · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`;d.append(p)}if(!o.domestic_skill&&!o.military_skill){const p=document.createElement('p');p.textContent='暂无特技';d.append(p)}const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal()}
+ for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');p.textContent=`${s.skill_id} ${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level} · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`;d.append(p)}const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal()}
 function guiMeter(label,n,max,kind){n=Math.max(0,Number(n)||0);max=Math.max(0,Number(max)||0);const fmt=x=>Number(x.toFixed(2));return `<span class="gui-meter ${kind}"><span>${label} ${fmt(n)}/${fmt(max)}</span><span class="gui-track"><span style="width:${max?Math.min(100,n/max*100):0}%"></span></span></span>`}
 function xpMeter(u){const l=level(u.xp),base=l*(l-1)/2;return guiMeter('经验',u.xp-base,l,'xp')}
 function orgMeter(u){return guiMeter('组织',u.org,u.cap,'org')}

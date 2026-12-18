@@ -3,10 +3,17 @@
 const economy={
  buildings:['兵器厂','马厩','市场','农田','粮仓','军营'],
  price:1800,work:400,slots:8,storage:30000,capacity:200000,
- tax:[0,10,20,30,40,50],draft:[0,5,10,15,20],cost:[1,2,1],
- governor:{growth:.003,draft:.002,income:.002,craft:.004,work:.005,prosper:.01},
+ taxMax:50,draftMax:20,budgetMax:2000,cost:[1,2,1],
+ governor:{growth:.009,draft:.006,income:.006,craft:.012,work:.015,prosper:.03},
  transfer:2
 };
+const actingGovernor='代理太守';
+const politicsOf=c=>officers[c.gov]?.politics??50;
+const politicsDelta=c=>politicsOf(c)-50;
+const trainingNames=['全训练','多训练','均衡','多休整','全休整'];
+function setArmyTraining(s,mode){
+ for(const u of army)if(u.hp&&u.s===s)u.train=mode
+}
 const toCity=[],frontier=[...outskirts];
 for(const i of frontier)toCity[i]=1;
 for(const i of frontier)for(const j of near[i])if(!toCity[j]){
@@ -49,9 +56,9 @@ function settle(s){
   const {growth,n,income,grain,made}=economyStep(c,policies[s]);
   if(c.res)c.reserveOrg=(oldRes*c.reserveOrg+n*caps[s])/c.res;
   for(const u of stationed(c)){u.used=u.moved=false;trainUnit(c,u)}
-  const work=1+(officers[c.gov]?.politics||0)*economy.governor.work;
+  const work=policyWork(c);
   const job=c.queue[0];
-  if(job&&(job.left-=Math.floor(100*work))<=0){c.build[job.k]++;c.queue.shift()}
+  if(job&&(job.left-=work)<=0){c.build[job.k]++;c.queue.shift()}
   c.report='第 '+round+' 轮 · 自增 '+growth+'　征兵 '+n+'　税金 '+income+'　征粮 '+grain+'　产出（步/骑/弓）'+made.join('/');
   historyLog.unshift(place(c.p)+' · '+c.report)
  }
@@ -73,10 +80,10 @@ function recruit(c,k,n,u){
  return true
 }
 function changeOffice(c,name,u){
- if(name&&!c.free.includes(name))return;
+ if((!u&&!name)||(name&&!c.free.includes(name)))return;
  const old=u?generals[u.id]:c.gov;
  if(name)c.free.splice(c.free.indexOf(name),1);
- if(old)c.free.push(old);
+ if(old&&old!==actingGovernor)c.free.push(old);
  if(u)assign(u,name);else c.gov=name
 }
 function disband(c,u){
@@ -143,5 +150,5 @@ function realmBrief(){
 }
 function realmStatus(){
  $('government').disabled=busy||finished||capital(player)==null;
- $('hold').textContent='南郑 · '+names[cityOwner()]+'　刘军稳守 '+held+'/3　曹军目标 · 成都'
+ $('hold').textContent='南郑 · '+names[cityOwner()]+(secured?'　战略胜利 · 进攻长安':'　刘军稳守 '+held+'/3')+'　曹军目标 · 成都'
 }

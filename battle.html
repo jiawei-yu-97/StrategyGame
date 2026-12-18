@@ -150,24 +150,29 @@ $('launch').onclick=()=>{
  player=$('faction').selectedIndex;
  courtForms.clear();init(player,$('difficulty').selectedIndex);finished=busy=false;
  $('setup').close();focusCell=campaign?sources[player]:army[player*10].p;clearSelection();size(innerWidth<700 ? 1.22 : 1.5);
- center(focusCell);if(player)enemy();else if(campaign)openCity(focusCell)
+ center(focusCell);if(player)enemy()
 };
 function check(end=false){
  const r=result(end);
  if(!r)return false;
  if(r[2]&&!player){
-  historyLog.unshift(r[1]);paint();ask('刘备军战略胜利',r[1],'继续战斗',()=>{});
+  historyLog.unshift(r[1]);paint();ask('刘备军战略胜利',campaign?r[1]+'。是否继续进攻长安？':r[1],campaign?'进攻长安':'继续战斗',campaign?nextTurn:()=>{});
+  if(campaign)$('popup').oncancel=e=>e.preventDefault();
   $('no').textContent='结束战役';$('no').onclick=()=>{$('popup').close();finish(...r)};
-  return false
+  return campaign
  }
  finish(...r);return true
 }
 function advance(){
  busy=false;
- if(side){if(check(true))return;round++}
+ if(side&&check(true))return;
+ nextTurn()
+}
+function nextTurn(){
+ if(side)round++
  begin(1-side);if(check())return;
  if(side!==player){enemy();return}
- clearSelection();if(campaign&&!living(player).length&&capital(player)!=null)openCity(capital(player))
+ clearSelection()
 }
 let cameraId=0;
 async function follow(path,centered=false,stepDuration=0){
@@ -605,7 +610,7 @@ $('go').onclick=async()=>{
  paint()
 };
 function ask(t,p,label,fn){
- const box=$('popup');box.querySelector('h2').textContent=t;box.querySelector('p').textContent=p;
+ const box=$('popup');box.oncancel=null;box.querySelector('h2').textContent=t;box.querySelector('p').textContent=p;
  $('yes').textContent=label;$('yes').onclick=()=>{box.close();fn()};
  $('no').textContent=finished?'查看战场':'取消';$('no').onclick=()=>box.close();box.showModal()
 }

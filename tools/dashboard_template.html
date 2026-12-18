@@ -85,7 +85,7 @@ function domestic(){
  ],[
  ['tax','高税为什么会影响后续收入？','人口决定生产规模，繁荣度决定人均产出。提高税率可提高当期征收比例，但会压低繁荣增长。税率过高时，繁荣度甚至会下降。','税率 → 繁荣变化 → 后续人均产出。市场可促进繁荣并提高金钱收入。'],
  ['draft','征兵怎样改变人口？','自然增长补充民间人口，征兵将人口转入预备役。征兵量超过自然增长时，人口净减少。征兵率不直接改变繁荣度。','示例　50,000 人 + 自然增长 800 − 征兵 600<br>下回合民间人口 50,200，预备役增加 600。'],
- ['build','城市怎样扩大产能？','太守政治影响增长、征兵、收入、生产效率和施工速度。施工占用容量，内部粮仓提高储粮上限。装备和战马生产同时受产能、预算和本城资金限制。','建议顺序　回合初快照 → 收支入库 → 生产 → 推进施工 → 驻军训练或休整 → 核验容量。完工建筑下回合参与经济结算。'],
+ ['build','城市怎样扩大产能？','每城必须有太守。政治以 50 为基准，影响增长、征兵、收入、生产效率和施工速度。施工占用容量，内部粮仓提高储粮上限。装备和战马生产同时受产能、预算和本城资金限制。','建议顺序　回合初快照 → 收支入库 → 生产 → 推进施工 → 驻军训练或休整 → 核验容量。完工建筑下回合参与经济结算。'],
  ['army','兵员如何进出部队？','步兵、弓兵需要对应装备，骑兵需要战马。补员按人数加权经验。驻城部队每回合在训练和休整中选一项，前者积累经验，后者恢复组织度。','仅城市可解散部队。剩余兵员回到民间人口，装备和战马入库，部队经验清零。']
  ])+
 
@@ -128,7 +128,7 @@ function talent(query=''){
   const face=portraits.includes(name)?'<img loading="lazy" role="button" tabindex="0" style="cursor:pointer" alt="'+name+'" src="assets/portraits/'+name+'.jpg">':'<span class="seal">'+name[0]+'</span>';
   return '<article><div class="row">'+face+'<div><h2>'+name+'</h2>'+officers[name].faction+' · '+group+'</div></div><hr color="#eee">'+
    ['统帅','武力','智力','政治'].map((k,i)=>bar(k+'　'+r[i],r[i],100)).join('')+
-   (traits.map(t=>'<div class="tag">'+(t.category==='domestic'?'内政':'军事')+'候选 · '+t.name+' '+['','Ⅰ','Ⅱ','Ⅲ'][t.level]+'</div>'+t.description).join('')||'<small>暂无特技</small>')+'</article>'
+   (traits.map(t=>'<div class="tag">'+(t.category==='domestic'?'内政':'军事')+'候选 · '+t.name+' '+['','Ⅰ','Ⅱ','Ⅲ'][t.level]+'</div>'+t.description).join(''))+'</article>'
  }).join('')||'未找到武将，试试清空筛选。'
  }
  $('#list').onclick=e=>{if(e.target.matches('img'))showOfficer(e.target.alt)};

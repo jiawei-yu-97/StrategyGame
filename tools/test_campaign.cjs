@@ -11,6 +11,11 @@ function test(){
  assert.equal(new Set([...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free])]).size,31);
  for(const p of sources)assert(perimeter(p).filter(i=>toCity[i]).length>=3);
  const c=towns.get(sources[0]),u=army[0],old=u.hp,exp=u.xp;
+ const neutral={...c,gov:actingGovernor};
+ assert.equal(policyWork(neutral),100);assert.deepEqual(productionCapacity(neutral),[700,300]);
+ assert.equal(policyWork(c),Math.floor(100+(officers[c.gov].politics-50)*1.5));
+ changeOffice(c,'');assert.equal(c.gov,'诸葛亮');
+ setArmyTraining(0,4);assert(army.every(a=>a.train===(a.s?2:4)));setArmyTraining(0,2);
  assert(!recruit(c,0,c.res+1,u));
  assert(recruit(c,0,1000,u));assert.equal(u.xp,old*exp/(old+1000));
  changeOffice(c,'法正',u);changeOffice(c,'法正');assert.equal(c.gov,'诸葛亮');
@@ -40,9 +45,10 @@ function test(){
  fort.reserveOrg=25;assert(siege(attacker,fort).counter<small.counter);
  fort.res=50;army[16].hp=30;
  act(attacker,options(attacker).find(x=>x.siege===city));
- assert.equal(cityOwner(),0);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
+ assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
  assert(!result(true));assert.equal(held,0);
- for(let i=1;i<=3;i++){begin(0);const r=result(true);if(i<3)assert(!r);else assert.equal(r[0],0)}
+ for(let i=1;i<=3;i++){begin(0);const r=result(true);if(i<3)assert(!r);else {assert.equal(r[0],0);assert.equal(r[2],true)}}
+ assert.equal(result(true),undefined);assert.equal(held,3);
  init();towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();for(const u of army)if(u.s)u.hp=0;
  assert(!result());towns.get(sources[1]).s=0;assert(!result());
