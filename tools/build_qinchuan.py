@@ -53,7 +53,7 @@ def build():
           const pass=sites.find(s=>s.name==='大散关');
           pass.x-=2;
           pass.note+=' 秦川剧本向西移两格，扼守冀县通往长安的陆路。';
-          const id=(x,y)=>y*g.n+x,gate=id(35,7),access={},routes={};
+          const id=(x,y)=>y*g.n+x,gate=id(35,7),access={};
           const valley=new Set(),west=new Set();
           for(const [key,name] of Object.entries(g.waters)){
             const k=+key,x=k%g.n,y=Math.floor(k/g.n);
@@ -62,7 +62,7 @@ def build():
             else continue;
             delete g.waters[k];
           }
-          function link(start,end,allowed,kind){
+          function link(start,end,allowed){
             const queue=[start],prev=new Map([[start,null]]);
             for(const k of queue){
               if(k===end)break;
@@ -75,16 +75,15 @@ def build():
             for(let k=end;k!==start;k=prev.get(k)){
               const j=prev.get(k);
               access[k]=access[j]=1;
-              routes[edgeKey(k,j)]=kind;
             }
           }
           const jian=id(24,30),jia=id(25,29);
-          link(jian,jia,()=>true,'mountain');
-          link(jia,gate,k=>valley.has(k)||k===gate,'mountain');
-          link(id(22,3),gate,k=>west.has(k)||k===gate,'road');
-          link(gate,id(55,8),k=>k%g.n>=35&&Math.floor(k/g.n)<=10&&Math.floor(k/g.n)>=7,'road');
+          link(jian,jia,()=>true);
+          link(jia,gate,k=>valley.has(k)||k===gate);
+          link(id(22,3),gate,k=>west.has(k)||k===gate);
+          link(gate,id(55,8),k=>k%g.n>=35&&Math.floor(k/g.n)<=10&&Math.floor(k/g.n)>=7);
           return {version:3,title:'秦川·六城五关',base:base.id,bounds:g.bounds,n:g.n,m:g.m,edits:{},
-                  routes,access,edges:{},streams:{},waters:g.waters,sites,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
+                  access,edges:{},streams:{},waters:g.waters,sites,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
         }""",places)
         browser.close()
     payload=json.dumps(preset,ensure_ascii=False,separators=(',',':'))

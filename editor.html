@@ -42,7 +42,7 @@ aside{width:340px;scrollbar-gutter:stable}
 <aside>
 <div id="tabs" class="row">
 <button data-tab="inspect" title="检查采样，设置单格或连续笔刷。">格子</button>
-<button data-tab="routePanel" title="沿真实水系生成游戏河道，或手绘道路和栈道。">道路河流</button>
+<button data-tab="routePanel" title="沿真实水系生成游戏河道，或手绘水域。">河道</button>
 <button data-tab="layers" title="切换分析图层和地图标注。">图层</button>
 <button data-tab="create" title="按区域、距离或行列数重新采样。">建网</button>
 </div>
@@ -54,7 +54,7 @@ aside{width:340px;scrollbar-gutter:stable}
 <div class="row"><input id="height" type="number" min="-500" max="9000" placeholder="米" title="海拔（米）"><select id="land"><option value="">地貌不变</option><option>平原</option><option>丘陵</option><option>山地</option></select><select id="cover"><option value="">覆盖不变</option></select></div>
 <div id="chips"></div>
 <div class="row"><button class="gold" id="apply">应用到选格</button><button id="reset">恢复采样</button></div><small id="preview" role="status">单击地图选格，调整属性可预览。</small></div>
-<div id="edgePanel" hidden><select id="rule"><option>自动</option><option>普通</option><option>困难</option><option>禁止</option><option>道路</option></select> 选类型，再点共边或方向<div id="edges" class="row"></div></div>
+<div id="edgePanel" hidden><select id="rule"><option>自动</option><option>普通</option><option>困难</option><option>禁止</option></select> 选类型，再点共边或方向<div id="edges" class="row"></div></div>
 </section>
 <section id="layers" hidden>
 <div class="row"><select id="layer"><option>海拔设色</option><option>地表覆盖</option><option>格子地貌</option><option selected>游戏地形</option><option>坡度</option><option>平坦占比</option><option>通行建议</option><option>游戏渲染</option></select><select id="locate" class="grow" style="max-width:140px"><option value="">定位地名…</option></select></div>
@@ -62,7 +62,7 @@ aside{width:340px;scrollbar-gutter:stable}
 <div id="key"><span id="legend"></span><small>低地　 500　 1000　 2000　 3500　 5500 m</small></div>
 <div class="row"><label><input type="checkbox" checked id="shade">阴影</label><label><input type="checkbox" checked id="labels">地名</label><label><input type="checkbox" checked id="lines">格网</label><select id="contour"><option value="0">等高线关</option><option value="100">100 m</option><option value="250">250 m</option><option value="500">500 m</option></select></div>
 <div class="row"><select id="rivers" aria-label="水系"><option value="1">主要河道</option><option value="2">全部河道</option><option value="0">隐藏水系</option></select><label><input type="checkbox" id="riparian">标出沿河格</label></div>
-<small id="hydroNote">蓝线是原始河道，青色是采样水面。小河默认可涉渡。沿河格显示参考位置，游戏水域由道路河流页生成。</small><br>
+<small id="hydroNote">蓝线是原始河道，青色是采样水面。小河默认可涉渡。沿河格显示参考位置，游戏水域由河道页生成。</small><br>
 <small>现代地表 · 2021 年覆盖抽样，山河地名为示意。</small></section>
 <section id="create" hidden><button id="qinchuan" class="gold" title="载入六城五关和五条大河。替换前会提示保存未完成的修改。">载入秦川 · 10 km</button> <a href="qinchuan-10km.map" download>下载地图</a><hr><div id="bounds"></div>
 <div class="row"><select id="unit"><option>每格公里</option><option>指定行列</option></select><input id="km" type="number" value="10" min="1" max="100"><span id="counts" hidden><input id="cols" type="number" value="45"> × <input id="rows" type="number" value="33"></span></div>
@@ -73,4 +73,4 @@ aside{width:340px;scrollbar-gutter:stable}
 <a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM">Copernicus GLO-90</a> · <a href="https://esa-worldcover.org/en/data-access">WorldCover v200</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0（覆盖层）</a>
 </details></aside></main>
 <footer><span id="msg" role="status">正在加载秦蜀底图…</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a><span id="stats"></span></footer>
-<script src="qinshu.js"></script><script src="places.js"></script><script src="rivers.js"></script><script src="editor-terrain.js"></script><script src="editor-routes.js"></script><script src="editor-guide.js?v=071"></script><script src="editor-corridors.js"></script><script src="editor-atlas.js?v=071"></script><script src="qinchuan-map.js?v=072"></script><script src="editor.js?v=071"></script></body></html>
+<script src="qinshu.js"></script><script src="places.js"></script><script src="rivers.js"></script><script src="editor-terrain.js"></script><script src="editor-routes.js?v=073"></script><script src="editor-guide.js?v=073"></script><script src="editor-corridors.js"></script><script src="editor-atlas.js?v=073"></script><script src="qinchuan-map.js?v=073"></script><script src="editor.js?v=073"></script></body></html>

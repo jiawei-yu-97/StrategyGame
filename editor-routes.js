@@ -3,7 +3,7 @@ window.Routes = (() => {
   let tool, filter, width;
   const MAJOR = new Set(['长江', '汉江', '嘉陵江', '岷江', '渭河']);
   const ensure = () => {
-    for (const p of ['routes', 'streams', 'waters']) grid[p] ||= {}
+    for (const p of ['streams', 'waters']) grid[p] ||= {}
   };
 
   function put(group, key, value, batch) {
@@ -44,18 +44,6 @@ window.Routes = (() => {
       }
       return;
     }
-    if (v === 'erase') {
-      for (const k of p) {
-        put('waters', String(k), undefined, batch);
-        for (const [j] of neighbors(k)) {
-          const key = edgeKey(k, j);
-          put('routes', key, undefined, batch);
-          put('streams', key, undefined, batch)
-        }
-      }
-      return
-    }
-    for (let i = 1; i < p.length; i++) put('routes', edgeKey(p[i - 1], p[i]), v, batch)
   }
 
   // Follow the Sichuan Min through the named distributaries near Dujiangyan.
@@ -165,7 +153,7 @@ window.Routes = (() => {
     }
     // Regeneration replaces just the selected named river and preserves hand-drawn lines.
     if (!cells.size) {
-      if (!quiet) msg('没有新增河段。请检查当前范围或已有线路。');
+      if (!quiet) msg('没有新增河段。请检查当前范围或已有水域。');
       return 0
     }
     for (const [key, value] of Object.entries(grid.streams)) {
@@ -189,14 +177,12 @@ window.Routes = (() => {
    <select id="riverWidth" title="水域按目标格宽向两岸扩展，弯道可能更宽。">
     <option value="1">1 格水域</option><option value="2">2 格水域</option><option value="3">3 格水域</option>
    </select></div>
-   <div class="row"><button id="makeRiver" class="gold" title="替换同名游戏河道，保留原始河线和手绘道路。">生成河道</button>
-   <button id="clearRoutes" title="清空全部游戏河道和道路，不删除真实水系。可整批撤销。">清空路网与河道</button></div>
+   <div class="row"><button id="makeRiver" class="gold" title="替换同名游戏河道，保留原始河线。">生成河道</button>
+   <button id="clearRoutes" title="清空全部游戏河道，不删除真实水系。可整批撤销。">清空河道</button></div>
    <small>蓝色填充占格。再次生成会替换同名河道，弯道与交汇处宽度可能变化。</small>
-   <h3 style="margin-top:18px">手绘线路</h3>
-   <div class="row"><select id="routeTool" class="grow" title="沿格心连线画道路或水域。只擦水域保留道路。擦除会清除水域及相连道路。">
-    <option value="road">道路</option><option value="mountain">山道</option><option value="plank">栈道</option><option value="water">手绘水域</option><option value="eraseWater">只擦水域</option><option value="erase">擦除</option>
-   </select><button id="startRoute" title="开启后拖过连续格子，每笔可撤销。切到浏览即可退出。">开始手绘</button></div>
-   <small>道路为实线，山道为虚线，栈道为点线。线路只记录位置，不改写手动通行规则。</small>`;
+   <h3 style="margin-top:18px">手绘水域</h3>
+   <div class="row"><select id="routeTool" class="grow" title="拖动添加或擦除水格。"><option value="water">手绘水域</option><option value="eraseWater">只擦水域</option></select><button id="startRoute" title="开启后拖过连续格子，每笔可撤销。切到浏览即可退出。">开始手绘</button></div>
+   <small>水道占满整格。要开辟陆路，请在格子页选择“可进入”。</small>`;
     $('brush').closest('section').after(section);
     filter = $('riverName');
     width = $('riverWidth');
@@ -204,10 +190,10 @@ window.Routes = (() => {
     $('startRoute').onclick = () => choose(mode === 'route' ? 'pan' : 'route');
     $('clearRoutes').onclick = () => {
       const batch = [];
-      clear(batch, ['routes', 'streams', 'waters']);
+      clear(batch, ['streams', 'waters']);
       record(batch);
       update();
-      msg(batch.length ? '已清空道路与游戏河道，可撤销' : '没有需要清除的线路');
+      msg(batch.length ? '已清空游戏河道，可撤销' : '没有需要清除的水域');
     };
     $('makeRiver').onclick = () => generate();
   }
@@ -221,49 +207,16 @@ window.Routes = (() => {
       ctx.fillStyle = '#087fbd99';
       ctx.fillRect(X(x), Y(y), grid.dx * aspect * scale, grid.dy * scale)
     }
-    for (const [key, v] of Object.entries(grid.routes)) {
-        const [a, b] = key.split('-').map(Number);
-        let p;
-        {
-          const [x, y] = origin(a), [u, w] = origin(b);
-          p = [x + grid.dx / 2, y + grid.dy / 2, u + grid.dx / 2, w + grid.dy / 2]
-        }
-        if (Math.max(X(p[0]), X(p[2])) < 0 || Math.min(X(p[0]), X(p[2])) > vw || Math.max(Y(p[1]), Y(p[3])) <
-          0 || Math.min(Y(p[1]), Y(p[3])) > vh) continue;
-        ctx.beginPath();
-        ctx.moveTo(X(p[0]), Y(p[1]));
-        ctx.lineTo(X(p[2]), Y(p[3]));
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = '#4e3022';
-        ctx.setLineDash([]);
-        ctx.stroke();
-        ctx.strokeStyle = v === 'road' ? '#ffd592' : v === 'mountain' ?
-          '#ffd695' : '#fff3d9';
-        ctx.lineWidth = 2.3;
-        ctx.setLineDash(v === 'mountain' ? [4, 3] : v === 'plank' ? [2, 2] : []);
-        ctx.stroke()
-      }
     ctx.restore()
   }
 
   function describe(k) {
     ensure();
-    const items = [];
-    if (grid.waters[k]) items.push('水域 ' + grid.waters[k]);
-    for (const [j] of neighbors(k)) {
-      const key = edgeKey(k, j);
-      if (grid.routes[key]) items.push(({
-        road: '道路',
-        mountain: '山道',
-        plank: '栈道'
-      })[grid.routes[key]]);
-
-    }
-    return [...new Set(items)].join('、')
+    return grid.waters[k] ? '水域 ' + grid.waters[k] : '';
   }
 
   function validate(f, g) {
-    for (const group of ['routes', 'streams', 'waters']) {
+    for (const group of ['streams', 'waters']) {
       const obj = f[group] === undefined ? {} : f[group];
       if (!obj || obj.constructor !== Object) throw Error(group + ' 记录错误');
       for (const [key, value] of Object.entries(obj)) {
@@ -274,7 +227,6 @@ window.Routes = (() => {
           const [a, b] = key.split('-').map(Number);
           if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b >= g.cells.length || edgeKey(a, b) !==
             key || !neighbors(a, g).some(([j]) => j === b)) throw Error('线路记录错误');
-          if (group === 'routes' && !['road', 'mountain', 'plank'].includes(value)) throw Error('道路类型错误')
         }
       }
       g[group] = obj

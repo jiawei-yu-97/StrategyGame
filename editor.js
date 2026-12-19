@@ -5,7 +5,7 @@ const region=[0,0,W,H], places=window.PLACES||[], credits='produced using Copern
 $('credits').textContent=credits;
 const vegetation=['森林','灌丛','草地','农田','建成区','裸地','冰雪','水域','湿地','苔藓'],
  codes=[10,20,30,40,50,60,70,80,90,100], colors=['#327154','#849958','#afbe72','#e3c47a','#c08776','#b4a697','#ffffff','#408dc1','#52aea2','#908553'],
- lands=['平原','丘陵','山地'], rock=['#c9cf8b','#bc995d','#856b58'], rules=['自动','普通','困难','禁止','道路'], ink=['','#f6faf1','#ffb436','#e22f24','#40eafa'];
+ lands=['平原','丘陵','山地'], rock=['#c9cf8b','#bc995d','#856b58'], rules=['自动','普通','困难','禁止'], ink=['','#f6faf1','#ffb436','#e22f24'];
 vegetation.forEach(v=>$('cover').add(new Option(v,v)));
 places.forEach(([n],i)=>$('locate').add(new Option(n,i)));
 let base, pixels, grid, selection=-1, pending, mode='pan', scale=1, ox=0,oy=0, vw,vh,dirty=false;
@@ -49,7 +49,7 @@ function swatches(names,c){
 const slopeColors=[[134,191,154],[213,206,133],[221,136,74],[185,72,57]];
 const flatColors=['#956657','#bf965d','#b8c679','#5ab99b'];
 const passageColors=['#4dd49c','#ffb94a','#e95444'];
-const titles={inspect:'格子检查',routePanel:'道路与河流',layers:'地理图层',create:'战场范围'};
+const titles={inspect:'格子检查',routePanel:'河道',layers:'地理图层',create:'战场范围'};
 function openTab(id){
  for(const btn of $('tabs').children){
   const active=btn.dataset.tab===id;
@@ -189,7 +189,7 @@ function make(bounds,n,m,p=pixels){
   const code=codes.reduce((a,b)=>freq[a]>=freq[b]?a:b);
   cells.push({z:Math.round(sum/total),...Terrain.sample(Math.round(a),Math.round(t),Math.round(a+dx),Math.round(t+dy),lo,hi),cover:codes.indexOf(code),lo,hi,water:freq[80]/total});
  }
- return {bounds,n,m,dx,dy,cells,edits:{},edges:{},waters:{},routes:{},streams:{}};
+ return {bounds,n,m,dx,dy,cells,edits:{},edges:{},waters:{},streams:{}};
 }
 function origin(k,g=grid){
  const c=k%g.n;return [g.bounds[0]+c*g.dx,g.bounds[1]+(Math.floor(k/g.n)+(c&1)/2)*g.dy];
@@ -567,8 +567,8 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
  drag=null;update();
 };
 function save(full){
- const {bounds,n,m,edits,edges,streams,routes,waters}=grid;
- const file={version:3,access:grid.access,sites:grid.sites,title:grid.title||'',base:base.id,bounds,n,m,edits,edges,streams,routes,waters,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
+ const {bounds,n,m,edits,edges,streams,waters}=grid;
+ const file={version:3,access:grid.access,sites:grid.sites,title:grid.title||'',base:base.id,bounds,n,m,edits,edges,streams,waters,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
  if(full)file.png=base.png;
  const blob=new Blob([JSON.stringify(file)]),link=document.createElement('a');
  link.download=(grid.title||'秦蜀')+'-'+n+'x'+m+(full?'-完整':'')+'.map';link.href=URL.createObjectURL(blob);
@@ -606,9 +606,11 @@ async function importMap(f,name){
    if(!Number.isInteger(a)||a<0||b>=g.cells.length||edgeKey(a,b)!==key||!neighbors(a,g).some(([j])=>b===j)||!Number.isInteger(v)||v<1||v>4)throw Error('格边记录错误');
   }
   if(!discard())return;
+  // Legacy road edges become ordinary crossings.
+  for(const key of Object.keys(f.edges))if(f.edges[key]===4)f.edges[key]=1;
   const next=make(f.bounds,f.n,f.m,p);
   pixels=p;base=data;
-  Object.assign(next,{sites:g.sites,occupied:g.occupied,title:typeof f.title==='string'?f.title.slice(0,40):'',access:f.access||{},edges:f.edges,edits:f.edits,routes:g.routes,streams:g.streams,waters:g.waters});
+  Object.assign(next,{sites:g.sites,occupied:g.occupied,title:typeof f.title==='string'?f.title.slice(0,40):'',access:f.access||{},edges:f.edges,edits:f.edits,streams:g.streams,waters:g.waters});
   if(next.sites.length)$('layer').selectedIndex=7;
   install(next);render();msg('已打开 '+name+(f.version===1?' · 未修改地貌已按新版重算':''));
 }
