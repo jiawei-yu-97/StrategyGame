@@ -49,21 +49,19 @@ if(scenario)rules.hold=scenario.hold;
 const city=anchor(scenario?.target??'南郑'),sources=(scenario?.bases??['成都','长安']).map(n=>anchor(n));
 const gate=scenario?city:anchor('阳平关','pass');
 const names=scenario?.names??['刘备军','曹军'];
-const objectiveText=scenario&&(campaign?
- (invasion?'刘备军攻占成都，或刘璋军攻占江州即胜。':
- '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。'):
- names[0]+'在'+scenario.target+'外围取得兵力优势并通粮'+rules.hold+'个完整轮次获胜，双方均可全歼取胜。')+
+const objectiveText=scenario&&(invasion?'刘备军攻占成都，或刘璋军攻占江州即胜。':
+ '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。')+
+ (campaign?'':'双方也可全歼敌方野战部队取胜。')+
  (scenario.limit?'第'+scenario.limit+'轮结束仍未分胜负则魏军胜。':'');
 function scenarioResult(end){
- if(campaign){
-  if(towns.get(sources[0]).s===1)return [1,'攻占'+scenario.bases[0]];
-  if(invasion&&towns.get(sources[1]).s===0)return [0,'攻占成都']
- }else{
+ if(towns.get(sources[0]).s===1)return [1,'攻占'+scenario.bases[0]];
+ if(invasion&&towns.get(sources[1]).s===0)return [0,'攻占成都'];
+ if(!campaign){
   if(!living(0).length)return living(1).length?[1,'全歼'+names[0]]:[-1,'双方覆灭'];
   if(!living(1).length)return [0,'全歼'+names[1]]
  }
  if(end){
-  if(!(campaign&&invasion)&&continuous&&controls()&&++held>=rules.hold)return [0,'稳守'+scenario.target+'达成目标'];
+  if(!invasion&&continuous&&controls()&&++held>=rules.hold)return [0,'稳守'+scenario.target+'达成目标'];
   if(round>=scenario.limit)return [1,'守至期限']
  }
 }
@@ -142,7 +140,7 @@ if(scenario){
 }
 if(!campaign)fieldDeployment();
 const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],types=['步','骑','弓'];
-let army,area,lines,round,side,historyLog,held,secured,continuous;
+let towns,caps,army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,
  zoc=(u,i)=>living(1-u.s).reduce((n,v)=>n+(near[i].includes(v.p)?strength(v):0),0);
@@ -151,7 +149,16 @@ const difficulties=[
  {name:'中级',troops:1,xp:0,cap:100},
  {name:'高级',troops:1.2,xp:3,cap:115}
 ];
+const capital=s=>towns.get(sources[s]).s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function init(player=0,difficulty=1){
+ towns=new Map();
+ caps=[0,1].map(s=>difficulties[s===player?1:difficulty].cap);
+ for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 马岱 陈到 孟达'],[sources[1],1,'曹操','曹真 许褚'],[city,1,'司马懿','']]){
+  const poor=p===city;
+  towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
+   cash:poor?1200:7000,grain:poor?3000:18000,res:poor?300:4000,gear:poor?[300,0,200]:[3500,2000,2500],
+   budget:[300,300,300],build:poor?[0,0,0,1,0,0]:[1,1,1,1,0,1],queue:[],report:'尚未结算'})
+ }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
   const d=difficulties[s===player?1:difficulty];
   hp=Math.round(hp*d.troops);
@@ -167,7 +174,7 @@ function refresh(){
  for(const a of area)a.owner=a.f[0]===a.f[1]?-1:+(a.f[1]>a.f[0]);
  for(const u of army)if(u.hp&&u.home==null)area[u.p].owner=u.s;
  lines=sources.map((source,s)=>{
-  if(campaign){source=capital(s);if(source==null)return []}
+  source=capital(s);if(source==null)return []
   // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
   const paths=[],stops=[],queue=[source];
   paths[source]=[source];stops[source]=0;
@@ -183,13 +190,8 @@ function refresh(){
  for(const u of army)if(lines[u.s][u.p])u.hungry=0;
  if(!controls()){held=0;continuous=false}
 }
-function cityOwner(){
- if(campaign)return towns.get(city).s;
- const totals=[0,0];
- for(const u of army)if(u.hp&&cityDistance(u.p)===1)totals[u.s]+=u.hp;
- return totals[0]===totals[1]?-1:+(totals[1]>totals[0])
-}
-const controls=()=>cityOwner()===0&&(campaign||outskirts.some(i=>at(i)?.s===0&&lines[0][i]));
+const cityOwner=()=>towns.get(city).s;
+const controls=()=>cityOwner()===0;
 const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
 function auraEffect(u,key){
@@ -276,7 +278,7 @@ function options(u){
  }
  for(const v of living(1-u.s))if(dist(u.p,v.p)<=rules.range[u.k])
   for(const k of [2,4,5])if(u.org>rules.costs[k])acts.push(duel(u,v,k));
- if(campaign&&u.org>rules.costs[2])for(const c of towns.values()){
+ if(u.org>rules.costs[2])for(const c of towns.values()){
   if(c.s!==u.s)for(const i of cities.get(c.p).slice(1))
    if(dist(i,u.p)<=rules.range[u.k])acts.push(siege(u,c,i))
  }
@@ -329,6 +331,7 @@ function begin(s){
 function result(end=false){
  if(scenario)return scenarioResult(end);
  if(campaign)return campaignResult(end);
+ if(towns.get(sources[0]).s===1)return [1,'攻占成都'];
  if(!living(0).length)return living(1).length?[1,cityOwner()===1?'完全胜利 · 守住南郑并全歼刘军':'战略胜利 · 全歼刘军']:[-1,'双方覆灭'];
  if(!living(1).length&&cityOwner()!==0)return [0,'战略胜利 · 全歼曹军'];
  if(cityOwner()===0&&!living(1).length)return [0,'完全胜利 · 占领南郑并全歼曹军'];
@@ -340,8 +343,7 @@ function result(end=false){
 function ai(u){
  const acts=options(u),foes=living(1-u.s),friends=living(u.s).filter(v=>v!==u);
  const nearest=p=>Math.min(99,...foes.map(v=>dist(p,v.p)));
- const defend=u.s&&foes.some(v=>cityDistance(v.p)<=7);
- const goal=campaign?campaignGoal(u):defend||!u.s&&(!controls()||cityDistance(u.p)===1&&!secured)?city:null;
+ const goal=campaignGoal(u);
  const value=a=>{
   if(a.siege!=null)return 5000+a.damage-a.counter+(a.damage===a.hp?15000:0);
   if(a.label){
@@ -357,7 +359,8 @@ function ai(u){
   const d=nearest(p),support=friends.filter(v=>dist(v.p,p)<=2).length;
   const pressure=zoc(u,p),road=!campaign&&living(1-u.s).some(v=>lines[v.s][v.p]?.includes(p));
   const probe={...u,p},power=stats(probe);
-  return -d*120-(goal===null?0:(campaign?(cityRoutes.get(goal)[p]??100):cityDistance(p))*190)+(goal!==null&&(campaign?cityRoutes.get(goal)[p]:cityDistance(p))===1?1200:0)
+  const distance=goal===null?0:cityRoutes.get(goal)[p]??100;
+  return -d*120-distance*190+(distance===1?1200:0)
    +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(road?240:0)+(lines[u.s][p]?150:0)
  };

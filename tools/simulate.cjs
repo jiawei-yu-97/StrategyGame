@@ -1,6 +1,6 @@
 // Run with node tools/simulate.cjs. No browser or DOM required.
 const assert=require('node:assert/strict');
-const load=require('./battle_source.cjs');
+const load=prepare=>require('./battle_source.cjs')(prepare)+'\n'+['officers','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 // 在一段平地上隔离验证移动、光环和战斗公式。
 new Function('assert',load("for(let y=10;y<=17;y++)for(let x=9;x<=23;x++)battleMap.land[y*battleMap.n+x]='平原';")+'\n('+simulate.toString()+')()')(assert);
 function simulate(){
@@ -83,9 +83,14 @@ function simulate(){
    assert(!moves(u).some(a=>a.path.some(i=>land[i]==='城池')))
   }
  }
- init();army=[army[0],army[16]];army[0].p=outskirts[0];army[1].p=outskirts.at(-1);refresh();assert(controls());
- army[1].hp=army[0].hp;refresh();assert.equal(cityOwner(),-1);assert(!controls());
  init();army=[army[0],army[16]];army[0].p=outskirts[0];army[1].p=gate;refresh();
+ assert.equal(cityOwner(),1);assert(!controls());
+ assert.equal(towns.get(city).gov,'司马懿');
+ assert.equal(cityStrength(towns.get(city)),300);
+ const attack=options(army[0]).find(a=>a.siege===city);
+ assert(attack&&attack.counter>0);act(army[0],attack);
+ assert.equal(cityOwner(),0);assert.equal(towns.get(city).gov,actingGovernor);
+ assert.equal(result(true),undefined);assert.equal(held,0);
  for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
  living(1).forEach(u=>u.hp=0);assert(result()[1].includes('完全'));
  init();living(0).forEach(u=>u.hp=0);assert.equal(result()[0],1);

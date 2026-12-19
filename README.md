@@ -6,7 +6,7 @@
 
 汉中之战（完全版） 从城内开始。点内政管理驻军、建设与调将。南郑初属曹军，刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。离线请保留 battle.html、officers.js、domestic.js、domestic.css、siege.js、court.js、policy.js 与 policy.css、game-ui.js 与 game-ui.css 及战斗版资源。运行 node tools/test_campaign.cjs 验证内政与战斗联动。
 
-根据设计讨论重建，未取得原附件。已确认目标仅指模块方向。所有数值、样例和试验规则均待验证。汉中之战（战斗版） 从阳平对峙开始，可选双方与三档难度。刘军在南郑邻格取得兵力优势且保持通粮三个完整轮次可胜，双方均可全歼取胜。点击小地图定位，点部队查看属性并选择行动。默认使用写实军阵与青绿山水。离线保留 battle.js、battle-art.js 与 assets/field/、assets/portraits/ 目录（工作台也使用此目录）。运行 node tools/simulate.cjs 可直接模拟底层规则。
+根据设计讨论重建，未取得原附件。已确认目标仅指模块方向。所有数值、样例和试验规则均待验证。汉中之战（战斗版） 从阳平对峙开始，可选双方与三档难度。刘军连续占领南郑三个完整轮次可胜，曹军攻占成都即胜，双方均可全歼取胜。两版共用攻城、城市归属和太守规则，战斗版从城外部署并禁用内政。点击小地图定位，点部队查看属性并选择行动。默认使用写实军阵与青绿山水。离线保留 battle.js、battle-art.js 与 assets/field/、assets/portraits/ 目录（工作台也使用此目录）。运行 node tools/simulate.cjs 可直接模拟底层规则。
 
 工作台由 tools/dashboard_template.html 和 tools/build_design.py 生成。内政规则读取 domestic_system_v1.md，汉中参数与名册读取 battle.js，地图系统读取 battle.html 指定的战役地图，剧本与地图附录读取 docs/07-scenarios.md，V3 人物与候选特技读取 officers.js，历史方案和增补名册读取 docs/03-characters.md。调整规则时同步检查模板中的示意与函数。docs 内的 UTF-8 Markdown 保留首行标题、状态、关联编号、摘要和末尾待决问题。项目根目录运行 Python 3.9+ 命令 `python tools/build_design.py`，再刷新页面。
 
@@ -22,7 +22,7 @@
 
 「地名示意」可放置、拖动、改名或删除文字，支持撤销与存档。秦川预设的山川、古道和古战场标注为示意，祁山取[祁山堡附近](https://gs.cnr.cn/lnzt/lyjq/200701/t20070124_504384993.html)。离线版需保留 editor-names.js 和 fonts/mashanzheng/。字体来自 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，按 SIL OFL 1.1 随附许可。
 
-在「格子」选空格添加城市或关隘，选已有城关可移动或删除。点选城市中心格即可定位。中心和六格城墙禁止部队停留，完全版可点选射程内的城墙攻城。移动或删除可恢复新版地图记录的城下水域。
+在「格子」选空格添加城市或关隘，选已有城关可移动或删除。点选城市中心格即可定位。中心和六格城墙禁止部队停留，两版均可点选射程内的城墙攻城。移动或删除可恢复新版地图记录的城下水域。
 
 在「格子」单选或 Ctrl 多选后，点击「增加水域」或「移除水域」即可批量编辑，跳过城关。移除后保留底层地形和原有通行设置。
 

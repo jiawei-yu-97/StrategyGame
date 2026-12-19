@@ -1,4 +1,5 @@
-const points='-31,-27 31,-27 31,27 -31,27';
+// 圆角只影响绘制，保留完整矩形命中区域。
+const tileOutline=(left,top)=>`M${left+6} ${top}h50q6 0 6 6v42q0 6-6 6h-50q-6 0-6-6v-42q0-6 6-6Z`;
 const defs=`<defs>
 <linearGradient id="plaque"><stop stop-color="#101921" stop-opacity=".88"/><stop offset=".72" stop-color="#101921" stop-opacity=".63"/><stop offset="1" stop-color="#101921" stop-opacity="0"/></linearGradient>
 <linearGradient id="land" x2=".3" y2="1"><stop stop-color="#acac78"/><stop offset=".46" stop-color="#dfce97"/><stop offset=".7" stop-color="#d3bc82"/><stop offset="1" stop-color="#96a06f"/></linearGradient>
@@ -10,7 +11,7 @@ const defs=`<defs>
 </defs>`;
 const textAt=(a,b,t,size=15,fill='#fff2cb')=>`<text x="${a}" y="${b}" font-size="${size}" fill="${fill}" stroke="#292b23" stroke-width="3" paint-order="stroke">${t}</text>`;
 const use=(s,a,b,z=1)=>`<use href="#${s}" transform="translate(${a} ${b}) scale(${z})"/>`;
-const tileShape=(fill,stroke='none',w=1,scale=1,dash='none')=>`<polygon points="${points}" transform="scale(${scale})" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
+const tileShape=(fill,stroke='none',w=1,scale=1,dash='none')=>`<path d="${tileOutline(-31,-27)}" transform="scale(${scale})" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
 const visualOptions=new URLSearchParams(location.search);
 const armyStyle=['A','B','C','D'].indexOf(visualOptions.get('army')||'D');
 const terrainStyle=['1','2','3'].includes(visualOptions.get('land'))?Number(visualOptions.get('land'))-1:3;
@@ -44,7 +45,7 @@ function paintedLandscape(x,y){
    const left=x(i)-31,top=y(i)-27;
    if(land[i]==='水域'||land[i]==='渡口')water+=`<rect x="${left}" y="${top}" width="62" height="54" fill="url(#ground-water)" opacity=".8"/>`;
    if(['关隘','营垒'].includes(land[i]))forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
-   if(pass(i))grid+=`M${left} ${top}h62v54h-62Z`;
+   if(pass(i))grid+=tileOutline(left,top);
   }
   return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
  }

@@ -27,7 +27,7 @@ for(const i of frontier)toCity[i]=1;
 for(const i of frontier)for(const j of near[i])if(!toCity[j]){
  toCity[j]=toCity[i]+1;frontier.push(j)
 }
-let towns,policies,transfers,caps;
+let policies,transfers;
 const stationed=c=>army.filter(u=>u.hp&&u.home===c.p);
 const localUnits=c=>living(c.s).filter(u=>perimeter(c.p).includes(u.p));
 const storage=c=>economy.storage*(1+c.build[4]);
@@ -38,15 +38,8 @@ function assign(u,name){
  Object.assign(u,{t:v?.command||0,w:v?.strength||0,int:v?.intelligence||0,poli:v?.politics||0})
 }
 function startRealm(human,difficulty){
- towns=new Map();transfers=[];generals.length=roster.length;
+ transfers=[];generals.length=roster.length;
  policies=[0,1].map(()=>({tax:20,draft:5,training:2}));
- caps=[0,1].map(s=>difficulties[s===human?1:difficulty].cap);
- for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 马岱 陈到 孟达'],[sources[1],1,'曹操','曹真 许褚'],[city,1,'司马懿','']]){
-  const poor=p===city;
-  towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
-   cash:poor?1200:7000,grain:poor?3000:18000,res:poor?300:4000,gear:poor?[300,0,200]:[3500,2000,2500],
-   budget:[300,300,300],build:poor?[0,0,0,1,0,0]:[1,1,1,1,0,1],queue:[],report:'尚未结算'})
- }
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=u.p;
   u.train=2;u.credit=0

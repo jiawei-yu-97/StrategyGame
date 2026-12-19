@@ -9,7 +9,6 @@ const cityRoutes=new Map([...cities.keys()].map(p=>{
  return [p,distance]
 }));
 const cityStrength=c=>stationed(c).reduce((n,u)=>n+u.hp,c.res);
-const capital=s=>towns.get(sources[s]).s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function campaignGoal(u){
  if(cityOwner()!==u.s)return city;
  if(u.s===1)return sources[0];
