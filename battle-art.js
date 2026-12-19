@@ -46,7 +46,7 @@ function paintedLandscape(x,y){
    if(['关隘','营垒'].includes(land[i]))forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
    if(pass(i))grid+=`M${left} ${top}h62v54h-62Z`;
   }
-  return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".23" stroke-width=".8"/>`;
+  return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
  }
 function terrainTile(t,i,v){
  if(t==='汉水')t='水域';

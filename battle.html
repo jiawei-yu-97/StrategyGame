@@ -129,7 +129,7 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <p id="brief"></p><button class="gold" id="launch">出征</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css"><script src="officers.js?v=4"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=3"></script>
-<script src="battle.js?v=qc4"></script><script src="battle-art.js?v=qc2"></script>
+<script src="battle.js?v=qc4"></script><script src="battle-art.js?v=qc3"></script>
 <link rel="stylesheet" href="game-ui.css"><link rel="stylesheet" href="policy.css">
 <script src="domestic.js?v=qc4"></script><script src="siege.js?v=qc4"></script>
 <script src="game-ui.js"></script><script src="policy.js"></script><script src="court.js?v=4"></script>
@@ -400,9 +400,12 @@ function scene(legal){
   const i=+key;
   if(cities.has(i)){
    const owner=campaign?(towns.get(i)?.s??-1):i===city?cityOwner():sources.indexOf(i);
+   const faction=owner<0?'无主':scenario?names[owner].replace(/军$/,''):['刘备','曹操'][owner];
+   const governor=campaign&&towns.get(i)?.gov;
+   const caption=governor?faction+'（'+governor+'）':faction;
    const cx=cityCenter(i,x),cy=cityCenter(i,y),target=legal.some(a=>a.siege===i),entry=legal.find(a=>a.enter===i);
    art+='<g data-town="'+i+'"><rect class="townGlow" x="'+(cx-62)+'" y="'+(cy-54)+'" width="124" height="108" rx="8" fill="transparent" stroke="'+(entry?(entry.kind?'#ffab37':'#15efca'):'transparent')+'" stroke-width="4"/>'+
-    textAt(cx,cy+42,name+' · '+(['无主',...names][owner+1]),name.length>5?14:17,owner===1?'#b8dfff':owner===0?'#ffb3a3':'#ffe287')+
+    textAt(cx,cy-42,name,name.length>7?14:16)+' '+textAt(cx,cy+45,caption,15,owner===1?'#b8dfff':owner===0?'#ffb3a3':'#ffe287')+
     (campaign&&towns.has(i)?textAt(cx,cy+22,(target?'攻城 ':entry?'回城 ':'守军 ')+cityStrength(towns.get(i)),13,'#fff1c5'):'')+'</g>';continue
   }
   if(!depots.includes(i)&&i!==gate){
