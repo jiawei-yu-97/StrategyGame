@@ -32,6 +32,11 @@ window.Routes = (() => {
     return out
   }
 
+  function setWater(k, add, batch) {
+    if(add && grid.occupied.has(k)) return;
+    put('waters',String(k),add ? grid.waters[k] || '手绘' : undefined,batch);
+  }
+
   function stroke(a, b, batch) {
     if (b < 0) return;
     ensure();
@@ -40,7 +45,7 @@ window.Routes = (() => {
     if (v === 'water' || v === 'eraseWater') {
       for (const k of p){
         if(v==='water'&&grid.occupied.has(k)){msg('城关占地保留，不能涂成水域');continue}
-        put('waters',String(k),v==='water'?grid.waters[k]||'手绘':undefined,batch);
+        setWater(k,v==='water',batch);
       }
       return;
     }
@@ -226,7 +231,7 @@ window.Routes = (() => {
     init,
     refresh,
     draw,
-    stroke,
+    stroke, setWater,
     describe,
     validate
   };

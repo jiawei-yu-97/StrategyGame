@@ -419,6 +419,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingSite)choose('
 function update(){
  siteControls();
  const dry=[...selectedCells].filter(k=>!grid.waters[k]);
+ $('addWater').disabled=!dry.some(k=>!grid.occupied.has(k));
+ $('removeWater').disabled=dry.length===selectedCells.size;
  for(const btn of $('access').children){
   btn.disabled=!dry.length;
   btn.classList.toggle('on',dry.length>0&&dry.every(k=>+btn.dataset.access===(grid.access[k]??-1)));
@@ -462,6 +464,17 @@ function update(){
 function canEnter(k,cell){
  return !grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land!==2));
 }
+function editSelectedWater(add){
+ const batch=[];
+ for(const k of selectedCells)Routes.setWater(k,add,batch);
+ record(batch);
+ preview=false;
+ if($('layer').selectedIndex!==7){$('layer').selectedIndex=7;render()}
+ update();
+ msg((add?'已增加':'已移除')+'水域 '+batch.length+' 格');
+}
+$('addWater').onclick=()=>editSelectedWater(true);
+$('removeWater').onclick=()=>editSelectedWater(false);
 $('access').onclick=event=>{
  const code=event.target.dataset.access,batch=[];
  if(code===undefined)return;
