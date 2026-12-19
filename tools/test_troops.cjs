@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8');
+new Function('assert',src+'\n('+test.toString()+')()')(assert);
+function test(){
+ init();
+ assert.equal(rules.troopReference,5000);assert.equal(rules.troopExponent,.75);
+ for(const [n,want] of [[500,142],[1000,239],[2000,402],[4000,677],[5000,800],[10000,1345],[15000,1824],[20000,2263]]) assert.equal(Math.round(rules.damage*effectiveTroops(n)),want);
+ for(const exponent of [0,.5,.75,1,1.5]){rules.troopExponent=exponent;assert.equal(effectiveTroops(5000),5000)}
+ rules.troopExponent=1;for(const n of [1,500,1000,5000,10000,20000])assert.equal(Math.round(rules.damage*effectiveTroops(n)),Math.round(rules.damage*n));
+ rules.troopExponent=.75;let prev=0,increment=Infinity;for(let n=100;n<=20000;n+=100){const value=effectiveTroops(n),delta=value-prev;assert(value>prev);assert(delta<=increment+1e-9);prev=value;increment=delta}
+ const u={...army[0],p:pos(15,14),k:0,hp:5000,org:100},v={...u,id:10,s:1,p:pos(16,14),hp:5000};army=[u,v];land[u.p]=land[v.p]='平原';refresh();
+ for(const n of [0,1,500,1000,5000,10000,20000])for(const org of [0,50,100])for(const w of [0,100]){Object.assign(u,{hp:n,org,w});v.hp=5000;const [damage,loss]=hit(u,v);assert(Number.isFinite(damage)&&damage>=0&&damage<=v.hp);assert(Number.isFinite(loss));if(!n)assert.equal(damage,0)}
+ Object.assign(u,{hp:20000,org:100,w:100});Object.assign(v,{hp:1,org:100,w:100});const snapshot=duel(u,v,2);assert.equal(snapshot.damage,1);assert(snapshot.counter>0);act(u,snapshot);assert.equal(v.hp,0);
+ assert.equal(u.hp,20000-snapshot.counter);
+ assert.equal(u.org,100-snapshot.self);
+ for(const exponent of [.7,.75,.8,.85,1]){
+  rules.troopExponent=exponent;
+  Object.assign(v,{hp:20000,org:100,w:90});
+  for(let i=0;i<4;i++){
+   Object.assign(u,{hp:5000,org:100,w:75,used:false});
+   const before={...v},preview=duel(u,v,2);
+   const st=fieldStats(v,u),target=fieldStats(u);
+   const scale=exponent===1?v.hp:5000*(v.hp/5000)**exponent;
+   assert.equal(preview.counter,Math.min(u.hp,Math.round(.16*scale*st.atk/target.def)));
+   act(u,preview);
+   assert.equal(v.hp,before.hp-preview.damage);
+   assert.equal(v.org,before.org-preview.loss);
+   assert.equal(u.hp,5000-preview.counter);
+  }
+ }
+ console.log('OK · troop scaling, boundaries and simultaneous counterattack');
+}

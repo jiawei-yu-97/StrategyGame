@@ -53,6 +53,22 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
  body.opened{overflow:hidden}
  main :is(article,details,h2){scroll-margin-top:62px}
 }
+.combat.notes{grid-template-columns:minmax(0,1fr);gap:12px}
+.combat article{display:block;overflow-wrap:anywhere;scroll-margin-top:64px}
+.combat article.map{margin:0;border:0}
+.combat a{text-decoration:underline;text-underline-offset:3px}
+.combat .map a{color:#fff5d9;text-decoration:none;border-bottom:1px solid #93b4a5}
+.combat .map a:hover{color:#ffd184}
+.chain{display:grid;grid-template-columns:2fr 30px 1fr;align-items:center;padding:8px 0;border-top:1px solid #ffffff30}
+.chain span{color:#cdded7}.chain strong{color:#efca86}
+.combat .grid{align-items:center;margin:8px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.combat aside{margin:10px 0;font-size:15px}
+.combat tr:first-child{color:#376155;background:#eff2ea;font-weight:600}
+.combat td{font-variant-numeric:tabular-nums;overflow-wrap:normal}
+.combat svg{display:block;width:100%;max-height:255px}
+.combat .sync{text-align:center;background:#ffffff10;padding:10px;margin-top:10px}
+.combat .sync div{display:flex;justify-content:space-evenly;color:#f0cc90}
+@media(max-width:760px){.combat .grid,.chain{grid-template-columns:minmax(0,1fr)}.chain strong{transform:rotate(90deg);width:1em}.combat td{padding:5px;font-size:13px}.combat details{padding:10px}}
 </style>
 <button id="menu" aria-controls="guide" aria-expanded="false">☰　导览</button>
 <div id="shade"></div>
@@ -100,23 +116,106 @@ body.onclick=e=>{
 };
 const compare=(...rows)=>'<div class="compare">'+rows.map(([name,x,y])=>
  `<div><b>${name}</b><span>${x}</span><span>${y}</span></div>`).join('')+'</div>';
+// Isolate the playable rules and roster from page state and URL options.
+const fieldLab=(function(location){
+ @@FIELD@@
+ init();
+ const opening=army.map(u=>({...u,...stats(u),tile:land[u.p]}));
+ function trial(i,j,org,enemyOrg,tile,kind,alpha,distance,hp,enemyHp){
+  const u={...opening[i],t:roster[i][5],hp,p:pos(8,8),org};
+  const v={...opening[j],t:roster[j][5],hp:enemyHp,p:pos(8+distance,8),org:enemyOrg};
+  army=[u,v];land[u.p]='古道';land[v.p]=tile;
+  rules.troopExponent=alpha;
+  return [fieldStats(u,v),fieldStats(v,u),duel(u,v,kind),canCounter(u,v)]
+ }
+ return {opening,trial,tactics}
+})();
+function curve(label,xmax,ymax,series){
+ const xs=x=>42+340*x/xmax,ys=y=>174-150*y/ymax;
+ let svg='<svg viewBox="0 0 400 222" role="img" aria-label="'+label+'" font-size="12" fill="#45645a">';
+ for(let i=0;i<=4;i++){
+  const x=xs(i*xmax/4),y=ys(i*ymax/4);
+  svg+='<path d="M42 '+y+'H382" stroke="#dfe4da"/><text x="36" y="'+(y+4)+'" text-anchor="end">'+(+((i*ymax/4).toFixed(2)))+'</text><text x="'+x+'" y="192" text-anchor="middle">'+(i*xmax/4)+'</text>'
+ }
+ series.forEach(([name,fn],i)=>{
+  const color=i?'#a44d28':'#176753';
+  const points=Array.from({length:121},(_,j)=>xs(xmax*j/120)+','+ys(fn(xmax*j/120))).join(' ');
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.6" '+(i?'stroke-dasharray="6 3"':'')+' points="'+points+'"/><text x="'+(42+i*175)+'" y="215" fill="'+color+'">'+name+'</text>'
+ });
+ return svg+'</svg>'
+}
 function combat(){
- body.innerHTML=overview('一次交战，双方各损失多少兵力和组织度？',[
-  ['计算单兵质量',['主将与光环','统帅加成全队，武力强化亲卫','attributes'],['部队经验','等级越高，单兵质量越高','experience']],
-  ['计算本次攻防',['组织度','同时影响攻击和防御','order'],['兵种与地形','按克制关系和受击格修正','terrain']],
-  ['结算双方损失',['攻击与反击','攻方攻击对比守方防御','exchange'],['战后状态','兵力减少，组织度下降','aftermath']]
- ],[
- ['attributes','主将如何影响全队？','统帅提高全队的单兵质量。武力给前一千名亲兵完整加成，随后两千名卫队获得一半加成。因此同样的主将带兵超过三千后，亲卫加成会被更多人分摊。','政治减少受击时的组织损失，也加快恢复。智力在汉中暂未参与结算。<a href="#talent">查武将四维 →</a>'],
- ['aura','光环如何补足弱项？','统帅和政治各自选取最强的友军加成。单项达到 75 可覆盖一格，达到 85 可覆盖两格。每远一格，属性差带来的增益减半。来源部队组织度降低时，增益也按比例降低。',compare(['刘备统帅 85','相邻','相隔两格'],['高翔基础 65','+10','+5'],['有效统帅','75','70'])+'例中刘备组织度为 100，范围外高翔仍为 65。'],
- ['experience','部队怎样升级？','普通交战双方各获 1 点经验，击破敌军或攻占城市改获 2 点。升到下一等级需要的经验逐级增加。经验系数与统帅系数取平均，再加上每人分到的亲卫加成，得到单兵质量。','累计经验　0 → 1 → 3 → 6 → 10<br>部队等级　1 → 2 → 3 → 4 → 5<br>每次训练得 ⅓ 点经验，最多练到 4 级。实战可继续升级。'],
- ['order','为什么疲军更难进攻？','组织度降低时，攻击下降得比防御更快。组织度还必须高于招式消耗才能发动攻击。组织度为 20 的部队还能普攻，已经不能强攻。',compare(['组织度','攻击倍率','防御倍率'],['100','100%','100%'],['50','65%','80%'])],
- ['terrain','地形看哪一格？','攻击先看双方兵种相克，再看目标格对该攻击兵种的修正。防御使用守方所在格。反击时双方互换，地形也随目标切换。',compare(['骑兵攻弓兵','攻击地形倍率','守方地形倍率'],['平原','1.14','1.00'],['林地','0.80','1.20'])+'两种情况下骑兵对弓兵的相克倍率都是 1.30。'],
- ['exchange','反击何时发生？','攻方兵力越多、攻击相对守方防御越高，杀伤越大。反击按普攻独立计算。步骑射程一格，弓兵两格，守方必须能打到攻方。弓兵互射不反击。','弓兵隔两格射击步兵 → 步兵够不到射手。<br>弓兵贴身射击步兵 → 步兵可以反击。'],
- ['aftermath','一次攻击如何改变下一回合？','强攻提高杀伤，扰乱侧重打掉组织度。攻击者支付招式消耗，受击者按损兵比例和政治扣除组织度。损兵与组织度下降都会削弱地图控制。','例如 8,000 人满组织时能影响两格。组织度跌到 90，军力变为 7,200，控制半径缩到一格。<a href="#march">查看粮道影响 →</a>']
- ])+
-
- fold('附录 · 招式与组织度',table([['兵种','普攻 · 5','强攻 · 20','扰乱 · 15'],['步兵','普攻','奋击','震慑'],['骑兵','普攻','突击','冲阵'],['弓兵','普攻','强射','扰射']])+'受击组织损失 = round[(基础值 + 损兵比例 × 冲击系数) × (1.1 − 0.002 × 有效政治)]。普攻与强攻取 3 和 50，扰乱取 12 和 70。反击按普攻计算。<br>通粮时，回合开始恢复 10 × 恢复倍率，原地休整恢复 25 × 恢复倍率，结果四舍五入。恢复倍率 = 0.8 + 0.004 × 有效政治。')+
- fold('附录 · 攻防与伤害函数','有效属性 = 原值 + max(0, 友军属性差 × 来源组织度 / 100 ÷ 2^距离)，仅比较范围内来源。<br>亲卫 = 武力 / 100 × [min(兵力,1000) + 0.5 × 限制在 0～2000 的超千兵力]<br>质量 Q = (0.5 + 有效统帅 / 100 + 等级^log₁₀(1.5)) / 2 + 亲卫 / 兵力<br>攻击 = Q × (0.3 + 0.007 × 组织度) × 兵种攻击 × 目标格攻击 × 相克<br>防御 = Q × (0.6 + 0.004 × 组织度) × 兵种防御 × 本格防御<br>杀伤 = round(0.16 × 攻方兵力 × 攻击 / 对方防御 × 招式倍率)，最多为目标现有兵力。普通 / 强攻 / 扰乱倍率为 1 / 1.5 / 0.8。'+table([['兵种','攻','防','对步','对骑','对弓'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],...rules.match[i]])]))
+ const {troopReference:R,troopExponent:alpha,damage:k}=rules;
+ const power=(n,a=alpha)=>R*(n/R)**a,hit=(n,a)=>Math.round(k*power(n,a));
+ const ref=(id,label)=>'<a href="#combat/'+id+'">'+label+'</a>';
+ const grid=(a,b)=>'<div class="grid"><div>'+a+'</div><div>'+b+'</div></div>';
+ const eq=s=>'<aside>'+s+'</aside>';
+ const entries=[];
+ function add(id,name,content){entries.push('<article tabindex="-1" id="'+id+'"'+(id==='flow'?' class="map"':'')+'><h3>'+name+'</h3>'+content+'</article>')}
+ const steps=[
+  [ref('attributes','主将')+' · 统帅与武力　'+ref('aura','光环')+' · 有效统帅　'+ref('experience','部队经验'),ref('quality','单兵质量')],
+  ['单兵质量 × '+ref('type','兵种')+'基础值 × '+ref('order','组织度')+'攻防修正',ref('stats','单兵攻防')],
+  ['单兵攻防 × '+ref('terrain','地形')+'修正 × '+ref('match','兵种克制')+'（仅攻击）',ref('stats','有效攻防')],
+  [ref('troops','兵力')+'规模项 × 有效攻防比 × '+ref('action','战法')+'倍率 × '+k,ref('aftermath','伤害结算')],
+  ['兵力扣除 · 政治修正组织度损失 · 经验更新',ref('examples','战斗示例')]
+ ];
+ add('flow','战斗流程',steps.map(([a,b])=>'<div class="chain"><span>'+a+'</span><strong>→</strong><div>'+b+'</div></div>').join('')+
+ '<div class="sync">交锋前双方状态<div><span>↙ 主动伤害</span><span>'+ref('exchange','反击')+'伤害 ↘</span></div>同步扣除兵力与组织度 → 更新经验</div><p>'+ref('lab','交锋试算')+'　'+ref('opening','汉中开局')+'　'+ref('san11','三国志11 对照')+'</p>');
+ add('troops','兵力','实际兵力 N 决定编制、补给、亲卫分摊、伤亡上限、减员比例、控制与占领。野战只在计算杀伤时换算规模项 S，残兵没有额外惩罚。'+
+ eq('归一化幂函数　S = '+R+' × (N / '+R+')<sup>'+alpha+'</sup>　·　参考兵力 '+R+'　·　指数 α = '+alpha+'（试玩值）<br>α = 1 恢复线性。兵力翻倍，输出约 ×'+(2**alpha).toFixed(2)+'。零兵力不能交战。')+
+ grid('<small>横轴为实际兵力，纵轴为普攻伤害。攻防比 1，无伤亡上限。</small>'+curve('兵力与普攻伤害',20000,3200,[['α = '+alpha,n=>k*power(n)],['线性基准',n=>k*n]]),
+ table([['兵力','线性','当前','S / N'],...[500,1000,2000,4000,5000,10000,15000,20000].map(n=>[n,hit(n,1),hit(n), (100*power(n)/n).toFixed(1)+'%'])]))+
+ '低于参考点时，每人平均输出较高。规模项只参与计算，不增加可消耗人数。'+ref('split','查看分兵与连续反击'));
+ add('attributes','主将','主将四维分别影响以下环节。'+table([['属性','野战作用'],['统帅',ref('aura','光环')+'修正后进入质量'],['武力','决定亲卫加成，按全队实际人数分摊'],['政治','有效政治提高恢复、降低受击组织损失'],['智力','汉中野战尚未接入']])+'<a href="#talent/atlas">查阅武将图鉴 →</a>');
+ add('quality','单兵质量','质量 Q 同时放大攻击与防御。亲卫按人数分段计算，最后加到两项系数的平均值上。'+eq('亲卫 = 武力 / 100 × [min(N, 1000) + 0.5 × min(2000, max(0, N − 1000))]<br>Q = (0.5 + 有效统帅 / 100 + '+ref('experience','等级')+'<sup>log₁₀(1.5)</sup>) / 2 + 亲卫 / max(1, N)')+'武力 90 时，1000、3000、10000 人分别给 Q 增加 0.90、0.60、0.18。');
+ add('aura','光环','同方其他在野部队按统帅、政治分别提供增益。每项只取最高正增益，来源可以不同。'+eq('增益 = (来源原值 − 自身原值) × 来源组织度 / 100 ÷ 2<sup>距离</sup>')+
+ grid('<svg viewBox="0 0 300 156" role="img" aria-label="光环距离示意">'+[3,2,1].map((d,i)=>'<polygon points="'+Array.from({length:6},(_,j)=>[90+24*d*Math.cos(j*Math.PI/3),78+24*d*Math.sin(j*Math.PI/3)].join(',')).join(' ')+'" fill="'+['#eef1e7','#c2d8c9','#427766'][i]+'"/><text x="175" y="'+(30+i*49)+'">'+d+' 格 · '+['特设','85 起','75 起'][i]+'</text>').join('')+'<circle cx="90" cy="78" r="4" fill="white"/></svg>',
+ table([['统帅 85 → 65','相邻','两格'],['来源组织 100','+10','+5'],['来源组织 50','+5','+2.5']]))+'单项低于 75 无常规光环。三格须该属性有特殊配置。六角环仅示意距离。');
+ const xp=l=>l**Math.log10(1.5);
+ add('experience','部队经验','经验 XP 累计至 L × (L − 1) / 2 时达到 L 级。野战双方各得 1 XP，击破对手改得 2。攻占城市得 2。'+grid(curve('等级与经验系数',10,1.6,[['等级 → 经验系数',l=>xp(Math.max(1,l))]]),table([['等级','累计 XP','质量中的经验系数'],...[1,2,3,4,5,10].map(l=>[l,l*(l-1)/2,xp(l).toFixed(3)])]))+'通粮且未移动时，野外训练每次 +⅓ XP，上限 '+rules.training+' XP。实战可继续升级。补员和合并按实际人数加权 XP，新兵按 0 计。');
+ add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
+ const atk=o=>.3+.007*o,def=o=>.6+.004*o;
+ add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 100，电脑按初、中、高级分别为 85、100、115。零组织仍可普通移动和反击。'+eq('攻击修正 = 0.3 + 0.007 × O　　防御修正 = 0.6 + 0.004 × O')+
+ grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
+ table([['收支','变化'],['通粮回合开始 / 原地休整','+10 / +25，乘 (0.8 + 0.004 × 有效政治) 后四舍五入，至上限'],['普攻 / 强攻 / 扰乱','−5 / −20 / −15，须高于费用'],['急行军','额外 2 点移动力，实际超出常规预算扣 10，须高于 10'],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（向上取整）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
+ add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓','攻击 · 步骑弓','防御'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),b])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
+ add('match','兵种克制','行是攻击者，列是目标。反击交换行列。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
+ add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 1.3。目标从平原换到林地，攻击地形倍率从 1.14 降至 0.8，防御倍率从 1 升至 1.2。');
+ const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
+ add('action','战法','三类均已实装。组织度必须高于主动费用。冲击参数为基础值 B 和减员系数 C。'+table([['类别','步 / 骑 / 弓','倍率','费用','B / C'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,1.5,0.8][i],rules.costs[v],i===2?'12 / 70':'3 / 50'])]));
+ add('aftermath','伤害结算','先计算伤亡，再用实际减员比例计算组织度损失。round 表示四舍五入。'+eq('损兵 = min(目标兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+'))<br>组织度损失 = min(当前组织度, round((B + C × 损兵 / 受击前兵力) × (1.1 − 0.002 × 有效政治)))')+'例：5000 人强攻，攻防比 1，目标 4000 人、政治 50、组织度 100。损兵 800 × 1.5 = 1200，损失组织度 3 + 50 × 0.3 = 18，剩 2800 人、组织度 82。');
+ add('exchange','反击','守方射程覆盖攻方即可反击，弓兵互射除外。步骑射程 1，弓兵 2。不限次数，不扣主动费用。'+eq('交锋前快照 → 分别计算主动战法与反向普攻 → 同步扣减 → 双方获得经验')+'守方即使本次覆灭也会打出已确定的反击。攻方组织度同时承担主动费用与反击冲击，最低为零。下一次交锋重新读取状态。');
+ function example(o){
+  const n=hit(5000),out=Math.round(n/def(o)),back=Math.round(n*atk(o)),loss=x=>Math.round(3+50*x/5000);
+  return '双方各 5000 人、政治 50，假定组织度修正前攻防均为 1，地形与克制中性，可反击。此为标准化条件，同兵种未必满足。'+table([['部队','初始组织','有效 A / D','造成损兵','剩余兵力','剩余组织'],['主动',100,'1 / 1',out,5000-back,'100 − 5 − '+loss(back)+' = '+(95-loss(back))],['反击',o,atk(o).toFixed(2)+' / '+def(o).toFixed(2),back,5000-out,o+' − '+loss(out)+' = '+(o-loss(out))]])+'双向分别按 '+n+' ÷ '+def(o).toFixed(2)+' 和 '+n+' × '+atk(o).toFixed(2)+' 取整。双方各得 1 XP。'
+ }
+ add('examples','战斗示例',fold('等条件普攻',example(100))+fold('组织度差异',example(50)));
+ const alphas=[.7,.75,.8,.85,1],sum=a=>[20000,19200,18400,17600].reduce((s,n)=>s+hit(n,a),0);
+ add('split','分兵与连续反击','固定总兵力 2 万、攻防比 1。每队普攻一次，逐队取整后合计，不计反击、站位和目标上限。'+table([['编制',...alphas.map(a=>'α '+a)],...[1,2,4,5].map(m=>[m+' × '+20000/m,...alphas.map(a=>m*hit(20000/m,a))])])+
+ '反击对照：四支 5000 人依次进攻同一支 2 万人部队。固定攻防比 1，仅更新伤亡。大队共损 3200 人，每次按受击前人数反击。'+table([['反击前兵力',...alphas],...[20000,19200,18400,17600].map(n=>[n,...alphas.map(a=>hit(n,a))]),['小队总损失',...alphas.map(sum)]])+'小队主动输出与大队多次反击都可能占优。实战还需观察残兵亲卫加成、组织度和可用攻击位置。');
+ const army=fieldLab.opening;
+ add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),(u.def*rules.terrain[u.tile][1]).toFixed(3)])]));
+ const sizes=["开局",100,500,1000,2000,4000,5000,8000,10000,15000,20000];
+ const names=army.map(u=>roster[u.id][0]+' · '+types[u.k]+' '+u.hp);
+ add('lab','交锋试算','使用汉中开局武将与 XP，兵力可调整，单独摆放两队，无友军光环。攻方在古道，守方地形可选。调整只影响本表。'+
+ '<div class="grid" id="duelInputs">'+pick('刘军 ','red',names.slice(0,10))+pick('曹军 ','blue',names.slice(10))+pick('攻方兵力 ','redHp',sizes)+pick('守方兵力 ','blueHp',sizes)+pick('攻方组织 ','redOrg',[100,75,50,25,10,0])+pick('守方组织 ','blueOrg',[100,75,50,25,10,0])+pick('受击地形 ','ground',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('距离 ','distance',[1,2])+pick('主动战法 ','kind',actions)+pick('兵力指数 ','alpha',alphas,alphas.indexOf(alpha))+'</div><div aria-live="polite" id="outcome"></div>');
+ add('san11','三国志11 对照','以 PC《三国志11 威力加强版》手册为参照。两套资源的用途和量纲不同，费用只作各自系统内比较。'+table([['观察项','汉中野战','三国志11 威力加强版'],['武将与兵种','统帅与经验进入质量，武力加成随人数摊薄','部队攻防受武将能力和兵种适性影响，适性还限制可用战法'],['持续作战','组织度连续修正攻防，普攻也需 5 点','战法消耗气力，气力耗尽无法使用战法'],['战法效果','强攻 ×1.5，扰乱 ×0.8 并提高组织冲击','枪兵突出需 B、耗 15，可推 1 格。二段突需 S、耗 25，可推 2 格。附加效果取决于成功判定'],['地形','受击格改变攻防比','部分地形限制战法，可借位移触发碰撞或陷阱']])+
+ '<p>研究问题：固定双方武将、兵种、地形与初始状态，只改变攻方兵力。分组记录普攻伤亡、反击伤亡与重复次数，比较兵力翻倍后的伤害比。当前未取得可复核的三国志11伤害样本，不推定其兵力指数。</p><a href="https://cdn.akamai.steamstatic.com/steam/apps/628070/manuals/32sangokushi11wpk_manual.pdf?t=1516151052#page=14" target="_blank" rel="noopener">日文手册 · 兵科与战法，印刷页 20–23 ↗</a>　<a href="https://www.gamecity.com.tw/sangokushi/11wpk/game/02.html" target="_blank" rel="noopener">官方战法示例 ↗</a>');
+ body.innerHTML='<div class="notes combat">'+entries.join('')+'</div>';
+ function update(){
+  const value=id=>$('#'+id).value,i=idx('red'),j=10+idx('blue'),o=+value('redOrg'),p=+value('blueOrg'),kind=kinds[idx('kind')],d=+value('distance'),out=$('#outcome');
+  if(o<=rules.costs[kind]||d>rules.range[army[i].k]){
+   out.textContent=o<=rules.costs[kind]?'无法发动，组织度须高于 '+rules.costs[kind]+'。':'目标超出攻方射程。';return
+  }
+  const hp0=+value('redHp')||army[i].hp,hp1=+value('blueHp')||army[j].hp;
+  const test=a=>fieldLab.trial(i,j,o,p,value('ground'),kind,a,d,hp0,hp1);
+  const [a,b,r,c]=test(+value('alpha')),linear=test(1)[2];
+  out.innerHTML=table([['部队','有效 A / D','损兵','剩余兵力','组织度'],...[a,b].map((s,n)=>{
+   const id=n?j:i,hp=n?r.damage:r.counter,org=n?p:o;
+   return [roster[id][0],s.atk.toFixed(3)+' / '+s.def.toFixed(3),hp,(n?hp1:hp0)-hp,org+' → '+(org-(n?r.loss:r.self))]
+  })])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
+ }
+ $('#duelInputs').onchange=update;update()
 }
 function domestic(){
  body.innerHTML=overview('每回合开始，城市怎样把人口和产出转为军需？',[

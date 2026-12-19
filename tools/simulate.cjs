@@ -60,7 +60,7 @@ function simulate(){
  land[u.p]='林地';
  assert.equal(duel(u,w,2).damage,a.damage);
  assert.equal(fieldStats(w,u).attackTerrain,1.05);
- assert.equal(duel(u,w,2).counter,Math.round(rules.damage*w.hp*stats(w).atk*1.05/(stats(u).def*1.2)));
+ assert.equal(duel(u,w,2).counter,Math.round(rules.damage*effectiveTroops(w.hp)*stats(w).atk*1.05/(stats(u).def*1.2)));
  land[u.p]='平原';
  act(u,a);assert.equal(u.xp,1);assert.equal(w.xp,1);
  assert(duel(u,w,2).counter<a.counter);

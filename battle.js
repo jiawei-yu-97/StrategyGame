@@ -1,7 +1,7 @@
 'use strict';
 // 汉中试玩参数
 const rules={
- hold:3,damage:.16, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5],
+ hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5],
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
  match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
@@ -150,9 +150,15 @@ function starvation(u){
  return {org:Math.min(u.org,loss),hp:Math.ceil(u.hp*rate)}
 }
 const canCounter=(u,v)=>!(u.k===2&&v.k===2)&&dist(u.p,v.p)<=rules.range[v.k];
+function effectiveTroops(n){
+ if(!(n>0))return 0;
+ if(rules.troopExponent===1)return n;
+ return rules.troopReference*(n/rules.troopReference)**rules.troopExponent
+}
 function hit(u,v,kind=2){
+ if(!(u.hp>0)||!(v.hp>0))return [0,0];
  const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.round(rules.damage*u.hp*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1)));
+ const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1))));
  const loss=(kind===5?12+70*n/v.hp:3+50*n/v.hp)*(1.1-.002*b.p);
  return [n,Math.min(v.org,Math.round(loss))]
 }
