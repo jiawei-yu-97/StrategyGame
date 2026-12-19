@@ -276,8 +276,12 @@ function mapWater(){
  c.putImageData(d,0,0);
 }
 function draw(){
- if(!grid||!vw)return;
- ctx.clearRect(0,0,vw,vh);ctx.drawImage(surface,ox,oy,W*aspect*scale,H*scale);
+ if(!grid||!vw||!vh)return;
+ // Clear every backing pixel regardless of the previous frame's transform.
+ ctx.resetTransform();
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.setTransform(canvas.width/vw,0,0,canvas.height/vh,0,0);
+ ctx.drawImage(surface,ox,oy,W*aspect*scale,H*scale);
  const {dx,dy,n,m,bounds:[a,b]}=grid,w=dx*aspect*scale,h=dy*scale,layer=$('layer').selectedIndex;
  const show=$('lines').checked&&Math.min(w,h)>5;
  const i0=Math.max(0,Math.floor(-X(a)/w)),j0=Math.max(0,Math.floor(-Y(b)/h)-1);
@@ -473,7 +477,10 @@ for(const id of ['lines','labels'])$(id).onchange=draw;
 $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);
 $('fit').onclick=()=>fit(region);$('focusGrid').onclick=()=>fit(grid.bounds);
 const world=([x,y])=>[(x-ox)/scale/aspect,(y-oy)/scale];
-function point(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return [(e.clientX-r.left)*vw/r.width,(e.clientY-r.top)*vh/r.height];
+}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...point(e))};
 const fingers=new Map(),span=()=>{const [[a,b],[c,d]]=fingers.values();return Math.hypot(a-c,b-d)};
 let drag;
@@ -515,10 +522,11 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=e=>{
  fingers.delete(e.pointerId);if(!drag)return;
- const [x,y]=world(point(e)),k=hit(x,y);
+ // A small release jitter must not move a tap across a narrow cell boundary.
+ const [x,y]=world(drag.p),k=hit(x,y);
  record(drag.changes);
  if(mode==='box'&&pending)msg('已框选，设置格子尺度后生成');
- if(!drag.moved&&['edge','pan'].includes(mode)){
+ if(e.type==='pointerup'&&!drag.moved&&['edge','pan'].includes(mode)){
   selection=k;preview=false;openTab('inspect');
   if(mode==='edge'&&k>=0)for(const [j] of neighbors(k)){
    const [a,b,r,t]=segment(k,j);
@@ -569,9 +577,17 @@ $('file').onchange=async()=>{
  }catch(e){msg('打开失败 · '+e.message)}
 };
 function resize(){
- vw=canvas.clientWidth;vh=canvas.clientHeight;
- const d=Math.min(devicePixelRatio,2);canvas.width=vw*d;canvas.height=vh*d;ctx.setTransform(d,0,0,d,0,0);draw();
+ const {width,height}=canvas.getBoundingClientRect();
+ if(!width||!height)return;
+ if(vw&&vh){ox+=(width-vw)/2;oy+=(height-vh)/2}
+ vw=width;vh=height;
+ const d=Math.min(devicePixelRatio,2),w=Math.round(vw*d),h=Math.round(vh*d);
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h;
+ draw();
 }
+canvas.addEventListener('contextrestored',resize);
+window.addEventListener('resize',resize);
 Routes.init();Guide.init();openTab('inspect');
 resize();new ResizeObserver(resize).observe(canvas);
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};
