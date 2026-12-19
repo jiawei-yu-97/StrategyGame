@@ -3,7 +3,7 @@ const code=['officers','battle','domestic','policy','siege'].map(f=>f==='battle'
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();
- assert.equal(Object.keys(officers).length,143);
+ assert.equal(Object.keys(officers).length,168);
  assert.equal(cityOwner(),1);
  assert.equal(depots.length,0);
  assert(!land.includes('古道'));
@@ -110,6 +110,14 @@ function test(){
 // 六个秦川入口共用同一份脚本，分别创建独立战局。
 for(let id of ['qishan','shu','jiang'])for(let full of ['', '&full'])new Function('location','assert',code+`
 init();
+const expected={qishan:[[14,70000],[11,60000]],shu:[[11,45000],[13,50000]],jiang:[[10,45000],[8,40000]]};
+const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free])];
+assert.equal(new Set(people).size,people.length);
+assert(people.every(n=>officers[n]));
+assert.deepEqual([0,1].map(s=>{
+ const team=army.filter(u=>u.s===s);
+ return [team.length,team.reduce((n,u)=>n+u.hp,0)]
+}),expected[scenarioId]);
 assert(army.every(u=>campaign?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
 assert(!result());
 if(scenario.limit){round=scenario.limit;assert.equal(result(true)[0],1);round=1}
