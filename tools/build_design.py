@@ -47,7 +47,8 @@ for block in data['07']['body']:
 payload = json.dumps(dict(officers=officers, skillBook=skillBook, extras=extras, portraits=portraits, scenario=scenario, roster=roster, skills=skills, sections=sections),
                      ensure_ascii=False).replace('<',r'\u003c')
 # Embed the field engine up to the movement planner for offline comparisons.
-field = battle[:battle.index('function moves(u)')]
+map_path = re.search(r'<script id="scenario-map" src="([^"]+)"', (root/'battle.html').read_text(encoding='utf8'))[1]
+field = (root/map_path).read_text(encoding='utf8').replace('<',r'\u003c') + battle[:battle.index('function moves(u)')]
 html = template.replace('@@RULES@@',rules).replace('@@DATA@@',payload).replace('@@FIELD@@',field)
 (root/'design.html').write_text(html,encoding='utf-8')
 print(len(officers), 'generals,', len(sections), 'domestic sections')

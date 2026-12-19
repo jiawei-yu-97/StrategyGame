@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const src=require('node:fs').readFileSync(require.resolve('../battle.js'),'utf8');
+const src=require('./battle_source.cjs')();
 new Function('assert',src+'\n('+test.toString()+')()')(assert);
 function test(){
  init();

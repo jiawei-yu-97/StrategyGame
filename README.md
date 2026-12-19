@@ -8,7 +8,11 @@
 
 工作台由 tools/dashboard_template.html 和 tools/build_design.py 生成。内政规则读取 domestic_system_v1.md，汉中参数与名册读取 battle.js，剧本附录读取 docs/07-scenarios.md，V3 人物与候选特技读取 officers.js，历史方案和增补名册读取 docs/03-characters.md。调整规则时同步检查模板中的示意与函数。docs 内的 UTF-8 Markdown 保留首行标题、状态、关联编号、摘要和末尾待决问题。项目根目录运行 Python 3.9+ 命令 `python tools/build_design.py`，再刷新页面。
 
-秦蜀地图编辑器 V0.7：[打开编辑器](editor.html)，创建区域与战役共用底图；配置尚未接入战斗。
+### 汉中之战换图
+
+两个版本共用 battle.html 中的 `<script id="scenario-map" src="maps/qinchuan-10km-v2.js"></script>`。离线保留 maps 内对应的 JS 与 WebP。换已编译地图只改这一行的 src。新存档先用安装了 Playwright 的 Python 和本机 Chrome 运行 `python tools/build_battle_map.py 新地图.map`。使用 64 × 66 格，保留同名城关和连通的行军路线。地图提供逐格通行，格边难度尚未参与战斗。运行 `python tools/build_design.py` 同步离线工作台的开局示例。
+
+秦蜀地图编辑器 V0.7：[打开编辑器](editor.html)，创建区域与战役共用底图；两个汉中试玩读取编译后的地图。
 
 离线使用时把 editor.html、editor.js、editor-terrain.js、editor-routes.js、editor-guide.js、editor-atlas.js、editor-corridors.js、qinchuan-map.js、places.js、rivers.js、qinshu.js 放在同一目录，双击 editor.html。在「建网」选择「汉中」后点「生成格网」即可得到 45 × 33 战场。点格查看采样，填写要改的属性后应用或拖动笔刷。选择「格边」后可点选方向设置双向通行。保存的增量 .map 依赖同一版本的底图，完整导出会附带栅格。编辑格子不会改动原始阴影和等高线。
 

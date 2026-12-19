@@ -13,60 +13,88 @@ const rules={
  关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
 };
 const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
-const W=45,H=33,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
+const W=battleMap.n,H=battleMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
  // Odd columns sit half a row lower. Each lateral step covers half a row vertically.
  gridRow=i=>row(i)+(col(i)&1)/2,
  dist=(i,j)=>{
   const dx=Math.abs(col(i)-col(j));
   return dx+Math.max(0,Math.abs(gridRow(i)-gridRow(j))-dx/2)
- },
- city=pos(30,19),gate=pos(11,14),hill=pos(14,19),
- locations={[city]:'南郑',[gate]:'古阳平关',[hill]:'定军山',[pos(6,22)]:'金牛道',[pos(11,4)]:'陈仓道',[pos(28,4)]:'褒斜道',[pos(21,2)]:'秦 岭',[pos(24,29)]:'大巴山',[pos(37,16)]:'汉 水',[pos(21,14)]:'汉中盆地'};
-const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
-const sources=[pos(6,31),pos(20,1)];
-locations[sources[0]]='成都';locations[sources[1]]='长安';
-// Square grid: each city occupies two columns on two successive rows.
-const footprint=(c,r)=>[pos(c,r),pos(c+1,r),pos(c,r+1),pos(c+1,r+1)];
-const cities=new Map([[city,footprint(29,19)],[sources[0],footprint(6,31)],[sources[1],footprint(20,0)]]);
+ };
+const siteByName=new Map(battleMap.sites.map(s=>[s.name,s]));
+function anchor(name,type='city'){
+ const site=siteByName.get(name);
+ if(site?.type!==type)throw Error('汉中之战缺少'+name);
+ return site.tiles[0]
+}
+const city=anchor('南郑'),gate=anchor('阳平关','pass'),sources=[anchor('成都'),anchor('长安')];
+const locations=Object.fromEntries(battleMap.labels.map(({i,name})=>[i,name]));
+const cities=new Map(),siteAt=new Map(),land=battleMap.land.slice();
+for(const site of battleMap.sites){
+ const p=site.tiles[0];
+ siteAt.set(p,site);locations[p]=site.name;
+ if(site.type==='city')cities.set(p,site.tiles);
+ for(const i of site.tiles)land[i]=site.type==='city'?'城池':'关隘';
+}
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
-const trunks=[
- [seq(13,i=>pos(6,31-i)),[...seq(13,i=>pos(6,31-i)),pos(5,19),pos(4,19),pos(3,19)]],
- [[...seq(10,i=>pos(20-i,1)),...seq(11,i=>pos(11,i+2))],
-  [...seq(9,i=>pos(20+i,1)),...seq(12,i=>pos(28,i+2))]]
-];
-const roads=new Set(trunks.flat(2)),depots=campaign?[]:trunks.flat().map(t=>t.at(-1));
-depots.forEach((p,i)=>locations[p]=i<2?'刘军粮栈':'曹军粮栈');
-const land=cells.map(i=>{
- const r=row(i),c=col(i),seed=(i*71+c*c*23+r*r*11)%101;
- if(cityCells.has(i))return '城池';
- if(i===gate)return '关隘';
- if(depots.includes(i))return '营垒';
- if(campaign&&((r>=23&&r<=30&&[5,7].includes(c))||(r>=2&&r<=10&&[20,21].includes(c))))return '山地';
- if(roads.has(i))return campaign?(r<11||r>22?'山地':'平原'):'古道';
- if(r===16)return [5,11,18,26,33,41].includes(c)?'渡口':'汉水';
- if(r<6||r>27||((r<10||r>23)&&seed<45))return '险峰';
- if(r<11||r>22||r===19&&c>=12&&c<=16)return '山地';
- return seed<17?'林地':seed<32?'丘陵':'平原'
+const pass=i=>land[i]!=='城池'&&!!rules.terrain[land[i]];
+const near=cells.map(i=>{
+ const c=col(i),r=row(i),d=c%2?1:-1;
+ return [[c,r-1],[c,r+1],[c-1,r],[c+1,r],[c-1,r+d],[c+1,r+d]]
+ .filter(([a,b])=>a>=0&&a<W&&b>=0&&b<H).map(([a,b])=>pos(a,b)).filter(pass)
 });
-const pass=i=>land[i]!=='城池'&&!!rules.terrain[land[i]],near=cells.map(i=>cells.filter(j=>dist(i,j)===1&&pass(j)));
 const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
 const exits=new Map([...cities.keys()].map(i=>[i,perimeter(i)]));
+// 从本方粮源向阳平关搜索，沿实际可通行的格子展开。
+function distances(start,blocked=new Set()){
+ const q=start.filter(i=>!blocked.has(i)),d=[];
+ for(const i of q)d[i]=0;
+ for(const i of q)for(const j of near[i])if(d[j]==null&&!blocked.has(j)){d[j]=d[i]+1;q.push(j)}
+ return d
+}
+const depots=[],deploymentCells=[];
+function fieldDeployment(){
+ const front=distances([gate]),taken=new Set();
+ for(const s of [1,0]){
+  // 后部署的一方不能穿过敌阵到达关隘另一侧。
+  const blocked=new Set(deploymentCells.flatMap(i=>[i,...near[i]]));
+  let home=distances(exits.get(sources[s]),blocked);
+  if(home.filter(Number.isFinite).length<10)home=distances(exits.get(sources[s]));
+  const score=i=>(front[i]??dist(i,gate))*3+home[i];
+  const candidates=cells.filter(i=>home[i]!=null&&!taken.has(i)&&(s||i!==gate))
+    .sort((a,b)=>score(a)-score(b)||a-b);
+  const pick=i=>{taken.add(i);return i};
+  const ids=roster.map((_,i)=>i).filter(i=>roster[i][1]===s);
+  ids.sort((a,b)=>Number(roster[b][0]==='张郃')-Number(roster[a][0]==='张郃'));
+  const opponents=new Set(deploymentCells.filter(Number.isInteger));
+  for(const id of ids){
+   const i=candidates.find(i=>!taken.has(i)&&(s||front[i]>=3||front[i]==null)&&
+     (s||!near[i].some(j=>opponents.has(j))))??candidates.find(i=>!taken.has(i));
+   if(i==null)throw Error('粮源周围可用格不足，无法部署');
+   deploymentCells[id]=pick(i)
+  }
+  const rear=candidates.filter(i=>!taken.has(i)&&land[i]!=='关隘'&&!locations[i]&&home[i]<home[deploymentCells[s*10]]);
+  for(const i of rear.slice(0,2)){
+   depots.push(pick(i));land[i]='营垒';locations[i]=s?'曹军粮栈':'刘军粮栈'
+  }
+ }
+}
 const roster=[
- ['刘备',7,14,0,8000,85,74,80,92,3],['赵云',8,13,1,5000,83,93,77,68,6],
- ['黄忠',9,15,2,5000,85,91,69,52,6],['张飞',8,18,0,6000,87,96,67,36,3],
- ['马超',6,13,1,5000,83,94,57,37,3],['魏延',9,18,0,5000,84,89,77,54,1],
- ['严颜',7,20,2,4000,74,78,66,63,3],['刘封',6,15,1,4000,70,80,54,45,1],
- ['高翔',5,19,0,4000,65,69,57,45,0],['陈式',8,21,0,4000,67,71,54,43,0],
- ['夏侯渊',13,14,1,8000,86,86,69,63,6],['张郃',11,14,0,6000,90,86,84,69,6],
- ['郭淮',13,12,2,4000,85,72,85,81,3],['徐晃',14,18,0,6000,87,87,77,60,3],
- ['曹洪',16,15,1,5000,74,81,57,60,3],['曹休',17,18,1,4000,77,77,68,61,1],
- ['杜袭',31,19,0,4000,68,52,81,86,0],['张既',26,13,2,4000,72,52,82,90,1],
- ['王平',15,20,0,5000,82,75,78,58,1],['夏侯尚',19,14,2,4000,79,75,77,71,1]
+ ['刘备',0,'成都',0,8000,85,74,80,92,3],['赵云',0,'成都',1,5000,83,93,77,68,6],
+ ['黄忠',0,'成都',2,5000,85,91,69,52,6],['张飞',0,'成都',0,6000,87,96,67,36,3],
+ ['马超',0,'成都',1,5000,83,94,57,37,3],['魏延',0,'成都',0,5000,84,89,77,54,1],
+ ['严颜',0,'成都',2,4000,74,78,66,63,3],['刘封',0,'成都',1,4000,70,80,54,45,1],
+ ['高翔',0,'成都',0,4000,65,69,57,45,0],['陈式',0,'成都',0,4000,67,71,54,43,0],
+ ['夏侯渊',1,'长安',1,8000,86,86,69,63,6],['张郃',1,'长安',0,6000,90,86,84,69,6],
+ ['郭淮',1,'长安',2,4000,85,72,85,81,3],['徐晃',1,'长安',0,6000,87,87,77,60,3],
+ ['曹洪',1,'长安',1,5000,74,81,57,60,3],['曹休',1,'长安',1,4000,77,77,68,61,1],
+ ['杜袭',1,'南郑',0,4000,68,52,81,86,0],['张既',1,'长安',2,4000,72,52,82,90,1],
+ ['王平',1,'长安',0,5000,82,75,78,58,1],['夏侯尚',1,'长安',2,4000,79,75,77,71,1]
 ];
+if(!campaign)fieldDeployment();
 const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],names=['刘备军','曹军'],types=['步','骑','弓'];
 let army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
@@ -78,10 +106,10 @@ const difficulties=[
  {name:'高级',troops:1.2,xp:3,cap:115}
 ];
 function init(player=0,difficulty=1){
- army=roster.map(([name,c,r,k,hp,t,w,int,poli,xp],id)=>{
-  const s=+(id>=10),d=difficulties[s===player?1:difficulty];
+ army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
+  const d=difficulties[s===player?1:difficulty];
   hp=Math.round(hp*d.troops);
-  return {id,s,p:pos(c,r),k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
+  return {id,s,p:campaign?anchor(home):deploymentCells[id],k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
  });
  round=1;side=held=0;secured=continuous=false;historyLog=['阳平对峙 · 夺取南郑，守住粮道'];if(campaign)startRealm(player,difficulty);refresh()
 }
@@ -279,7 +307,7 @@ function ai(u){
  };
  const position=p=>{
   const d=nearest(p),support=friends.filter(v=>dist(v.p,p)<=2).length;
-  const pressure=zoc(u,p),road=!campaign&&trunks[1-u.s].some(t=>t.includes(p));
+  const pressure=zoc(u,p),road=!campaign&&living(1-u.s).some(v=>lines[v.s][v.p]?.includes(p));
   const probe={...u,p},power=stats(probe);
   return -d*120-(goal===null?0:(campaign?(cityRoutes.get(goal)[p]??100):cityDistance(p))*190)+(goal!==null&&(campaign?cityRoutes.get(goal)[p]:cityDistance(p))===1?1200:0)
    +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60

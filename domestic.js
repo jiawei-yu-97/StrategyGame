@@ -48,7 +48,7 @@ function startRealm(human,difficulty){
    budget:[300,300,300],build:poor?[0,0,0,1,0,0]:[1,1,1,1,0,1],queue:[],report:'尚未结算'})
  }
  for(const u of army){
-  assign(u,roster[u.id][0]);u.p=u.home=u.id===16?city:sources[u.s];
+  assign(u,roster[u.id][0]);u.home=u.p;
   u.train=2;u.credit=0
  }
  historyLog=['汉中迁民 · 杜袭守南郑，刘军自成都北进'];settle(0)

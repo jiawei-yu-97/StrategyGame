@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const code=['officers','battle','domestic','policy','siege'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const code=['officers','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();

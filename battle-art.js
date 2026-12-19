@@ -39,60 +39,20 @@ function paintedFeature(t,i){
  return `<image href="assets/field/${asset}.png" transform="scale(${mirror} 1)" x="${-width/2}" y="${offset-height/2}" width="${width}" height="${height}" preserveAspectRatio="none"/>`
 }
 function paintedLandscape(x,y){
- let ground=fieldDefs+'<image href="assets/field/qinling.jpg" y="-90" width="2822" height="2060" preserveAspectRatio="none"/>';
- let details='',grid='',buildings='';
- for(const i of cells){
-  const t=land[i],at=(body,opacity=1)=>'<g opacity="'+opacity+'" transform="translate('+x(i)+' '+y(i)+')">'+body+'</g>';
-  if(t==='城池')continue;
-  if(t==='古道')ground+=at(tileShape('#c7be89'),.58);
-  if(t==='平原'&&cityDistance(i)<5)ground+=at(tileShape('url(#ground-farm)'),.24);
-  if(pass(i))grid+='M'+(x(i)-31)+' '+(y(i)-27)+'h62v54h-62Z';
-  const depth=Math.min(row(i),H-1-row(i));
-  // Let the painted massif span the back rows. Mark walkable slopes with grid and grass.
-  if(t==='山地'&&depth<=10){
-   ground+=at(tileShape('#ced396'),.43);
-   details+=at('<path d="M-11 4l6-8 3 4 5-8 9 12Z" fill="#59664c" stroke="#e4e2be" stroke-width=".9"/>',.8);
-   continue
+  let water='',grid='',forts='';
+  for(const i of cells){
+   const left=x(i)-31,top=y(i)-27;
+   if(land[i]==='水域'||land[i]==='渡口')water+=`<rect x="${left}" y="${top}" width="62" height="54" fill="url(#ground-water)" opacity=".8"/>`;
+   if(['关隘','营垒'].includes(land[i]))forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
+   if(pass(i))grid+=`M${left} ${top}h62v54h-62Z`;
   }
-  if(t==='险峰'&&depth<8)continue;
-  const detail=paintedFeature(t,i);
-  if(!detail)continue;
-  if(t==='险峰'){
-   details+=at('<g transform="translate(0 -4) scale(.88)">'+detail+'</g>')
-  }else if(['山地','林地','丘陵'].includes(t))details+=at(detail);
-  else buildings+=at(detail)
+  return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".23" stroke-width=".8"/>`;
  }
- // Shoreline stays inside the river row. Crossings use actual ford coordinates.
- const river=cells.filter(i=>land[i]==='汉水'||land[i]==='渡口');
- const curve=pts=>{
-  let d='M'+pts[0];
-  for(let i=1;i<pts.length-1;i++){
-   const [a,b]=pts[i],[c,e]=pts[i+1];
-   d+=' Q'+a+','+b+' '+(a+c)/2+','+(b+e)/2
-  }
-  return d+' L'+pts.at(-1)
- };
- const path=curve([[-40,y(river[0])],...river.map(i=>[x(i),y(i)+Math.sin(i*.65)*7]),[2860,y(river[0])]]);
- const stroke=(d,color,w)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
- const banks=river.map(i=>[-1,1].map(sign=>{
-  const shift=18*Math.sin(i*17+sign);
-  return '<g transform="translate('+(x(i)+shift)+' '+(y(i)+Math.sin(i*.65)*7+sign*23)+') scale('+(0.45+Math.abs(shift)/27)+')">'+
-   '<path d="M-15 0l5 -2 5 1 3 -3 5 1 2 3 7 1 2 2h-26Z" fill="#838569" stroke="#ded6b5" stroke-width=".7"/>'+
-   '<path d="M-5 0l4 -3 3 1 -3 2Z" fill="#ded6b5"/></g>'
- }).join('')).join('');
- const water=stroke(path,'#596953',50)+stroke(path,'#ded3af',47)+stroke(path,'url(#ground-water)',43)+stroke(path,'#50998788',42);
- let roads='';
- for(const route of campaign?[]:trunks.flat()){
-  const d=curve(route.map(i=>[x(i),y(i)]));
-  roads+=stroke(d,'#8a744b',9)+stroke(d,'#edd39f',6)
- }
- const lattice='<g fill="none" stroke="#fff7d3" stroke-linejoin="round"><path d="'+grid+'" opacity=".08" stroke-width="3"/><path d="'+grid+'" opacity=".23" stroke-width=".8"/></g>';
- return ground+details+water+banks+roads+lattice+buildings
-}
 function terrainTile(t,i,v){
- if(v===3)return (t==='汉水'||t==='渡口'?'<rect x="-32" y="-28" width="64" height="56" fill="url(#ground-water)"/>':tileShape('url(#ground-grass)','#fffae321'))+paintedFeature(t,i);
+ if(t==='汉水')t='水域';
+ if(v===3)return (t==='水域'||t==='渡口'?'<rect x="-32" y="-28" width="64" height="56" fill="url(#ground-water)"/>':tileShape('url(#ground-grass)','#fffae321'))+paintedFeature(t,i);
 
- const n=['平原','林地','丘陵','山地','险峰','汉水','渡口','古道'].indexOf(t);
+ const n=['平原','林地','丘陵','山地','险峰','水域','渡口','古道'].indexOf(t);
  const c=terrainColors[v][n]||'#c49761',j=i*17%9-4;
  if(n===4){
   const peak=v===1?'<path d="M-34 25Q-12 10 -4 -28L4 -31 12 -8 34 28" fill="#596c69"/><path d="M-29 21L2 -31 -6 0 -1 -4 -9 12" fill="#c7cebc"/>':use('mt',j,1,1.21);
