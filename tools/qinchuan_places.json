@@ -1,0 +1,101 @@
+[
+  {
+    "name": "成都",
+    "modern": "成都",
+    "lon": 104.07,
+    "lat": 30.66,
+    "type": "city",
+    "note": "秦汉大城内天府广场东北发现东汉至蜀汉建筑基址，坐标为城内参考点。",
+    "source": "https://www.cdmuseum.com/xinwen/202011/1691.html"
+  },
+  {
+    "name": "南郑",
+    "modern": "汉中",
+    "lon": 107.045,
+    "lat": 33.083,
+    "type": "city",
+    "note": "取汉台旧城东北侧附近。隋代曾迁城，三国城界待核。",
+    "source": "https://www.htq.gov.cn/hzshtqzf/zjht/lswh/200906/af5e36518629f0291a8b0d43b48ba59b.shtml"
+  },
+  {
+    "name": "江州",
+    "modern": "重庆",
+    "lon": 106.583,
+    "lat": 29.577,
+    "type": "city",
+    "note": "采用嘉陵江北岸江北嘴北府城说。蜀汉后期城址有变化。",
+    "source": "https://dfz.cq.gov.cn/zqlswh/rwby_417819/202311/t20231102_12510077.html"
+  },
+  {
+    "name": "长安",
+    "modern": "西安",
+    "lon": 108.89,
+    "lat": 34.33,
+    "type": "city",
+    "note": "汉长安城位于今西安西北，取遗址范围参考点。",
+    "source": "https://zh.wikipedia.org/wiki/汉长安城"
+  },
+  {
+    "name": "冀县",
+    "modern": "天水地区",
+    "lon": 105.3,
+    "lat": 34.74,
+    "type": "city",
+    "note": "约220年天水郡治冀县，取今甘谷县城西大沙沟一带。毛家坪等说仍有争议。",
+    "source": "https://gansu.gscn.com.cn/system/2019/07/17/012187560.shtml"
+  },
+  {
+    "name": "涪县",
+    "modern": "绵阳",
+    "lon": 104.775,
+    "lat": 31.47,
+    "type": "city",
+    "note": "取游仙开元场、芙蓉溪附近的汉涪县城址。",
+    "source": "https://m.thepaper.cn/baijiahao_8295384"
+  },
+  {
+    "name": "大散关",
+    "modern": "宝鸡",
+    "lon": 107.01,
+    "lat": 34.27,
+    "type": "pass",
+    "note": "清姜河谷关隘，现存考古城址主要为宋元，汉末具体关址待核。",
+    "source": "https://www.baoji.gov.cn/col26/col95/202005/t20200519_10524.html"
+  },
+  {
+    "name": "阳平关",
+    "modern": "勉县",
+    "lon": 106.61,
+    "lat": 33.15,
+    "type": "pass",
+    "note": "取勉县武侯镇一带的古阳平关，非今宁强阳平关镇。",
+    "source": "https://zh.wikipedia.org/wiki/阳平关"
+  },
+  {
+    "name": "剑门关",
+    "modern": "剑阁",
+    "lon": 105.57,
+    "lat": 32.215,
+    "type": "pass",
+    "note": "取剑门山峡口参考点，关楼历代重建，设关年代有分歧。",
+    "source": "https://www.scsqw.cn/upload/main/contentmanage/article/file/2025/06/16/202506161514578299.pdf"
+  },
+  {
+    "name": "葭萌关",
+    "modern": "广元",
+    "lon": 105.714,
+    "lat": 32.326,
+    "type": "pass",
+    "note": "昭化附近为候选区域，具体关口位置尚有争议。",
+    "source": "https://www.jinshasitemuseum.com/seardetail/2656"
+  },
+  {
+    "name": "子午关",
+    "modern": "长安南部",
+    "lon": 108.9,
+    "lat": 34.0,
+    "type": "pass",
+    "note": "古文献记县南百里，关与谷位置有争议，仅示意秦岭北侧范围。",
+    "source": "https://website.ncyu.edu.tw/ncyuhg/ServerFile/Get/95b6ec42-28d0-4eb0-8771-d9d3657b61a9?nodeId=45046&sId=97673"
+  }
+]

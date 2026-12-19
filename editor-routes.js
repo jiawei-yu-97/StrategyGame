@@ -1,6 +1,7 @@
 'use strict';
 window.Routes = (() => {
   let tool, filter, width;
+  const MAJOR = new Set(['长江', '汉江', '嘉陵江', '岷江', '渭河']);
   const ensure = () => {
     for (const p of ['routes', 'streams', 'waters']) grid[p] ||= {}
   };
@@ -31,93 +32,18 @@ window.Routes = (() => {
     return out
   }
 
-  // A river follows connected cell boundaries. Vertices are represented in
-  // half-row units, which avoids floating point matching at staggered columns.
-  function vertexEdges(k) {
-    const c = k % grid.n,
-      r = Math.floor(k / grid.n),
-      result = [];
-    for (const [j] of neighbors(k)) {
-      const d = j % grid.n,
-        q = Math.floor(j / grid.n);
-      let p;
-      if (c === d) {
-        const y = 2 * Math.max(r, q) + (c & 1);
-        p = [
-          [c, y],
-          [c + 1, y]
-        ]
-      } else {
-        const x = Math.max(c, d),
-          y = Math.max(2 * r + (c & 1), 2 * q + (d & 1));
-        p = [
-          [x, y],
-          [x, y + 1]
-        ]
-      }
-      result.push({
-        key: edgeKey(k, j),
-        p
-      });
-    }
-    return result;
-  }
-
-  function riverBetween(a, b, value, batch) {
-    if (a < 0 || b < 0 || a === b) return;
-    const cells = new Set([...path(a, b)]);
-    for (const k of [...cells])
-      for (const [j] of neighbors(k)) cells.add(j);
-    const edges = new Map();
-    for (const k of cells)
-      for (const e of vertexEdges(k)) edges.set(e.key, e);
-    const graph = new Map(),
-      id = p => p.join(',');
-    for (const e of edges.values())
-      for (let i = 0; i < 2; i++) {
-        const from = id(e.p[i]),
-          to = id(e.p[1 - i]);
-        if (!graph.has(from)) graph.set(from, []);
-        graph.get(from).push([to, e.key]);
-      }
-    const center = k => {
-      const [x, y] = origin(k);
-      return [(x - grid.bounds[0]) / grid.dx + .5, 2 * (y - grid.bounds[1]) / grid.dy + 1]
-    };
-    const nearest = p => [...graph.keys()].sort((u, v) => {
-      const dist = s => {
-        const [x, y] = s.split(',').map(Number);
-        return Math.hypot((x - p[0]) * grid.dx * aspect, (y - p[1]) * grid.dy / 2)
-      };
-      return dist(u) - dist(v) || u.localeCompare(v)
-    })[0];
-    const start = nearest(center(a)),
-      end = nearest(center(b));
-    if (!start || !end) return;
-    const queue = [start],
-      seen = new Map([
-        [start, null]
-      ]);
-    for (let i = 0; i < queue.length && !seen.has(end); i++)
-      for (const [next, key] of graph.get(queue[i]) || [])
-        if (!seen.has(next)) {
-          seen.set(next, [queue[i], key]);
-          queue.push(next)
-        }
-    let current = end;
-    while (current !== start && seen.has(current)) {
-      const previous = seen.get(current);
-      if (!previous) break;
-      put('streams', previous[1], value, batch);
-      current = previous[0]
-    }
-  }
-
   function stroke(a, b, batch) {
     if (b < 0) return;
     ensure();
     const p = path(a, b),
       v = tool.value;
+    if (v === 'water' || v === 'eraseWater') {
+      for (const k of p){
+        if(v==='water'&&grid.occupied.has(k)){msg('城关占地保留，不能涂成水域');continue}
+        put('waters',String(k),v==='water'?grid.waters[k]||'手绘':undefined,batch);
+      }
+      return;
+    }
     if (v === 'erase') {
       for (const k of p) {
         put('waters', String(k), undefined, batch);
@@ -129,21 +55,24 @@ window.Routes = (() => {
       }
       return
     }
-    if (v === 'river') {
-      riverBetween(a, b, '手绘', batch);
-      return
-    }
     for (let i = 1; i < p.length; i++) put('routes', edgeKey(p[i - 1], p[i]), v, batch)
   }
 
+  // Follow the Sichuan Min through the named distributaries near Dujiangyan.
+  function mainName(name,p){
+    const lon=103+p[0]/360,lat=35-p[1]/360;
+    if(name==='岷江' && lon>104 && lat>32)return null;
+    if(name==='金马河'&&lon<103.7&&lat>31||name==='南河'&&Math.abs(lon-103.828)<.004&&Math.abs(lat-30.407)<.004)return '岷江';
+    return name;
+  }
   function refresh() {
     const names = new Map();
     for (const crossings of grid.rivers.values())
       for (const [name, tier] of crossings) names.set(name, tier);
     const collator = new Intl.Collator('zh-CN');
-    filter.replaceChildren(new Option('全部主要河道', ''));
-    for (const [name] of [...names].sort(([a, i], [b, j]) => i - j || collator.compare(a, b))) {
-      if (name !== '未命名河道') filter.add(new Option(name, name));
+    filter.replaceChildren(new Option('全部大河', ''));
+    for (const [name, tier] of [...names].sort(([a, i], [b, j]) => i - j || collator.compare(a, b))) {
+      if (MAJOR.has(name)) filter.add(new Option(name, name));
     }
   }
 
@@ -158,7 +87,7 @@ window.Routes = (() => {
   function extend(k, dir, batch) {
     const [name, vx, vy] = dir;
     put('waters', String(k), name, batch);
-    if (+width.value === 1) return;
+    if (dir[3] === 1) return;
     const [cx, cy] = origin(k);
     const options = neighbors(k).map(([j]) => {
       const [x, y] = origin(j), dx = (x - cx) * aspect, dy = y - cy;
@@ -172,15 +101,44 @@ window.Routes = (() => {
       right = options.find(v => v.side < 0);
     const first = left || right;
     if (first) put('waters', String(first.j), name, batch);
-    if (+width.value === 3 && left && right) put('waters', String(right.j), name, batch);
+    if (dir[3] === 3 && left && right) put('waters', String(right.j), name, batch);
   }
 
-  function generate() {
+  function bypass(g,batch){
+    const taken=new Set(g.occupied.keys());
+    // Keep all five parts of city footprints dry. Reconnect only through cells
+    // immediately beside the walls or through existing reaches of the same river.
+    const banks=new Map();
+    for(const k of taken){
+      const name=g.waters[k];
+      if(!name)continue;
+      if(!banks.has(name))banks.set(name,new Set());
+      for(const [j] of neighbors(k))if(!taken.has(j)&&g.waters[j]===name)banks.get(name).add(j);
+      put('waters',String(k),undefined,batch);
+    }
+    for(const [name,ends] of banks){
+      const first=ends.values().next().value;
+      if(first==null)continue;
+      const queue=[first],prev=new Map([[first,null]]);
+      for(const k of queue){
+        for(const [j] of neighbors(k)){
+          if(prev.has(j)||taken.has(j)||g.waters[j]&&g.waters[j]!==name)continue;
+          if(g.waters[j]!==name&&!neighbors(j).some(([n])=>taken.has(n)))continue;
+          prev.set(j,k);queue.push(j);
+        }
+      }
+      for(const k of ends)if(prev.has(k)){
+        for(let j=k;j!=null;j=prev.get(j))put('waters',String(j),name,batch);
+      }
+    }
+  }
+  function generate(selected = filter.value, riverWidth = +width.value, quiet = false) {
     const batch = [],
       cells = new Map(),
       names = new Set();
-    for (const [tier, name, points] of window.RIVERS) {
-      if (filter.value ? name !== filter.value : tier !== 1) continue;
+    for (const [tier, raw, points] of window.RIVERS) {
+      const name=mainName(raw,points);
+      if (selected ? name !== selected : !MAJOR.has(name)) continue;
       names.add(name);
       let previous = -1;
       for (let i = 0; i < points.length - 2; i += 2) {
@@ -197,30 +155,29 @@ window.Routes = (() => {
             continue
           }
           if (previous === k) continue;
-          if (+width.value) {
+          {
             for (const cell of path(previous, k))
-              if (!cells.has(cell)) cells.set(cell, [name, (u - x) * aspect, v - y]);
-          } else riverBetween(previous, k, name, batch);
+              if (!cells.has(cell)) cells.set(cell, [name, (u - x) * aspect, v - y, riverWidth]);
+          }
           previous = k;
         }
       }
     }
     // Regeneration replaces just the selected named river and preserves hand-drawn lines.
-    const newEdges = new Set(batch.map(change => change[1]));
-    if (!cells.size && !newEdges.size) {
-      msg('没有新增河段。请检查当前范围或已有线路。');
-      return
+    if (!cells.size) {
+      if (!quiet) msg('没有新增河段。请检查当前范围或已有线路。');
+      return 0
     }
     for (const [key, value] of Object.entries(grid.streams)) {
-      if (names.has(value) && !newEdges.has(key)) put('streams', key, undefined, batch);
+      if (names.has(value)) put('streams', key, undefined, batch);
     }
     clear(batch, ['waters'], name => names.has(name));
     for (const [k, dir] of cells) extend(k, dir, batch);
-    record(batch);
-    update();
-    const count = Object.values(+width.value ? grid.waters : grid.streams).filter(name => names.has(name))
+    if (!quiet) { bypass(grid,batch);record(batch);update(); }
+    const count = Object.values(grid.waters).filter(name => names.has(name))
       .length;
-    msg((filter.value || '主要河道') + ' · ' + count + (+width.value ? ' 个水域格' : ' 条共边') + ' · 可撤销');
+    if (!quiet) msg((selected || '主要河道') + ' · ' + count + ' 个水域格 · 可撤销');
+    return count;
   }
 
   function init() {
@@ -228,16 +185,16 @@ window.Routes = (() => {
     section.id = 'routePanel';
     section.innerHTML = `
    <h3>从真实河道生成</h3>
-   <div class="row"><select id="riverName" class="grow" title="只列出当前格网内有名称的河道。主河排在前面。"></select>
-   <select id="riverWidth" title="格边河不占格。水域按目标格宽向两岸扩展，弯道可能更宽。">
-    <option value="0">格边河</option><option value="1">1 格水域</option><option value="2">2 格水域</option><option value="3">3 格水域</option>
+   <div class="row"><select id="riverName" class="grow" title="只生成长江、汉江、嘉陵江、岷江、渭河。其余支流按可涉渡处理。"></select>
+   <select id="riverWidth" title="水域按目标格宽向两岸扩展，弯道可能更宽。">
+    <option value="1">1 格水域</option><option value="2">2 格水域</option><option value="3">3 格水域</option>
    </select></div>
    <div class="row"><button id="makeRiver" class="gold" title="替换同名游戏河道，保留原始河线和手绘道路。">生成河道</button>
    <button id="clearRoutes" title="清空全部游戏河道和道路，不删除真实水系。可整批撤销。">清空路网与河道</button></div>
-   <small>蓝线沿格边，蓝色填充占格。再次生成会替换同名河道，弯道与交汇处宽度可能变化。</small>
+   <small>蓝色填充占格。再次生成会替换同名河道，弯道与交汇处宽度可能变化。</small>
    <h3 style="margin-top:18px">手绘线路</h3>
-   <div class="row"><select id="routeTool" class="grow" title="沿格心连线画道路，沿共边画河。擦除会移除经过格上的水域及相连的道路和格边河。">
-    <option value="road">道路</option><option value="mountain">山道</option><option value="plank">栈道</option><option value="river">格边河</option><option value="erase">擦除</option>
+   <div class="row"><select id="routeTool" class="grow" title="沿格心连线画道路或水域。只擦水域保留道路。擦除会清除水域及相连道路。">
+    <option value="road">道路</option><option value="mountain">山道</option><option value="plank">栈道</option><option value="water">手绘水域</option><option value="eraseWater">只擦水域</option><option value="erase">擦除</option>
    </select><button id="startRoute" title="开启后拖过连续格子，每笔可撤销。切到浏览即可退出。">开始手绘</button></div>
    <small>道路为实线，山道为虚线，栈道为点线。线路只记录位置，不改写手动通行规则。</small>`;
     $('brush').closest('section').after(section);
@@ -252,27 +209,22 @@ window.Routes = (() => {
       update();
       msg(batch.length ? '已清空道路与游戏河道，可撤销' : '没有需要清除的线路');
     };
-    $('makeRiver').onclick = generate;
+    $('makeRiver').onclick = () => generate();
   }
 
-  function draw() {
+  function draw(game = false) {
     ensure();
     ctx.save();
-    for (const key of Object.keys(grid.waters)) {
+    if (!game) for (const key of Object.keys(grid.waters)) {
       const [x, y] = origin(+key);
       if (X(x + grid.dx) < 0 || X(x) > vw || Y(y + grid.dy) < 0 || Y(y) > vh) continue;
       ctx.fillStyle = '#087fbd99';
       ctx.fillRect(X(x), Y(y), grid.dx * aspect * scale, grid.dy * scale)
     }
-    for (const [group, color] of [
-        ['streams', '#087bc2'],
-        ['routes', '#a05a2c']
-      ])
-      for (const [key, v] of Object.entries(grid[group])) {
+    for (const [key, v] of Object.entries(grid.routes)) {
         const [a, b] = key.split('-').map(Number);
         let p;
-        if (group === 'streams') p = segment(a, b);
-        else {
+        {
           const [x, y] = origin(a), [u, w] = origin(b);
           p = [x + grid.dx / 2, y + grid.dy / 2, u + grid.dx / 2, w + grid.dy / 2]
         }
@@ -281,13 +233,13 @@ window.Routes = (() => {
         ctx.beginPath();
         ctx.moveTo(X(p[0]), Y(p[1]));
         ctx.lineTo(X(p[2]), Y(p[3]));
-        ctx.lineWidth = group === 'streams' ? 4.5 : 4;
-        ctx.strokeStyle = group === 'streams' ? '#e2f9ff' : '#4e3022';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#4e3022';
         ctx.setLineDash([]);
         ctx.stroke();
-        ctx.strokeStyle = group === 'streams' ? color : v === 'road' ? '#ffd592' : v === 'mountain' ?
+        ctx.strokeStyle = v === 'road' ? '#ffd592' : v === 'mountain' ?
           '#ffd695' : '#fff3d9';
-        ctx.lineWidth = group === 'streams' ? 2.8 : 2.3;
+        ctx.lineWidth = 2.3;
         ctx.setLineDash(v === 'mountain' ? [4, 3] : v === 'plank' ? [2, 2] : []);
         ctx.stroke()
       }
@@ -305,7 +257,7 @@ window.Routes = (() => {
         mountain: '山道',
         plank: '栈道'
       })[grid.routes[key]]);
-      if (grid.streams[key]) items.push('格边河 ' + grid.streams[key])
+
     }
     return [...new Set(items)].join('、')
   }
@@ -328,7 +280,16 @@ window.Routes = (() => {
       g[group] = obj
     }
   }
+  function seed(g) {
+    if (g !== grid) throw Error('请先安装目标格网');
+    ensure();
+    const result = {};
+    for (const name of [...MAJOR].reverse()) result[name] = generate(name, name === '长江' ? 2 : 1, true);
+    result.total = Object.keys(grid.waters).length;
+    return result;
+  }
   return {
+    mainName,seed,bypass,
     init,
     refresh,
     draw,

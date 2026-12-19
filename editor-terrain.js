@@ -5,7 +5,7 @@ window.Terrain = (() => {
     dy = 111200 / 360,
     dx = dy * Math.cos(32 * Math.PI / 180),
     N = W * H;
-  let angles, heights, channels, seen, queue, source;
+  let angles, heights, channels, seen, queue, source, components, componentId;
 
   function prepare(p) {
     if (source === p) return;
@@ -13,6 +13,8 @@ window.Terrain = (() => {
     heights = new Uint16Array(N);
     angles = new Uint8Array(N);
     channels = new Uint8Array(N);
+    components = new Int32Array(N);
+    componentId = 0;
     seen = new Uint8Array(N);
     queue = new Int32Array(1024);
     for (let i = 0; i < N; i++) heights[i] = p[4 * i] * 256 + p[4 * i + 1];
@@ -46,18 +48,20 @@ window.Terrain = (() => {
         count++;
         seen[i] = 0;
         channels[i] = 0;
+        components[i] = 0;
       }
     const s = sum / count,
       f = 100 * flat / count,
       relief = hi - lo,
-      threshold = lo + relief * .3;
+      threshold = relief >= 100 ? lo + relief * .3 : hi;
     let valley = false;
     if (count > queue.length) queue = new Int32Array(count);
-    if (relief >= 100 && right - left >= 3 && bottom - top >= 3)
+    if (count > 0)
       for (let y = top; y < bottom; y++)
         for (let x = left; x < right; x++) {
           const start = y * W + x;
           if (seen[start] || heights[start] > threshold || angles[start] > 15) continue;
+          const label = ++componentId;
           let head = 0,
             tail = 0,
             sides = 0;
@@ -67,6 +71,7 @@ window.Terrain = (() => {
             const i = queue[head++],
               px = i % W,
               py = (i - px) / W;
+            components[i] = label;
             // Ignore contacts at a corner. A turning corridor must reach two central exits.
             const rx = (px - left + .5) / (right - left),
               ry = (py - top + .5) / (bottom - top);
@@ -78,19 +83,20 @@ window.Terrain = (() => {
               if (py === top) sides |= 4;
               if (py === bottom - 1) sides |= 8;
             }
-            if (px > left) add(i - 1);
-            if (px + 1 < right) add(i + 1);
-            if (py > top) add(i - W);
-            if (py + 1 < bottom) add(i + W);
+            if (px > left) add(i - 1,i,dx);
+            if (px + 1 < right) add(i + 1,i,dx);
+            if (py > top) add(i - W,i,dy);
+            if (py + 1 < bottom) add(i + W,i,dy);
           }
 
-          function add(i) {
+          function add(i,from,spacing) {
+            if(Math.abs(heights[from]-heights[i])>spacing*Math.tan(Math.PI/12))return;
             if (!seen[i] && heights[i] <= threshold && angles[i] <= 15) {
               seen[i] = 1;
               queue[tail++] = i
             }
           }
-          if ((sides & (sides - 1)) !== 0 && tail >= Math.min(right - left, bottom - top)) {
+          if (relief >= 100 && right-left>=3 && bottom-top>=3 && (sides & (sides - 1)) !== 0 && tail >= Math.min(right - left, bottom - top)) {
             valley = true;
             for (let j = 0; j < tail; j++) channels[queue[j]] = 1;
           }
@@ -112,39 +118,54 @@ window.Terrain = (() => {
     return [Math.round(x), Math.round(y), Math.round(x + g.dx), Math.round(y + g.dy)]
   }
 
-  function joined(a, b, g) {
-    const A = bounds(a, g),
-      B = bounds(b, g);
+  // Each run belongs to a pair of cell-local components. Components are
+  // returned in the same order as the input cells for route continuity checks.
+  function outlet(a, b, g) {
+    if (!g.cells[a] || !g.cells[b]) return null;
+    const A = bounds(a, g), B = bounds(b, g), pairs = [];
     if (A[2] === B[0] || B[2] === A[0]) {
-      const l = A[2] === B[0] ? A : B,
-        r = l === A ? B : A;
-      for (let y = Math.max(l[1], r[1]); y < Math.min(l[3], r[3]); y++)
-        if (channels[y * W + l[2] - 1] && channels[y * W + r[0]]) return true;
+      const forward = A[2] === B[0], l = forward ? A : B, r = forward ? B : A;
+      for (let y = Math.max(l[1], r[1]); y < Math.min(l[3], r[3]); y++) {
+        const i = y * W + l[2] - 1, j = y * W + r[0];
+        pairs.push(forward ? [i,j,dy,dx] : [j,i,dy,dx]);
+      }
     } else if (A[3] === B[1] || B[3] === A[1]) {
-      const t = A[3] === B[1] ? A : B,
-        d = t === A ? B : A;
-      for (let x = Math.max(t[0], d[0]); x < Math.min(t[2], d[2]); x++)
-        if (channels[(t[3] - 1) * W + x] && channels[d[1] * W + x]) return true;
+      const forward = A[3] === B[1], t = forward ? A : B, d = forward ? B : A;
+      for (let x = Math.max(t[0], d[0]); x < Math.min(t[2], d[2]); x++) {
+        const i = (t[3] - 1) * W + x, j = d[1] * W + x;
+        pairs.push(forward ? [i,j,dx,dy] : [j,i,dx,dy]);
+      }
     }
-    return false;
+    const runs = []; let run = null;
+    for (const [i,j,width,spacing] of pairs) {
+      const delta = Math.abs(heights[i] - heights[j]);
+      const grade = Math.max(angles[i], angles[j], Math.atan(delta / spacing) * 180 / Math.PI);
+      const ca = components[i], cb = components[j];
+      if (grade <= 15 && ca && cb) {
+        if (!run || run.components[0] !== ca || run.components[1] !== cb) {
+          run = { width: 0, maxSlope: 0, maxHeightDifference: 0, components: [ca, cb] }; runs.push(run);
+        }
+        run.width += width;
+        run.maxSlope = Math.max(run.maxSlope, grade);
+        run.maxHeightDifference = Math.max(run.maxHeightDifference, delta);
+      } else run = null;
+    }
+    const easy=r=>r.width>=500 && r.maxHeightDifference<=45 && r.maxSlope<=10;
+    runs.sort((x,y) => Number(easy(y))-Number(easy(x)) || y.width - x.width);
+    return { width: runs[0]?.width || 0, maxSlope: runs[0]?.maxSlope ?? null,
+      maxHeightDifference: runs[0]?.maxHeightDifference ?? null, runs };
   }
-
   function passage(a, b, g) {
-    const x = g.cells[a],
-      y = g.cells[b];
-    if (!x || !y) return 2;
-    const grade = Math.max(x.slope || 0, y.slope || 0),
-      relief = Math.abs(x.z - y.z);
-    if (x.valley && y.valley && grade < 20 && relief < 300 && joined(a, b, g)) return 0;
-    if (grade >= 25 || relief >= 500) return 2;
-    if (grade >= 10 || relief >= 150 || Math.max(x.land, y.land) === 2) return 1;
-    return 0;
+    const out = outlet(a, b, g);
+    if (!out || !out.width) return 2;
+    return out.runs.some(run=>run.width>=500 && run.maxHeightDifference<=45 && run.maxSlope<=10) ? 0 : 1;
   }
   return {
     prepare,
     sample,
     slope,
     passage,
+    outlet,
     channel: i => channels[i]
   };
 })();
