@@ -85,6 +85,7 @@ def build():
                   access,edges:{},streams:{},waters:g.waters,coveredWaters:g.coveredWaters,sites,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
         }""",places)
         browser.close()
+    preset['mapNames']=json.loads((root/'tools/qinchuan_labels.json').read_text(encoding='utf8'))
     payload=json.dumps(preset,ensure_ascii=False,separators=(',',':'))
     (root/'qinchuan-10km.map').write_text(payload+'\n',encoding='utf8')
     (root/'qinchuan-map.js').write_text('window.QINCHUAN='+payload+';\n',encoding='utf8')

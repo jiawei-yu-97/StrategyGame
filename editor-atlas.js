@@ -154,5 +154,5 @@ window.Atlas=(()=>{
   }
   ctx.restore();
  }
- return {terrain,sites,locate,describe,footprint,siteLayer,gameWater};
+ return {labelBoxes:()=>labels,terrain,sites,locate,describe,footprint,siteLayer,gameWater};
 })();
