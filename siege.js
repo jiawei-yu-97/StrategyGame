@@ -10,6 +10,10 @@ const cityRoutes=new Map([...cities.keys()].map(p=>{
 }));
 const cityStrength=c=>stationed(c).reduce((n,u)=>n+u.hp,c.res);
 function campaignGoal(u){
+ if(invasion&&u.s===0&&scenario.fronts[generals[u.id]]){
+  const east=anchor('江州');
+  if(towns.get(east).s!==u.s)return east
+ }
  if(cityOwner()!==u.s)return city;
  if(u.s===1)return sources[0];
  return towns.get(sources[1]).s===1?sources[1]:null
@@ -23,7 +27,7 @@ function defenders(c){
  }
  const hp=cityStrength(c);
  const mean=key=>parts.reduce((v,t)=>v+t.hp*t[key],0)/Math.max(1,hp);
- return {parts,hp,org:mean('org'),atk:mean('atk'),def:mean('def')*rules.terrain.城池[1],p:mean('p')}
+ return {parts,hp,org:mean('org'),atk:mean('atk'),def:mean('def')*rules.terrain[land[c.p]][1],p:mean('p')}
 }
 function siege(u,c,to){
  const g=defenders(c),a=fieldStats(u);
@@ -32,8 +36,8 @@ function siege(u,c,to){
  const counter=Math.min(u.hp,Math.round(rules.damage*u.hp*g.atk/a.def));
  const loss=g.hp?Math.round((3+50*damage/g.hp)*(1.1-.002*g.p)):0;
  const self=Math.min(u.org,rules.costs[2]+(g.hp?Math.round((3+50*counter/u.hp)*(1.1-.002*a.p)):0));
- to??=cities.get(c.p).slice(1).reduce((i,j)=>dist(u.p,j)<dist(u.p,i)?j:i);
- return {kind:2,label:g.hp?'攻城':'占领',siege:c.p,to,damage,counter,loss,self,def:g.def,org:g.org,hp:g.hp}
+ to??=cities.get(c.p).reduce((i,j)=>dist(u.p,j)<dist(u.p,i)?j:i);
+ return {kind:2,label:g.hp?(isGate(c.p)?'攻关':'攻城'):'占领',siege:c.p,to,damage,counter,loss,self,def:g.def,org:g.org,hp:g.hp}
 }
 function campaignResult(end){
  if(towns.get(sources[0]).s===1)return [1,'攻占成都'];
@@ -60,7 +64,7 @@ function resolveSiege(u,a){
  u.xp+=2;
  const former=c.s;
  c.s=u.s;c.pros*=.6+u.poli*.0025;c.reserveOrg=caps[u.s];
- const refuge=towns.get(capital(former));
+ const refuge=former<0?null:towns.get(capital(former));
  if(refuge)refuge.free.push(...c.free,...(c.gov!==actingGovernor?[c.gov]:[]));
  c.free=[];c.gov=actingGovernor;c.policyRound=c.buildRound=0;
  historyLog.unshift(tag(u)+' 攻占'+place(c.p))

@@ -2,13 +2,13 @@ function productionCapacity(c) {
  const craft = 1 + politicsDelta(c) * economy.governor.craft;
  return [700,300].map((n,i) => Math.floor(c.build[i] * n * craft + 1e-9));
 }
-function economyStep(c, policy) {
+function economyStep(c, policy, production = true) {
  const { tax, draft } = policy;
  const { pop, pros, build: b } = c;
  const pol = politicsDelta(c);
  const bonus = k => 1 + pol * economy.governor[k];
  const growth = Math.round(pop * .012 * Math.max(0, 1 - pop / economy.capacity) * bonus('growth'));
- const n = Math.min(pop, Math.floor(pop * draft / 1000 * bonus('draft')));
+ const n = production ? Math.min(pop, Math.floor(pop * draft / 1000 * bonus('draft'))) : 0;
  const income = Math.floor(pop * tax / 2000 * (.25 + pros / 100) * (1 + b[2] * .2) * bonus('income'));
  const grain = Math.floor(pop * tax / 1000 * (.7 + pros / 200) * (1 + b[3] * .2) * bonus('income'));
  c.pop += growth - n;
@@ -18,7 +18,7 @@ function economyStep(c, policy) {
  c.pros = Math.min(100, Math.max(0, pros + 3 - tax * .18 + b[2] * .6 + pol * economy.governor.prosper));
  const capacity = productionCapacity(c);
  const made = [0, 0, 0];
- for (const k of [0, 2, 1]) {
+ for (const k of production ? [0, 2, 1] : []) {
   const j = +(k === 1), cost = economy.cost[k];
   made[k] = Math.min(capacity[j], Math.floor(Math.min(c.cash, c.budget[k]) / cost));
   capacity[j] -= made[k];

@@ -2,19 +2,22 @@ const assert=require('node:assert/strict');
 const code=['officers','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
+ // 先将汉中两军撤回驻地，隔离测试整编、出征与攻城。自动对战恢复实际开局。
+ const field=deploymentCells.slice();
+ roster.forEach((r,i)=>deploymentCells[i]=anchor(r[2]));
  init();
  assert.equal(Object.keys(officers).length,168);
  assert.equal(cityOwner(),1);
- assert.equal(depots.length,0);
+ assert(depots.every(i=>pass(i)));
  assert(!land.includes('古道'));
  assert(army.every(u=>u.home!=null&&options(u).length===0));
- assert.equal(new Set([...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free])]).size,31);
+ assert.equal(new Set([...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))]).size,31);
  for(const p of sources)assert(perimeter(p).filter(i=>toCity[i]).length>=3);
  const c=towns.get(sources[0]),u=army[0],old=u.hp,exp=u.xp;
  const neutral={...c,gov:actingGovernor};
  assert.equal(policyWork(neutral),100);assert.deepEqual(productionCapacity(neutral),[700,300]);
  assert.equal(policyWork(c),Math.floor(100+(officers[c.gov].politics-50)*1.5));
- changeOffice(c,'');assert.equal(c.gov,'诸葛亮');
+ changeOffice(c,'');assert.equal(c.gov,actingGovernor);changeOffice(c,'诸葛亮');
  setArmyTraining(0,4);assert(army.every(a=>a.train===(a.s?2:4)));setArmyTraining(0,2);
  assert(!recruit(c,0,c.res+1,u));
  assert(recruit(c,0,1000,u));assert.equal(u.xp,old*exp/(old+1000));
@@ -88,6 +91,7 @@ function test(){
  assert(!result());towns.get(sources[1]).s=0;assert(!result());
  towns.get(city).res=0;assert.equal(result()[0],0);
  init();round=31;assert(!result(true));
+ deploymentCells.splice(0,field.length,...field);
  init();
  let winner,attacks=0;
  for(;round<=80&&!winner;round++){
@@ -111,19 +115,26 @@ function test(){
 for(let id of ['qishan','shu','jiang'])for(let full of ['', '&full'])new Function('location','assert',code+`
 init();
 const expected={qishan:[[14,70000],[11,60000]],shu:[[11,45000],[13,50000]],jiang:[[10,45000],[8,40000]]};
-const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free])];
+const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))];
 assert.equal(new Set(people).size,people.length);
 assert(people.every(n=>officers[n]));
 assert.deepEqual([0,1].map(s=>{
  const team=army.filter(u=>u.s===s);
  return [team.length,team.reduce((n,u)=>n+u.hp,0)]
 }),expected[scenarioId]);
-assert(army.every(u=>campaign?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
+assert(army.every(u=>u.home!=null?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
 assert(!result());
+if(invasion){
+ const east=anchor('江州');
+ assert.equal(towns.get(east).s,1);
+ assert(stationed(towns.get(east)).some(u=>generals[u.id]==='严颜'));
+ for(const n of ['诸葛亮','张飞','赵云'])assert(dist(army[generals.indexOf(n)].p,east)<8);
+ assert.equal(place(city),'雒城')
+}
 if(scenario.limit){round=scenario.limit;assert.equal(result(true)[0],1);round=1}
-if(campaign){
+{
  towns.get(sources[0]).s=1;assert.equal(result()[0],1);towns.get(sources[0]).s=0;
  if(invasion){towns.get(sources[1]).s=0;assert.equal(result()[0],0)}
  else{towns.get(city).s=0;continuous=true;held=rules.hold-1;assert.equal(result(true)[0],0)}
-}else{living(1).forEach(u=>u.hp=0);assert.equal(result()[0],0)}
+}
 `)({search:'?scenario='+id+full},assert)

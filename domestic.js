@@ -7,7 +7,6 @@ const economy={
  governor:{growth:.009,draft:.006,income:.006,craft:.012,work:.015,prosper:.03},
  transfer:2
 };
-const actingGovernor='代理太守';
 const politicsOf=c=>officers[c.gov]?.politics??50;
 const politicsDelta=c=>politicsOf(c)-50;
 const trainingNames=['全训练','多训练','均衡','多休整','全休整'];
@@ -37,14 +36,14 @@ function assign(u,name){
  const v=officers[name];
  Object.assign(u,{t:v?.command||0,w:v?.strength||0,int:v?.intelligence||0,poli:v?.politics||0})
 }
-function startRealm(human,difficulty){
+function startRealm(){
  transfers=[];generals.length=roster.length;
  policies=[0,1].map(()=>({tax:20,draft:5,training:2}));
  for(const u of army){
-  assign(u,roster[u.id][0]);u.home=u.p;
+  assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
  }
- historyLog=[scenario?.intro??'汉中迁民 · 杜袭守南郑，刘军自成都北进'];settle(0)
+ settle(0)
 }
 function settle(s){
  for(const t of transfers.filter(t=>t.s===s))if(!--t.left){
@@ -53,11 +52,15 @@ function settle(s){
  }
  transfers=transfers.filter(t=>t.left);
  for(const c of towns.values())if(c.s===s){
+  if(isGate(c.p)){
+   for(const u of stationed(c)){u.used=u.moved=false;trainUnit(c,u)}
+   continue
+  }
   const oldRes=c.res;
-  const {growth,n,income,grain,made}=economyStep(c,policies[s]);
+  const {growth,n,income,grain,made}=economyStep(c,policies[s],campaign);
   if(c.res)c.reserveOrg=(oldRes*c.reserveOrg+n*caps[s])/c.res;
   for(const u of stationed(c)){u.used=u.moved=false;trainUnit(c,u)}
-  const work=policyWork(c);
+  const work=campaign?policyWork(c):0;
   const job=c.queue[0];
   if(job&&(job.left-=work)<=0){c.build[job.k]++;c.queue.shift()}
   c.report='第 '+round+' 轮 · 自增 '+growth+'　征兵 '+n+'　税金 '+income+'　征粮 '+grain+'　产出（步/骑/弓）'+made.join('/');
@@ -65,13 +68,13 @@ function settle(s){
  }
 }
 function buildHouse(c,k){
- if(!economy.buildings[k]||c.buildRound===round||c.cash<economy.price||occupied(c)>=economy.slots)return false;
+ if(!campaign||isGate(c.p)||!economy.buildings[k]||c.buildRound===round||c.cash<economy.price||occupied(c)>=economy.slots)return false;
  c.buildRound=round;
  c.cash-=economy.price;c.queue.push({k,left:economy.work});return true
 }
 const occupied=c=>c.build.reduce((a,b)=>a+b,0)+c.queue.length;
 function recruit(c,k,n,u){
- if(!Number.isInteger(k)||k<0||k>=types.length||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||u&&(!stationed(c).includes(u)||u.k!==k))return false;
+ if(isGate(c.p)||!Number.isInteger(k)||k<0||k>=types.length||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||u&&(!stationed(c).includes(u)||u.k!==k))return false;
  c.res-=n;c.gear[k]-=n;
  if(u)reinforce(u,n);
  else{
@@ -81,11 +84,11 @@ function recruit(c,k,n,u){
  return true
 }
 function changeOffice(c,name,u){
- if((!u&&!name)||(name&&!c.free.includes(name)))return;
+ if(name&&!c.free.includes(name))return;
  const old=u?generals[u.id]:c.gov;
  if(name)c.free.splice(c.free.indexOf(name),1);
  if(old&&old!==actingGovernor)c.free.push(old);
- if(u)assign(u,name);else c.gov=name
+ if(u)assign(u,name);else c.gov=name||actingGovernor
 }
 function splitUnit(c,u,n){
  if(!Number.isInteger(n)||n<1||n>=u.hp||u.s!==c.s||!stationed(c).includes(u))return false;
@@ -138,7 +141,7 @@ function musterAI(s){
   }
   for(const u of stationed(c)){
    recruit(c,u.k,Math.min(c.res,c.gear[u.k],Math.max(0,8000-u.hp)),u);
-   deploy(c,u)
+   if(!scenario?.defenders.includes(generals[u.id])||c.p!==u.defendedSite)deploy(c,u)
   }
  }
 }
@@ -146,7 +149,7 @@ function musterAI(s){
 // 城务界面
 const objective=objectiveText||'刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。消灭城内驻军和预备役即可夺城。';
 function mountRealm(){
- document.title=(scenario?.title??'汉中之战')+'（完全版）';
+ document.title=(scenario?.title??'汉中之战')+(campaign?'（完全版）':'（战斗版）');
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
  $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征时点选城外高亮格，出城后可继续行军。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
@@ -154,7 +157,7 @@ function mountRealm(){
  $('government').onclick=()=>deployment?cancelDeployment():openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
 }
 function realmBrief(){
- $('brief').textContent=(scenario?.intro??'曹军迁民，南郑仅余杜袭一军。双方从城内整备出征。')+objective+' 敌方初始兵力系数 ×'+difficulties[$('difficulty').selectedIndex].troops
+ $('brief').textContent=(scenario?.intro??'双方在阳平关一带展开。')+objective+' 敌方初始兵力系数 ×'+difficulties[$('difficulty').selectedIndex].troops
 }
 function realmStatus(){
  $('government').disabled=busy||finished||capital(player)==null;

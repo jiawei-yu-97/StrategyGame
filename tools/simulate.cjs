@@ -13,7 +13,7 @@ function simulate(){
   assert.equal(cells.filter(i=>dist(p,i)===2).length,12)
  }
  assert(near[pos(0,12)].every(i=>col(i)<=1));
- assert.equal(cityCells.size,battleMap.sites.filter(s=>s.type==="city").flatMap(s=>s.tiles).length);
+ assert.equal(cityCells.size,battleMap.sites.flatMap(s=>s.tiles).length);
  for(const i of cityCells)assert(!pass(i));
  assert(outskirts.length>1);
  assert(outskirts.every(i=>cityDistance(i)===1));
@@ -80,10 +80,10 @@ function simulate(){
    assert(pass(u.p)&&lines[u.s][u.p][0]===sources[u.s]);
    assert.equal(u.xp,Math.max(0,roster[u.id][9]+(u.s===player?0:difficulties[d].xp)));
    assert.equal(u.cap,u.s===player?100:difficulties[d].cap);
-   assert(!moves(u).some(a=>a.path.some(i=>land[i]==='城池')))
+   assert(!moves(u).some(a=>a.enter==null&&a.path.some(i=>land[i]==='城池')))
   }
  }
- init();army=[army[0],army[16]];army[0].p=outskirts[0];army[1].p=gate;refresh();
+ init();army=[army[0],army[16]];army[0].p=outskirts[0];army[1].p=near[gate][0];refresh();
  assert.equal(cityOwner(),1);assert(!controls());
  assert.equal(towns.get(city).gov,'司马懿');
  assert.equal(cityStrength(towns.get(city)),300);
@@ -92,8 +92,8 @@ function simulate(){
  assert.equal(cityOwner(),0);assert.equal(towns.get(city).gov,actingGovernor);
  assert.equal(result(true),undefined);assert.equal(held,0);
  for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
- living(1).forEach(u=>u.hp=0);assert(result()[1].includes('完全'));
- init();living(0).forEach(u=>u.hp=0);assert.equal(result()[0],1);
+ living(1).forEach(u=>u.hp=0);assert(!result());towns.get(sources[1]).s=0;assert.equal(result()[0],0);
+ init();living(0).forEach(u=>u.hp=0);assert(!result());towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();
  for(round=1;round<=6;round++)for(const s of [0,1]){
   begin(s);

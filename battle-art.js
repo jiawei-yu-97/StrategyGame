@@ -45,7 +45,7 @@ function paintedLandscape(x,y){
   for(const i of cells){
    const left=x(i)-31,top=y(i)-27;
    if(land[i]==='水域'||land[i]==='渡口')water+=`<rect x="${left}" y="${top}" width="62" height="54" fill="url(#ground-water)" opacity=".8"/>`;
-   if(['关隘','营垒','渡口'].includes(land[i]))forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
+   if(['关隘','营垒','渡口'].includes(land[i]))forts+='<g data-fort="'+i+'" transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
    if(pass(i))grid+=tileOutline(left,top);
   }
   return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
@@ -77,8 +77,8 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
   ${formationArt}
   ${textAt(-23,21,['步','骑','弓'][k],10)}
   ${hungry?textAt(7,22,'断',11,'#ff9875'):''}
-  <g transform="translate(${rightEdge?-29:-17} -41)" class="plaque">
-   <rect width="75" height="44" fill="url(#plaque)" rx="2"/>
+  <g transform="translate(${rightEdge?-29:-17} -41) scale(.9 1)" class="plaque">
+   <rect width="75" height="44" fill="url(#plaque)" rx="2" stroke="${typeof selected!=='undefined'&&unit===selected?'#ffdf86':'none'}" stroke-width="2"/>
    <path d="M0 0H63L60 12H0Z" fill="${flag}" opacity=".72"/>
    ${ready?'<rect width="12" height="12" fill="#16733e"/><text x="6" y="10" font-size="10" fill="#fff">未</text>':''}
    ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}
@@ -86,7 +86,7 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
    <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
    ${textAt(49,22,hp,9.5)}
    ${unit?`<rect x="27" y="27" width="46" height="3" fill="#14382f"/><rect x="27" y="27" width="${46*Math.max(0,Math.min(1,org/unit.cap||0))}" height="3" fill="#4fe38e"/><rect x="48" y="11" width="26" height="2" fill="#352b1d"/><rect x="48" y="11" width="${26*(unit.xp-lv*(lv-1)/2)/lv}" height="2" fill="#fadc81"/>`:''}
-   <path d="M26 39l5-5m-4 1l3 3m-5 2l2-2" fill="none" stroke="#ffae86" stroke-width="1"/><path d="M49 34l4 1v3q-1 2-2 2-2-1-2-2z" fill="none" stroke="#aee2ff" stroke-width="1"/>${textAt(39,41,stats.atk.toFixed(2),7,'#ffae86')}${textAt(63,41,stats.def.toFixed(2),7,'#aee2ff')}
+   ${textAt(53,35,"攻 "+stats.atk.toFixed(2),7,'#ffae86')}${textAt(53,42,"防 "+stats.def.toFixed(2),7,'#aee2ff')}
   </g>
  </g>`
 }
