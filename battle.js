@@ -27,20 +27,29 @@ function anchor(name,type='city'){
  if(site?.type!==type)throw Error('汉中之战缺少'+name);
  return site.tiles[0]
 }
-// 各方首将领主力，守方第一队驻目标城，其余驻后方。
+// 每将配置兵种、兵力、经验；前线守军在完全版驻目标城。
 const scenarios={
  qishan:{title:'一出祁山',year:'228 年',intro:'诸葛亮出祁山，争夺天水郡治冀县。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3,
-  troops:['诸葛亮 魏延 赵云 王平 高翔','张郃 曹真 郭淮 曹休 王双'],
-  governors:['蒋琬','曹叡','梁习'],free:['马岱 陈式','司马懿']},
+  troops:['诸葛亮 魏延 赵云 王平 高翔','张郃 曹真 郭淮 王双'],
+  defenders:['郭淮'],units:{
+   诸葛亮:[0,7000,3],魏延:[0,6000,6],赵云:[1,4000,6],王平:[0,4000,3],高翔:[2,3000,1],
+   张郃:[1,7000,6],曹真:[0,6000,3],郭淮:[0,6000,3],王双:[2,4000,1]},
+  governors:['蒋琬','陈群','梁习'],free:['马岱 陈式','司马懿']},
  shu:{title:'刘备入蜀',year:'212–214 年',intro:'推演设定为刘备军已在江州集结，经涪县进逼成都。',
   bases:['江州','成都'],target:'涪县',names:['刘备军','刘璋军'],hold:2,
   troops:['刘备 黄忠 张飞 赵云 庞统','张任 严颜 李严 黄权'],
+  defenders:['张任','李严'],units:{
+   刘备:[0,6000,3],黄忠:[2,5000,6],张飞:[0,5000,6],赵云:[1,3500,6],庞统:[2,2500,1],
+   张任:[0,5500,6],严颜:[2,5000,3],李严:[0,4000,3],黄权:[0,4500,1]},
   governors:['法正','刘璋','董和'],free:['诸葛亮','刘巴']},
  jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，未模拟迁民。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:2,limit:campaign?24:10,
   troops:['姜维 张嶷 廖化 张翼','徐质 陈泰 郭淮 邓艾'],
-  governors:['吕乂','司马师','王基'],free:['傅佥','司马昭']}
+  defenders:['徐质'],units:{
+   姜维:[0,7000,6],张嶷:[0,3500,6],廖化:[1,3500,3],张翼:[2,4000,3],
+   徐质:[1,5000,3],陈泰:[0,5000,3],郭淮:[2,4000,6],邓艾:[0,3500,3]},
+  governors:['霍弋','司马孚','王基'],free:['傅佥','司马昭']}
 };
 const scenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
 const scenario=Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null;
@@ -105,7 +114,8 @@ function fieldDeployment(){
     .sort((a,b)=>score(a)-score(b)||a-b);
   const pick=i=>{taken.add(i);return i};
   const ids=roster.map((_,i)=>i).filter(i=>roster[i][1]===s);
-  ids.sort((a,b)=>Number(roster[b][0]==='张郃')-Number(roster[a][0]==='张郃'));
+  if(scenario)ids.sort((a,b)=>Number(scenario.defenders.includes(roster[b][0]))-Number(scenario.defenders.includes(roster[a][0])));
+  else ids.sort((a,b)=>Number(roster[b][0]==='张郃')-Number(roster[a][0]==='张郃'));
   const opponents=new Set(deploymentCells.filter(Number.isInteger));
   for(const id of ids){
    const i=candidates.find(i=>!taken.has(i)&&(s||front[i]>=3||front[i]==null)&&
@@ -133,9 +143,10 @@ const roster=[
 ];
 if(scenario){
  roster.length=0;
- scenario.troops.forEach((list,s)=>list.split(' ').forEach((name,i)=>{
-  const v=officers[name],home=s&&!i?scenario.target:scenario.bases[s];
-  roster.push([name,s,home,[0,2,1,0,2][i],i?5000:8000,v.command,v.strength,v.intelligence,v.politics,i?3:6])
+ scenario.troops.forEach((list,s)=>list.split(' ').forEach(name=>{
+  const v=officers[name],home=scenario.defenders.includes(name)?scenario.target:scenario.bases[s];
+  const [kind,hp,xp]=scenario.units[name];
+  roster.push([name,s,home,kind,hp,v.command,v.strength,v.intelligence,v.politics,xp])
  }))
 }
 if(!campaign)fieldDeployment();
