@@ -125,9 +125,10 @@ function renderBuilding(c, root, again) {
  const button = document.createElement('button'); button.className = 'gold'; wrap.append(button);
  let selected = 0;
  const effects = ['生产步装与弓装', '生产战马', '提高税收与繁荣', '提高征粮收入', '增加粮食储存上限', '提高驻军训练与休整效率'];
+ const artwork = ['forge','stable','market','farm','granary','camp'];
  const cards = economy.buildings.map((name, k) => {
   const card = document.createElement('button'); card.className = 'building-card';
-  card.innerHTML = '<b>' + resourceIcon([0,1,'cash','grain','grain','res'][k]) + ' ' + name + ' × ' + c.build[k] + '</b><span>' + effects[k] + '</span>';
+  card.innerHTML = '<img alt="" src="assets/field/v03/' + artwork[k] + '.png"><b>' + resourceIcon([0,1,'cash','grain','grain','res'][k]) + ' ' + name + ' × ' + c.build[k] + '</b><span>' + effects[k] + '</span>';
   card.onclick = () => { selected = k; update(); }; grid.append(card); return card;
  });
  button.onclick = () => { if (buildHouse(c, selected)) again(); };

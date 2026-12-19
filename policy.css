@@ -7,3 +7,5 @@
 #court .policy-controls input:invalid{border-color:#ef9486}
 #court .policy-controls input:disabled{opacity:.6}
 .policy-page>small{line-height:1.7;margin-bottom:1rem}
+
+.building-card img{width:100%;height:clamp(54px,8vw,86px);object-fit:contain}

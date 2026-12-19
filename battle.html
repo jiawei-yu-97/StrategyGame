@@ -129,10 +129,10 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <p id="brief"></p><button class="gold" id="launch">出征</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css"><script src="officers.js?v=4"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=4"></script>
-<script src="battle.js?v=qc6"></script><script src="battle-art.js?v=qc4"></script>
-<link rel="stylesheet" href="game-ui.css"><link rel="stylesheet" href="policy.css">
+<script src="battle.js?v=qc6"></script><script src="battle-art.js?v=art03"></script>
+<link rel="stylesheet" href="game-ui.css"><link rel="stylesheet" href="policy.css?v=art03">
 <script src="domestic.js?v=qc5"></script><script src="siege.js?v=qc5"></script>
-<script src="game-ui.js"></script><script src="policy.js"></script><script src="court.js?v=4"></script>
+<script src="game-ui.js"></script><script src="policy.js?v=art03"></script><script src="court.js?v=4"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -284,9 +284,8 @@ function cityCenter(i,coord){
  return coord(i)
 }
 function cityArt(){
- return [...cities].map(([anchor,tiles])=>{
-  const base=tiles.map(p=>'<rect x="'+(x(p)-31)+'" y="'+(y(p)-27)+'" width="62" height="54" fill="#c4ae7370"/>').join('');
-  return base+'<g data-fort="'+anchor+'" transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+')"><g transform="scale(1.8 1.58) translate(0 9)">'+paintedFeature('城池',anchor)+'</g></g>'
+ return [...cities].map(([anchor])=>{
+  return '<g data-fort="'+anchor+'" transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+')"><g transform="scale(1.8 1.58) translate(0 9)">'+paintedFeature('城池',anchor)+'</g></g>'
  }).join('')
 }
 function landscape(){

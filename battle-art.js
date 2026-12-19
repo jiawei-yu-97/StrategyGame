@@ -32,19 +32,20 @@ function paintedFeature(t,i){
  const [asset,width,height,offset]=({
   险峰:['crag'+variant,85+hash*22,78+hash*19,-15],
   山地:['crag'+variant,61+hash*7,49+hash*7,-5],丘陵:['knoll'+variant,57,56,-3],
-  林地:['grove'+variant,40+hash*14,41+hash*14,-2],关隘:['gate',69,56,-5],
-  城池:['city',73,70,-10],营垒:['depot',60,53,-4],渡口:['bridge',23,68,0]
+  林地:['grove'+variant,40+hash*14,41+hash*14,-2],关隘:['v03/gate',67,34,-5],
+  城池:['v03/city',71,61,-10],营垒:['v03/depot',49,46,-4],渡口:['v03/pier',36,44,0]
  })[t]||[];
  if(!asset)return '';
  const mirror=hash>.55&&['险峰','山地','丘陵','林地'].includes(t)?-1:1;
- return `<image href="assets/field/${asset}.png" transform="scale(${mirror} 1)" x="${-width/2}" y="${offset-height/2}" width="${width}" height="${height}" preserveAspectRatio="none"/>`
+ const shadow=asset.startsWith('v03/')?' style="filter:drop-shadow(1px 2px 1px #27241977)"':'';
+ return `<image${shadow} href="assets/field/${asset}.png" transform="scale(${mirror} 1)" x="${-width/2}" y="${offset-height/2}" width="${width}" height="${height}" preserveAspectRatio="none"/>`
 }
 function paintedLandscape(x,y){
   let water='',grid='',forts='';
   for(const i of cells){
    const left=x(i)-31,top=y(i)-27;
    if(land[i]==='水域'||land[i]==='渡口')water+=`<rect x="${left}" y="${top}" width="62" height="54" fill="url(#ground-water)" opacity=".8"/>`;
-   if(['关隘','营垒'].includes(land[i]))forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
+   if(['关隘','营垒','渡口'].includes(land[i]))forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
    if(pass(i))grid+=tileOutline(left,top);
   }
   return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
