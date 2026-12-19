@@ -128,10 +128,10 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css"><script src="officers.js"></script>
-<script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=2"></script>
-<script src="battle.js?v=qc2"></script><script src="battle-art.js?v=qc2"></script>
+<script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=3"></script>
+<script src="battle.js?v=qc3"></script><script src="battle-art.js?v=qc2"></script>
 <link rel="stylesheet" href="game-ui.css"><link rel="stylesheet" href="policy.css">
-<script src="domestic.js?v=qc2"></script><script src="siege.js"></script>
+<script src="domestic.js?v=qc2"></script><script src="siege.js?v=qc3"></script>
 <script src="game-ui.js"></script><script src="policy.js"></script><script src="court.js"></script>
 <script>
 'use strict';
@@ -280,7 +280,7 @@ async function enemy(){
  advance()
 }
 function cityCenter(i,coord){
- const site=siteAt.get(i);return 16+(coord===x?site.x*62:site.y*54)
+ return coord(i)
 }
 function cityArt(){
  return [...cities].map(([anchor,tiles])=>{
@@ -358,7 +358,13 @@ function scene(legal){
  const view=$('layers').selectedIndex;
  const targets=new Map(legal.map(a=>[a.to,a]));
  for(const i of cells){
-  if(!pass(i))continue;
+  if(!pass(i)){
+   if(targets.get(i)?.siege!=null){
+    const active=proposal?.to===i;
+    art+='<g data-wall="'+i+'" transform="translate('+x(i)+' '+y(i)+')">'+tileShape(active?'#ffd14855':'#ffd14819',active?'#fff8d6':'#ffe43b',active?4:3,.96)+'</g>';
+   }
+   continue;
+  }
   const o=area[i].owner,a=targets.get(i);
   let layer=view||o<0?'':tileShape(o?'#10182130':'#ce261929','none');
   if(view===1){
@@ -394,7 +400,7 @@ function scene(legal){
   if(cities.has(i)){
    const owner=campaign?(towns.get(i)?.s??-1):i===city?cityOwner():sources.indexOf(i);
    const cx=cityCenter(i,x),cy=cityCenter(i,y),target=legal.some(a=>a.siege===i),entry=legal.find(a=>a.enter===i);
-   art+='<g data-town="'+i+'"><rect class="townGlow" x="'+(cx-62)+'" y="'+(cy-54)+'" width="124" height="108" rx="8" fill="transparent" stroke="'+(target?'#ffda49':entry?(entry.kind?'#ffab37':'#15efca'):'transparent')+'" stroke-width="4"/>'+
+   art+='<g data-town="'+i+'"><rect class="townGlow" x="'+(cx-62)+'" y="'+(cy-54)+'" width="124" height="108" rx="8" fill="transparent" stroke="'+(entry?(entry.kind?'#ffab37':'#15efca'):'transparent')+'" stroke-width="4"/>'+
     textAt(cx,cy+42,name+' · '+(['无主','刘','曹'][owner+1]),name.length>5?14:17,owner===1?'#b8dfff':owner===0?'#ffb3a3':'#ffe287')+
     (campaign&&towns.has(i)?textAt(cx,cy+22,(target?'攻城 ':entry?'回城 ':'守军 ')+cityStrength(towns.get(i)),13,'#fff1c5'):'')+'</g>';continue
   }
@@ -437,7 +443,7 @@ function tap(i){
   deployment=null;choose(u.id);showCard=true;paint();center(i);return
  }
  if(campaign&&!busy&&!finished&&cityCells.has(i)){
-  const anchor=anchorAt.get(i),order=actions().find(a=>a.siege===anchor||a.enter===anchor);
+  const anchor=anchorAt.get(i),order=actions().find(a=>a.siege===anchor&&a.to===i||a.enter===anchor);
   if(!order&&towns.has(anchor))return openCity(anchor);
   if(!order){focusCell=i;paint();return}
   i=order.to

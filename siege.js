@@ -26,14 +26,14 @@ function defenders(c){
  const mean=key=>parts.reduce((v,t)=>v+t.hp*t[key],0)/Math.max(1,hp);
  return {parts,hp,org:mean('org'),atk:mean('atk'),def:mean('def')*rules.terrain.城池[1],p:mean('p')}
 }
-function siege(u,c){
+function siege(u,c,to){
  const g=defenders(c),a=fieldStats(u);
  const damage=g.hp?Math.min(g.hp,Math.max(1,Math.round(rules.damage*u.hp*a.atk/g.def))):0;
  // 反击基数和攻城兵力相同。守军人数只决定各队在加权平均中的占比。
  const counter=Math.min(u.hp,Math.round(rules.damage*u.hp*g.atk/a.def));
  const loss=g.hp?Math.round((3+50*damage/g.hp)*(1.1-.002*g.p)):0;
  const self=Math.min(u.org,rules.costs[2]+(g.hp?Math.round((3+50*counter/u.hp)*(1.1-.002*a.p)):0));
- const to=cities.get(c.p).reduce((i,j)=>dist(u.p,j)<dist(u.p,i)?j:i);
+ to??=cities.get(c.p).slice(1).reduce((i,j)=>dist(u.p,j)<dist(u.p,i)?j:i);
  return {kind:2,label:g.hp?'攻城':'占领',siege:c.p,to,damage,counter,loss,self,def:g.def,org:g.org,hp:g.hp}
 }
 function campaignResult(end){

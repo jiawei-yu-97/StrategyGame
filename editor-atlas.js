@@ -21,18 +21,13 @@ window.Atlas=(()=>{
   d[4*i+3]=255;
  }
  function footprint(s,g){
-  const a=[];
-  const x0=s.x-(s.type==='city'?1:.5),y0=s.y-(s.type==='city'?1:.5);
-  const size=s.type==='city'?2:1;
-  if(!Number.isInteger(x0)||!Number.isInteger(y0*2)||x0<0||x0+size>g.n)throw Error('城关列超出范围');
-  for(let x=x0;x<x0+size;x++){
-   const start=y0-(x&1)/2;
-   if(start<0||start+size>g.m||size===1&&!Number.isInteger(start))throw Error('城关行超出范围');
-   for(let j=Math.floor(start);j<start+size;j++){
-    a.push([j*g.n+x,Math.min(j+1,start+size)-Math.max(start,j)]);
-   }
-  }
-  return a;
+  const c=s.x-.5,r=s.y-.5-(c&1)/2;
+  if(!Number.isInteger(c)||!Number.isInteger(r)||c<0||r<0||c>=g.n||r>=g.m)throw Error('城关中心必须在格心');
+  const k=r*g.n+c;
+  if(s.type==='pass')return [[k,1]];
+  const ring=neighbors(k,g);
+  if(ring.length!==6)throw Error('城墙超出地图边界');
+  return [[k,1],...ring.map(([j])=>[j,.5])];
  }
  function sites(g,list=[]){
   if(!Array.isArray(list)||list.length>500)throw Error('城关列表错误');
@@ -66,7 +61,7 @@ window.Atlas=(()=>{
   const item=grid.occupied.get(k);
   if(!item)return '';
   const {site:s,share}=item;
-  return '\n'+s.name+' · '+(s.type==='city'?'城池':'关隘')+' · 占'+(share===1?'整格':'半格')+
+  return '\n'+s.name+' · '+(s.type==='city'?(share===1?'城心':'城墙 · 可攻城'):'关隘')+(s.type==='city'?' · 禁止停留':'')+
     '\n参考点 '+s.lon.toFixed(3)+'°E '+s.lat.toFixed(3)+'°N\n'+s.note;
  }
  function architecture(city){

@@ -24,8 +24,8 @@ def build():
             for(let i=Math.floor(x)-2;i<=Math.ceil(x)+2;i++)
               for(let j=Math.floor(y)-2;j<=Math.ceil(y)+2;j++){
                 const city=s.type==='city';
-                for(const offset of city?[0,.5]:[.5+(i&1)/2]){
-                  const opt={...s,x:city?i:i+.5,y:j+offset};
+                {
+                  const opt={...s,x:i+.5,y:j+.5+(i&1)/2};
                   let parts;
                   try{parts=Atlas.footprint(opt,g)}catch{continue}
                   if(parts.some(([k])=>taken.has(k)))continue;

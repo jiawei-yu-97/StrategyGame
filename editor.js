@@ -331,6 +331,12 @@ function draw(){
  function rect([x,y,r,t],color){
   ctx.lineWidth=2;ctx.strokeStyle=color;ctx.strokeRect(X(x),Y(y),(r-x)*scale*aspect,(t-y)*scale);
  }
+ if(selectedCells.size===1&&cityTile(selection)){
+  for(const [k] of Atlas.footprint(grid.occupied.get(selection).site,grid)){
+   const [x,y]=origin(k);
+   rect([x,y,x+dx,y+dy],'#ffbb47');
+  }
+ }
  for(const k of selectedCells){
   const [x,y]=origin(k);
   if(selectedCells.size>1){ctx.fillStyle='#ffdc6433';ctx.fillRect(X(x),Y(y),w,h)}
@@ -380,7 +386,7 @@ function siteControls(){
  $('deleteSite').disabled=!site||!!movingSite;
  $('moveSite').disabled=!site&&!movingSite;
  $('moveSite').textContent=movingSite?'取消移动':'移动';
- $('siteHint').textContent=movingSite?'移动「'+movingSite.name+'」 · '+(movingSite.type==='city'?'点选新址左列上方整格':'点选目标格'):site?'已选「'+site.name+'」 · 可移动或删除':'选格添加城关。城市从选格向右下方展开。';
+ $('siteHint').textContent=movingSite?'移动「'+movingSite.name+'」 · '+(movingSite.type==='city'?'点选新城心':'点选目标格'):site?'已选「'+site.name+'」 · 可移动或删除':'选格添加城关。选格为城心，六个邻格为城墙。';
 }
 function editSite(action,k){
  const source=movingSite||grid.occupied.get(selection)?.site;
@@ -390,7 +396,7 @@ function editSite(action,k){
   const name=source?.name||prompt(type==='city'?'城市名称（最多 30 字）':'关隘名称（最多 30 字）')?.trim();
   if(!name)return;
   if(name.length>30)return msg('名称最多 30 字');
-  const x=c+(type==='city'?1:.5),y=r+(c&1)/2+(type==='city'?1:.5);
+  const x=c+.5,y=r+(c&1)/2+.5;
   site={...(source||{name,type,lon:103+(grid.bounds[0]+x*grid.dx)/360,lat:35-(grid.bounds[1]+y*grid.dy)/360,note:'手动添加，参考点为初始位置。'}),x,y};
   if(source)list=grid.sites.map(s=>s===source?site:s);
   else list.push(site);
@@ -413,14 +419,14 @@ $('deleteSite').onclick=()=>editSite('delete',selection);
 $('moveSite').onclick=()=>{
  const site=movingSite?null:grid.occupied.get(selection)?.site;
  choose('pan');movingSite=site;siteControls();
- if(site)msg('点击目标格移动「'+site.name+'」'+(site.type==='city'?'，选格为城市左列上方整格':''));
+ if(site)msg('点击目标格移动「'+site.name+'」'+(site.type==='city'?'，选格为新城心':''));
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingSite)choose('pan')});
 function update(){
  siteControls();
- const dry=[...selectedCells].filter(k=>!grid.waters[k]);
+ const dry=[...selectedCells].filter(k=>!grid.waters[k]&&!cityTile(k));
  $('addWater').disabled=!dry.some(k=>!grid.occupied.has(k));
- $('removeWater').disabled=dry.length===selectedCells.size;
+ $('removeWater').disabled=![...selectedCells].some(k=>grid.waters[k]);
  for(const btn of $('access').children){
   btn.disabled=!dry.length;
   btn.classList.toggle('on',dry.length>0&&dry.every(k=>+btn.dataset.access===(grid.access[k]??-1)));
@@ -432,7 +438,7 @@ function update(){
  $('apply').textContent=selectedCells.size>1?'应用到 '+selectedCells.size+' 格':'应用到选格';
  $('details').textContent=e?'列 '+(k%g.n+1)+' · 行 '+(Math.floor(k/g.n)+1)+'　'+(g.edits[k]?'已修改':'采样')+'\n'+e.z+' m · '+lands[e.land]+' · '+vegetation[e.cover]+'\n原始范围 '+g.cells[k].lo+' – '+g.cells[k].hi+' m':'点选查看采样，按住 Ctrl 点击可多选或取消';
  if(e){
-  $('details').textContent+='\n陆行 '+(canEnter(k,e)?'可进入':'不可进入')+' · '+(g.waters[k]?'水道':g.access[k]===undefined?'自动':'手动');
+  $('details').textContent+='\n陆行 '+(canEnter(k,e)?'可进入':'不可进入')+' · '+(cityTile(k)?'城池':g.waters[k]?'水道':g.access[k]===undefined?'自动':'手动');
   const raw=g.cells[k];
   $('details').textContent+='\n平均坡度 '+raw.slope.toFixed(1)+'° · 平坦 '+raw.flat.toFixed(0)+'%'+(raw.valley?' · 候选谷道':'');
   $('details').textContent+=Atlas.describe(k);
@@ -461,8 +467,9 @@ function update(){
  $('bounds').textContent=(pending?'待生成 ':'当前 ')+(103+a/360).toFixed(2)+'–'+(103+r/360).toFixed(2)+'°E · '+(35-t/360).toFixed(2)+'–'+(35-b/360).toFixed(2)+'°N';
  draw();
 }
+function cityTile(k){return grid.occupied.get(k)?.site.type==='city'}
 function canEnter(k,cell){
- return !grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land!==2));
+ return !cityTile(k)&&!grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land!==2));
 }
 function editSelectedWater(add){
  const batch=[];
@@ -479,7 +486,7 @@ $('access').onclick=event=>{
  const code=event.target.dataset.access,batch=[];
  if(code===undefined)return;
  for(const k of selectedCells){
-  if(grid.waters[k])continue;
+  if(grid.waters[k]||cityTile(k))continue;
   const old=grid.access[k],value=code==='-1'?undefined:+code;
   if(old!==value){batch.push(['access',k,old,value]);setValue('access',k,value)}
  }
@@ -688,7 +695,21 @@ async function importMap(f,name){
   if(!data)throw Error('底图版本不同，请使用完整导出文件');
   const p=data===base?pixels:await decode(data);
   const g={n:f.n,m:f.m,cells:{length:f.n*f.m}};
-  Routes.validate(f,g);Atlas.sites(g,f.sites);
+  Routes.validate(f,g);
+  // 旧版城市的横坐标在列界上。吸附到相邻两列中距离最近的格心。
+  const legacy=f.sites?.some(s=>s.type==='city'&&Number.isInteger(s.x));
+  if(legacy){
+   const list=f.sites.map(s=>{
+    if(s.type!=='city'||!Number.isInteger(s.x))return s;
+    const c=[s.x-1,s.x].find(c=>Number.isInteger(s.y-.5-(c&1)/2));
+    return {...s,x:c+.5};
+   });
+   Atlas.sites(g,list);
+   g.waters={...g.waters,...g.coveredWaters};g.coveredWaters={};
+   for(const k of g.occupied.keys())if(g.waters[k]){
+    g.coveredWaters[k]=g.waters[k];delete g.waters[k];
+   }
+  }else Atlas.sites(g,f.sites);
   for(const key of Object.keys(g.coveredWaters))if(!g.occupied.has(+key)||g.waters[key])throw Error('城下水域记录错误');
   for(const [key,v] of Object.entries(f.edges)){
    const [a,b]=key.split('-').map(Number);

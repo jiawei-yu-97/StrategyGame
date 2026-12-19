@@ -231,7 +231,8 @@ function options(u){
  for(const v of living(1-u.s))if(dist(u.p,v.p)<=rules.range[u.k])
   for(const k of [2,4,5])if(u.org>rules.costs[k])acts.push(duel(u,v,k));
  if(campaign&&u.org>rules.costs[2])for(const c of towns.values()){
-  if(c.s!==u.s&&cities.get(c.p).some(i=>dist(i,u.p)<=rules.range[u.k]))acts.push(siege(u,c))
+  if(c.s!==u.s)for(const i of cities.get(c.p).slice(1))
+   if(dist(i,u.p)<=rules.range[u.k])acts.push(siege(u,c,i))
  }
  return acts
 }
@@ -314,7 +315,8 @@ function ai(u){
    -Math.max(0,pressure-strength(u))*.035+(road?240:0)+(lines[u.s][p]?150:0)
  };
  const base=position(u.p);
- const ranked=acts.filter(a=>!a.path).map(a=>[value(a),a]);
+ const seenSieges=new Set();
+ const ranked=acts.filter(a=>!a.path&&(a.siege==null||!seenSieges.has(a.siege)&&seenSieges.add(a.siege))).map(a=>[value(a),a]);
  const moves=acts.filter(a=>a.path&&a.enter==null).map(a=>[position(a.to)-base-a.kind*110,a]).sort((a,b)=>b[0]-a[0]);
  for(const [score,a] of moves.slice(0,10)){
   const probe={...u,p:a.to,moved:true,org:u.org-a.kind*rules.fatigue};
