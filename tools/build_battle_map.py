@@ -24,7 +24,7 @@ with sync_playwright() as p:
         const c=grid.edits[k]||raw;
         return grid.waters[k]?'水域':!canEnter(k,c)?'险峰':c.land===2?'山地':c.land===1?'丘陵':c.cover===0?'林地':'平原';
       });
-      const sites=grid.sites.map(s=>({name:s.name,type:s.type,x:s.x,y:s.y,tiles:Atlas.footprint(s,grid).map(p=>p[0])}));
+      const sites=grid.sites.map(s=>({name:s.key||s.name,displayName:s.name,type:s.type,x:s.x,y:s.y,tiles:Atlas.footprint(s,grid).map(p=>p[0])}));
       const labels=grid.mapNames.map(p=>({name:p.text,i:hit((p.lon-103)*360,(35-p.lat)*360)})).filter(p=>p.i>=0);
       const [x,y,r,b]=grid.bounds, image=document.createElement('canvas');
       image.width=r-x;image.height=b-y;
