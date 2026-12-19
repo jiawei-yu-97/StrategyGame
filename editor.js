@@ -72,6 +72,12 @@ $('tabs').onclick=e=>{
 $('view').innerHTML=$('layer').innerHTML;
 $('view').onchange=()=>{$('layer').selectedIndex=$('view').selectedIndex;render()};
 let preview=false;
+const selectedCells=new Set();
+function selectCell(k,toggle=false){
+ if(!toggle)selectedCells.clear();
+ if(k>=0&&(!toggle||!selectedCells.delete(k)))selectedCells.add(k);
+ selection=selectedCells.size?[...selectedCells].at(-1):-1;
+}
 function draft(cell){
  const z=$('height'),land=$('land').selectedIndex,cover=$('cover').selectedIndex;
  return {z:z.value===''||!z.validity.valid?cell.z:+z.value,land:land?land-1:cell.land,cover:cover?cover-1:cell.cover};
@@ -292,7 +298,7 @@ function draw(){
  const lattice=new Path2D(),frames=[new Path2D(),new Path2D()];
  for(let j=j0;j<m&&Y(b)+j*h<vh;j++)for(let i=i0;i<n&&X(a)+i*w<vw;i++){
   const k=j*n+i,x=X(a)+i*w,y=Y(b)+(j+(i&1)/2)*h,e=grid.edits[k];
-  const raw=grid.cells[k],chosen=k===selection&&preview,cell=chosen?draft(e||raw):e||raw;
+  const raw=grid.cells[k],chosen=preview&&selectedCells.has(k),cell=chosen?draft(e||raw):e||raw;
   if(layer===3||layer===7&&(e||chosen))paintCell(x,y,w,h,cell,chosen||!!e);
   else if(layer===2||layer===5||layer===6||e&&layer<2){
    ctx.fillStyle=layer===5?flatColors[raw.flat<10?0:raw.flat<30?1:raw.flat<60?2:3]:
@@ -324,8 +330,10 @@ function draw(){
  function rect([x,y,r,t],color){
   ctx.lineWidth=2;ctx.strokeStyle=color;ctx.strokeRect(X(x),Y(y),(r-x)*scale*aspect,(t-y)*scale);
  }
- if(selection>=0){
-  const [x,y]=origin(selection);rect([x,y,x+dx,y+dy],'#fff39c');
+ for(const k of selectedCells){
+  const [x,y]=origin(k);
+  if(selectedCells.size>1){ctx.fillStyle='#ffdc6433';ctx.fillRect(X(x),Y(y),w,h)}
+  rect([x,y,x+dx,y+dy],k===selection?'#fff39c':'#ffbb47');
  }
  for(const [key,v] of Object.entries(grid.edges)){
   const [x,y,u,t]=segment(...key.split('-').map(Number));
@@ -360,7 +368,11 @@ function draw(){
 const past=[],future=[];
 let movingSite=null;
 function siteControls(){
- $('buildings').hidden=false;
+ $('buildings').hidden=selectedCells.size>1;
+ if(selectedCells.size>1){
+  $('siteHint').textContent='已选 '+selectedCells.size+' 格 · 详情显示最后选中的格子。批量修改通行时跳过水格。';
+  return;
+ }
  const site=grid.occupied.get(selection)?.site;
  $('addCity').disabled=$('addPass').disabled=selection<0||!!site||!!movingSite;
  $('deleteSite').disabled=!site||!!movingSite;
@@ -404,15 +416,17 @@ $('moveSite').onclick=()=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingSite)choose('pan')});
 function update(){
  siteControls();
+ const dry=[...selectedCells].filter(k=>!grid.waters[k]);
  for(const btn of $('access').children){
-  btn.disabled=selection<0||!!grid.waters[selection];
-  btn.classList.toggle('on',selection>=0&&!grid.waters[selection]&&+btn.dataset.access===(grid.access[selection]??-1));
+  btn.disabled=!dry.length;
+  btn.classList.toggle('on',dry.length>0&&dry.every(k=>+btn.dataset.access===(grid.access[k]??-1)));
  }
  const g=grid,k=selection,e=g.edits[k]||g.cells[k];
  $('stats').textContent=g.n+' × '+g.m+' 格 · '+(g.dx*km*aspect).toFixed(1)+' × '+(g.dy*km).toFixed(1)+' km / 格';
  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
- $('apply').disabled=k<0;$('reset').disabled=!g.edits[k];
- $('details').textContent=e?'列 '+(k%g.n+1)+' · 行 '+(Math.floor(k/g.n)+1)+'　'+(g.edits[k]?'已修改':'采样')+'\n'+e.z+' m · '+lands[e.land]+' · '+vegetation[e.cover]+'\n原始范围 '+g.cells[k].lo+' – '+g.cells[k].hi+' m':'点选格子查看采样，拖动浏览地图';
+ $('apply').disabled=k<0;$('reset').disabled=![...selectedCells].some(j=>g.edits[j]);
+ $('apply').textContent=selectedCells.size>1?'应用到 '+selectedCells.size+' 格':'应用到选格';
+ $('details').textContent=e?'列 '+(k%g.n+1)+' · 行 '+(Math.floor(k/g.n)+1)+'　'+(g.edits[k]?'已修改':'采样')+'\n'+e.z+' m · '+lands[e.land]+' · '+vegetation[e.cover]+'\n原始范围 '+g.cells[k].lo+' – '+g.cells[k].hi+' m':'点选查看采样，按住 Ctrl 点击可多选或取消';
  if(e){
   $('details').textContent+='\n陆行 '+(canEnter(k,e)?'可进入':'不可进入')+' · '+(g.waters[k]?'水道':g.access[k]===undefined?'自动':'手动');
   const raw=g.cells[k];
@@ -447,10 +461,14 @@ function canEnter(k,cell){
  return !grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land!==2));
 }
 $('access').onclick=event=>{
- const k=selection,code=event.target.dataset.access;
- if(k<0||grid.waters[k]||code===undefined)return;
- const old=grid.access[k],value=code==='-1'?undefined:+code;
- if(old!==value){record([['access',k,old,value]]);setValue('access',k,value)}
+ const code=event.target.dataset.access,batch=[];
+ if(code===undefined)return;
+ for(const k of selectedCells){
+  if(grid.waters[k])continue;
+  const old=grid.access[k],value=code==='-1'?undefined:+code;
+  if(old!==value){batch.push(['access',k,old,value]);setValue('access',k,value)}
+ }
+ record(batch);
  preview=false;
  if($('layer').selectedIndex!==7){$('layer').selectedIndex=7;render()}
  update();
@@ -498,8 +516,9 @@ function paint(k,changes,reset=false){
  }else if(!old)return;
  changes.push(['edits',k,old,value]);setValue('edits',k,value);
 }
-for(const id of ['apply','reset'])$(id).onclick=()=>{const batch=[];paint(selection,batch,id==='reset');record(batch);preview=false;gameView();update()};
+for(const id of ['apply','reset'])$(id).onclick=()=>{const batch=[];for(const k of selectedCells)paint(k,batch,id==='reset');record(batch);preview=false;gameView();update()};
 function choose(name){
+ selectCell(selection);
  movingSite=null;
  preview=false;
  openTab(name==='route'?'routePanel':name==='box'?'create':'inspect');
@@ -510,7 +529,7 @@ function choose(name){
  document.querySelectorAll('[data-mode]').forEach(el=>el.classList.toggle('on',el.dataset.mode===mode));
  $('edgePanel').hidden=mode!=='edge';$('brush').hidden=mode==='edge';
  canvas.style.cursor=mode==='pan'?'grab':'crosshair';
- msg({route:'在格子之间拖动绘制，点击浏览结束',pan:'拖动平移 · 滚轮或双指缩放 · 点选查看',edge:'点格中心选格，点边界修改双向通行',paint:'设置属性后拖动涂绘，每笔可撤销',box:'在地图上拖出矩形，再生成格网'}[mode]);update();
+ msg({route:'在格子之间拖动绘制，点击浏览结束',pan:'拖动平移 · 滚轮或双指缩放 · Ctrl＋点击多选或取消',edge:'点格中心选格，点边界修改双向通行',paint:'设置属性后拖动涂绘，每笔可撤销',box:'在地图上拖出矩形，再生成格网'}[mode]);update();
 }
 $('modes').onclick=e=>{if(grid&&e.target.dataset.mode)choose(e.target.dataset.mode)};
 function install(g){
@@ -567,14 +586,14 @@ let drag;
 function stroke(p){
  const k=hit(...world(p));if(k<0||k===drag.last)return;
  if(mode==='route')Routes.stroke(drag.last??-1,k,drag.changes);else paint(k,drag.changes);
- selection=drag.last=k;
+ selectCell(drag.last=k);
 }
 canvas.onpointerdown=e=>{
  if(!grid)return;
  canvas.setPointerCapture(e.pointerId);
  const p=point(e);fingers.set(e.pointerId,p);
  if(fingers.size>1){if(drag)for(const [group,key,old] of drag.changes.reverse())setValue(group,key,old);drag=null;update();return}
- drag={p,ox,oy,changes:[],moved:false};if(mode==='paint'||mode==='route'){stroke(p);update()}
+ drag={p,ox,oy,toggle:e.ctrlKey||e.metaKey,changes:[],moved:false};if(mode==='paint'||mode==='route'){stroke(p);update()}
 };
 canvas.onpointermove=e=>{
  if(!grid)return;
@@ -608,7 +627,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
  if(mode==='box'&&pending)msg('已框选，设置格子尺度后生成');
  if(e.type==='pointerup'&&!drag.moved&&['edge','pan'].includes(mode)){
   if(movingSite){drag=null;if(k>=0)editSite('move',k);return}
-  selection=k;preview=false;openTab('inspect');
+  selectCell(k,mode==='pan'&&drag.toggle);preview=false;openTab('inspect');
   if(mode==='edge'&&k>=0)for(const [j] of neighbors(k)){
    const [a,b,r,t]=segment(k,j);
    if(Math.hypot((x-clamp(x,a,r))*aspect,y-clamp(y,b,t))*scale<Math.min(8,grid.dx*aspect*scale*.2,grid.dy*scale*.2)){changeEdge(k,j);break}
