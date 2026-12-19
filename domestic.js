@@ -12,7 +12,7 @@ const politicsOf=c=>officers[c.gov]?.politics??50;
 const politicsDelta=c=>politicsOf(c)-50;
 const trainingNames=['全训练','多训练','均衡','多休整','全休整'];
 function rulerPosition(s){
- const name=s?'曹操':'刘备';
+ const name=scenario?scenario.troops[s].split(' ')[0]:s?'曹操':'刘备';
  const leader=army.find(u=>u.hp&&u.s===s&&generals[u.id]===name);
  if(leader)return leader.p;
  for(const c of towns.values())if(c.s===s&&(c.gov===name||c.free.includes(name)))return c.p;
@@ -41,7 +41,7 @@ function startRealm(human,difficulty){
  towns=new Map();transfers=[];generals.length=roster.length;
  policies=[0,1].map(()=>({tax:20,draft:5,training:2}));
  caps=[0,1].map(s=>difficulties[s===human?1:difficulty].cap);
- for(const [p,s,gov,free] of [[sources[0],0,'诸葛亮','法正 黄权 刘巴 马岱 陈到 孟达'],[sources[1],1,'曹操','曹真 许褚'],[city,1,'司马懿','']]){
+ for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 马岱 陈到 孟达'],[sources[1],1,'曹操','曹真 许褚'],[city,1,'司马懿','']]){
   const poor=p===city;
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
    cash:poor?1200:7000,grain:poor?3000:18000,res:poor?300:4000,gear:poor?[300,0,200]:[3500,2000,2500],
@@ -51,7 +51,7 @@ function startRealm(human,difficulty){
   assign(u,roster[u.id][0]);u.home=u.p;
   u.train=2;u.credit=0
  }
- historyLog=['汉中迁民 · 杜袭守南郑，刘军自成都北进'];settle(0)
+ historyLog=[scenario?.intro??'汉中迁民 · 杜袭守南郑，刘军自成都北进'];settle(0)
 }
 function settle(s){
  for(const t of transfers.filter(t=>t.s===s))if(!--t.left){
@@ -151,19 +151,19 @@ function musterAI(s){
 }
 
 // 城务界面
-const objective='刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。消灭城内驻军和预备役即可夺城。';
+const objective=objectiveText||'刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。消灭城内驻军和预备役即可夺城。';
 function mountRealm(){
- document.title='汉中之战（完全版）';
+ document.title=(scenario?.title??'汉中之战')+'（完全版）';
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
- $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标 · 汉中迁民</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征时点选城外高亮格，出城后可继续行军。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
+ $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征时点选城外高亮格，出城后可继续行军。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="court"></dialog>');
  $('government').onclick=()=>deployment?cancelDeployment():openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
 }
 function realmBrief(){
- $('brief').textContent='曹军迁民，南郑仅余杜袭一军。双方从城内整备出征。'+objective+' 敌方初始兵力系数 ×'+difficulties[$('difficulty').selectedIndex].troops
+ $('brief').textContent=(scenario?.intro??'曹军迁民，南郑仅余杜袭一军。双方从城内整备出征。')+objective+' 敌方初始兵力系数 ×'+difficulties[$('difficulty').selectedIndex].troops
 }
 function realmStatus(){
  $('government').disabled=busy||finished||capital(player)==null;
- $('hold').textContent='南郑 · '+names[cityOwner()]+(secured?'　战略胜利 · 进攻长安':'　刘军稳守 '+held+'/3')+'　曹军目标 · 成都'
+ $('hold').textContent=scenario?(invasion?'目标 · '+scenario.bases[1-player]:scenario.target+' · '+names[cityOwner()]+' '+held+'/'+rules.hold+(scenario.limit?'　限 '+scenario.limit+' 轮':'')):'南郑 · '+names[cityOwner()]+(secured?'　战略胜利 · 进攻长安':'　刘军稳守 '+held+'/3')+'　曹军目标 · 成都'
 }

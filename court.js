@@ -18,7 +18,7 @@ function openCity(p,tab=0,keep=false){
    return [x,x+' · 统'+o.command+' 政'+o.politics+' 武'+o.strength]
   }),[n?'':n,n?'卸任':'空缺']]
  };
- const head=add(box,'div','','courtHead');for(const t of towns.values())button(head,place(t.p)+' · '+(t.s?'曹':'刘'),()=>openCity(t.p),false,t===c?'gold':'');
+ const head=add(box,'div','','courtHead');for(const t of towns.values())button(head,place(t.p)+' · '+names[t.s],()=>openCity(t.p),false,t===c?'gold':'');
  button(head,'返回地图 ×',()=>{box.close();focusCell=p;clearSelection();center(p)});
  const g=stationed(c),field=localUnits(c);
  add(box,'h2',place(p)+' <small>'+names[c.s]+' · 驻军 '+g.reduce((a,u)=>a+u.hp,0)+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');

@@ -3,7 +3,7 @@ const code=['officers','battle','domestic','policy','siege'].map(f=>f==='battle'
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();
- assert.equal(Object.keys(officers).length,141);
+ assert.equal(Object.keys(officers).length,143);
  assert.equal(cityOwner(),1);
  assert.equal(depots.length,0);
  assert(!land.includes('古道'));
@@ -106,3 +106,16 @@ function test(){
  console.log('AI',round-1,attacks,winner);
  assert(attacks>0&&winner)
 }
+
+// 六个秦川入口共用同一份脚本，分别创建独立战局。
+for(let id of ['qishan','shu','jiang'])for(let full of ['', '&full'])new Function('location','assert',code+`
+init();
+assert(army.every(u=>campaign?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
+assert(!result());
+if(scenario.limit){round=scenario.limit;assert.equal(result(true)[0],1);round=1}
+if(campaign){
+ towns.get(sources[0]).s=1;assert.equal(result()[0],1);towns.get(sources[0]).s=0;
+ if(invasion){towns.get(sources[1]).s=0;assert.equal(result()[0],0)}
+ else{towns.get(city).s=0;continuous=true;held=rules.hold-1;assert.equal(result(true)[0],0)}
+}else{living(1).forEach(u=>u.hp=0);assert.equal(result()[0],0)}
+`)({search:'?scenario='+id+full},assert)

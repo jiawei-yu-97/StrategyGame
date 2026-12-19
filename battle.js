@@ -27,7 +27,46 @@ function anchor(name,type='city'){
  if(site?.type!==type)throw Error('汉中之战缺少'+name);
  return site.tiles[0]
 }
-const city=anchor('南郑'),gate=anchor('阳平关','pass'),sources=[anchor('成都'),anchor('长安')];
+// 各方首将领主力，守方第一队驻目标城，其余驻后方。
+const scenarios={
+ qishan:{title:'一出祁山',year:'228 年',intro:'诸葛亮出祁山，争夺天水郡治冀县。',
+  bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3,
+  troops:['诸葛亮 魏延 赵云 王平 高翔','张郃 曹真 郭淮 曹休 王双'],
+  governors:['蒋琬','曹叡','梁习'],free:['马岱 陈式','司马懿']},
+ shu:{title:'刘备入蜀',year:'212–214 年',intro:'推演设定为刘备军已在江州集结，经涪县进逼成都。',
+  bases:['江州','成都'],target:'涪县',names:['刘备军','刘璋军'],hold:2,
+  troops:['刘备 黄忠 张飞 赵云 庞统','张任 严颜 李严 黄权'],
+  governors:['法正','刘璋','董和'],free:['诸葛亮','刘巴']},
+ jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，未模拟迁民。',
+  bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:2,limit:campaign?24:10,
+  troops:['姜维 张嶷 廖化 张翼','徐质 陈泰 郭淮 邓艾'],
+  governors:['吕乂','司马师','王基'],free:['傅佥','司马昭']}
+};
+const scenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
+const scenario=Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null;
+const invasion=scenario===scenarios.shu;
+if(scenario)rules.hold=scenario.hold;
+const city=anchor(scenario?.target??'南郑'),sources=(scenario?.bases??['成都','长安']).map(n=>anchor(n));
+const gate=scenario?city:anchor('阳平关','pass');
+const names=scenario?.names??['刘备军','曹军'];
+const objectiveText=scenario&&(campaign?
+ (invasion?'刘备军攻占成都，或刘璋军攻占江州即胜。':
+ '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。'):
+ names[0]+'在'+scenario.target+'外围取得兵力优势并通粮'+rules.hold+'个完整轮次获胜，双方均可全歼取胜。')+
+ (scenario.limit?'第'+scenario.limit+'轮结束仍未分胜负则魏军胜。':'');
+function scenarioResult(end){
+ if(campaign){
+  if(towns.get(sources[0]).s===1)return [1,'攻占'+scenario.bases[0]];
+  if(invasion&&towns.get(sources[1]).s===0)return [0,'攻占成都']
+ }else{
+  if(!living(0).length)return living(1).length?[1,'全歼'+names[0]]:[-1,'双方覆灭'];
+  if(!living(1).length)return [0,'全歼'+names[1]]
+ }
+ if(end){
+  if(!(campaign&&invasion)&&continuous&&controls()&&++held>=rules.hold)return [0,'稳守'+scenario.target+'达成目标'];
+  if(round>=scenario.limit)return [1,'守至期限']
+ }
+}
 const locations=Object.fromEntries(battleMap.labels.map(({i,name})=>[i,name]));
 const cities=new Map(),siteAt=new Map(),land=battleMap.land.slice();
 for(const site of battleMap.sites){
@@ -57,7 +96,7 @@ function distances(start,blocked=new Set()){
 }
 const depots=[],deploymentCells=[];
 function fieldDeployment(){
- const front=distances([gate]),taken=new Set();
+ const front=distances(scenario?outskirts:[gate]),taken=new Set();
  for(const s of [1,0]){
   // 后部署的一方不能穿过敌阵到达关隘另一侧。
   const blocked=new Set(deploymentCells.flatMap(i=>[i,...near[i]]));
@@ -76,9 +115,9 @@ function fieldDeployment(){
    if(i==null)throw Error('粮源周围可用格不足，无法部署');
    deploymentCells[id]=pick(i)
   }
-  const rear=candidates.filter(i=>!taken.has(i)&&land[i]!=='关隘'&&!locations[i]&&home[i]<home[deploymentCells[s*10]]);
+  const rear=candidates.filter(i=>!taken.has(i)&&land[i]!=='关隘'&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
   for(const i of rear.slice(0,2)){
-   depots.push(pick(i));land[i]='营垒';locations[i]=s?'曹军粮栈':'刘军粮栈'
+   depots.push(pick(i));land[i]='营垒';locations[i]=names[s]+'粮栈'
   }
  }
 }
@@ -94,8 +133,15 @@ const roster=[
  ['杜袭',1,'南郑',0,4000,68,52,81,86,0],['张既',1,'长安',2,4000,72,52,82,90,1],
  ['王平',1,'长安',0,5000,82,75,78,58,1],['夏侯尚',1,'长安',2,4000,79,75,77,71,1]
 ];
+if(scenario){
+ roster.length=0;
+ scenario.troops.forEach((list,s)=>list.split(' ').forEach((name,i)=>{
+  const v=officers[name],home=s&&!i?scenario.target:scenario.bases[s];
+  roster.push([name,s,home,[0,2,1,0,2][i],i?5000:8000,v.command,v.strength,v.intelligence,v.politics,i?3:6])
+ }))
+}
 if(!campaign)fieldDeployment();
-const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],names=['刘备军','曹军'],types=['步','骑','弓'];
+const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],types=['步','骑','弓'];
 let army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,
@@ -111,7 +157,7 @@ function init(player=0,difficulty=1){
   hp=Math.round(hp*d.troops);
   return {id,s,p:campaign?anchor(home):deploymentCells[id],k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
  });
- round=1;side=held=0;secured=continuous=false;historyLog=['阳平对峙 · 夺取南郑，守住粮道'];if(campaign)startRealm(player,difficulty);refresh()
+ round=1;side=held=0;secured=continuous=false;historyLog=[scenario?.intro??'阳平对峙 · 夺取南郑，守住粮道'];if(campaign)startRealm(player,difficulty);refresh()
 }
 function refresh(){
  area=cells.map(()=>({f:[0,0],owner:-1}));
@@ -281,6 +327,7 @@ function begin(s){
  if(!s)continuous=controls()
 }
 function result(end=false){
+ if(scenario)return scenarioResult(end);
  if(campaign)return campaignResult(end);
  if(!living(0).length)return living(1).length?[1,cityOwner()===1?'完全胜利 · 守住南郑并全歼刘军':'战略胜利 · 全歼刘军']:[-1,'双方覆灭'];
  if(!living(1).length&&cityOwner()!==0)return [0,'战略胜利 · 全歼曹军'];

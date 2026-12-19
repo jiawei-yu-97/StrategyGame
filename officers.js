@@ -1,4 +1,6 @@
 const officers={
+"刘璋":{"faction":"益州","command":42,"strength":33,"intelligence":54,"politics":69,"domestic_skill":null,"military_skill":null},
+"张任":{"faction":"益州","command":83,"strength":84,"intelligence":76,"politics":55,"domestic_skill":null,"military_skill":null},
 "曹操":{"faction": "魏", "command": 95, "strength": 70, "intelligence": 96, "politics": 96, "domestic_skill": {"skill_id": "屯田", "level": 3}, "military_skill": {"skill_id": "同心", "level": 3}},
 "司马懿":{"faction": "魏", "command": 93, "strength": 54, "intelligence": 94, "politics": 91, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": {"skill_id": "治军", "level": 3}},
 "张辽":{"faction": "魏", "command": 90, "strength": 91, "intelligence": 82, "politics": 65, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 3}},
