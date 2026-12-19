@@ -140,40 +140,16 @@ window.Atlas=(()=>{
   }
  }
  function gameWater(){
-  // Follow the source meanders. Logical water cells control local weight and
-  // hand edits without replacing a river by an angular series of grid edges.
-  const weight=clamp(Math.min(grid.dx*scale*aspect,grid.dy*scale),5,75);
-  const thin=new Path2D(),large=new Path2D(),wide=new Path2D();
-  const level=+$('rivers').value;
-  const band=new Set(),patches=new Path2D();
+  const w=grid.dx*aspect*scale,h=grid.dy*scale;
+  ctx.save();
+  ctx.fillStyle='#38889d';
   for(const key of Object.keys(grid.waters)){
-   const k=+key,name=grid.waters[k];
-   if(name==='手绘'){
-    const [u,v]=origin(k);
-    patches.moveTo(X(u+grid.dx/2)+weight*.48,Y(v+grid.dy/2));
-    patches.arc(X(u+grid.dx/2),Y(v+grid.dy/2),weight*.48,0,2*Math.PI);
-   }
-   if(neighbors(k).some(([j])=>grid.waters[j]==='手绘'||grid.waters[j]===name&&!grid.rivers.get(j)?.has(name)))band.add(k);
-  }
-  for(const [tier,name,p] of window.RIVERS){
-   const major=Routes.mainName(name,p);
-   if(tier>level&&tier!==1&&major!=='岷江')continue;
-   let active;
-   for(let i=2;i<p.length;i+=2){
-    const k=hit(p[i],p[i+1]),stored=grid.waters[k];
-    const group=stored&&major===stored?(band.has(k)?wide:large):tier<=level?thin:null;
-    if(group){
-     if(group!==active)group.moveTo(X(p[i-2]),Y(p[i-1]));
-     group.lineTo(X(p[i]),Y(p[i+1]));
-    }
-    active=group;
-   }
-  }
-  ctx.save();ctx.lineJoin=ctx.lineCap='round';
-  ctx.fillStyle='#428999';ctx.fill(patches);
-  for(const [path,width] of [[thin,clamp(weight*.065,.85,2.4)],[large,weight*.34],[wide,weight*.64]]){
-   for(const [color,factor] of [['#294d4b',1.25],['#c5cba1',1.1],['#357989',1],['#62afad',.62],['#a4d2be',.18]]){
-    ctx.lineWidth=width*factor;ctx.strokeStyle=color;ctx.stroke(path);
+   const [u,v]=origin(+key),x=X(u),y=Y(v);
+   ctx.fillRect(x,y,w+.4,h+.4);
+   if(w>20){
+    ctx.fillStyle='#80c9cf88';
+    for(const [a,b] of [[.18,.32],[.55,.68],[.43,.42]])ctx.fillRect(x+a*w,y+b*h,w*.19,1.3);
+    ctx.fillStyle='#38889d';
    }
   }
   ctx.restore();

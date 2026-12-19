@@ -41,7 +41,7 @@ const layerKeys=[
  swatches(['< 5°','5–15°','15–25°','≥ 25°'],['#86bf9a','#d5ce85','#dd884a','#b94839']),
  swatches(['< 10%','10–30%','30–60%','≥ 60%'],['#956657','#bf965d','#b8c679','#5ab99b'])+'<br><small>格内坡度小于 5° 的采样点比例</small>',
  swatches(['易行','困难','险阻'],['#4dd49c','#ffb94a','#e95444'])+'<br><small>放大查看共边建议。人工设置优先，谷道以浅青色标记。</small>',
- '<small>金框为城，棕牌为关。河流沿真实河线绘制，切换游戏地形核对占格。</small>'
+ '<small>金框为城，棕牌为关。蓝色整格为水道。绿框可进，红框禁入。选格后可手动开路。</small>'
 ];
 function swatches(names,c){
  return names.map((s,i)=>'<small><span style="color:'+c[i]+'">■</span> '+s+'　</small>').join('');
@@ -288,7 +288,7 @@ function draw(){
  const {dx,dy,n,m,bounds:[a,b]}=grid,w=dx*aspect*scale,h=dy*scale,layer=$('layer').selectedIndex;
  const show=$('lines').checked&&Math.min(w,h)>5;
  const i0=Math.max(0,Math.floor(-X(a)/w)),j0=Math.max(0,Math.floor(-Y(b)/h)-1);
- const lattice=new Path2D();
+ const lattice=new Path2D(),frames=[new Path2D(),new Path2D()];
  for(let j=j0;j<m&&Y(b)+j*h<vh;j++)for(let i=i0;i<n&&X(a)+i*w<vw;i++){
   const k=j*n+i,x=X(a)+i*w,y=Y(b)+(j+(i&1)/2)*h,e=grid.edits[k];
   const raw=grid.cells[k],chosen=k===selection&&preview,cell=chosen?draft(e||raw):e||raw;
@@ -303,7 +303,10 @@ function draw(){
    ctx.fillStyle='#008fff50';ctx.fillRect(x,y,w,h);
    ctx.strokeStyle='#004882';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
   }
-  if(show)lattice.rect(x,y,w,h);
+  if(show&&layer===7){
+   const pad=Math.min(1.5,w*.1,h*.1);
+   frames[+canEnter(k,cell)].rect(x+pad,y+pad,w-2*pad,h-2*pad);
+  }else if(show)lattice.rect(x,y,w,h);
  }
  ctx.strokeStyle='#142d3342';ctx.lineWidth=.8;ctx.stroke(lattice);
  if(layer===6){
@@ -311,6 +314,10 @@ function draw(){
   drawPassages();
  }
  if(layer===7)Atlas.gameWater();else drawRivers();
+ if(layer===7&&show){
+  ctx.lineWidth=Math.min(1.8,Math.min(w,h)*.085);
+  frames.forEach((path,i)=>{ctx.strokeStyle=i?'#73f3aece':'#ff7567df';ctx.stroke(path)});
+ }
  Routes.draw(layer===7);
  Atlas.siteLayer(layer===7);Corridors.drawAudit();
  function rect([x,y,r,t],color){
@@ -351,12 +358,17 @@ function draw(){
 }
 const past=[],future=[];
 function update(){
+ for(const btn of $('access').children){
+  btn.disabled=selection<0||!!grid.waters[selection];
+  btn.classList.toggle('on',selection>=0&&!grid.waters[selection]&&+btn.dataset.access===(grid.access[selection]??-1));
+ }
  const g=grid,k=selection,e=g.edits[k]||g.cells[k];
  $('stats').textContent=g.n+' × '+g.m+' 格 · '+(g.dx*km*aspect).toFixed(1)+' × '+(g.dy*km).toFixed(1)+' km / 格';
  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
  $('apply').disabled=k<0;$('reset').disabled=!g.edits[k];
  $('details').textContent=e?'列 '+(k%g.n+1)+' · 行 '+(Math.floor(k/g.n)+1)+'　'+(g.edits[k]?'已修改':'采样')+'\n'+e.z+' m · '+lands[e.land]+' · '+vegetation[e.cover]+'\n原始范围 '+g.cells[k].lo+' – '+g.cells[k].hi+' m':'点选格子查看采样，拖动浏览地图';
  if(e){
+  $('details').textContent+='\n陆行 '+(canEnter(k,e)?'可进入':'不可进入')+' · '+(g.waters[k]?'水道':g.access[k]===undefined?'自动':'手动');
   const raw=g.cells[k];
   $('details').textContent+='\n平均坡度 '+raw.slope.toFixed(1)+'° · 平坦 '+raw.flat.toFixed(0)+'%'+(raw.valley?' · 候选谷道':'');
   $('details').textContent+=Atlas.describe(k);
@@ -385,6 +397,18 @@ function update(){
  $('bounds').textContent=(pending?'待生成 ':'当前 ')+(103+a/360).toFixed(2)+'–'+(103+r/360).toFixed(2)+'°E · '+(35-t/360).toFixed(2)+'–'+(35-b/360).toFixed(2)+'°N';
  draw();
 }
+function canEnter(k,cell){
+ return !grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land!==2));
+}
+$('access').onclick=event=>{
+ const k=selection,code=event.target.dataset.access;
+ if(k<0||grid.waters[k]||code===undefined)return;
+ const old=grid.access[k],value=code==='-1'?undefined:+code;
+ if(old!==value){record([['access',k,old,value]]);setValue('access',k,value)}
+ preview=false;
+ if($('layer').selectedIndex!==7){$('layer').selectedIndex=7;render()}
+ update();
+};
 function record(batch){
  if(!batch.length)return;
  // A brush may revisit a cell. Preserve the first value for undo.
@@ -441,7 +465,7 @@ function choose(name){
 }
 $('modes').onclick=e=>{if(grid&&e.target.dataset.mode)choose(e.target.dataset.mode)};
 function install(g){
- grid=g;Corridors.reset();if(!grid.occupied)Atlas.sites(grid);Atlas.locate(grid);grid.rivers=riverIndex(g);Routes.refresh();mapWater();mapValleys();selection=-1;pending=null;past.length=future.length=0;dirty=false;
+ grid=g;grid.access??={};Corridors.reset();if(!grid.occupied)Atlas.sites(grid);Atlas.locate(grid);grid.rivers=riverIndex(g);Routes.refresh();mapWater();mapValleys();selection=-1;pending=null;past.length=future.length=0;dirty=false;
  $('height').value='';$('land').selectedIndex=$('cover').selectedIndex=0;
  $('cols').value=g.n;$('rows').value=g.m;
  choose('pan');fit(g.bounds);
@@ -544,7 +568,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
 };
 function save(full){
  const {bounds,n,m,edits,edges,streams,routes,waters}=grid;
- const file={version:3,sites:grid.sites,title:grid.title||'',base:base.id,bounds,n,m,edits,edges,streams,routes,waters,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
+ const file={version:3,access:grid.access,sites:grid.sites,title:grid.title||'',base:base.id,bounds,n,m,edits,edges,streams,routes,waters,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
  if(full)file.png=base.png;
  const blob=new Blob([JSON.stringify(file)]),link=document.createElement('a');
  link.download=(grid.title||'秦蜀')+'-'+n+'x'+m+(full?'-完整':'')+'.map';link.href=URL.createObjectURL(blob);
@@ -558,6 +582,7 @@ function validate(f){
  if(![1,2,3].includes(f.version)||!Array.isArray(f.bounds)||f.bounds.length!==4||typeof f.base!=='string')throw Error('不支持的地图格式');
  if(!Number.isInteger(f.n)||!Number.isInteger(f.m)||f.n<1||f.m<1||f.n*f.m>500000)throw Error('无效的格网尺寸');
  for(const o of [f.edits,f.edges])if(!o||o.constructor!==Object)throw Error('缺少地图记录');
+ if(f.access!==undefined&&(f.access?.constructor!==Object||Object.entries(f.access).some(([k,v])=>String(+k)!==k||!valid(+k,f.n*f.m)||![0,1].includes(v))))throw Error('通行记录错误');
  for(const [k,v] of Object.entries(f.edits)){
   if(String(+k)!==k||!valid(+k,f.n*f.m)||!Number.isInteger(v.z)||!valid(v.z+500,9501)||!valid(v.land,3)||!valid(v.cover,10))throw Error('格子记录错误');
  }
@@ -583,7 +608,7 @@ async function importMap(f,name){
   if(!discard())return;
   const next=make(f.bounds,f.n,f.m,p);
   pixels=p;base=data;
-  Object.assign(next,{sites:g.sites,occupied:g.occupied,title:typeof f.title==='string'?f.title.slice(0,40):'',edges:f.edges,edits:f.edits,routes:g.routes,streams:g.streams,waters:g.waters});
+  Object.assign(next,{sites:g.sites,occupied:g.occupied,title:typeof f.title==='string'?f.title.slice(0,40):'',access:f.access||{},edges:f.edges,edits:f.edits,routes:g.routes,streams:g.streams,waters:g.waters});
   if(next.sites.length)$('layer').selectedIndex=7;
   install(next);render();msg('已打开 '+name+(f.version===1?' · 未修改地貌已按新版重算':''));
 }
