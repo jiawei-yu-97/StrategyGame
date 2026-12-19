@@ -314,9 +314,8 @@ function scenarios(){
  +'<h2>可玩战役 · 怎样才算占领目标？</h2>'+table([
   ['战役','控制条件','持续时间'],
   ['汉中之战（战斗版）','刘军在南郑邻格兵力占优，至少一支邻城部队通粮','取得控制后连续 3 个完整轮次'],
-  ['汉中之战（完全版）','刘军连续占领南郑三轮，或占领长安并全歼曹军','曹军攻占成都'],
-  ['河谷争夺战','部队实际驻守中央城','连续 3 次完整轮末']
- ])+'<p>战斗版与河谷均可全歼取胜。河谷另有十轮上限。</p><h2>附录 · 剧本设计与参数</h2>'+
+  ['汉中之战（完全版）','刘军连续占领南郑三轮，或占领长安并全歼曹军','曹军攻占成都']
+ ])+'<p>各战役的战斗版均可全歼取胜。</p><h2>附录 · 剧本设计与参数</h2>'+
  scenario.filter(([title])=>title!==eraTitle).map(([title,blocks])=>fold(esc(title),blocks.map(scenarioBlock).join(''))).join('')
 }
 const pages=[combat,domestic,march,talent,ai,scenarios],link=i=>'<a href="#'+ids[i]+'">'+titles[i]+'</a>';
