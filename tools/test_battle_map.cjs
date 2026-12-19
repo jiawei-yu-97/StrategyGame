@@ -29,6 +29,16 @@ function check(open=false){
   }
   if(open){assert.equal(outskirts.length,12);assert.equal(hit.size,6)}
  }
+ // 单格关隘是终点，驻军可在下一回合出关。
+ const [u,v]=army;army=[u,v];
+ u.home=v.home=null;u.p=near[gate][0];v.p=near[gate][1];refresh();
+ const routes=moves(u),entry=routes.find(a=>a.to===gate);
+ assert(entry);
+ act(u,entry);assert(u.used&&at(gate)===u);
+ assert(!moves(v).some(a=>a.to===gate));
+ assert.equal(fieldStats(u).def,stats(u).def*rules.terrain.关隘[1]);
+ assert.equal(fieldStats(v).def,stats(v).def*rules.terrain[land[v.p]][1]);
+ begin(0);assert(options(u).some(a=>a.path&&a.to===entry.path[0]));
  return [city,gate]
 }
 for(const search of ['','?full']){

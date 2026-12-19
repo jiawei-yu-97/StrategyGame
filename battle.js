@@ -143,6 +143,7 @@ for(const site of battleMap.sites){
  if(site.type==='city')cities.set(p,site.tiles);
  for(const i of site.tiles)land[i]=site.type==='city'?'城池':'关隘';
 }
+const isGate=i=>land[i]==='关隘';
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
@@ -361,6 +362,7 @@ function options(u){
 const tag=u=>generals[u.id]+'·'+types[u.k];
 function describe(u,a){
  if(a.enter!=null)return (a.kind?'急行军 −10 · ':'')+'回城 → '+place(a.enter)+' · 入城后结束行动';
+ if(a.path&&isGate(a.to))return (a.kind?'急行军 −10 · ':'')+'入关 → '+place(a.to)+' · 入关后结束行动';
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+(u.org-a.kind*rules.fatigue);
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
  if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self;
@@ -376,7 +378,7 @@ function act(u,a){
    u.home=u.p=a.enter;u.hungry=0
   }else{
    u.p=a.to;u.used=false;
-   if(!options(u).some(b=>b.label))u.used=true
+   u.used=isGate(u.p)||!options(u).some(b=>b.label)
   }
  }else if(a.siege!=null)resolveSiege(u,a);
  else if(a.label){
@@ -444,7 +446,7 @@ function ai(u){
  const moves=acts.filter(a=>a.path&&a.enter==null).map(a=>[position(a.to)-base-a.kind*110,a]).sort((a,b)=>b[0]-a[0]);
  for(const [score,a] of moves.slice(0,10)){
   const probe={...u,p:a.to,moved:true,org:u.org-a.kind*rules.fatigue};
-  ranked.push([score+Math.max(...options(probe).map(value)),a])
+  ranked.push([score+(isGate(a.to)?0:Math.max(...options(probe).map(value))),a])
  }
  return ranked.sort((a,b)=>b[0]-a[0])[0][1]
 }

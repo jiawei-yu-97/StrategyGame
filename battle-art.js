@@ -32,7 +32,7 @@ function paintedFeature(t,i){
  const [asset,width,height,offset]=({
   险峰:['crag'+variant,85+hash*22,78+hash*19,-15],
   山地:['crag'+variant,61+hash*7,49+hash*7,-5],丘陵:['knoll'+variant,57,56,-3],
-  林地:['grove'+variant,40+hash*14,41+hash*14,-2],关隘:['v03/gate',67,34,-5],
+  林地:['grove'+variant,40+hash*14,41+hash*14,-2],关隘:['v03/gate',59,26,-1],
   城池:['v03/city',71,61,-10],营垒:['v03/depot',49,46,-4],渡口:['v03/pier',36,44,0]
  })[t]||[];
  if(!asset)return '';
@@ -61,7 +61,7 @@ function terrainTile(t,i,v){
   return '<rect x="-32" y="-28" width="64" height="56" fill="'+c+'"/>'+peak+use('mt',-19,12+j,.6)
  }
  if(n===5)return '<rect x="-32" y="-28" width="64" height="56" fill="'+c+'"/><path d="M-32 -5q16 -6 32 0t32 0M-15 9q12 4 25 0" fill="none" stroke="#e3f7e9" opacity=".48"/>';
- let icon=n<0?use('fort',0,0):n===6?textAt(0,6,'渡'):n===3?use('mt',j,0,.82):n===2?
+ let icon=t==='关隘'?use('fort',0,4,.68):n<0?use('fort',0,0):n===6?textAt(0,6,'渡'):n===3?use('mt',j,0,.82):n===2?
  '<path d="M-24 10Q-6 -17 8 2Q20 -5 25 10" fill="#6f7a4f" stroke="#eee1a0"/>':n===1?
  use('pine',-10,3)+use('pine',9,-5)+use('pine',4,10,.7):
  n===0?'<path d="M-15 4l-3 -5m3 5 2 -4m22 9 3 -4" stroke="#766c39" opacity=".5"/>':'';
