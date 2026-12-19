@@ -92,32 +92,10 @@ window.Routes = (() => {
     if (dir[3] === 3 && left && right) put('waters', String(right.j), name, batch);
   }
 
-  function bypass(g,batch){
-    const taken=new Set(g.occupied.keys());
-    // Keep all five parts of city footprints dry. Reconnect only through cells
-    // immediately beside the walls or through existing reaches of the same river.
-    const banks=new Map();
-    for(const k of taken){
-      const name=g.waters[k];
-      if(!name)continue;
-      if(!banks.has(name))banks.set(name,new Set());
-      for(const [j] of neighbors(k))if(!taken.has(j)&&g.waters[j]===name)banks.get(name).add(j);
-      put('waters',String(k),undefined,batch);
-    }
-    for(const [name,ends] of banks){
-      const first=ends.values().next().value;
-      if(first==null)continue;
-      const queue=[first],prev=new Map([[first,null]]);
-      for(const k of queue){
-        for(const [j] of neighbors(k)){
-          if(prev.has(j)||taken.has(j)||g.waters[j]&&g.waters[j]!==name)continue;
-          if(g.waters[j]!==name&&!neighbors(j).some(([n])=>taken.has(n)))continue;
-          prev.set(j,k);queue.push(j);
-        }
-      }
-      for(const k of ends)if(prev.has(k)){
-        for(let j=k;j!=null;j=prev.get(j))put('waters',String(j),name,batch);
-      }
+  function maskSites(g,batch){
+    // City walls hide the river. Never add water to neighboring land.
+    for(const k of g.occupied.keys()){
+      if(g.waters[k])put('waters',String(k),undefined,batch);
     }
   }
   function generate(selected = filter.value, riverWidth = +width.value, quiet = false) {
@@ -161,7 +139,7 @@ window.Routes = (() => {
     }
     clear(batch, ['waters'], name => names.has(name));
     for (const [k, dir] of cells) extend(k, dir, batch);
-    if (!quiet) { bypass(grid,batch);record(batch);update(); }
+    if (!quiet) { maskSites(grid,batch);record(batch);update(); }
     const count = Object.values(grid.waters).filter(name => names.has(name))
       .length;
     if (!quiet) msg((selected || '主要河道') + ' · ' + count + ' 个水域格 · 可撤销');
@@ -179,7 +157,7 @@ window.Routes = (() => {
    </select></div>
    <div class="row"><button id="makeRiver" class="gold" title="替换同名游戏河道，保留原始河线。">生成河道</button>
    <button id="clearRoutes" title="清空全部游戏河道，不删除真实水系。可整批撤销。">清空河道</button></div>
-   <small>蓝色填充占格。再次生成会替换同名河道，弯道与交汇处宽度可能变化。</small>
+   <small>城关覆盖穿城河段，不绕城补宽。再次生成会替换同名河道，弯道与交汇处宽度可能变化。</small>
    <h3 style="margin-top:18px">手绘水域</h3>
    <div class="row"><select id="routeTool" class="grow" title="拖动添加或擦除水格。"><option value="water">手绘水域</option><option value="eraseWater">只擦水域</option></select><button id="startRoute" title="开启后拖过连续格子，每笔可撤销。切到浏览即可退出。">开始手绘</button></div>
    <small>水道占满整格。要开辟陆路，请在格子页选择“可进入”。</small>`;
@@ -241,7 +219,7 @@ window.Routes = (() => {
     return result;
   }
   return {
-    mainName,seed,bypass,
+    mainName,seed,maskSites,
     init,
     refresh,
     draw,

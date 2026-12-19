@@ -40,20 +40,18 @@ def build():
             for(const [k] of parts)taken.add(k);
             sites.push(opt);
           }
-          Atlas.sites(g,sites);
-          Routes.bypass(g,[]);
           for(const name of new Set(Object.values(g.waters))){
             const left=new Set(Object.keys(g.waters).filter(k=>g.waters[k]===name).map(Number));
             const queue=[left.values().next().value];
             for(const k of queue)if(left.delete(k))for(const [j] of neighbors(k))queue.push(j);
             if(left.size)throw Error(name+'有独立水域段');
           }
-          if([...taken].some(k=>g.waters[k]))throw Error('水域与城关重叠');
           // Scenario only. Keep the historical reference coordinates and DEM intact.
           const pass=sites.find(s=>s.name==='大散关');
-          pass.x-=2;
-          pass.note+=' 秦川剧本向西移两格，扼守冀县通往长安的陆路。';
-          const id=(x,y)=>y*g.n+x,gate=id(35,7),access={};
+          pass.x-=2;pass.y-=1;
+          Atlas.sites(g,sites);
+          pass.note+=' 秦川剧本向西移两格、北移一格，扼守冀县通往长安的陆路。';
+          const id=(x,y)=>y*g.n+x,gate=Atlas.footprint(pass,g)[0][0],access={};
           const valley=new Set(),west=new Set();
           for(const [key,name] of Object.entries(g.waters)){
             const k=+key,x=k%g.n,y=Math.floor(k/g.n);
@@ -62,6 +60,7 @@ def build():
             else continue;
             delete g.waters[k];
           }
+          Routes.maskSites(g,[]);
           function link(start,end,allowed){
             const queue=[start],prev=new Map([[start,null]]);
             for(const k of queue){
@@ -79,7 +78,7 @@ def build():
           }
           const jian=id(24,30),jia=id(25,29);
           link(jian,jia,()=>true);
-          link(jia,gate,k=>valley.has(k)||k===gate);
+          link(jia,gate,k=>valley.has(k)||k===id(35,7)||k===gate);
           link(id(22,3),gate,k=>west.has(k)||k===gate);
           link(gate,id(55,8),k=>k%g.n>=35&&Math.floor(k/g.n)<=10&&Math.floor(k/g.n)>=7);
           return {version:3,title:'秦川·六城五关',base:base.id,bounds:g.bounds,n:g.n,m:g.m,edits:{},
