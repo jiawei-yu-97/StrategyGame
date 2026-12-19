@@ -3,7 +3,7 @@ window.Routes = (() => {
   let tool, filter, width;
   const MAJOR = new Set(['长江', '汉江', '嘉陵江', '岷江', '渭河']);
   const ensure = () => {
-    for (const p of ['streams', 'waters']) grid[p] ||= {}
+    for (const p of ['streams', 'waters','coveredWaters']) grid[p] ||= {}
   };
 
   function put(group, key, value, batch) {
@@ -95,7 +95,10 @@ window.Routes = (() => {
   function maskSites(g,batch){
     // City walls hide the river. Never add water to neighboring land.
     for(const k of g.occupied.keys()){
-      if(g.waters[k])put('waters',String(k),undefined,batch);
+      if(g.waters[k]){
+        put('coveredWaters',String(k),g.waters[k],batch);
+        put('waters',String(k),undefined,batch);
+      }
     }
   }
   function generate(selected = filter.value, riverWidth = +width.value, quiet = false) {
@@ -137,7 +140,7 @@ window.Routes = (() => {
     for (const [key, value] of Object.entries(grid.streams)) {
       if (names.has(value)) put('streams', key, undefined, batch);
     }
-    clear(batch, ['waters'], name => names.has(name));
+    clear(batch, ['waters','coveredWaters'], name => names.has(name));
     for (const [k, dir] of cells) extend(k, dir, batch);
     if (!quiet) { maskSites(grid,batch);record(batch);update(); }
     const count = Object.values(grid.waters).filter(name => names.has(name))
@@ -168,7 +171,7 @@ window.Routes = (() => {
     $('startRoute').onclick = () => choose(mode === 'route' ? 'pan' : 'route');
     $('clearRoutes').onclick = () => {
       const batch = [];
-      clear(batch, ['streams', 'waters']);
+      clear(batch, ['streams', 'waters','coveredWaters']);
       record(batch);
       update();
       msg(batch.length ? '已清空游戏河道，可撤销' : '没有需要清除的水域');
@@ -194,12 +197,12 @@ window.Routes = (() => {
   }
 
   function validate(f, g) {
-    for (const group of ['streams', 'waters']) {
+    for (const group of ['streams', 'waters','coveredWaters']) {
       const obj = f[group] === undefined ? {} : f[group];
       if (!obj || obj.constructor !== Object) throw Error(group + ' 记录错误');
       for (const [key, value] of Object.entries(obj)) {
         if (typeof value !== 'string' || !value || value.length > 200) throw Error(group + ' 记录错误');
-        if (group === 'waters') {
+        if (group !== 'streams') {
           if (!/^(0|[1-9]\d*)$/.test(key) || +key >= g.cells.length) throw Error('水域记录错误')
         } else {
           const [a, b] = key.split('-').map(Number);

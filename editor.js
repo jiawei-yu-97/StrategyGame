@@ -51,6 +51,7 @@ const flatColors=['#956657','#bf965d','#b8c679','#5ab99b'];
 const passageColors=['#4dd49c','#ffb94a','#e95444'];
 const titles={inspect:'格子检查',routePanel:'河道',layers:'地理图层',create:'战场范围'};
 function openTab(id){
+ if(id!=='inspect'&&movingSite){movingSite=null;siteControls()}
  for(const btn of $('tabs').children){
   const active=btn.dataset.tab===id;
   btn.classList.toggle('on',active);
@@ -357,7 +358,52 @@ function draw(){
  $('scale').textContent='↑ 北　约 '+len+' km';$('scale').style.borderBottom='2px solid #eee';$('scale').style.width=len*scale/km+'px';$('scale').style.whiteSpace='nowrap';
 }
 const past=[],future=[];
+let movingSite=null;
+function siteControls(){
+ $('buildings').hidden=false;
+ const site=grid.occupied.get(selection)?.site;
+ $('addCity').disabled=$('addPass').disabled=selection<0||!!site||!!movingSite;
+ $('deleteSite').disabled=!site||!!movingSite;
+ $('moveSite').disabled=!site&&!movingSite;
+ $('moveSite').textContent=movingSite?'取消移动':'移动';
+ $('siteHint').textContent=movingSite?'移动「'+movingSite.name+'」 · '+(movingSite.type==='city'?'点选新址左列上方整格':'点选目标格'):site?'已选「'+site.name+'」 · 可移动或删除':'选格添加城关。城市从选格向右下方展开。';
+}
+function editSite(action,k){
+ const source=movingSite||grid.occupied.get(selection)?.site;
+ let list=grid.sites.filter(s=>s!==source),site;
+ if(action!=='delete'){
+  const type=source?.type||action,c=k%grid.n,r=Math.floor(k/grid.n);
+  const name=source?.name||prompt(type==='city'?'城市名称（最多 30 字）':'关隘名称（最多 30 字）')?.trim();
+  if(!name)return;
+  if(name.length>30)return msg('名称最多 30 字');
+  const x=c+(type==='city'?1:.5),y=r+(c&1)/2+(type==='city'?1:.5);
+  site={...(source||{name,type,lon:103+(grid.bounds[0]+x*grid.dx)/360,lat:35-(grid.bounds[1]+y*grid.dy)/360,note:'手动添加，参考点为初始位置。'}),x,y};
+  if(source)list=grid.sites.map(s=>s===source?site:s);
+  else list.push(site);
+ }
+ try{Atlas.sites({n:grid.n,m:grid.m},list)}catch(e){$('siteHint').textContent=e.message+'，请换一个位置';return}
+ const batch=[['sites',0,grid.sites,list]];
+ setValue('sites',0,list);
+ for(const [key,value] of Object.entries(grid.coveredWaters)){
+  if(grid.occupied.has(+key))continue;
+  batch.push(['coveredWaters',key,value,undefined],['waters',key,grid.waters[key],value]);
+  delete grid.coveredWaters[key];grid.waters[key]=value;
+ }
+ Routes.maskSites(grid,batch);
+ record(batch);selection=k;choose('pan');
+ msg((action==='delete'?'已删除':source?'已移动':'已添加')+'「'+(site||source).name+'」 · 可撤销');
+}
+$('addCity').onclick=()=>editSite('city',selection);
+$('addPass').onclick=()=>editSite('pass',selection);
+$('deleteSite').onclick=()=>editSite('delete',selection);
+$('moveSite').onclick=()=>{
+ const site=movingSite?null:grid.occupied.get(selection)?.site;
+ choose('pan');movingSite=site;siteControls();
+ if(site)msg('点击目标格移动「'+site.name+'」'+(site.type==='city'?'，选格为城市左列上方整格':''));
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingSite)choose('pan')});
 function update(){
+ siteControls();
  for(const btn of $('access').children){
   btn.disabled=selection<0||!!grid.waters[selection];
   btn.classList.toggle('on',selection>=0&&!grid.waters[selection]&&+btn.dataset.access===(grid.access[selection]??-1));
@@ -423,9 +469,11 @@ function record(batch){
  past.push(batch);if(past.length>100)past.shift();future.length=0;dirty=true;
 }
 function setValue(group,key,value){
+ if(group==='sites'){Atlas.sites(grid,value);Atlas.locate(grid);return}
  if(value===undefined)delete grid[group][key];else grid[group][key]=value;
 }
 function travel(from,to){
+ movingSite=null;
  preview=false;
  const changes=from.pop();if(!changes)return;
  for(const [group,key,before,after] of changes)setValue(group,key,from===past?before:after);
@@ -452,6 +500,7 @@ function paint(k,changes,reset=false){
 }
 for(const id of ['apply','reset'])$(id).onclick=()=>{const batch=[];paint(selection,batch,id==='reset');record(batch);preview=false;gameView();update()};
 function choose(name){
+ movingSite=null;
  preview=false;
  openTab(name==='route'?'routePanel':name==='box'?'create':'inspect');
  if(name==='paint'||name==='route')gameView();
@@ -465,7 +514,7 @@ function choose(name){
 }
 $('modes').onclick=e=>{if(grid&&e.target.dataset.mode)choose(e.target.dataset.mode)};
 function install(g){
- grid=g;grid.access??={};Corridors.reset();if(!grid.occupied)Atlas.sites(grid);Atlas.locate(grid);grid.rivers=riverIndex(g);Routes.refresh();mapWater();mapValleys();selection=-1;pending=null;past.length=future.length=0;dirty=false;
+ grid=g;grid.coveredWaters??={};grid.access??={};Corridors.reset();if(!grid.occupied)Atlas.sites(grid);Atlas.locate(grid);grid.rivers=riverIndex(g);Routes.refresh();mapWater();mapValleys();selection=-1;pending=null;past.length=future.length=0;dirty=false;
  $('height').value='';$('land').selectedIndex=$('cover').selectedIndex=0;
  $('cols').value=g.n;$('rows').value=g.m;
  choose('pan');fit(g.bounds);
@@ -558,6 +607,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
  record(drag.changes);
  if(mode==='box'&&pending)msg('已框选，设置格子尺度后生成');
  if(e.type==='pointerup'&&!drag.moved&&['edge','pan'].includes(mode)){
+  if(movingSite){drag=null;if(k>=0)editSite('move',k);return}
   selection=k;preview=false;openTab('inspect');
   if(mode==='edge'&&k>=0)for(const [j] of neighbors(k)){
    const [a,b,r,t]=segment(k,j);
@@ -568,7 +618,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{
 };
 function save(full){
  const {bounds,n,m,edits,edges,streams,waters}=grid;
- const file={version:3,access:grid.access,sites:grid.sites,title:grid.title||'',base:base.id,bounds,n,m,edits,edges,streams,waters,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
+ const file={version:3,coveredWaters:grid.coveredWaters,access:grid.access,sites:grid.sites,title:grid.title||'',base:base.id,bounds,n,m,edits,edges,streams,waters,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
  if(full)file.png=base.png;
  const blob=new Blob([JSON.stringify(file)]),link=document.createElement('a');
  link.download=(grid.title||'秦蜀')+'-'+n+'x'+m+(full?'-完整':'')+'.map';link.href=URL.createObjectURL(blob);
@@ -601,6 +651,7 @@ async function importMap(f,name){
   const p=data===base?pixels:await decode(data);
   const g={n:f.n,m:f.m,cells:{length:f.n*f.m}};
   Routes.validate(f,g);Atlas.sites(g,f.sites);
+  for(const key of Object.keys(g.coveredWaters))if(!g.occupied.has(+key)||g.waters[key])throw Error('城下水域记录错误');
   for(const [key,v] of Object.entries(f.edges)){
    const [a,b]=key.split('-').map(Number);
    if(!Number.isInteger(a)||a<0||b>=g.cells.length||edgeKey(a,b)!==key||!neighbors(a,g).some(([j])=>b===j)||!Number.isInteger(v)||v<1||v>4)throw Error('格边记录错误');
@@ -610,7 +661,7 @@ async function importMap(f,name){
   for(const key of Object.keys(f.edges))if(f.edges[key]===4)f.edges[key]=1;
   const next=make(f.bounds,f.n,f.m,p);
   pixels=p;base=data;
-  Object.assign(next,{sites:g.sites,occupied:g.occupied,title:typeof f.title==='string'?f.title.slice(0,40):'',access:f.access||{},edges:f.edges,edits:f.edits,streams:g.streams,waters:g.waters});
+  Object.assign(next,{sites:g.sites,occupied:g.occupied,title:typeof f.title==='string'?f.title.slice(0,40):'',access:f.access||{},edges:f.edges,edits:f.edits,streams:g.streams,coveredWaters:g.coveredWaters,waters:g.waters});
   if(next.sites.length)$('layer').selectedIndex=7;
   install(next);render();msg('已打开 '+name+(f.version===1?' · 未修改地貌已按新版重算':''));
 }

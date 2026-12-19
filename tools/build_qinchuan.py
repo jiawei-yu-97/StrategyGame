@@ -82,7 +82,7 @@ def build():
           link(id(22,3),gate,k=>west.has(k)||k===gate);
           link(gate,id(55,8),k=>k%g.n>=35&&Math.floor(k/g.n)<=10&&Math.floor(k/g.n)>=7);
           return {version:3,title:'秦川·六城五关',base:base.id,bounds:g.bounds,n:g.n,m:g.m,edits:{},
-                  access,edges:{},streams:{},waters:g.waters,sites,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
+                  access,edges:{},streams:{},waters:g.waters,coveredWaters:g.coveredWaters,sites,credits:credits+' River geometry © OpenStreetMap contributors, ODbL 1.0 https://www.openstreetmap.org/copyright'};
         }""",places)
         browser.close()
     payload=json.dumps(preset,ensure_ascii=False,separators=(',',':'))
