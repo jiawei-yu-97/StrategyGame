@@ -86,13 +86,14 @@ function simulate(){
  init();army=[army[0],army[generals.indexOf('杜袭')]];army[0].p=outskirts[0];army[1].p=near[gate][0];refresh();
  assert.equal(cityOwner(),1);assert(!controls());
  assert.equal(towns.get(city).gov,'司马懿');
- assert.equal(cityStrength(towns.get(city)),300);
+ assert.equal(cityStrength(towns.get(city)),1000);
  const attack=options(army[0]).find(a=>a.siege===city);
  assert(attack&&attack.counter>0);act(army[0],attack);
  assert.equal(cityOwner(),0);assert.equal(towns.get(city).gov,actingGovernor);
  assert.equal(result(true),undefined);assert.equal(held,0);
  for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
- living(1).forEach(u=>u.hp=0);assert(!result());towns.get(sources[1]).s=0;assert(!result());towns.get(gate).res=0;assert.equal(result()[0],0);
+ living(1).forEach(u=>u.hp=0);assert(!result());towns.get(sources[1]).s=0;assert(!result());towns.get(gate).res=0;assert(!result());
+ towns.get(anchor('冀县')).res=0;assert.equal(result()[0],0);
  init();living(0).forEach(u=>u.hp=0);assert(!result());towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();
  for(round=1;round<=6;round++)for(const s of [0,1]){

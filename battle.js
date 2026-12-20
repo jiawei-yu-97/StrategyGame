@@ -281,11 +281,11 @@ function initField(player=0,difficulty=1){
  for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚 曹真'],[city,1,'司马懿','']]){
   const poor=p===city;
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
-   cash:poor?1200:7000,grain:poor?3000:18000,res:poor?300:4000,gear:poor?[300,0,200]:[3500,2000,2500],
+   cash:poor?1200:7000,grain:poor?3000:18000,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
    budget:[300,300,300],build:poor?[0,0,0,1,0,0]:[1,1,1,1,0,1],queue:[],report:'尚未结算'})
  }
  for(const p of cities.keys()){
-  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:0,gear:[0,0,0],budget:[0,0,0],build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
+  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
   const district=districts[key][name];

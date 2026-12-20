@@ -89,7 +89,8 @@ function test(){
  init();towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();for(const u of army)if(u.s)u.hp=0;
  assert(!result());towns.get(sources[1]).s=0;assert(!result());
- towns.get(city).res=0;assert(!result());towns.get(gate).res=0;assert.equal(result()[0],0);
+ towns.get(city).res=0;assert(!result());towns.get(gate).res=0;assert(!result());
+ towns.get(anchor('冀县')).res=0;assert.equal(result()[0],0);
  // 从城心委托，普通行军穿过己关后停在敌关外围，再委托返回成都。
  init();
  const walker=army[0],bridge=anchor('剑门关');
@@ -142,6 +143,7 @@ assert.deepEqual([0,1].map(s=>{
 }),expected[scenarioId]);
 for(const c of towns.values()){
  assert(c.s>=0);
+ if(!isGate(c.p))assert(c.res>=1000,place(c.p));
  if(!isGate(c.p)||c.res)assert(officers[c.gov]);
  else assert.equal(c.gov,actingGovernor);
  if(isGate(c.p))assert.equal(c.res,gateGuards[scenarioId][place(c.p)]??0)

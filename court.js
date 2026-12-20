@@ -21,7 +21,7 @@ function openCity(p,tab=0,keep=false){
  const head=add(box,'div','','courtHead');head.append(gameSelect('本方地点',[...towns.values()].filter(t=>t.s===player).map(t=>[t.p,place(t.p)]),c.s===player?c.p:capital(player),v=>openCity(v)));
  button(head,'返回地图 ×',()=>{box.close();focusCell=p;clearSelection();center(p)});
  const g=stationed(c),field=localUnits(c);
- add(box,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(isGate(p)?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 驻军 '+g.reduce((a,u)=>a+u.hp,0))+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
+ add(box,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(isGate(p)?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 守军 '+cityStrength(c)+'（含预备役 '+c.res+'）')+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
  if(!isGate(p))add(box,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',c.cash],['grain',c.grain+'/'+storage(c)],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'ledger');
  const enemyCity=c.s!==player;
  if(enemyCity&&tab!==2)tab=3;

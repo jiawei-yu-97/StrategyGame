@@ -5,6 +5,7 @@ function check(open=false){
  init();
  if(!campaign)assert.equal(new Set(army.map(u=>u.p)).size,army.length);
  for(const [center,tiles] of cities){
+  if(!isGate(center))assert(towns.get(center).res>=1000,place(center));
   if(isGate(center)){assert.deepEqual(tiles,[center]);continue}
   assert.equal(tiles.length,7);
   assert.equal(tiles[0],center);
