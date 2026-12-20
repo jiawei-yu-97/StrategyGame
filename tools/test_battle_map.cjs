@@ -29,6 +29,14 @@ function check(open=false){
   }
   if(open){assert.equal(outskirts.length,12);assert.equal(hit.size,6)}
  }
+ init();
+ const fort=towns.get(gate),attacker=army[0];
+ assert.equal(fort.gov,'夏侯尚');assert.equal(cityStrength(fort),3000);
+ attacker.home=null;attacker.p=exits.get(gate)[0];refresh();
+ const assault=options(attacker).find(a=>a.siege===gate);
+ assert.equal(assault.label,'攻关');assert(assault.counter>0);
+ act(attacker,assault);assert.equal(fort.res,3000-assault.damage);
+ assert.equal(fort.s,1);begin(1);assert.equal(fort.res,3000-assault.damage);
  for(const p of [gate,anchor('江州')]){
   init();
   const [u,v]=army;army=[u,v];

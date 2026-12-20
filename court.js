@@ -21,7 +21,7 @@ function openCity(p,tab=0,keep=false){
  const head=add(box,'div','','courtHead');head.append(gameSelect('本方地点',[...towns.values()].filter(t=>t.s===player).map(t=>[t.p,place(t.p)]),c.s===player?c.p:capital(player),v=>openCity(v)));
  button(head,'返回地图 ×',()=>{box.close();focusCell=p;clearSelection();center(p)});
  const g=stationed(c),field=localUnits(c);
- add(box,'h2',place(p)+' <small>'+(names[c.s]??'中立')+' · 驻军 '+g.reduce((a,u)=>a+u.hp,0)+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
+ add(box,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(isGate(p)?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 驻军 '+g.reduce((a,u)=>a+u.hp,0))+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
  if(!isGate(p))add(box,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',c.cash],['grain',c.grain+'/'+storage(c)],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'ledger');
  const enemyCity=c.s!==player;
  if(enemyCity&&tab!==2)tab=3;
@@ -146,7 +146,7 @@ function openCity(p,tab=0,keep=false){
  const cols=[['name','武将'],['role','职务'],['command','统帅'],['strength','武力'],['intelligence','智力'],['politics','政治'],['skill','特技']];
  cols.forEach(([key,label])=>button(add(tr,'th'),label+(key===courtOfficerSort?(courtDesc?' ↓':' ↑'):''),()=>{courtDesc=courtOfficerSort===key?!courtDesc:true;courtOfficerSort=key;again()}));
  if(!enemyCity)select(root,'太守',offices(c.gov===actingGovernor?'':c.gov),c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
- if(c.s>=0&&c.gov===actingGovernor)add(root,'p','代理太守 · 政治 50');
+ if(c.s>=0&&c.gov===actingGovernor)add(root,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
  const rows=[c.gov===actingGovernor?null:c.gov,...g.map(u=>generals[u.id]),...c.free].filter(Boolean).map(n=>({name:n,role:c.free.includes(n)?'待命':n===c.gov?'太守':'主将',...officers[n],skill:traits(n)}));
  rows.sort((a,b)=>{const x=a[courtOfficerSort],y=b[courtOfficerSort];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(courtDesc?-1:1)});
  const body=add(table,'tbody');for(const v of rows){const r=add(body,'tr');const face=add(r,'td','<img src="assets/portraits/'+v.name+'.jpg" alt=""> '+v.name);face.onclick=()=>showOfficer(v.name);add(r,'td',v.role);for(const k of ['command','strength','intelligence','politics'])add(r,'td',rating(v[k]));add(r,'td',traits(v.name,true))}

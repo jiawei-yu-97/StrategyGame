@@ -59,7 +59,7 @@ const scenarios={
    孙礼:[0,5000,3],
    游楚:[2,4000,1],
    马遵:[2,3500,0]},
-  governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎','司马懿']},
+  governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎 廖化','司马懿']},
  shu:{title:'刘备入蜀',year:'建安十九年（214 年）',intro:'刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
   bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},names:['刘备军','刘璋军'],hold:2,
   troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
@@ -88,7 +88,7 @@ const scenarios={
    吴兰:[1,3000,3],
    雷铜:[0,3000,3],
    刘循:[2,3000,1]},
-  governors:['法正','许靖','董和'],free:['伊籍','']},
+  governors:['法正','许靖','董和'],free:['伊籍','刘巴']},
  jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，夏侯霸为推演增援。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:2,detours:{'夏侯霸':'子午关','张翼':'子午关','邓艾':'子午关','陈泰':'子午关'},limit:24,
   troops:["姜维 夏侯霸 张嶷 廖化 张翼 胡济 傅佥","郭淮 陈泰 徐质 邓艾 王经 司马昭 钟会"],
@@ -220,11 +220,18 @@ const roster=[
  ['王平',1,'长安',0,6000,82,75,78,58,1]
 ];
 // 城关配置为战役推演，未参与主战的将领分任地方长官。
+// 固定守军使用城防预备役结算，不占野战编制。未列出的关隘没有固定守军。
+const gateGuards={
+ hanzhong:{阳平关:3000,剑门关:1000},
+ qishan:{阳平关:1500,子午关:2000},
+ shu:{剑门关:2500,阳平关:800},
+ jiang:{子午关:1800}
+};
 const districts={
- hanzhong:{江州:[0,'陈式'],涪县:[0,'高翔'],剑门关:[0,'马岱'],冀县:[1,'张既'],阳平关:[1,'夏侯尚'],子午关:[1,'曹真']},
- qishan:{成都:[0,'董允'],江州:[0,'李严'],涪县:[0,'张翼'],阳平关:[0,'陈式'],剑门关:[0,'廖化'],子午关:[1,'戴陵']},
- shu:{江州:[1,'费观'],涪县:[0,'简雍'],南郑:[0,'卓膺'],阳平关:[0,'陈到'],长安:[1,'吴兰'],冀县:[1,'雷铜'],子午关:[1,'刘巴']},
- jiang:{成都:[0,'霍弋'],江州:[0,'柳隐'],涪县:[0,'句扶'],阳平关:[0,'马忠'],剑门关:[0,'吕乂'],子午关:[1,'陈骞']}
+ hanzhong:{江州:[0,'陈式'],涪县:[0,'高翔'],剑门关:[0,'马岱'],冀县:[1,'张既'],阳平关:[1,'夏侯尚'],子午关:[1,actingGovernor]},
+ qishan:{成都:[0,'董允'],江州:[0,'李严'],涪县:[0,'张翼'],阳平关:[0,'陈式'],剑门关:[0,actingGovernor],子午关:[1,'戴陵']},
+ shu:{江州:[1,'费观'],涪县:[0,'简雍'],南郑:[0,'卓膺'],阳平关:[0,'陈到'],长安:[1,'吴兰'],冀县:[1,'雷铜'],子午关:[1,actingGovernor]},
+ jiang:{成都:[0,'霍弋'],江州:[0,'柳隐'],涪县:[0,'句扶'],阳平关:[0,actingGovernor],剑门关:[0,actingGovernor],子午关:[1,'陈骞']}
 };
 if(scenario){
  roster.length=0;
@@ -271,7 +278,7 @@ function init(player=0,difficulty=1){
 function initField(player=0,difficulty=1){
  towns=new Map();
  caps=[0,1].map(s=>difficulties[s===player?1:difficulty].cap);
- for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚'],[city,1,'司马懿','']]){
+ for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚 曹真'],[city,1,'司马懿','']]){
   const poor=p===city;
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
    cash:poor?1200:7000,grain:poor?3000:18000,res:poor?300:4000,gear:poor?[300,0,200]:[3500,2000,2500],
@@ -280,10 +287,11 @@ function initField(player=0,difficulty=1){
  for(const p of cities.keys()){
   if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:0,gear:[0,0,0],budget:[0,0,0],build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
-  const district=districts[scenario?scenarioId:'hanzhong'][siteAt.get(p).name];
+  const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
+  const district=districts[key][name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
-  if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]})
+  if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:gateGuards[key][name]??0,gear:[0,0,0],build:[0,0,0,0,0,0]})
  }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
   const d=difficulties[s===player?1:difficulty];

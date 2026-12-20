@@ -89,7 +89,7 @@ function test(){
  init();towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();for(const u of army)if(u.s)u.hp=0;
  assert(!result());towns.get(sources[1]).s=0;assert(!result());
- towns.get(city).res=0;assert.equal(result()[0],0);
+ towns.get(city).res=0;assert(!result());towns.get(gate).res=0;assert.equal(result()[0],0);
  // 从城心委托，普通行军穿过己关后停在敌关外围，再委托返回成都。
  init();
  const walker=army[0],bridge=anchor('剑门关');
@@ -140,7 +140,12 @@ assert.deepEqual([0,1].map(s=>{
  const team=army.filter(u=>u.s===s);
  return [team.length,team.reduce((n,u)=>n+u.hp,0)]
 }),expected[scenarioId]);
-assert([...towns.values()].every(c=>c.s>=0&&officers[c.gov]));
+for(const c of towns.values()){
+ assert(c.s>=0);
+ if(!isGate(c.p)||c.res)assert(officers[c.gov]);
+ else assert.equal(c.gov,actingGovernor);
+ if(isGate(c.p))assert.equal(c.res,gateGuards[scenarioId][place(c.p)]??0)
+}
 assert(army.every(u=>campaign===(u.home!=null)));
 if(!invasion)for(const name of ['成都','涪县','江州','阳平关'])assert.equal(towns.get(anchor(name)).s,0);
 assert(army.every(u=>u.home!=null?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
