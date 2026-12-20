@@ -2,8 +2,8 @@
 <title>汉中之战（战斗版） · StrategyGame</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;background:#101f23;color:#edf1df;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header,.row,nav,.top{display:flex;align-items:center;justify-content:space-between;gap:7px}h1,h2,p{margin:0}h1{font:700 30px serif;letter-spacing:3px}small,a,summary{color:#e5c787}button,a{touch-action:manipulation}button{font:inherit;color:inherit;background:#223a40;border:1px solid #456167;border-radius:9px;padding:9px 12px;cursor:pointer}button:hover,button.on{border-color:#ecc277;color:#ffdb93}button:disabled{opacity:.45;cursor:default}.gold{background:#edca83;color:#162a2d;font-weight:700;border-color:transparent}.gold:hover{color:#132629;background:#ffe2a9}
-.top{margin:16px 0;padding:12px 16px;border:1px solid #415354;border-radius:12px;background:#1c3235;flex-wrap:wrap}.blue{color:#83caff}.red{color:#ffa595}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}.board,aside,details{background:#182d31;border:1px solid #384e50;border-radius:15px;overflow:hidden}nav{padding:10px;justify-content:flex-start}nav button{font-size:14px;flex:1;padding:8px 0}svg{display:block;user-select:none;width:100%;background:#233b3e;touch-action:manipulation}g.tile{cursor:pointer}g.tile:hover>rect{rx:6px;stroke:white;stroke-width:2}svg text{text-anchor:middle;font-family:system-ui,sans-serif;font-weight:bold;pointer-events:none}.legend{padding:9px 12px;font-size:13px;color:#bed2cd}aside{padding:16px}#roster{display:flex;gap:5px}#roster button{padding:7px 2px;flex:1;font-size:13px}#info{margin:14px 0}.bar{height:6px;background:#3d5457;border-radius:5px;margin:4px 0 8px}.bar div{height:100%;border-radius:5px}#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#modes button{padding:9px 1px}#hint{padding:12px 0;min-height:70px;color:#c4d8d3}#go,#end{width:100%;margin-top:7px}#go{background:#256456}#inspect{font-size:13px;padding:8px 12px;background:#102629}details{margin-top:12px;padding:12px}summary{cursor:pointer}li{margin-bottom:6px}#log{max-height:210px;overflow:auto;color:#b7d0cc}dialog{background:#1a3439;color:white;border:1px solid #708079;border-radius:15px;max-width:min(92%,430px)}dialog::backdrop{background:#061417bb}dialog p{margin:15px 0}a{text-decoration:none}
-@media(max-width:850px){main{display:block}body{padding:8px}aside{margin-top:8px;padding:10px}h1{font-size:23px}.top{margin:8px 0;padding:7px 10px;font-size:13px}header button{padding:7px}nav{padding:6px}#info{margin:6px 0}#hint{min-height:0;padding:6px 0;font-size:14px}#info .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}#go,#end{font-size:15px;padding:9px 2px}.buttons{display:flex;gap:6px}.legend{padding:5px 10px;font-size:12px}#inspect{padding:4px 10px}}
+.top{margin:16px 0;padding:12px 16px;border:1px solid #415354;border-radius:12px;background:#1c3235;flex-wrap:wrap}.blue{color:#83caff}.red{color:#ffa595}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}.board,aside,details{background:#182d31;border:1px solid #384e50;border-radius:15px;overflow:hidden}nav{padding:10px;justify-content:flex-start}nav button{font-size:14px;flex:1;padding:8px 0}svg{display:block;user-select:none;width:100%;background:#233b3e;touch-action:manipulation}g.tile{cursor:pointer}g.tile:hover>rect{rx:6px;stroke:white;stroke-width:2}svg text{text-anchor:middle;font-family:system-ui,sans-serif;font-weight:bold;pointer-events:none}aside{padding:16px}#roster{display:flex;gap:5px}#roster button{padding:7px 2px;flex:1;font-size:13px}#info{margin:14px 0}.bar{height:6px;background:#3d5457;border-radius:5px;margin:4px 0 8px}.bar div{height:100%;border-radius:5px}#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#modes button{padding:9px 1px}#hint{padding:12px 0;min-height:70px;color:#c4d8d3}#go,#end{width:100%;margin-top:7px}#go{background:#256456}#inspect{font-size:13px;padding:8px 12px;background:#102629}details{margin-top:12px;padding:12px}summary{cursor:pointer}li{margin-bottom:6px}#log{max-height:210px;overflow:auto;color:#b7d0cc}dialog{background:#1a3439;color:white;border:1px solid #708079;border-radius:15px;max-width:min(92%,430px)}dialog::backdrop{background:#061417bb}dialog p{margin:15px 0}a{text-decoration:none}
+@media(max-width:850px){main{display:block}body{padding:8px}aside{margin-top:8px;padding:10px}h1{font-size:23px}.top{margin:8px 0;padding:7px 10px;font-size:13px}header button{padding:7px}nav{padding:6px}#info{margin:6px 0}#hint{min-height:0;padding:6px 0;font-size:14px}#info .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}#go,#end{font-size:15px;padding:9px 2px}.buttons{display:flex;gap:6px}#inspect{padding:4px 10px}}
 .brief{margin-top:10px;background:linear-gradient(110deg,#533a26,#273634);border-left:3px solid #d3ac61;padding:8px 12px;font-size:14px}.brief b{color:#ffda90}h1{font-family:STKaiti,KaiTi,serif}.top{margin:8px 0}#roster button{min-height:40px}@media(max-width:600px){header{flex-wrap:wrap}h1{font-size:20px;letter-spacing:1px}header a{font-size:13px}header small{font-size:11px}.brief{font-size:13px}.top{font-size:12px}header button{font-size:13px}}
 body{max-width:1180px;background:#17201e;color:#f3ead7;padding:14px;font-family:system-ui,"Microsoft YaHei",sans-serif}
 header{padding:5px 0 12px}h1{font-size:clamp(21px,3vw,33px)}
@@ -13,7 +13,7 @@ main{display:block}.board{background:#23302c;border-color:#62583f}
 #map{max-width:none;background:#d8c896;touch-action:none}
 #map text{font-family:"Microsoft YaHei",sans-serif}
 #tools,#bottom{display:flex;gap:8px;align-items:center;padding:8px;flex-wrap:wrap}
-#tools b{margin-right:auto;color:#ebdabc}#tools button,#bottom button{padding:6px 12px;background:#35443f}
+#tools button,#bottom button{padding:6px 12px;background:#35443f}
 #bottom #end{width:auto;flex:none;background:#ecc989;color:#20291d;margin:0;font-weight:bold}
 #bottom #hint{min-height:0;flex:1;margin:0;padding:0;font-size:14px}
 #inspect{background:#141e1b;color:#eddbaf}
@@ -26,10 +26,10 @@ main{display:block}.board{background:#23302c;border-color:#62583f}
 #unit #go{background:#edcb8b;color:#28342c;font-weight:bold;margin-top:5px}#unit #go:disabled{display:none}
 #unit #modes{gap:4px}#unit #modes button{font-size:13px;white-space:nowrap;padding:8px 1px;min-height:38px}
 #unit .on{background:#6c512b}#unit .pin{font-size:12px}
-#legend{font-size:13px;line-height:1.7;color:#ece0c7}#legend span{white-space:nowrap;margin-right:12px}
+
 #log{font-size:14px}#log .liu{color:#ff9c89}#log .cao{background:#080c0d;color:#f1dfbf}
 .liuText{color:#ff9985}.caoText{background:#080c0d;color:#f1dfbf;padding:1px 6px;border-radius:4px}
-@media(max-width:650px){body{padding:6px}#tools{gap:4px}#tools button{padding:6px 9px;font-size:13px}#tools b{font-size:12px}#unit{width:226px;padding:8px;font-size:12px}#unit .row b{font-size:15px}#unit .meta,#plan{font-size:12px}#scroll{max-height:63svh}#legend{font-size:12px}#bottom #hint{font-size:12px}#bottom{flex-wrap:nowrap}#bottom button{font-size:13px}#inspect{font-size:12px}header{padding:3px 0 7px}}
+@media(max-width:650px){body{padding:6px}#tools{gap:4px}#tools button{padding:6px 9px;font-size:13px}#unit{width:226px;padding:8px;font-size:12px}#unit .row b{font-size:15px}#unit .meta,#plan{font-size:12px}#scroll{max-height:63svh}#bottom #hint{font-size:12px}#bottom{flex-wrap:nowrap}#bottom button{font-size:13px}#inspect{font-size:12px}header{padding:3px 0 7px}}
 html{background:#17201e}
 body{height:100vh;height:100dvh;max-width:none;display:flex;flex-direction:column;overflow:hidden;padding: max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 main,.board{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -41,18 +41,18 @@ main,.board{display:flex;flex-direction:column;flex:1;min-height:0}
 #bottom #end{margin-left:auto}#bottom button{min-height:40px}
 #sheet{position:fixed;inset:auto 0 0;margin:auto auto 0;width:min(100%,740px);max-width:100%;max-height:82dvh;border-radius:16px 16px 0 0;padding:16px max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 #sheet summary{min-height:32px}#sheet .row{position:sticky;top:-16px;background:#1a3439;padding:5px 0;z-index:2}
-#legend{padding:5px 12px}#inspect{padding:4px 12px}#tools{padding:4px 8px}
+#inspect{padding:4px 12px}#tools{padding:4px 8px}
 #tools button{min-width:40px;min-height:35px}
 #turn,#hold{white-space:nowrap}.top{margin:0;padding:6px 10px;border:0;background:#17201e}
 body.immersive header{display:none}
 @media(max-width:680px){#bottom{gap:5px;padding:6px}#bottom button{padding:6px 8px;font-size:13px}
 #bottom #hint{position:absolute;left:0;bottom:100%;width:100%;padding:4px 8px;background:#14201d}#bottom{position:relative;margin-top:26px}
-.top>span{display:none}#legend{font-size:11px;line-height:1.4}#inspect{font-size:12px}#tools button{min-width:34px}#tools b{font-size:11px}#unit{width:222px}
+.top>span{display:none}#inspect{font-size:12px}#tools button{min-width:34px}#unit{width:222px}
 }
 @media(max-height:560px) and (orientation:landscape){
-header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
+header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 #tools{position:absolute;top:3px;right:4px;z-index:1;padding:0;gap:3px}
-#tools b{display:none}#tools button{font-size:12px;min-height:32px;min-width:32px;padding:4px 7px;background:#182420ed}
+#tools button{font-size:12px;min-height:32px;min-width:32px;padding:4px 7px;background:#182420ed}
 .board{position:relative;border-radius:7px}#inspect{font-size:11px;padding:2px 7px}
 #bottom{padding:3px 5px;margin:0}#bottom button{font-size:13px;min-height:35px;padding:4px 10px}
 #bottom #hint{position:static;font-size:12px;width:auto;padding:0;line-height:1.3}
@@ -64,8 +64,8 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 #unit .row button{font-size:18px;padding:0 8px}#plan:empty{display:none}
 @media(max-width:680px),(max-height:560px){#unit{width:222px;padding:6px;top:4px;left:4px}#face{width:47px;margin:0 6px 3px 0}#unit .meta{font-size:11px;line-height:1.3}#unit .row b{font-size:13px}#unit .stats{font-size:12px}#unit #modes button{min-height:32px}#plan{font-size:12px;line-height:1.35}#unit .bar{margin:1px 0 4px}}
 #unit #modes.sub button{padding:4px;min-height:29px}#unit{overscroll-behavior:contain}
-#supplyStatus{font-size:12px}#tools{flex-wrap:wrap}
-@media(max-width:680px){#tools b{display:none}.top>span{display:none}#supplyStatus{margin-right:auto;font-size:11px}}
+#supplyStatus{font-size:12px;margin-right:auto}#supplyStatus:empty,#bottom #hint:empty{display:none}#bottom:has(#hint:empty){margin-top:0}#tools{flex-wrap:wrap}
+@media(max-width:680px){.top>span{display:none}#supplyStatus{margin-right:auto;font-size:11px}}
 @media(max-height:560px) and (orientation:landscape){#supplyStatus{background:#17201ef2;padding:3px 6px;border-radius:4px}.top>span{display:block}}
 #ground{font-size:12px;color:#f6dba0;line-height:1.5;margin-bottom:5px;border-bottom:1px solid #766846;padding-bottom:4px}
 #unit.landOnly>*:not(#ground):not(.row),#unit.landOnly #who{display:none}
@@ -109,12 +109,11 @@ header,#legend{display:none}.top{padding:2px 8px;font-size:12px}.top>span{displa
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
 <main><div class="board">
-<div id="tools"><small id="supplyStatus"></small><b>↑ 北　<span class="liuText">朱红 刘备</span>　<span class="caoText">墨黑 曹操</span></b><select id="layers" aria-label="战场图层"><option>控制区</option><option>敌方 ZOC</option><option>补给线</option><option>统帅光环</option><option>政治光环</option><option>地形</option></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
+<div id="tools"><small id="supplyStatus"></small><select id="layers" aria-label="战场图层"><option>控制区</option><option>敌方 ZOC</option><option>补给线</option><option>统帅光环</option><option>政治光环</option><option>地形</option></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
 <div id="field"><div id="scroll"><svg id="map" aria-label="汉中之战"></svg></div>
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas><div id="unit" hidden><div id="ground"></div><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="modes"></div><div id="skills"></div><div id="plan"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
-<div class="legend" id="legend"><span style="color:#b6edb4">▰ 兵力</span><span style="color:#50d986">▰ 组织度</span><span>青绿实框 · 常规可达</span><span>橙色虚框 · 急行军</span><span>金框 · 可攻击</span><span>橙攻 / 蓝防　绿线 · 实际粮道　红截 · 阻断</span><span>淡红 / 墨灰 · 控制区</span></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
 <dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
@@ -616,7 +615,7 @@ function paint(){
  $('balance').innerHTML='<b class="liuText">'+names[0]+' '+sum(0)+' · 断粮 '+totals[0]+'</b><i style="--ratio:'+100*sum(0)/Math.max(1,sum(0)+sum(1))+'%"></i><b>'+names[1]+' '+sum(1)+' · 断粮 '+totals[1]+'</b>';
  realmStatus();
  $('government').textContent=deployment?'取消出征':'内政'
- $('supplyStatus').textContent=$('layers').selectedIndex===2?(u?'粮源 · '+(place(capital(u.s))||'无'):'点选部队查看粮道'):'橙攻 · 蓝防';
+ $('supplyStatus').textContent=$('layers').selectedIndex===2&&u?'粮源 · '+(place(capital(u.s))||'无'):'';
  mini();
  $('overlays').innerHTML=scene(actions());
  $('inspect').textContent=proposal?.enter!=null?describe(u,proposal):place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
@@ -626,7 +625,7 @@ function paint(){
  $('next').disabled=busy||finished||!!deployment||!living(player).some(a=>!a.used);
  $('log').replaceChildren(...historyLog.slice(0,16).map(t=>{let p=document.createElement('p');p.textContent=t;p.className=army.some(v=>v.s&&generals[v.id]&&t.includes('· '+generals[v.id]))?'cao':'liu';return p}));
 
- $('hint').textContent=deployment?generals[deployment.u.id]+' · 从城关出发，点选目的地':finished?historyLog[0]:busy?'行动中…':!living(player).length?'点内政出征':'点部队选择行动';
+ $('hint').textContent=deployment?generals[deployment.u.id]+' · 从城关出发，点选目的地':finished?historyLog[0]:busy?'行动中…':!living(player).length?'点内政出征':'';
  if(!u){
   $('unit').classList.add('landOnly');
   $('ground').textContent=place(focusCell)+' · '+land[focusCell]+terrainInfo(focusCell);
@@ -682,7 +681,7 @@ function paint(){
  const effect=mode===2?'常规伤害 · 组织 −5':mode===4?'兵力伤害 ×1.5 · 组织 −20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
  $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to)):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));
- $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点目标或按确认执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'实框行军 · 虚框急行 · 金框攻击 · 点远处委托';
+ $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点目标或按确认执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
  if(proposal)requestAnimationFrame(()=>{if(proposal)card.scrollTop=card.scrollHeight});
  if(active&&u.delegation&&!proposal&&!deployment){
   const cancel=document.createElement('button');
@@ -750,7 +749,6 @@ if(scenario){
  $('map').setAttribute('aria-label',scenario.title);
  names.forEach((n,s)=>{
   $('faction').options[s].textContent=n;
-  document.querySelector(s?'.caoText':'.liuText').textContent=(s?'墨黑 ':'朱红 ')+n
  });
  const help=$('sheet').querySelectorAll('details')[1];
  help.querySelector('summary').textContent='战略目标 · '+scenario.title;
