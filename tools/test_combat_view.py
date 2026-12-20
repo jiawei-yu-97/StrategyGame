@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         page.goto(Path("design.html").resolve().as_uri())
         print(width, errors)
         assert not errors
-        assert page.locator("#opening tr").count() == 21
+        assert page.locator("#opening tr").count() == 17
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.evaluate("""[...document.querySelectorAll('.combat a[href^="#combat/"],nav .sub a')].every(a=>document.getElementById(a.hash.split('/')[1]))""")
         page.click('#flow a[href="#combat/order"]')

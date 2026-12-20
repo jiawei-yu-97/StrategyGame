@@ -66,12 +66,12 @@ function simulate(){
  u.hp=1000;u.xp=55;assert.equal(level(u.xp),11);reinforce(u,1000);assert.equal(u.xp,27.5);
  v.hp=2000;v.xp=1;merge(u,v);assert.equal(u.xp,14.25);
  init();
- const trainee=army[8];
+ const trainee=army[7];trainee.xp=0;
  for(let i=0;i<18;i++){begin(0);act(trainee,options(trainee).find(a=>a.kind===8))}
  begin(0);assert.equal(level(trainee.xp),4);assert(!options(trainee).some(a=>a.kind===8));
  army=[trainee,...exits.get(sources[0]).map((p,id)=>({...army[10],id:id+10,p}))];refresh();
  begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
- begin(0);assert(trainee.hp<4000&&trainee.hungry===2);
+ begin(0);assert(trainee.hp<5000&&trainee.hungry===2);
  for(const player of [0,1])for(const d of [0,1,2]){
   init(player,d);
   assert.equal(living(1-player).reduce((n,u)=>n+u.hp,0),[40000,50000,60000][d]);
@@ -83,7 +83,7 @@ function simulate(){
    assert(!moves(u).some(a=>a.enter==null&&a.path.some(i=>land[i]==='城池')))
   }
  }
- init();army=[army[0],army[16]];army[0].p=outskirts[0];army[1].p=near[gate][0];refresh();
+ init();army=[army[0],army[generals.indexOf('杜袭')]];army[0].p=outskirts[0];army[1].p=near[gate][0];refresh();
  assert.equal(cityOwner(),1);assert(!controls());
  assert.equal(towns.get(city).gov,'司马懿');
  assert.equal(cityStrength(towns.get(city)),300);

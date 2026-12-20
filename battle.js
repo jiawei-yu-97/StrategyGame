@@ -27,12 +27,12 @@ function anchor(name,type){
  if(!site||type&&site.type!==type)throw Error('汉中之战缺少'+name);
  return site.tiles[0]
 }
-// 每将配置兵种、兵力、经验；前线守军在两版均驻目标城。
+// 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
 const actingGovernor='代理太守';
 const scenarios={
  qishan:{title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，争夺天水郡治冀县。关兴、张苞按演义登场。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3, detours:{'赵云':'子午关','邓芝':'子午关','曹真':'子午关','王双':'子午关'},
-  troops:["诸葛亮 魏延 赵云 关兴 张苞 马岱 马谡 王平 高翔 邓芝 吴懿 陈式 廖化 张翼","张郃 曹真 郭淮 曹洪 王双 费曜 郝昭 戴陵 孙礼 游楚 马遵"],
+  troops:["诸葛亮 魏延 赵云 关兴 张苞 马岱 马谡 王平 高翔 邓芝 吴懿","张郃 曹真 郭淮 曹洪 王双 费曜 郝昭 游楚 马遵"],
   defenders:["郭淮","马遵","游楚"],units:{
    诸葛亮:[0,10000,6],
    魏延:[0,7000,6],
@@ -61,8 +61,8 @@ const scenarios={
    马遵:[2,3500,0]},
   governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎','司马懿']},
  shu:{title:'刘备入蜀',year:'建安十九年（214 年）',intro:'刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
-  bases:['剑门关','成都'],target:'雒城',extraCities:[['江州',1,actingGovernor,''],['涪县',0,actingGovernor,'']],fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},names:['刘备军','刘璋军'],hold:2,
-  troops:["刘备 庞统 黄忠 魏延 刘封 卓膺 诸葛亮 张飞 赵云 简雍 陈到","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 费观 吴兰 雷铜 刘循"],
+  bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},names:['刘备军','刘璋军'],hold:2,
+  troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
   defenders:["张任","刘璝","冷苞","邓贤","严颜"],units:{
    刘备:[0,8000,3],
    庞统:[2,3000,1],
@@ -88,10 +88,10 @@ const scenarios={
    吴兰:[1,3000,3],
    雷铜:[0,3000,3],
    刘循:[2,3000,1]},
-  governors:['法正','许靖','董和'],free:['伊籍','刘巴']},
+  governors:['法正','许靖','董和'],free:['伊籍','']},
  jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，夏侯霸为推演增援。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:2,detours:{'夏侯霸':'子午关','张翼':'子午关','邓艾':'子午关','陈泰':'子午关'},limit:24,
-  troops:["姜维 夏侯霸 张嶷 廖化 张翼 胡济 傅佥 句扶 柳隐 霍弋","郭淮 陈泰 徐质 邓艾 王经 陈骞 司马昭 钟会"],
+  troops:["姜维 夏侯霸 张嶷 廖化 张翼 胡济 傅佥","郭淮 陈泰 徐质 邓艾 王经 司马昭 钟会"],
   defenders:["徐质","王经"],units:{
    姜维:[0,8500,6],
    夏侯霸:[1,6000,6],
@@ -158,6 +158,14 @@ const near=cells.map(i=>{
 const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
 const exits=new Map([...cities.keys()].map(i=>[i,perimeter(i)]));
+// 只让己方关隘衔接两侧道路。部队通过时仍须入关，下一轮再出发。
+const adjacentGates=new Map();
+for(const [p,around] of exits)if(isGate(p))for(const i of around)
+ adjacentGates.set(i,[...(adjacentGates.get(i)??[]),p]);
+function roadLinks(i,s){
+ const roads=exits.get(i)??near[i],gates=adjacentGates.get(i);
+ return gates?[...roads,...gates.filter(p=>towns.get(p).s===s)]:roads
+}
 // 从本方粮源向阳平关搜索，沿实际可通行的格子展开。
 function distances(start,blocked=new Set()){
  const q=start.filter(i=>!blocked.has(i)),d=[];
@@ -173,6 +181,10 @@ function fieldDeployment(){
   const blocked=new Set(deploymentCells.flatMap(i=>[i,...near[i]]));
   let home=distances(exits.get(sources[s]),blocked);
   if(home.filter(Number.isFinite).length<10)home=distances(exits.get(sources[s]));
+  if(!s&&siteByName.has('剑门关')){
+   const bridge=exits.get(anchor('剑门关'));
+   if(bridge.some(i=>home[i]!=null))home=distances([...exits.get(sources[s]),...bridge],blocked)
+  }
   const frontWeight=3;
   const score=i=>(front[i]??dist(i,gate))*frontWeight+home[i];
   const candidates=cells.filter(i=>home[i]!=null&&!taken.has(i)&&(s||i!==gate))
@@ -182,7 +194,10 @@ function fieldDeployment(){
   ids.sort((a,b)=>Number(roster[b][0]==='张郃')-Number(roster[a][0]==='张郃'));
   const opponents=new Set(deploymentCells.filter(Number.isInteger));
   for(const id of ids){
-   const i=candidates.find(i=>!taken.has(i)&&(s||front[i]>=3||front[i]==null)&&
+   const routeCenter=s?null:['马超','魏延','刘封'].includes(roster[id][0])?pos(38,28):pos(29,22);
+   const route=routeCenter?distances([routeCenter]):null;
+   const available=route?candidates.slice().sort((a,b)=>(route[a]??999)-(route[b]??999)):candidates;
+   const i=available.find(i=>!taken.has(i)&&(s||front[i]>=3||front[i]==null)&&
      (s||!near[i].some(j=>opponents.has(j))))??candidates.find(i=>!taken.has(i));
    if(i==null)throw Error('粮源周围可用格不足，无法部署');
    deploymentCells[id]=pick(i)
@@ -194,17 +209,23 @@ function fieldDeployment(){
  }
 }
 const roster=[
- ['刘备',0,'成都',0,8000,85,74,80,92,3],['赵云',0,'成都',1,5000,83,93,77,68,6],
- ['黄忠',0,'成都',2,5000,85,91,69,52,6],['张飞',0,'成都',0,6000,87,96,67,36,3],
- ['马超',0,'成都',1,5000,83,94,57,37,3],['魏延',0,'成都',0,5000,84,89,77,54,1],
- ['严颜',0,'成都',2,4000,74,78,66,63,3],['刘封',0,'成都',1,4000,70,80,54,45,1],
- ['高翔',0,'成都',0,4000,65,69,57,45,0],['陈式',0,'成都',0,4000,67,71,54,43,0],
- ['夏侯渊',1,'长安',1,8000,86,86,69,63,6],['张郃',1,'长安',0,6000,90,86,84,69,6],
- ['郭淮',1,'长安',2,4000,85,72,85,81,3],['徐晃',1,'长安',0,6000,87,87,77,60,3],
- ['曹洪',1,'长安',1,5000,74,81,57,60,3],['曹休',1,'长安',1,4000,77,77,68,61,1],
- ['杜袭',1,'南郑',0,4000,68,52,81,86,0],['张既',1,'长安',2,4000,72,52,82,90,1],
- ['王平',1,'长安',0,5000,82,75,78,58,1],['夏侯尚',1,'长安',2,4000,79,75,77,71,1]
+ ['刘备',0,'成都',0,9000,85,74,80,92,3],['赵云',0,'成都',1,6000,83,93,77,68,6],
+ ['黄忠',0,'成都',2,6000,85,91,69,52,6],['张飞',0,'成都',0,7000,87,96,67,36,3],
+ ['马超',0,'成都',1,6000,83,94,57,37,3],['魏延',0,'成都',0,6000,84,89,77,54,1],
+ ['严颜',0,'成都',2,5000,74,78,66,63,3],['刘封',0,'成都',1,5000,70,80,54,45,1],
+ ['夏侯渊',1,'长安',1,9000,86,86,69,63,6],['张郃',1,'长安',0,7000,90,86,84,69,6],
+ ['郭淮',1,'长安',2,5000,85,72,85,81,3],['徐晃',1,'长安',0,7000,87,87,77,60,3],
+ ['曹洪',1,'长安',1,6000,74,81,57,60,3],['曹休',1,'长安',1,5000,77,77,68,61,1],
+ ['杜袭',1,'南郑',0,5000,68,52,81,86,0],
+ ['王平',1,'长安',0,6000,82,75,78,58,1]
 ];
+// 城关配置为战役推演，未参与主战的将领分任地方长官。
+const districts={
+ hanzhong:{江州:[0,'陈式'],涪县:[0,'高翔'],剑门关:[0,'马岱'],冀县:[1,'张既'],阳平关:[1,'夏侯尚'],子午关:[1,'曹真']},
+ qishan:{成都:[0,'董允'],江州:[0,'李严'],涪县:[0,'张翼'],阳平关:[0,'陈式'],剑门关:[0,'廖化'],子午关:[1,'戴陵']},
+ shu:{江州:[1,'费观'],涪县:[0,'简雍'],南郑:[0,'卓膺'],阳平关:[0,'陈到'],长安:[1,'吴兰'],冀县:[1,'雷铜'],子午关:[1,'刘巴']},
+ jiang:{成都:[0,'霍弋'],江州:[0,'柳隐'],涪县:[0,'句扶'],阳平关:[0,'马忠'],剑门关:[0,'吕乂'],子午关:[1,'陈骞']}
+};
 if(scenario){
  roster.length=0;
  scenario.troops.forEach((list,s)=>list.split(' ').forEach(name=>{
@@ -213,17 +234,15 @@ if(scenario){
   roster.push([name,s,home,kind,hp,v.command,v.strength,v.intelligence,v.politics,xp])
  }))
 }
-// 两版共用各路军团的集结区域，按可通行距离取最近空格。
+// 战斗版各路军团的集结区域，按可通行距离取最近空格。
 function deployColumns(){
  const taken=new Set();
  const supply=sources.map(p=>distances(exits.get(p)));
  for(const [id,[name,s,homeName]] of roster.entries()){
-  if(s===1&&scenario.defenders.includes(name)){
-   deploymentCells[id]=anchor(homeName);continue
-  }
   const east=scenario.fronts?.[name],diversion=scenario.detours?.[name];
   let center;
-  if(invasion)center=east?pos(36,57):s?sources[1]:pos(23,32);
+  if(s===1&&scenario.defenders.includes(name))center=anchor(homeName);
+  else if(invasion)center=east?pos(36,57):s?sources[1]:pos(23,32);
   else if(diversion)center=s?pos(56,9):pos(50,16);
   else center=s?pos(34,5):pos(26,12);
   const start=exits.get(center)??[center];
@@ -252,7 +271,7 @@ function init(player=0,difficulty=1){
 function initField(player=0,difficulty=1){
  towns=new Map();
  caps=[0,1].map(s=>difficulties[s===player?1:difficulty].cap);
- for(const [p,s,gov,free] of scenario?[...[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]),...(scenario.extraCities??[]).map(([n,s,g,f])=>[anchor(n),s,g,f])]:[[sources[0],0,'诸葛亮','法正 黄权 刘巴 马岱 陈到 孟达'],[sources[1],1,'曹操','曹真 许褚'],[city,1,'司马懿','']]){
+ for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚'],[city,1,'司马懿','']]){
   const poor=p===city;
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
    cash:poor?1200:7000,grain:poor?3000:18000,res:poor?300:4000,gear:poor?[300,0,200]:[3500,2000,2500],
@@ -261,14 +280,17 @@ function initField(player=0,difficulty=1){
  for(const p of cities.keys()){
   if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:0,gear:[0,0,0],budget:[0,0,0],build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
+  const district=districts[scenario?scenarioId:'hanzhong'][siteAt.get(p).name];
+  if(district)[c.s,c.gov]=district;
+  if(c.s>=0)c.reserveOrg=caps[c.s];
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]})
  }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
   const d=difficulties[s===player?1:difficulty];
   hp=Math.round(hp*d.troops);
-  return {id,s,p:deploymentCells[id],k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
+  return {id,s,p:campaign?anchor(home):deploymentCells[id],k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
  });
- round=1;side=held=0;secured=continuous=false;historyLog=[scenario?.intro??'阳平对峙 · 夺取南郑，守住粮道']
+ round=1;side=held=0;secured=continuous=false;historyLog=[scenario?.intro??'金牛道攻阳平关，米仓道直取南郑']
 }
 function refresh(){
  area=cells.map(()=>({f:[0,0],owner:-1}));
@@ -282,7 +304,7 @@ function refresh(){
   // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
   const paths=[],stops=[],queue=[source];
   paths[source]=[source];stops[source]=0;
-  for(const i of queue)for(const j of exits.get(i)??near[i]){
+  for(const i of queue)for(const j of roadLinks(i,s)){
    if(area[j].owner===1-s)continue;
    const count=stops[i]+Number(depots.includes(j));
    if(!paths[j])queue.push(j);
@@ -352,16 +374,16 @@ function moves(u){
  const best=[],paths=[],queue=[u.p];best[u.p]=0;paths[u.p]=[u.p];
  for(const i of queue){
   if(i!==u.p&&strength(u)<2*zoc(u,i))continue;
-  for(const j of near[i]){
+  for(const j of (i===u.p&&u.sortie!=null?exits.get(u.sortie):near[i])){
    const cost=best[i]+rules.terrain[land[j]][0][u.k];
    if(cost>budget+extra||best[j]<=cost||at(j)?.s===1-u.s)continue;
    best[j]=cost;paths[j]=[...paths[i],j];queue.push(j)
   }
  }
- const routes=[...new Set(queue)].filter(i=>!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}));
+ const routes=[...new Set(queue)].filter(i=>i!==u.p&&!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}));
  // 友城只作终点，不能借城穿越敌方控制区。
  for(const c of towns.values()){
-  if(c.s!==u.s)continue;
+  if(c.s!==u.s||c.p===u.sortie)continue;
   const gate=exits.get(c.p).filter(i=>best[i]+1<=budget+extra&&(i===u.p||strength(u)>=2*zoc(u,i)))
    .sort((a,b)=>best[a]-best[b])[0];
   if(gate==null)continue;
@@ -372,14 +394,15 @@ function moves(u){
 }
 function options(u){
  if(u.home!=null||!u.hp||u.used||u.s!==side)return [];
- const acts=[{kind:6,to:u.p}];
+ const acts=u.sortie!=null?[]:[{kind:6,to:u.p}];
  if(!u.moved){
   acts.push(...moves(u));
-  if(lines[u.s][u.p]){
+  if(u.sortie==null&&lines[u.s][u.p]){
    if(u.org<u.cap)acts.push({kind:3,to:u.p});
    if(u.xp<rules.training-1e-9)acts.push({kind:8,to:u.p})
   }
  }
+ if(u.sortie!=null)return acts;
  for(const v of living(1-u.s))if(dist(u.p,v.p)<=rules.range[u.k])
   for(const k of [2,4,5])if(u.org>rules.costs[k])acts.push(duel(u,v,k));
  if(u.org>rules.costs[2])for(const c of towns.values()){
@@ -392,22 +415,61 @@ const tag=u=>generals[u.id]+'·'+types[u.k];
 function describe(u,a){
  if(a.enter!=null)return (a.kind?'急行军 −10 · ':'')+(isGate(a.enter)?'入关':'回城')+' → '+place(a.enter)+' · 结束行动';
 
- if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+(u.org-a.kind*rules.fatigue);
+ if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+Number((u.org-a.kind*rules.fatigue).toFixed(2));
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
  if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self;
  return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
 const place=i=>locations[i]||land[i];
-function act(u,a){
+// 从目的地反推剩余地形消耗。每轮重算敌军阻断，实际落点仍由 moves 校验控制区和占格。
+function marchDistances(u,target){
+ const blocked=new Set(living(1-u.s).map(v=>v.p));
+ const queue=(exits.get(target)??[target]).filter(p=>pass(p)&&!blocked.has(p)),cost=[];
+ for(const p of queue)cost[p]=0;
+ for(const p of queue){
+  const next=cost[p]+rules.terrain[land[p]][0][u.k];
+  for(const j of roadLinks(p,u.s))if(!blocked.has(j)&&!(cost[j]<=next)){
+   cost[j]=next;queue.push(j)
+  }
+ }
+ return cost
+}
+function marchArrived(u,target){
+ return u.p===target||towns.has(target)&&towns.get(target).s!==u.s&&exits.get(target).includes(u.p)
+}
+function sortiePreview(u){
+ return u.home==null?u:{...u,sortie:u.home,home:null}
+}
+function delegatedMove(unit){
+ const u=sortiePreview(unit);
+ if(!u.delegation||u.used||u.moved||!u.hp||u.s!==side)return;
+ const {target}=u.delegation;
+ if(marchArrived(u,target)){delete unit.delegation;return}
+ const legal=moves(u).filter(a=>a.kind===0);
+ const enter=legal.find(a=>a.enter===target);
+ if(enter)return enter;
+ const cost=marchDistances(u,target);
+ let best=cost[u.p]??Infinity,order;
+ for(const a of legal)if((a.enter==null||isGate(a.enter))&&cost[a.to]<best){
+  best=cost[a.to];order=a
+ }
+ return order
+}
+function act(u,a,delegated=false){
+ if(!delegated)delete u.delegation;
  historyLog.unshift(round+' · '+tag(u)+' '+describe(u,a));
  u.used=true;
  if(a.path){
-  u.moved=true;u.org-=a.kind*rules.fatigue;
+  u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
    u.home=u.p=a.enter;u.hungry=0
   }else{
    u.p=a.to;u.used=false;
    u.used=!options(u).some(b=>b.label)
+  }
+  if(delegated){
+   u.used=true;
+   if(marchArrived(u,u.delegation.target))delete u.delegation
   }
  }else if(a.siege!=null)resolveSiege(u,a);
  else if(a.label){
@@ -443,6 +505,8 @@ function ai(u){
  const nearest=p=>Math.min(99,...foes.map(v=>dist(p,v.p)));
  const goal=campaignGoal(u);
  const value=a=>{
+  // 空城旁先清除能立即夺回城池的敌军，避免双方无限交替占领。
+  if(a.siege!=null&&!a.hp&&foes.some(v=>exits.get(a.siege).includes(v.p)&&dist(v.p,u.p)<=rules.range[u.k]))return -1;
   if(a.siege!=null)return 5000+a.damage-a.counter+(a.damage===a.hp?15000:0);
   if(a.label){
    const v=at(a.to);

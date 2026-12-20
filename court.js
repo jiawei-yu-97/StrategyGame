@@ -18,21 +18,21 @@ function openCity(p,tab=0,keep=false){
    return [x,x+' · 统'+o.command+' 政'+o.politics+' 武'+o.strength]
   }),[n?'':n,n?'卸任':'空缺']]
  };
- const head=add(box,'div','','courtHead');for(const t of towns.values())button(head,place(t.p)+' · '+(names[t.s]??'中立'),()=>openCity(t.p),false,t===c?'gold':'');
+ const head=add(box,'div','','courtHead');head.append(gameSelect('本方地点',[...towns.values()].filter(t=>t.s===player).map(t=>[t.p,place(t.p)]),c.s===player?c.p:capital(player),v=>openCity(v)));
  button(head,'返回地图 ×',()=>{box.close();focusCell=p;clearSelection();center(p)});
  const g=stationed(c),field=localUnits(c);
  add(box,'h2',place(p)+' <small>'+(names[c.s]??'中立')+' · 驻军 '+g.reduce((a,u)=>a+u.hp,0)+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
  if(!isGate(p))add(box,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',c.cash],['grain',c.grain+'/'+storage(c)],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'ledger');
  const enemyCity=c.s!==player;
- if(enemyCity)tab=3;
+ if(enemyCity&&tab!==2)tab=3;
  const tabs=add(box,'nav','','courtTabs');
- if(enemyCity)add(tabs,'strong',c.s<0?'无主 · 可派兵占领':'敌方武将 · 仅供查看');
+ if(enemyCity){add(tabs,'strong',c.s<0?'无主 · 可派兵占领':'敌方 · 仅供查看');button(tabs,'武将',()=>openCity(p,3));if(!isGate(p))button(tabs,'建筑',()=>openCity(p,2));}
  else (campaign&&!isGate(p)?[['驻军',0],['政策',1],['营建',2],['武将',3]]:[['驻军',0],['武将',3]]).forEach(([s,i])=>button(tabs,s,()=>openCity(p,i),false,i===tab?'on':''));
  const root=add(box,'div','','courtBody');
- if(tab===1)renderPolicy(c,root,again);else if(tab===2)renderBuilding(c,root,again);
+ if(tab===1)renderPolicy(c,root,again);else if(tab===2){if(enemyCity)add(root,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,root,again);}
  else if(tab===0){
- add(root,'p','出征时选择城外空格，出征后仍可移动。');
- for(const u of field)button(root,tag(u)+' 入城',()=>{u.home=u.p=p;u.hungry=0;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
+ add(root,'p','出征后从城关中心开始行军。');
+ for(const u of field)button(root,tag(u)+' 入城',()=>{delete u.delegation;u.home=u.p=p;u.hungry=0;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
  if(!isGate(p)){const form=add(root,'div','','panel');select(form,'兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>formState.kind=v);
  const amount=add(form,'input');amount.type='number';amount.min=1;amount.value=formState.amount;amount.oninput=()=>formState.amount=amount.value;amount.setAttribute('aria-label','组建人数');
  const msg=add(form,'small','每人消耗一份装备');button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备。'});}
@@ -103,7 +103,7 @@ function openCity(p,tab=0,keep=false){
  add(head,'b',(n||'未任命')+' · '+types[u.k]+'兵整编');
  button(head,'关闭',()=>d.close());
  d.addEventListener('click',e=>{if(e.target===d&&!d.matches(':hover'))d.close()});
- add(d,'p','兵力 '+u.hp+' · Lv.'+level(u.xp)+xpMeter(u)+orgMeter(u));
+ add(d,'p','兵力 '+u.hp+' · Lv.'+level(u.xp)+xpMeter(u)+orgMeter(u));add(d,'p','预备役 '+c.res+' · 装备 '+c.gear.map((v,k)=>resourceNames[k]+' '+v).join(' · '));
  const ops=add(d,'div','','strip');
  select(ops,'方针 · 每轮预计',choices,u.train,v=>u.train=v);
  if(!isGate(p)){const limit=Math.min(c.res,c.gear[u.k]);
@@ -134,7 +134,12 @@ function openCity(p,tab=0,keep=false){
  }));
  d.showModal()
  },false,'reorganize');
- button(card,!n?'待任命':u.used?'已行动':exitTile(c)==null?'无空位':'出征',()=>beginDeployment(c,u),!n||u.used||exitTile(c)==null,'gold');
+ const ready=canDeploy(c,u);
+ const march=button(card,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>beginDeployment(c,u),!ready,'gold');
+ if(u.delegation){
+  march.style.color='#85c7ff';
+  button(card,'解除委托',()=>{delete u.delegation;again()})
+ }
  }
  }else if(tab===3){
  add(root,'p','点击头像查看详情。特技为候选，尚未生效。');const table=add(root,'table','','officerTable'),thead=add(table,'thead'),tr=add(thead,'tr');

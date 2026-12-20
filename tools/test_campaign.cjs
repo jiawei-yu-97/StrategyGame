@@ -2,9 +2,6 @@ const assert=require('node:assert/strict');
 const code=['officers','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
- // 先将汉中两军撤回驻地，隔离测试整编、出征与攻城。自动对战恢复实际开局。
- const field=deploymentCells.slice();
- roster.forEach((r,i)=>deploymentCells[i]=anchor(r[2]));
  init();
  assert.equal(Object.keys(officers).length,168);
  assert.equal(cityOwner(),1);
@@ -20,7 +17,8 @@ function test(){
  changeOffice(c,'');assert.equal(c.gov,actingGovernor);changeOffice(c,'诸葛亮');
  setArmyTraining(0,4);assert(army.every(a=>a.train===(a.s?2:4)));setArmyTraining(0,2);
  assert(!recruit(c,0,c.res+1,u));
- assert(recruit(c,0,1000,u));assert.equal(u.xp,old*exp/(old+1000));
+ u.org=53;c.reserveOrg=77;
+ assert(recruit(c,0,1000,u));assert.equal(u.org,(old*53+77000)/(old+1000));assert(canDeploy(c,u));assert.equal(u.xp,old*exp/(old+1000));
  changeOffice(c,'法正',u);changeOffice(c,'法正');assert.equal(c.gov,'诸葛亮');
  const pop=c.pop;disband(c,u);assert.equal(c.pop,pop+old+1000);assert(c.free.includes('法正'));
  const v=army[1];v.xp=7;v.train=0;assert(buildHouse(c,4));assert(!buildHouse(c,2));
@@ -36,18 +34,19 @@ function test(){
  const start=towns.get(sources[0]),lord=army[0];
  setArmyTraining(0,3);lord.train=0;
  assert(recruit(start,0,100));assert.equal(army.at(-1).train,3);
- const chosen=deploymentTiles(start).find(i=>i!==exitTile(start));
- assert(!deploy(start,lord,start.p));assert.equal(lord.home,start.p);
- assert(deploy(start,lord,chosen));assert.equal(lord.p,chosen);assert(!deploymentTiles(start).includes(chosen));assert.equal(rulerPosition(0),lord.p);
- lord.p=near[lord.p].find(i=>!exits.get(start.p).includes(i));
- refresh();
+ assert(canDeploy(start,lord));
+ const preview=sortiePreview(lord),order=options(preview).find(a=>a.path?.length===3&&!a.enter&&!a.kind);
+ assert.equal(lord.home,start.p);assert.equal(order.path[0],start.p);
+ assert(exits.get(start.p).includes(order.path[1]));
+ act(lord,order);assert.equal(lord.home,null);assert.equal(rulerPosition(0),lord.p);
+ begin(0);
  const back=options(lord).find(x=>x.enter===start.p);
  assert(back&&back.path.length>=3&&cityCells.has(back.to));act(lord,back);
- assert.equal(lord.home,start.p);assert(lord.used);assert(!deploy(start,lord));
+ assert.equal(lord.home,start.p);assert(lord.used);assert(!canDeploy(start,lord));
  assert.equal(rulerPosition(0),start.p);assert.equal(rulerPosition(1),sources[1]);
  init();
  const hero=army[0],foe=army[10];
- deploy(towns.get(sources[0]),hero);foe.home=null;foe.p=near[hero.p][0];foe.hp=1;refresh();
+ hero.home=null;hero.p=exits.get(sources[0])[0];foe.home=null;foe.p=near[hero.p][0];foe.hp=1;refresh();
  const beforeHit=hero.xp;act(hero,options(hero).find(x=>x.kind===2&&x.to===foe.p));
  assert.equal(foe.hp,0);assert.equal(hero.xp,beforeHit+2);
  hero.hp=1;hero.used=false;foe.hp=8000;refresh();
@@ -64,21 +63,22 @@ function test(){
  assert.equal(a.hp,1);assert.equal(part.hp,total-1);assert(!splitUnit(home,a,1));
  assert.equal(generals[a.id],leader);assert.equal(generals[part.id],'');assert.equal(part.t,0);
  for(const key of ['train','credit','xp','org','used','moved','home','k'])assert.equal(part[key],a[key]);
- assert.equal(JSON.stringify(home),stockBefore);assert(!deploy(home,part));
+ assert.equal(JSON.stringify(home),stockBefore);assert(!canDeploy(home,part));
  assert(combine(home,a,part));assert.equal(a.hp,total);
+ a.org=49;b.org=88;const org=(a.hp*a.org+b.hp*b.org)/(a.hp+b.hp);
  const xp=(a.hp*a.xp+b.hp*b.xp)/(a.hp+b.hp);
  assert(!combine(home,a,army[1]));assert(combine(home,a,b));
- assert.equal(a.xp,xp);assert(home.free.includes('张飞'));assert.equal(b.hp,0);
- init();assert(deploy(towns.get(sources[0]),army[0]));
+ assert.equal(a.org,org);assert.equal(a.xp,xp);assert(home.free.includes('张飞'));assert.equal(b.hp,0);
+ init();army[0].home=null;
  const attacker=army[0],fort=towns.get(city);
  attacker.hp=10000;attacker.p=outskirts[0];refresh();
  assert.equal(result(true),undefined);assert.equal(cityOwner(),1);
- army[16].hp=0;fort.res=10000;
+ army[generals.indexOf('杜袭')].hp=0;fort.res=10000;
  const small=siege(attacker,fort);fort.res=100000;
  assert.equal(siege(attacker,fort).counter,small.counter);
  assert(small.counter>0&&small.counter<attacker.hp);
  fort.reserveOrg=25;assert(siege(attacker,fort).counter<small.counter);
- fort.res=50;army[16].hp=30;
+ fort.res=50;army[generals.indexOf('杜袭')].hp=30;
  const siegeXP=attacker.xp;
  act(attacker,options(attacker).find(x=>x.siege===city));
  assert.equal(attacker.xp,siegeXP+2);
@@ -90,11 +90,29 @@ function test(){
  init();for(const u of army)if(u.s)u.hp=0;
  assert(!result());towns.get(sources[1]).s=0;assert(!result());
  towns.get(city).res=0;assert.equal(result()[0],0);
+ // 从城心委托，普通行军穿过己关后停在敌关外围，再委托返回成都。
+ init();
+ const walker=army[0],bridge=anchor('剑门关');
+ army=[walker];refresh();
+ for(const target of [gate,sources[0]]){
+  walker.delegation={target};let crossed=false;
+  for(let i=0;i<40&&walker.delegation;i++){
+   begin(0);
+   const a=delegatedMove(walker);assert(a);assert.equal(a.kind,0);
+   const org=walker.org;act(walker,a,true);
+   assert(walker.used);assert.equal(walker.org,org);
+   if(walker.home===bridge)crossed=true
+  }
+  assert(crossed);assert(!walker.delegation);assert(marchArrived(walker,target))
+ }
+ assert.equal(walker.home,sources[0]);
+ begin(0);walker.delegation={target:gate};
+ act(walker,delegatedMove(walker));assert(!walker.delegation);
  init();round=31;assert(!result(true));
- deploymentCells.splice(0,field.length,...field);
+
  init();
  let winner,attacks=0;
- for(;round<=80&&!winner;round++){
+ for(;round<=120&&!winner;round++){
   for(const s of [0,1]){
    if(round>1||s)begin(s);
    musterAI(s);
@@ -114,7 +132,7 @@ function test(){
 // 六个秦川入口共用同一份脚本，分别创建独立战局。
 for(let id of ['qishan','shu','jiang'])for(let full of ['', '&full'])new Function('location','assert',code+`
 init();
-const expected={qishan:[[14,70000],[11,60000]],shu:[[11,45000],[13,50000]],jiang:[[10,45000],[8,40000]]};
+const expected={qishan:[[11,58500],[9,51500]],shu:[[8,37500],[10,41500]],jiang:[[7,34500],[7,36500]]};
 const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))];
 assert.equal(new Set(people).size,people.length);
 assert(people.every(n=>officers[n]));
@@ -122,13 +140,16 @@ assert.deepEqual([0,1].map(s=>{
  const team=army.filter(u=>u.s===s);
  return [team.length,team.reduce((n,u)=>n+u.hp,0)]
 }),expected[scenarioId]);
+assert([...towns.values()].every(c=>c.s>=0&&officers[c.gov]));
+assert(army.every(u=>campaign===(u.home!=null)));
+if(!invasion)for(const name of ['成都','涪县','江州','阳平关'])assert.equal(towns.get(anchor(name)).s,0);
 assert(army.every(u=>u.home!=null?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
 assert(!result());
 if(invasion){
  const east=anchor('江州');
  assert.equal(towns.get(east).s,1);
- assert(stationed(towns.get(east)).some(u=>generals[u.id]==='严颜'));
- for(const n of ['诸葛亮','张飞','赵云'])assert(dist(army[generals.indexOf(n)].p,east)<8);
+ if(campaign)assert(stationed(towns.get(east)).some(u=>generals[u.id]==='严颜'));
+ else for(const n of ['诸葛亮','张飞','赵云'])assert(dist(army[generals.indexOf(n)].p,east)<8);
  assert.equal(place(city),'雒城')
 }
 if(scenario.limit){round=scenario.limit;assert.equal(result(true)[0],1);round=1}

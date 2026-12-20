@@ -3,7 +3,7 @@ const load=require('./battle_source.cjs');
 const libs=['officers','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 function check(open=false){
  init();
- assert.equal(new Set(army.map(u=>u.p)).size,army.length);
+ if(!campaign)assert.equal(new Set(army.map(u=>u.p)).size,army.length);
  for(const [center,tiles] of cities){
   if(isGate(center)){assert.deepEqual(tiles,[center]);continue}
   assert.equal(tiles.length,7);
@@ -16,7 +16,7 @@ function check(open=false){
  assert.equal(locations[gate],'阳平关');
  assert.equal(land[gate],'关隘');
  assert(sources.every(i=>exits.get(gate).some(j=>distances(exits.get(i))[j]!=null)));
- assert(army.every(u=>pass(u.p)&&lines[u.s][u.p]));
+ assert(army.every(u=>campaign?towns.get(u.home)?.s===u.s:pass(u.p)&&lines[u.s][u.p]));
  if(campaign){
   const u=army[0];u.home=null;u.k=2;
   const hit=new Set();
@@ -33,7 +33,7 @@ function check(open=false){
   init();
   const [u,v]=army;army=[u,v];
   u.home=v.home=null;[u.p,v.p]=exits.get(p);refresh();
-  const c=towns.get(p);assert.equal(c.s,-1);
+  const c=towns.get(p);c.s=-1;c.gov=actingGovernor;c.res=0;
   act(u,options(u).find(a=>a.siege===p));assert.equal(c.s,0);
   const before=[c.cash,c.grain,c.res,...c.gear];
   act(v,moves(v).find(a=>a.enter===p));begin(0);
@@ -44,13 +44,18 @@ function check(open=false){
   }
   act(u,moves(u).find(a=>a.enter===p));assert.equal(stationed(c).length,2);
   assert.equal(cityStrength(c),u.hp+v.hp+c.res);
-  begin(0);assert(deploy(c,u))
+  begin(0);assert(canDeploy(c,u))
  }
  return [city,gate]
 }
 for(const search of ['','?full']){
  const run=(prep,open=false)=>new Function('location','assert','open',load(prep)+'\n'+libs+'\nreturn ('+check.toString()+')(open)')({search},assert,open);
  const original=run('');
+ if(!search)new Function('assert',load()+'\n'+libs+`
+  init();
+  assert.equal(living(0).filter(u=>col(u.p)<col(gate)&&cityRoutes.get(gate)[u.p]<=6).length,5);
+  assert.equal(living(0).filter(u=>col(u.p)>col(city)&&cityRoutes.get(city)[u.p]<=10).length,3);
+ `)(assert);
  run("battleMap.land.fill('平原');",true);
  const moved=run(`
   battleMap.sites.reverse();

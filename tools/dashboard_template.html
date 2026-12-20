@@ -93,7 +93,7 @@ const {scenario,roster,skills,sections,officers,skillBook,extras,portraits}=@@DA
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵'];
 const people=[...new Set([...roster.map(r=>r[0]),...Object.values(extras).flat(),...Object.keys(officers)])].map(name=>{
  const i=roster.findIndex(r=>r[0]===name),o=officers[name];
- const group=i>=0?(i<10?'刘备军':'曹军'):Object.keys(extras).find(k=>extras[k].includes(name))||'未出场';
+ const group=i>=0?(roster[i][1]===0?'刘备军':'曹军'):Object.keys(extras).find(k=>extras[k].includes(name))||'未出场';
  const r=[o.command,o.strength,o.intelligence,o.politics];
  const traits=[o.domestic_skill,o.military_skill].filter(Boolean).map(t=>({...skillBook.find(a=>a.name===t.skill_id),level:t.level}));
  const keywords=[name,group,o.faction,...r.map((v,i)=>['统帅','武力','智力','政治'][i]+v),...traits.map(t=>t.name)].join(' ');
@@ -135,7 +135,7 @@ const fieldLab=(function(location){
   rules.troopExponent=alpha;
   return [fieldStats(u,v),fieldStats(v,u),duel(u,v,kind),canCounter(u,v)]
  }
- return {opening,trial,tactics,battleMap,land,pass,perimeter,gridRow,col,scenarios}
+ return {opening,trial,tactics,battleMap,land,pass,perimeter,gridRow,col,scenarios,districts}
 })();
 function curve(label,xmax,ymax,series){
  const xs=x=>42+340*x/xmax,ys=y=>174-150*y/ymax;
@@ -204,14 +204,14 @@ function combat(){
  add('walls','两版共用 · 六面攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役按无主将一级步兵计'],['城防','加权防御 × '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
  add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),(u.def*rules.terrain[u.tile][1]).toFixed(3)])]));
  const sizes=["开局",100,500,1000,2000,4000,5000,8000,10000,15000,20000];
- const names=army.map(u=>roster[u.id][0]+' · '+types[u.k]+' '+u.hp);
+ const split=army.findIndex(u=>u.s===1),names=army.map(u=>roster[u.id][0]+' · '+types[u.k]+' '+u.hp);
  add('lab','交锋试算','使用汉中开局武将与 XP，兵力可调整，单独摆放两队，无友军光环。攻方在古道，守方地形可选。调整只影响本表。'+
- '<div class="grid" id="duelInputs">'+pick('刘军 ','red',names.slice(0,10))+pick('曹军 ','blue',names.slice(10))+pick('攻方兵力 ','redHp',sizes)+pick('守方兵力 ','blueHp',sizes)+pick('攻方组织 ','redOrg',[100,75,50,25,10,0])+pick('守方组织 ','blueOrg',[100,75,50,25,10,0])+pick('受击地形 ','ground',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('距离 ','distance',[1,2])+pick('主动战法 ','kind',actions)+pick('兵力指数 ','alpha',alphas,alphas.indexOf(alpha))+'</div><div aria-live="polite" id="outcome"></div>');
+ '<div class="grid" id="duelInputs">'+pick('刘军 ','red',names.slice(0,split))+pick('曹军 ','blue',names.slice(split))+pick('攻方兵力 ','redHp',sizes)+pick('守方兵力 ','blueHp',sizes)+pick('攻方组织 ','redOrg',[100,75,50,25,10,0])+pick('守方组织 ','blueOrg',[100,75,50,25,10,0])+pick('受击地形 ','ground',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('距离 ','distance',[1,2])+pick('主动战法 ','kind',actions)+pick('兵力指数 ','alpha',alphas,alphas.indexOf(alpha))+'</div><div aria-live="polite" id="outcome"></div>');
  add('san11','三国志11 对照','以 PC《三国志11 威力加强版》手册为参照。两套资源的用途和量纲不同，费用只作各自系统内比较。'+table([['观察项','汉中野战','三国志11 威力加强版'],['武将与兵种','统帅与经验进入质量，武力加成随人数摊薄','部队攻防受武将能力和兵种适性影响，适性还限制可用战法'],['持续作战','组织度连续修正攻防，普攻也需 5 点','战法消耗气力，气力耗尽无法使用战法'],['战法效果','强攻 ×1.5，扰乱 ×0.8 并提高组织冲击','枪兵突出需 B、耗 15，可推 1 格。二段突需 S、耗 25，可推 2 格。附加效果取决于成功判定'],['地形','受击格改变攻防比','部分地形限制战法，可借位移触发碰撞或陷阱']])+
  '<p>研究问题：固定双方武将、兵种、地形与初始状态，只改变攻方兵力。分组记录普攻伤亡、反击伤亡与重复次数，比较兵力翻倍后的伤害比。当前未取得可复核的三国志11伤害样本，不推定其兵力指数。</p><a href="https://cdn.akamai.steamstatic.com/steam/apps/628070/manuals/32sangokushi11wpk_manual.pdf?t=1516151052#page=14" target="_blank" rel="noopener">日文手册 · 兵科与战法，印刷页 20–23 ↗</a>　<a href="https://www.gamecity.com.tw/sangokushi/11wpk/game/02.html" target="_blank" rel="noopener">官方战法示例 ↗</a>');
  body.innerHTML='<div class="notes combat">'+entries.join('')+'</div>';
  function update(){
-  const value=id=>$('#'+id).value,i=idx('red'),j=10+idx('blue'),o=+value('redOrg'),p=+value('blueOrg'),kind=kinds[idx('kind')],d=+value('distance'),out=$('#outcome');
+  const value=id=>$('#'+id).value,i=idx('red'),j=split+idx('blue'),o=+value('redOrg'),p=+value('blueOrg'),kind=kinds[idx('kind')],d=+value('distance'),out=$('#outcome');
   if(o<=rules.costs[kind]||d>rules.range[army[i].k]){
    out.textContent=o<=rules.costs[kind]?'无法发动，组织度须高于 '+rules.costs[kind]+'。':'目标超出攻方射程。';return
   }
@@ -234,7 +234,7 @@ function domestic(){
  ['tax','高税为什么会影响后续收入？','政策每轮自动沿用，仅变更时需要确认。人口决定生产规模，繁荣度决定人均产出。提高税率可提高当期征收比例，但会压低繁荣增长。税率过高时，繁荣度甚至会下降。','税率 → 繁荣变化 → 后续人均产出。市场可促进繁荣并提高金钱收入。'],
  ['draft','征兵怎样改变人口？','自然增长补充民间人口，征兵将人口转入预备役。征兵量超过自然增长时，人口净减少。征兵率不直接改变繁荣度。','示例　50,000 人 + 自然增长 800 − 征兵 600<br>下回合民间人口 50,200，预备役增加 600。'],
  ['build','城市怎样扩大产能？','每城必须有太守。政治以 50 为基准，影响增长、征兵、收入、生产效率和施工速度。施工占用容量，内部粮仓提高储粮上限。装备和战马生产同时受产能、预算和本城资金限制。','建议顺序　回合初快照 → 收支入库 → 生产 → 推进施工 → 驻军训练或休整 → 核验容量。完工建筑下回合参与经济结算。'],
- ['army','兵员如何进出部队？','步兵、弓兵需要对应装备，骑兵需要战马。补员按人数加权经验。驻军可指定人数拆分，两队各留至少一人。新队无主将，继承原队经验、组织度、训练方针及行动状态。新组建部队沿用最近一次全军方针。驻城部队每回合在训练和休整中选一项，前者积累经验，后者恢复组织度。','仅城市可解散部队。剩余兵员回到民间人口，装备和战马入库，部队经验清零。']
+ ['army','兵员如何进出部队？','步兵、弓兵需要对应装备，骑兵需要战马。补员和合并按人数加权经验与组织度。整编后未行动的部队可以直接出征。驻军可指定人数拆分，两队各留至少一人。新队无主将，继承原队经验、组织度、训练方针及行动状态。新组建部队沿用最近一次全军方针。驻城部队每回合在训练和休整中选一项，前者积累经验，后者恢复组织度。','仅城市可解散部队。剩余兵员回到民间人口，装备和战马入库，部队经验清零。']
  ])+
 
  '<h2>内政 V1 · 规则与函数</h2>'+sections.map(s=>{let [h,...lines]=s.trim().split('\n');return fold(h,lines.join('\n').split(/(^(?:\|.*\n?)+)/gm).map(t=>t.startsWith('|')?table(t.trim().split('\n').filter(l=>!l.startsWith('|---')).map(l=>l.split('|').slice(1,-1).map(esc))):'<pre>'+esc(t.replaceAll('### ','').replaceAll(String.fromCharCode(96),'').replaceAll('**',''))+'</pre>').join(''))}).join('')
@@ -250,7 +250,7 @@ function march(){
  ['control','为什么人走不动，粮却能通过？','军力达到 3,000 和 8,000 时，控制半径分别为一格和两格。空格比较双方控制力，同方叠加，平局中立。驻军直接控制所在格。','沿用上例，双方各距空格一格。我军贡献 3,000，敌军贡献 1,750。该格归我方，粮道可通过，6,000 军力的部队进入后仍须停步。'],
  ['siege','怎样攻城和占领？','两版均可点选射程内的城墙攻城。城心不能攻击。守军由驻军和预备役组成，战斗版的部队初始在城外，城内只剩预备役。','守军耗尽后城市易主，由代理太守接管。空城也要下令占领。需要坚守时，从下一完整轮次开始计数，失城清零。<a href="#map">查看各城接敌格 →</a>'],
  ['food','粮道怎样绕行？','长安、成都从各自城边出发，沿可通行的友方格和中立格找最短路线，等长时优先少转运。所有路径都被切断才算断粮。重新连通后连续断粮计数清零。','基地 ── 敌控格 × ── 前线<br>　└── 中立格 ─ 友方格 ─┘<br>通粮时回合开始恢复组织度，连续断粮从第二回合开始损兵。'],
- ['return','完全版如何出城与回城？','出征时手选可用的城外格，部署后仍可行军。尚未移动和行动的部队可直接把友城设为终点，最后一步消耗 1 点移动力。','入城即转为驻军并结束行动，不能借道穿城。<a href="#domestic/army">查看驻军整编 →</a>'],
+ ['return','如何出征、委托与回城？','从城关中心出征。点范围外格子或城关并确认委托，结束回合时自动普通行军。执行手动行动可接管。尚未移动和行动的部队可直接把友城设为终点，最后一步消耗 1 点移动力。','入城即转为驻军并结束行动，不能借道穿城。<a href="#domestic/army">查看驻军整编 →</a>'],
  ['transport','运输粮耗 · 规划中','城市出库 → 独立粮仓转运 → 前线接收。独立粮仓只负责储存和转运。运输粮耗将影响实际送达量。','当前汉中只判断路线连通。沿途消耗、节点装卸和容量规则待定。<a href="#domestic">查看城市粮仓 →</a>']
  ])+
 
@@ -267,13 +267,13 @@ function talent(query=''){
  ['office','太守与调任','内政 V1 中，太守政治影响人口增长、繁荣、钱粮、征兵、生产与施工。武将调动耗时取决于两地物理距离。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
- '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('完全版战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('历史提案 · 旧版特技',table(skills))+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('历史提案 · 旧版特技',table(skills))+fold('附录 · 四维属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。内政 V1 中武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  let cast=people;
  $('#cast').onchange=()=>{
   const v=Object.values(fieldLab.scenarios)[idx('cast')-1];
   const factions=v?.names||['刘备军','曹军'];
-  const sides=v?.troops.map((troops,i)=>new Set([...troops.split(' '),...v.free[i].split(' '),...v.governors.filter((_,j)=>Number(j>0)===i)]));
+  const sides=v?.troops.map((troops,i)=>new Set([...troops.split(' '),...v.free[i].split(' '),...Object.values(fieldLab.districts[Object.keys(fieldLab.scenarios)[idx('cast')-1]]).filter(([s])=>s===i).map(([,n])=>n),...v.governors.filter((_,j)=>Number(j>0)===i)]));
   cast=v?people.map(p=>({...p,group:factions[sides.findIndex(set=>set.has(p.name))]||'未出场'})):people;
   $('#group').replaceChildren(...['全部',...factions,'未出场'].map(t=>new Option(t,t)));
   draw()
@@ -360,7 +360,7 @@ function cartography(){
  ['wall','一座城占哪些格？','城心加六个相邻墙格均禁止野外停留。两版均选择射程内的墙格攻城。','六面共用同一批守军。<a href="#combat/walls">查看攻城结算 →</a>'],
  ['gate','关隘为何能驻军？','阳平关、剑门关、子午关各占一格，可驻多队并任命太守。入关结束行动，下一回合可出关。仅本格驻军享受防御倍率 '+rules.terrain.关隘[1]+'。','编辑器六城五关预设另有大散关、葭萌关。试玩以本页秦川 v2 为准。'],
  ['bind','剧本如何使用地名？','剧本按短名查找城关。州郡名用于显示，祁山等地名只作定位。汉中以成都和长安为后方，争夺南郑。','出师北伐和姜维北伐改以南郑、长安为后方，争夺冀县。刘备入蜀从剑阁、江州两路进兵。'],
- ['rim','为什么城外最多十二格？','取六面城墙所有相邻可通行格，去掉重复位置，得到城外一圈。水域与险峰会减少实际接敌格。','两版都可从城外攻击城墙，完全版还可选择出征位置。<a href="#march/siege">查看控城规则 →</a>']
+ ['rim','为什么城外最多十二格？','取六面城墙所有相邻可通行格，去掉重复位置，得到城外一圈。水域与险峰会减少实际接敌格。','两版都可从城外攻击城墙，出征从城关中心开始。<a href="#march/siege">查看控城规则 →</a>']
  ])+fold('附录 · 城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
  fold('附录 · 地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold(esc(editor[0]),editor[1].map(scenarioBlock).join('')+'<a href="editor.html">打开地图编辑器 →</a>');
  const canvas=$('#relief'),ctx=canvas.getContext('2d'),x=i=>16*col(i)+8,y=i=>16*gridRow(i)+8;

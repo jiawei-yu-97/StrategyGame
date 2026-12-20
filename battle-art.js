@@ -75,18 +75,20 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
   : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
  return `<g text-anchor="middle" font-weight="bold">
   ${formationArt}
-  ${textAt(-23,21,['步','骑','弓'][k],10)}
+  ${unit?.delegation?textAt(-23,21,'委',11,'#56aaff'):''}
   ${hungry?textAt(7,22,'断',11,'#ff9875'):''}
   <g transform="translate(${rightEdge?-29:-17} -41) scale(.9 1)" class="plaque">
    <rect width="75" height="44" fill="url(#plaque)" rx="2" stroke="${typeof selected!=='undefined'&&unit===selected?'#ffdf86':'none'}" stroke-width="2"/>
-   <path d="M0 0H63L60 12H0Z" fill="${flag}" opacity=".72"/>
+   <path d="M0 0H75V12H0Z" fill="${flag}" opacity=".72"/>
    ${ready?'<rect width="12" height="12" fill="#16733e"/><text x="6" y="10" font-size="10" fill="#fff">未</text>':''}
-   ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}
+   ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}${textAt(69,10,['步','骑','弓'][k],9)}
    <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
    <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
-   ${textAt(49,22,hp,9.5)}
+   ${textAt(49,22,hp,8)}
    ${unit?`<rect x="27" y="27" width="46" height="3" fill="#14382f"/><rect x="27" y="27" width="${46*Math.max(0,Math.min(1,org/unit.cap||0))}" height="3" fill="#4fe38e"/><rect x="48" y="11" width="26" height="2" fill="#352b1d"/><rect x="48" y="11" width="${26*(unit.xp-lv*(lv-1)/2)/lv}" height="2" fill="#fadc81"/>`:''}
-   ${textAt(53,35,"攻 "+stats.atk.toFixed(2),7,'#ffae86')}${textAt(53,42,"防 "+stats.def.toFixed(2),7,'#aee2ff')}
+   <path fill="#ffae86" d="M33 35l2-2-1-1 1-1 1 1 3-3h2v2l-4 3 1 1-1 1-1-1-2 1z"/>
+   <path fill="#aee2ff" d="M34 37l3-1 3 1v2q0 2-3 4-3-2-3-4z"/>
+   ${textAt(54,35,stats.atk.toFixed(2),7,'#ffae86')}${textAt(54,42,stats.def.toFixed(2),7,'#aee2ff')}
   </g>
  </g>`
 }
