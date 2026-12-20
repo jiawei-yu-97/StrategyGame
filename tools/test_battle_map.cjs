@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const load=require('./battle_source.cjs');
-const libs=['officers','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const libs=['officers','grain','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 function check(open=false){
  init();
  if(!campaign)assert.equal(new Set(army.map(u=>u.p)).size,army.length);
@@ -45,7 +45,7 @@ function check(open=false){
   const c=towns.get(p);c.s=-1;c.gov=actingGovernor;c.res=0;
   act(u,options(u).find(a=>a.siege===p));assert.equal(c.s,0);
   const before=[c.cash,c.grain,c.res,...c.gear];
-  act(v,moves(v).find(a=>a.enter===p));begin(0);
+  act(v,moves(v).find(a=>a.enter===p));round++;begin(0);
   if(isGate(p))assert.deepEqual([c.cash,c.grain,c.res,...c.gear],before);
   else if(!campaign){
    assert(c.cash>before[0]&&c.grain>before[1]);
@@ -53,7 +53,7 @@ function check(open=false){
   }
   act(u,moves(u).find(a=>a.enter===p));assert.equal(stationed(c).length,2);
   assert.equal(cityStrength(c),u.hp+v.hp+c.res);
-  begin(0);assert(canDeploy(c,u))
+  round++;begin(0);assert(canDeploy(c,u))
  }
  return [city,gate]
 }

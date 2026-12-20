@@ -273,7 +273,7 @@ const difficulties=[
 ];
 const capital=s=>towns.get(sources[s]).s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function init(player=0,difficulty=1){
- initField(player,difficulty);startRealm();refresh()
+ initField(player,difficulty);startRealm();Grain.init();refresh();begin(0)
 }
 function initField(player=0,difficulty=1){
  towns=new Map();
@@ -281,8 +281,8 @@ function initField(player=0,difficulty=1){
  for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚 曹真'],[city,1,'司马懿','']]){
   const poor=p===city;
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
-   cash:poor?1200:7000,grain:poor?3000:18000,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
-   budget:[300,300,300],build:poor?[0,0,0,1,0,0]:[1,1,1,1,0,1],queue:[],report:'尚未结算'})
+   cash:poor?1200:7000,grain:0,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
+   budget:[300,300,300],build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
  }
  for(const p of cities.keys()){
   if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
@@ -307,21 +307,15 @@ function refresh(){
  }
  for(const a of area)a.owner=a.f[0]===a.f[1]?-1:+(a.f[1]>a.f[0]);
  for(const u of army)if(u.hp&&u.home==null)area[u.p].owner=u.s;
- lines=sources.map((source,s)=>{
-  source=capital(s);if(source==null)return []
-  // 同层全部处理完才扩展下一层，等长时保留转运次数更少的路线。
-  const paths=[],stops=[],queue=[source];
-  paths[source]=[source];stops[source]=0;
+ lines=sources.map((_,s)=>{
+  const paths=[],queue=[...towns.values()].filter(c=>c.s===s&&!isGate(c.p)).map(c=>c.p).sort((a,b)=>a-b);
+  for(const p of queue)paths[p]=[p];
   for(const i of queue)for(const j of roadLinks(i,s)){
-   if(area[j].owner===1-s)continue;
-   const count=stops[i]+Number(depots.includes(j));
-   if(!paths[j])queue.push(j);
-   else if(paths[j].length<paths[i].length+1||stops[j]<=count)continue;
-   paths[j]=[...paths[i],j];stops[j]=count
+   if(paths[j]||area[j].owner===1-s)continue;
+   paths[j]=[...paths[i],j];queue.push(j)
   }
   return paths
  });
- for(const u of army)if(lines[u.s][u.p])u.hungry=0;
  if(!controls()){held=0;continuous=false}
 }
 const cityOwner=()=>towns.get(city).s;
@@ -405,7 +399,7 @@ function options(u){
  const acts=u.sortie!=null?[]:[{kind:6,to:u.p}];
  if(!u.moved){
   acts.push(...moves(u));
-  if(u.sortie==null&&lines[u.s][u.p]){
+  if(u.sortie==null&&lines[u.s][u.p]&&Grain.fed(u)){
    if(u.org<u.cap)acts.push({kind:3,to:u.p});
    if(u.xp<rules.training-1e-9)acts.push({kind:8,to:u.p})
   }
@@ -470,7 +464,7 @@ function act(u,a,delegated=false){
  if(a.path){
   u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
-   u.home=u.p=a.enter;u.hungry=0
+   u.home=u.p=a.enter
   }else{
    u.p=a.to;u.used=false;
    u.used=!options(u).some(b=>b.label)
@@ -490,18 +484,43 @@ function act(u,a,delegated=false){
 }
 function begin(s){
  side=s;
+ if(!Grain.settle(s))return;
  settle(s);
- const updates=living(s).map(u=>[u,lines[s][u.p]?Math.round(10*recover(u)):0]);
+ const updates=living(s).map(u=>[u,Grain.fed(u)?Math.round(10*recover(u)):0]);
  for(const [u,gain] of updates){
   u.used=u.moved=false;
-  if(gain)u.org=Math.min(u.cap,u.org+gain);
-  else{
-   const loss=starvation(u);
-   u.hungry++;u.org-=loss.org;u.hp-=loss.hp
-  }
+  u.org=Math.min(u.cap,u.org+gain)
  }
  refresh();
  if(!s)continuous=controls()
+}
+// Recompute each action in the branch. Never trust damage or occupancy from a parent node.
+function legalAction(u,a){
+ if(!u?.hp||u.used||u.s!==side)return null;
+ const choices=u.home==null?options(u):canDeploy(towns.get(u.home),u)?moves(sortiePreview(u)):[];
+ return choices.find(b=>b.kind===a.kind&&b.to===a.to&&b.enter===a.enter&&b.siege===a.siege)||null
+}
+function withPrediction(actions,fn,difficulty=2){
+ const live={army,towns,area,lines,historyLog,held,continuous,secured};
+ try{
+  army=structuredClone(army);towns=structuredClone(towns);historyLog=[];
+  if(difficulty<2){
+   for(const u of army)if(u.s!==side){
+    u.xp=0;u.t=u.int=u.w=u.poli=50;
+    if(!difficulty){u.org=100;u.k=0;if(u.hp)u.hp=Math.max(1000,Math.round(u.hp/1000)*1000)}
+   }
+   for(const c of towns.values())if(c.s!==side){c.gov=actingGovernor;c.grain=c.cash=0;if(!difficulty)c.res=Math.round(c.res/1000)*1000}
+   refresh()
+  }
+  for(const {id,a} of actions){
+   const u=army[id],legal=legalAction(u,a);
+   if(!legal)return null;
+   act(u,legal)
+  }
+  return fn()
+ }finally{
+  ({army,towns,area,lines,historyLog,held,continuous,secured}=live)
+ }
 }
 function result(end=false){
  if(scenario)return scenarioResult(end);

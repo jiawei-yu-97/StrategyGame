@@ -7,14 +7,12 @@ function economyStep(c, policy, production = true) {
  const { pop, pros, build: b } = c;
  const pol = politicsDelta(c);
  const bonus = k => 1 + pol * economy.governor[k];
- const growth = Math.round(pop * .012 * Math.max(0, 1 - pop / economy.capacity) * bonus('growth'));
+ const growth = c.grainHunger ? 0 : Math.round(pop * .012 * Math.max(0, 1 - pop / economy.capacity) * bonus('growth'));
  const n = production ? Math.min(pop, Math.floor(pop * draft / 1000 * bonus('draft'))) : 0;
  const income = Math.floor(pop * tax / 2000 * (.25 + pros / 100) * (1 + b[2] * .2) * bonus('income'));
- const grain = Math.floor(pop * tax / 1000 * (.7 + pros / 200) * (1 + b[3] * .2) * bonus('income'));
  c.pop += growth - n;
  c.res += n;
  c.cash += income;
- c.grain = Math.min(storage(c), c.grain + grain);
  c.pros = Math.min(100, Math.max(0, pros + 3 - tax * .18 + b[2] * .6 + pol * economy.governor.prosper));
  const capacity = productionCapacity(c);
  const made = [0, 0, 0];
@@ -25,7 +23,7 @@ function economyStep(c, policy, production = true) {
   c.cash -= made[k] * cost;
   c.gear[k] += made[k];
  }
- return { growth, n, income, grain, made };
+ return { growth, n, income, made };
 }
 function policyClone(c) {
  return { ...c, build: [...c.build], gear: [...c.gear], budget: [...c.budget] };
@@ -37,7 +35,7 @@ function policyMetric(icon, label, current, delta) {
  const fmt = n => Number(n.toFixed(1)).toLocaleString();
  return '<div>' + resourceIcon(icon) + ' <span>' + label + ' <b>' + fmt(current) + '</b></span> <em class="' + (delta < 0 ? 'down' : 'up') + '">' + (delta > 0 ? '+' : '') + fmt(delta) + '</em></div>';
 }
-function renderPolicy(c, root, again) {
+function renderPolicy(c, root, again, grainForecast) {
  const policy = policies[c.s];
  const draft = { tax: policy.tax, draft: policy.draft, gov: c.gov, budget: [...c.budget] };
  const wrap = document.createElement('section');
@@ -109,8 +107,8 @@ function renderPolicy(c, root, again) {
   const [arms,horses] = productionCapacity(c);
   const [a,h,b] = result.made;
   output.textContent = '当前产能　步弓共 '+arms+' · 战马 '+horses+'　｜　预计产出　步 '+a+' · 弓 '+b+' · 马 '+h;
-  const metrics = [['pop', '人口', c.pop, copy.pop], ['pros', '繁荣', c.pros, copy.pros], ['cash', '钱', c.cash, copy.cash], ['grain', '粮', c.grain, copy.grain], ['res', '预备役', c.res, copy.res], ...[0, 1, 2].map(k => [k, ['步装', '战马', '弓装'][k], c.gear[k], copy.gear[k]])];
-  preview.innerHTML = '<h3>当前库存 · 下轮预计变化</h3><div class="policy-metrics">' + metrics.map(([icon, label, current, next]) => policyMetric(icon, label, current, next - current)).join('') + '</div><small>人口自增 ' + result.growth + ' · 征兵 ' + result.n + ' · 税金 ' + result.income + ' · 征粮 ' + result.grain + '</small><small>施工速度 ' + policyWork(c) + ' → ' + policyWork(copy) + ' 工/轮</small>';
+  const metrics = [['pop', '人口', c.pop, copy.pop], ['pros', '繁荣', c.pros, copy.pros], ['cash', '钱', c.cash, copy.cash], ['grain', '粮', c.grain, grainForecast?.cities.get(c.p)?.remaining ?? c.grain], ['res', '预备役', c.res, copy.res], ...[0, 1, 2].map(k => [k, ['步装', '战马', '弓装'][k], c.gear[k], copy.gear[k]])];
+  preview.innerHTML = '<h3>当前库存 · 下轮预计变化</h3><div class="policy-metrics">' + metrics.map(([icon, label, current, next]) => policyMetric(icon, label, current, next - current)).join('') + '</div><small>人口自增 ' + result.growth + ' · 征兵 ' + result.n + ' · 税金 ' + result.income + '</small><small>施工速度 ' + policyWork(c) + ' → ' + policyWork(copy) + ' 工/轮</small>';
  }
  update();
 }
@@ -124,12 +122,12 @@ function renderBuilding(c, root, again) {
  const details = document.createElement('div'); details.className = 'building-details'; wrap.append(details);
  const button = document.createElement('button'); button.className = 'gold'; wrap.append(button);
  let selected = 0;
- const effects = ['生产步装与弓装', '生产战马', '提高税收与繁荣', '提高征粮收入', '增加粮食储存上限', '提高驻军训练与休整效率'];
+ const effects = ['生产步装与弓装', '生产战马', '提高税收与繁荣', '', '增加粮食储存上限', '提高驻军训练与休整效率'];
  const artwork = ['forge','stable','market','farm','granary','camp'];
  const cards = economy.buildings.map((name, k) => {
   const card = document.createElement('button'); card.className = 'building-card';
   card.innerHTML = '<img alt="" src="assets/field/v03/' + artwork[k] + '.png"><b>' + resourceIcon([0,1,'cash','grain','grain','res'][k]) + ' ' + name + ' × ' + c.build[k] + '</b><span>' + effects[k] + '</span>';
-  card.onclick = () => { selected = k; update(); }; grid.append(card); return card;
+  card.onclick = () => { selected = k; update(); }; if(k!==3)grid.append(card); return card;
  });
  button.onclick = () => { if (buildHouse(c, selected)) again(); };
  function update() {
@@ -137,15 +135,15 @@ function renderBuilding(c, root, again) {
   const before = policyClone(c), after = policyClone(c); after.build[selected]++;
   const a = economyStep(before, policies[c.s]), b = economyStep(after, policies[c.s]);
   const cap = productionCapacity(c), future = productionCapacity(after);
-  const metrics = [policyMetric('cash', '下轮税金', a.income, b.income - a.income), policyMetric('grain', '下轮征粮', a.grain, b.grain - a.grain), policyMetric('pros', '下轮繁荣', before.pros, after.pros - before.pros), ...[0, 1, 2].map(k => policyMetric(k, ['步装产出', '战马产出', '弓装产出'][k], a.made[k], b.made[k] - a.made[k])), policyMetric('grain', '粮仓容量', storage(c), storage(after) - storage(c)), policyMetric(0, '步弓现有产能', cap[0], future[0] - cap[0]), policyMetric(1, '战马现有产能', cap[1], future[1] - cap[1])];
+  const metrics = [policyMetric('cash', '下轮税金', a.income, b.income - a.income), policyMetric('pros', '下轮繁荣', before.pros, after.pros - before.pros), ...[0, 1, 2].map(k => policyMetric(k, ['步装产出', '战马产出', '弓装产出'][k], a.made[k], b.made[k] - a.made[k])), policyMetric('grain', '粮仓容量', storage(c), storage(after) - storage(c)), policyMetric(0, '步弓现有产能', cap[0], future[0] - cap[0]), policyMetric(1, '战马现有产能', cap[1], future[1] - cap[1])];
   const oldCamp = c.build[5] * 15, newCamp = after.build[5] * 15;
-  const relevant=[[7,3,5],[8,4],[0,2],[1],[6],[]][selected].map(i=>metrics[i]);
+  const relevant=[[6,2,4],[7,3],[0,1],[],[5],[]][selected].map(i=>metrics[i]);
   if(selected===5)relevant.push(policyMetric('res','训练与休整加成 %',oldCamp,newCamp-oldCamp));
   const turns=Math.ceil((c.queue.reduce((sum,j)=>sum+j.left,0)+economy.work)/work);
-  details.innerHTML='<h4>'+economy.buildings[selected]+' · 当前值 · 建成后变化</h4><div class="policy-metrics">'+relevant.join('')+
+  details.innerHTML=selected===3?'<h4>农田</h4><p>尚未提供效果，暂不可建造。</p>':'<h4>'+economy.buildings[selected]+' · 当前值 · 建成后变化</h4><div class="policy-metrics">'+relevant.join('')+
    '</div><p>'+resourceIcon('cash')+' <b class="down">−'+economy.price+'</b>　预计 '+turns+' 轮完工</p>';
   button.textContent = c.buildRound === round ? '本轮已营建' : '确认营建 · ' + economy.buildings[selected];
-  button.disabled = c.buildRound === round || occupied(c) >= economy.slots || c.cash < economy.price;
+  button.disabled = selected === 3 || c.buildRound === round || occupied(c) >= economy.slots || c.cash < economy.price;
  }
  update();
 }

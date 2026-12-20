@@ -2,7 +2,7 @@
 // V0.4 试玩参数。所有库存以本城为单位。
 const economy={
  buildings:['兵器厂','马厩','市场','农田','粮仓','军营'],
- price:1800,work:400,slots:8,storage:30000,capacity:200000,
+ price:1800,work:400,slots:8,capacity:200000,
  taxMax:50,draftMax:20,budgetMax:2000,cost:[1,2,1],
  governor:{growth:.009,draft:.006,income:.006,craft:.012,work:.015,prosper:.03},
  transfer:2
@@ -29,7 +29,7 @@ for(const i of frontier)for(const j of near[i])if(!toCity[j]){
 let policies,transfers;
 const stationed=c=>army.filter(u=>u.hp&&u.home===c.p);
 const localUnits=c=>living(c.s).filter(u=>perimeter(c.p).includes(u.p));
-const storage=c=>economy.storage*(1+c.build[4]);
+const storage=c=>Grain.cap(c);
 const capability=kind=>({reorganize:['城市','关隘'].includes(kind),appoint:['城市','关隘'].includes(kind),production:kind==='城市',transfer:['城市','关隘','独立粮仓'].includes(kind)});
 function assign(u,name){
  generals[u.id]=name;
@@ -43,7 +43,6 @@ function startRealm(){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
  }
- settle(0)
 }
 function settle(s){
  for(const t of transfers.filter(t=>t.s===s))if(!--t.left){
@@ -57,18 +56,18 @@ function settle(s){
    continue
   }
   const oldRes=c.res;
-  const {growth,n,income,grain,made}=economyStep(c,policies[s],campaign);
+  const {growth,n,income,made}=economyStep(c,policies[s],campaign);
   if(c.res)c.reserveOrg=(oldRes*c.reserveOrg+n*caps[s])/c.res;
   for(const u of stationed(c)){u.used=u.moved=false;trainUnit(c,u)}
   const work=campaign?policyWork(c):0;
   const job=c.queue[0];
   if(job&&(job.left-=work)<=0){c.build[job.k]++;c.queue.shift()}
-  c.report='第 '+round+' 轮 · 自增 '+growth+'　征兵 '+n+'　税金 '+income+'　征粮 '+grain+'　产出（步/骑/弓）'+made.join('/');
+  c.report='第 '+round+' 轮 · 自增 '+growth+'　征兵 '+n+'　税金 '+income+'　产出（步/骑/弓）'+made.join('/');
   historyLog.unshift(place(c.p)+' · '+c.report)
  }
 }
 function buildHouse(c,k){
- if(!campaign||isGate(c.p)||!economy.buildings[k]||c.buildRound===round||c.cash<economy.price||occupied(c)>=economy.slots)return false;
+ if(!campaign||isGate(c.p)||k===3||!economy.buildings[k]||c.buildRound===round||c.cash<economy.price||occupied(c)>=economy.slots)return false;
  c.buildRound=round;
  c.cash-=economy.price;c.queue.push({k,left:economy.work});return true
 }
@@ -105,6 +104,7 @@ function canDeploy(c,u){
  return !!generals[u.id]&&!u.used&&stationed(c).includes(u)&&moves(sortiePreview(u)).some(a=>a.enter==null)
 }
 function trainUnit(c,u){
+ if(!Grain.fed(u)){u.last='缺粮，暂停训练与休整';return}
  const b=c.build;
    const factor=1+u.t/250+b[5]*.15;
    u.credit=Math.min(7,u.credit+4-u.train);
@@ -151,13 +151,13 @@ const objective=objectiveText||'刘军连续占领南郑三个完整轮次，或
 function mountRealm(){
  document.title=(scenario?.title??'汉中之战')+(campaign?'（完全版）':'（战斗版）');
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
- $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征直接从城关中心选择行动。点远处格子可委托普通行军，结束回合时自动执行。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城库存独立，粮草运输与维持费待定。</p>';
+ $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征直接从城关中心选择行动。点远处格子可委托普通行军，结束回合时自动执行。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城储粮独立，野战军由可达城市供粮；敌军临城可封锁产粮。</p>';
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="court"></dialog>');
  $('government').onclick=()=>deployment?cancelDeployment():openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
 }
 function realmBrief(){
- $('brief').textContent=((campaign?'双方从城关内出发。':'')+(scenario?.intro??(campaign?'':'金牛道进攻阳平关，米仓道直取南郑。')))+objective+' 敌方初始兵力系数 ×'+difficulties[$('difficulty').selectedIndex].troops
+ $('brief').textContent=((campaign?'双方从城关内出发。':'')+(scenario?.intro??(campaign?'':'金牛道进攻阳平关，米仓道直取南郑。')))+objective
 }
 function realmStatus(){
  $('government').disabled=busy||finished||capital(player)==null;

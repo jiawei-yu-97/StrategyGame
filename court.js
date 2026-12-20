@@ -22,17 +22,37 @@ function openCity(p,tab=0,keep=false){
  button(head,'返回地图 ×',()=>{box.close();focusCell=p;clearSelection();center(p)});
  const g=stationed(c),field=localUnits(c);
  add(box,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(isGate(p)?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 守军 '+cityStrength(c)+'（含预备役 '+c.res+'）')+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
- if(!isGate(p))add(box,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',c.cash],['grain',c.grain+'/'+storage(c)],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'ledger');
+ if(!isGate(p))add(box,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',+c.cash.toFixed(2)],['grain',Math.round(c.grain)+'/'+Math.floor(storage(c))],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'ledger');
+ const grainForecast=c.s===player&&!isGate(p)?Grain.forecast(c.s):null;
+ if(grainForecast){
+  const r=grainForecast.cities.get(c.p), actual=c.grainReport;
+  const fmt=n=>Math.round(n).toLocaleString();
+  const panel=add(box,'div','','grainPanel');
+  const all=[...grainForecast.cities.values()];
+  add(panel,'strong','粮草 · '+(r.besieged?'封锁中':'未封锁'));
+  const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0), suppliedTroops=army.filter(u=>u.hp&&u.s===c.s&&u.home==null).reduce((n,u)=>n+u.hp,0);
+  add(panel,'small','全势力库存 '+fmt(all.reduce((n,x)=>n+x.city.grain,0))+' · 野战军 '+fmt(suppliedTroops)+' 人 · 预计缺口 '+fmt(shortage));
+  add(panel,'p','下轮预测：产 '+fmt(r.production)+' · 平民 '+fmt(r.civilian)+' · 驻军及预备役 '+fmt(r.garrison)+' · 外供 '+fmt(r.fieldSupplied)+' · 净 '+fmt(r.remaining-c.grain));
+  const net=r.production-r.local-r.field;
+  const deficits=all.filter(x=>x.local-x.localSupplied+x.field-x.fieldSupplied>1e-8);
+  if(deficits.length)add(panel,'small','粮源缺口 · '+deficits.map(x=>place(x.city.p)+' '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join(' · '));
+  add(panel,'small','预计本地缺粮 '+Math.round((r.local?1-r.localSupplied/r.local:0)*100)+'% · 按本次净消耗可维持 '+(net<0?(c.grain/-net).toFixed(1)+' 轮':'持续'));
+  if(actual)add(panel,'small','上次结算：本地缺粮 '+Math.round(actual.shortage*100)+'% · 连续 '+(c.grainHunger||0)+' 轮');
+  const input=add(panel,'input');input.type='number';input.min='1';input.step='1';input.value=Math.floor(c.pop*Grain.config.buyLimit);input.setAttribute('aria-label','购粮数量');
+  const message=add(panel,'small');
+  button(panel,'购买粮草',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='请检查数量、资金、容量和本轮限额。'},r.besieged);
+  add(panel,'small','1 钱购 '+Grain.config.price+' 粮 · 本轮已购 '+fmt(c.grainBuyRound===round?c.grainBought:0)+' / '+fmt(c.pop*Grain.config.buyLimit));
+ }
  const enemyCity=c.s!==player;
  if(enemyCity&&tab!==2)tab=3;
  const tabs=add(box,'nav','','courtTabs');
  if(enemyCity){add(tabs,'strong',c.s<0?'无主 · 可派兵占领':'敌方 · 仅供查看');button(tabs,'武将',()=>openCity(p,3));if(!isGate(p))button(tabs,'建筑',()=>openCity(p,2));}
  else (campaign&&!isGate(p)?[['驻军',0],['政策',1],['营建',2],['武将',3]]:[['驻军',0],['武将',3]]).forEach(([s,i])=>button(tabs,s,()=>openCity(p,i),false,i===tab?'on':''));
  const root=add(box,'div','','courtBody');
- if(tab===1)renderPolicy(c,root,again);else if(tab===2){if(enemyCity)add(root,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,root,again);}
+ if(tab===1)renderPolicy(c,root,again,grainForecast);else if(tab===2){if(enemyCity)add(root,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,root,again);}
  else if(tab===0){
  add(root,'p','出征后从城关中心开始行军。');
- for(const u of field)button(root,tag(u)+' 入城',()=>{delete u.delegation;u.home=u.p=p;u.hungry=0;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
+ for(const u of field)button(root,tag(u)+' 入城',()=>{delete u.delegation;u.home=u.p=p;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
  if(!isGate(p)){const form=add(root,'div','','panel');select(form,'兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>formState.kind=v);
  const amount=add(form,'input');amount.type='number';amount.min=1;amount.value=formState.amount;amount.oninput=()=>formState.amount=amount.value;amount.setAttribute('aria-label','组建人数');
  const msg=add(form,'small','每人消耗一份装备');button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备。'});}

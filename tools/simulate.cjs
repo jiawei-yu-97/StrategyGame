@@ -1,6 +1,6 @@
 // Run with node tools/simulate.cjs. No browser or DOM required.
 const assert=require('node:assert/strict');
-const load=prepare=>require('./battle_source.cjs')(prepare)+'\n'+['officers','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const load=prepare=>require('./battle_source.cjs')(prepare)+'\n'+['officers','grain','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 // 在一段平地上隔离验证移动、光环和战斗公式。
 new Function('assert',load("for(let y=10;y<=17;y++)for(let x=9;x<=23;x++)battleMap.land[y*battleMap.n+x]='平原';")+'\n('+simulate.toString()+')()')(assert);
 function simulate(){
@@ -26,10 +26,10 @@ function simulate(){
   assert(duel(archer,{...other,k:1},k).counter>0)
  }
  assert.deepEqual(starvation({...archer,hungry:3,hp:101,org:8}),{hp:6,org:8});
- const target=army[10].p, direct=lines[1][target];
- assert.equal(direct[0],sources[1]);
- const cut=direct[3];
- army=[army[0],army[10]];army[0].p=cut;refresh();
+ const direct=lines[1].find(path=>path?.length>5&&path.slice(1).every(pass)),target=direct.at(-1);
+ assert.equal(towns.get(direct[0]).s,1);
+ const cut=direct[1];
+ army=[army[0],army[10]];army[0].p=cut;army[1].p=target;refresh();
  assert(!lines[1][target]?.includes(cut));
  init();
  for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),50000);
@@ -67,17 +67,17 @@ function simulate(){
  v.hp=2000;v.xp=1;merge(u,v);assert.equal(u.xp,14.25);
  init();
  const trainee=army[7];trainee.xp=0;
- for(let i=0;i<18;i++){begin(0);act(trainee,options(trainee).find(a=>a.kind===8))}
- begin(0);assert.equal(level(trainee.xp),4);assert(!options(trainee).some(a=>a.kind===8));
- army=[trainee,...exits.get(sources[0]).map((p,id)=>({...army[10],id:id+10,p}))];refresh();
- begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
- begin(0);assert(trainee.hp<5000&&trainee.hungry===2);
+ for(let i=0;i<18;i++){round++;begin(0);act(trainee,options(trainee).find(a=>a.kind===8))}
+ round++;begin(0);assert.equal(level(trainee.xp),4);assert(!options(trainee).some(a=>a.kind===8));
+ army=[trainee,...near[trainee.p].map((p,id)=>({...army[10],id:id+10,p}))];refresh();
+ round++;begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
+ round++;begin(0);assert(trainee.hp<5000&&trainee.hungry===2);
  for(const player of [0,1])for(const d of [0,1,2]){
   init(player,d);
   assert.equal(living(1-player).reduce((n,u)=>n+u.hp,0),[40000,50000,60000][d]);
   for(const path of army.map(u=>lines[u.s][u.p]))for(let i=1;i<path.length;i++)if(i>1)assert.equal(dist(path[i-1],path[i]),1);
   for(const u of army){
-   assert(pass(u.p)&&lines[u.s][u.p][0]===sources[u.s]);
+   assert(pass(u.p)&&towns.get(lines[u.s][u.p][0]).s===u.s);
    assert.equal(u.xp,Math.max(0,roster[u.id][9]+(u.s===player?0:difficulties[d].xp)));
    assert.equal(u.cap,u.s===player?100:difficulties[d].cap);
    assert(!moves(u).some(a=>a.enter==null&&a.path.some(i=>land[i]==='城池')))
@@ -91,11 +91,12 @@ function simulate(){
  assert(attack&&attack.counter>0);act(army[0],attack);
  assert.equal(cityOwner(),0);assert.equal(towns.get(city).gov,actingGovernor);
  assert.equal(result(true),undefined);assert.equal(held,0);
- for(let i=1;i<=3;i++){begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
+ for(let i=1;i<=3;i++){round++;begin(0);assert.equal(result(true)?.[0],i===3?0:undefined)}
  living(1).forEach(u=>u.hp=0);assert(!result());towns.get(sources[1]).s=0;assert(!result());towns.get(gate).res=0;assert(!result());
  towns.get(anchor('冀县')).res=0;assert.equal(result()[0],0);
  init();living(0).forEach(u=>u.hp=0);assert(!result());towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();
+ if(process.argv.includes('--rules-only'))return;
  for(round=1;round<=6;round++)for(const s of [0,1]){
   begin(s);
   for(const u of living(s))while(u.hp&&!u.used){

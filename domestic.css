@@ -109,3 +109,5 @@
  #court .orders .gui-select{flex:1}
  #court .orders .gui-select-button{width:100%}
 }
+
+.grainPanel{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.7rem;margin:.5rem 0;background:#202e2a;border:1px solid #6f805b;border-radius:.4rem}.grainPanel p{flex-basis:100%;margin:.2rem 0}.grainPanel input{width:8rem;max-width:40%}.grainPanel small{color:#c9d1bc}

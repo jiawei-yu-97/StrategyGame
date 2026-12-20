@@ -115,23 +115,25 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="modes"></div><div id="skills"></div><div id="plan"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
-<dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><details open><summary>战报</summary><div id="log"></div></details>
+<dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出决策记录</button> <small id="saveStatus"></small></div><details open><summary>战报</summary><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
 <p>城市由城心和六面城墙组成。选中部队后点击射程内的黄色城墙，确认攻城。消灭驻军和预备役后占领城市，空城也需下令占领。占领当轮不计入连续守城轮次。两版均可进城、入关整编驻军。</p>
-<p>点小地图定位。地图上双指或滚轮缩放。刘军由成都供粮，曹军由长安供粮。补给从粮源走最短可通行路线，避开敌控，等长优先直供。断粮禁止休整和训练，每轮损失组织 10 / 15 / 20 / 20，减员 0 / 1 / 3 / 5%。</p></details>
+<p>点小地图定位。地图上双指或滚轮缩放。城市先供本地，再按可达距离供应野战军和关隘。敌军临城停产、停购。缺粮按比例扣减组织和兵力。</p></details>
 <details><summary>行军与交战</summary><p>点关隘入关驻守，入关后结束行动。下回合点关隘选择驻军。点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
 <p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断粮时虚线表示一条受阻的候选路线。普通交战各得 1 XP，击破敌军或夺城得 2 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
 </dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战（战斗版）</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
-<p id="brief"></p><button class="gold" id="launch">出征</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css"><script src="officers.js?v=5"></script>
+<label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
+<p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
+<link rel="stylesheet" href="domestic.css?v=02"><script src="officers.js?v=5"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=4"></script>
-<script src="battle.js?v=qc13"></script><script src="battle-art.js?v=qc11"></script>
+<script src="battle.js?v=ai02"></script><script src="battle-art.js?v=qc11"></script>
 <link rel="stylesheet" href="game-ui.css"><link rel="stylesheet" href="policy.css?v=art03">
-<script src="domestic.js?v=qc11"></script><script src="siege.js?v=qc11"></script>
-<script src="game-ui.js"></script><script src="policy.js?v=qc11"></script><script src="court.js?v=qc13"></script>
+<script src="grain.js?v=02"></script><script src="ai-tactics.js?v=02"></script><script src="ai-economy.js?v=02"></script><script src="ai-plan.js?v=02"></script>
+<script src="domestic.js?v=ai02"></script><script src="siege.js?v=qc11"></script>
+<script src="game-ui.js"></script><script src="policy.js?v=ai02"></script><script src="court.js?v=ai02"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -140,13 +142,17 @@ $('map').setAttribute('viewBox', '0 0 '+mapWidth+' '+mapHeight);
 let finished,selected,mode,focusCell,proposal,busy=false;
 function choose(i){showCard=false;selected=army[i];mode=0;proposal=null;focusCell=selected.p}
 let player=0;
-function brief(){realmBrief()}
+function brief(){
+ realmBrief();
+ const d=difficulties[$('difficulty').selectedIndex];
+ $('brief').textContent+=' 敌军兵力 ×'+d.troops+' · 经验 '+(d.xp>0?'+':'')+d.xp+' · 组织上限 '+d.cap
+}
 $('difficulty').onchange=$('faction').onchange=brief;
 $('setup').oncancel=e=>e.preventDefault();
 function setup(){brief();$('setup').showModal()}
 $('launch').onclick=()=>{
  player=$('faction').selectedIndex;
- courtForms.clear();init(player,$('difficulty').selectedIndex);finished=busy=false;
+ courtForms.clear();AIPlan.init($('difficulty').selectedIndex,$('aggression').selectedIndex);init(player,$('difficulty').selectedIndex);finished=busy=false;
  $('setup').close();focusCell=rulerPosition(player);clearSelection();size(innerWidth<700 ? 1.22 : 1.5);
  center(focusCell);if(player)enemy()
 };
@@ -262,16 +268,25 @@ async function execute(u,a,delegated=false){
  try{await animateAction(u,a)}catch(e){console.warn(e)}
  act(u,a,delegated);check()
 }
+const legacy=new URLSearchParams(location.search).has('legacy');
 async function enemy(){
- busy=true;musterAI(1-player);clearSelection();
- for(const u of living(1-player)){
-  if(!u.hp||u.used)continue;
-  do{
-   await new Promise(resolve=>setTimeout(resolve,190));
-   await execute(u,ai(u));if(finished)return;paint()
-  }while(u.hp&&!u.used)
+ busy=true;
+ if(legacy)musterAI(side);else AIPlan.begin(side);
+ clearSelection();
+ for(let remaining=army.length*2;remaining>0&&!finished;remaining--){
+  await new Promise(resolve=>setTimeout(resolve,150));
+  while($('sheet').open)await new Promise(resolve=>setTimeout(resolve,100));
+  const first=living(side).find(u=>!u.used);
+  const step=legacy?(first&&{u:first,a:ai(first)}):AIPlan.next(side);
+  if(!step)break;
+  const {u}=step,a=legalAction(u,step.a);
+  if(!a){console.warn('非法候选',step);break}
+  await execute(u,a);
+  if(!legacy)AIPlan.after(u,a);
+  if(finished)return;
+  paint()
  }
- advance()
+ if(!finished)advance()
 }
 function cityCenter(i,coord){
  return coord(i)
@@ -300,7 +315,7 @@ function mini(){
   c.fillStyle=u.s?'#121721':'#ff6550';c.fillRect(col(u.p)*6,gridRow(u.p)*6,6,6)
  }
  if(selected&&$('layers').selectedIndex===2){
-  const line=lines[selected.s][selected.p];
+  const line=supplyRoute(selected);
   c.beginPath();
   for(const p of line||blockedRoute(selected))c.lineTo(col(p)*6+3,gridRow(p)*6+3);
   c.lineWidth=2;c.strokeStyle=line?'#66ff9c':'#ff725d';c.stroke();c.lineWidth=1
@@ -316,7 +331,7 @@ $('mini').onclick=e=>{
 };
 $('scroll').onscroll=mini;$('layers').onchange=()=>paint();
 function portrait(u){
- return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.s===player&&!u.used,!lines[u.s][u.p],fieldStats(u),col(u.p)===W-1,u)
+ return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.s===player&&!u.used,!Grain.fed(u),fieldStats(u),col(u.p)===W-1,u)
 }
 function route(path,color,dash){
  if(!path||path.length<2)return '';
@@ -324,14 +339,29 @@ function route(path,color,dash){
  return `<g fill="none" stroke-linejoin="round"><polyline points="${pts}" stroke="#fff4cd" stroke-width="6"/><polyline points="${pts}" stroke="${color}" stroke-width="4" stroke-dasharray="${dash}"/></g>`
 }
 // Search backwards to the connected network, minimizing enemy cells first.
+// The solid line is a current route. The card retains the last settled ration.
+function supplyRoute(u){
+ const direct=lines[u.s][u.p],source=Grain.info(u).sources.find(x=>x.amount>0)?.city;
+ if(!direct||source==null||direct[0]===source||towns.get(source)?.s!==u.s)return direct;
+ const queue=[source],prev=new Map([[source,null]]);
+ for(const i of queue){
+  if(i===u.p){
+   const path=[];for(let p=i;p!=null;p=prev.get(p))path.push(p);
+   return path.reverse()
+  }
+  for(const p of roadLinks(i,u.s))if(!prev.has(p)&&area[p].owner!==1-u.s){prev.set(p,i);queue.push(p)}
+ }
+ return direct
+}
 function blockedRoute(u){
  if(capital(u.s)==null)return [];
  const queue=[u.p],prev=[],cost=[];
  cost[u.p]=0;
  while(queue.length){
   queue.sort((a,b)=>cost[b]-cost[a]);
-  const i=queue.pop(),source=capital(u.s);
-  const line=lines[u.s][i]||(exits.get(source)?.includes(i)?[source,i]:null);
+  const i=queue.pop();
+  const source=[...towns.values()].find(c=>c.s===u.s&&!isGate(c.p)&&exits.get(c.p).includes(i));
+  const line=lines[u.s][i]||(source?[source.p,i]:null);
   if(line){
    const path=line.slice();
    for(let j=prev[i];j!=null;j=prev[j])path.push(j);
@@ -374,7 +404,7 @@ function scene(legal){
   art+=`<g transform="translate(${x(i)} ${y(i)})">${layer}</g>`
  }
  if(viewer&&(view===2||view===0)){
-  const line=lines[viewer.s][viewer.p],source=capital(viewer.s);
+  const line=supplyRoute(viewer),source=line?.[0];
   art+=route(line,'#007343','none');
   if(view===2){
    for(const p of cities.get(source)||[])art+='<g transform="translate('+x(p)+' '+y(p)+')">'+tileShape('none','#96ffb9',2)+'</g>';
@@ -614,11 +644,11 @@ function paint(){
  const u=selected,f=area[focusCell];
  const sum=s=>army.filter(v=>v.s===s).reduce((n,v)=>n+v.hp,0);
  $('turn').textContent='第 '+round+' 轮 · '+(finished?'已结束':names[side]+'行动');
- const totals=[0,1].map(s=>living(s).filter(v=>!lines[s][v.p]).length+'/'+living(s).length);
+ const totals=[0,1].map(s=>living(s).filter(v=>!Grain.fed(v)).length+'/'+living(s).length);
  $('balance').innerHTML='<b class="liuText">'+names[0]+' '+sum(0)+' · 断粮 '+totals[0]+'</b><i style="--ratio:'+100*sum(0)/Math.max(1,sum(0)+sum(1))+'%"></i><b>'+names[1]+' '+sum(1)+' · 断粮 '+totals[1]+'</b>';
  realmStatus();
  $('government').textContent=deployment?'取消出征':'内政'
- $('supplyStatus').textContent=$('layers').selectedIndex===2&&u?'粮源 · '+(place(capital(u.s))||'无'):'';
+ $('supplyStatus').textContent=$('layers').selectedIndex===2&&u?'本轮粮源 · '+rationSource(u):'';
  mini();
  $('overlays').innerHTML=scene(actions());
  $('inspect').textContent=proposal?.enter!=null?describe(u,proposal):place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
@@ -640,8 +670,8 @@ function paint(){
  const st=fieldStats(info);
 
  $('experience').innerHTML=xpMeter(info);
- const loss=starvation(info);
- $('warning').textContent=deployment||lines[info.s][info.p]?'':'若仍断粮，下回合组织 −'+loss.org+' · 兵力 −'+loss.hp;
+ const food=Grain.info(info);
+ $('warning').textContent=deployment?'':food.demand?'本轮实配 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · 缺 '+Math.round(food.shortage*100)+'%':'本轮尚未配粮';
  const card=$('unit');
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
 
@@ -650,7 +680,7 @@ function paint(){
  $('face').style.borderColor=colors[info.s];
  $('who').innerHTML=tag(info)+'兵 · '+names[info.s]+(info.delegation?' <span style="color:#56aaff">委</span>':'');
  $('who').className=info.s?'caoText':'liuText';
- $('meta').textContent='移动 '+rules.move[info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(deployment?'驻地出征':lines[info.s][info.p]?'连通':'断粮 '+info.hungry+'轮');
+ $('meta').textContent='移动 '+rules.move[info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(deployment?'驻地出征':Grain.fed(info)?(lines[info.s][info.p]?'连通':'粮道受阻'):'缺粮 '+info.hungry+'轮');
  $('stats').innerHTML=[['兵力',info.hp,info.hp/info.max*100,'#b8d3b6'],['组织度',Number(info.org.toFixed(2))+'/'+info.cap,info.org/info.cap*100,'#50d986']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
  const choices=options(u);
  $('unit').scrollTop=0;
@@ -756,8 +786,9 @@ if(scenario){
  const help=$('sheet').querySelectorAll('details')[1];
  help.querySelector('summary').textContent='战略目标 · '+scenario.title;
  help.querySelector('p').textContent=scenario.intro+objectiveText;
- help.querySelectorAll('p')[1].textContent=names.map((n,s)=>n+'由'+scenario.bases[s]+'供粮').join('，')+'。点小地图定位，滚轮或双指缩放。'
+ help.querySelectorAll('p')[1].textContent='各城先供本地，余粮按可达距离配给野战军和关隘。敌军临城停产、停购。'
 }
+function rationSource(u){return Grain.info(u).sources.filter(x=>x.amount>0).map(x=>place(x.city)).join('、')||'无'}
 mountRealm();
 setup()
-</script></html>
+</script><script src="campaign-save.js?v=02"></script></html>

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const src=require('./battle_source.cjs')()+'\n'+['officers','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const src=require('./battle_source.cjs')()+'\n'+['officers','grain','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert',src+'\n('+test.toString()+')()')(assert);
 function test(){
  init();

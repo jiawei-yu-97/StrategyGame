@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const code=['officers','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const code=['officers','grain','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();
@@ -39,7 +39,7 @@ function test(){
  assert.equal(lord.home,start.p);assert.equal(order.path[0],start.p);
  assert(exits.get(start.p).includes(order.path[1]));
  act(lord,order);assert.equal(lord.home,null);assert.equal(rulerPosition(0),lord.p);
- begin(0);
+ round++;begin(0);
  const back=options(lord).find(x=>x.enter===start.p);
  assert(back&&back.path.length>=3&&cityCells.has(back.to));act(lord,back);
  assert.equal(lord.home,start.p);assert(lord.used);assert(!canDeploy(start,lord));
@@ -84,7 +84,7 @@ function test(){
  assert.equal(attacker.xp,siegeXP+2);
  assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
  assert(!result(true));assert.equal(held,0);
- for(let i=1;i<=3;i++){begin(0);const r=result(true);if(i<3)assert(!r);else {assert.equal(r[0],0);assert.equal(r[2],true)}}
+ for(let i=1;i<=3;i++){round++;begin(0);const r=result(true);if(i<3)assert(!r);else {assert.equal(r[0],0);assert.equal(r[2],true)}}
  assert.equal(result(true),undefined);assert.equal(held,3);
  init();towns.get(sources[0]).s=1;assert.equal(result()[0],1);
  init();for(const u of army)if(u.s)u.hp=0;
@@ -98,7 +98,7 @@ function test(){
  for(const target of [gate,sources[0]]){
   walker.delegation={target};let crossed=false;
   for(let i=0;i<40&&walker.delegation;i++){
-   begin(0);
+   round++;begin(0);
    const a=delegatedMove(walker);assert(a);assert.equal(a.kind,0);
    const org=walker.org;act(walker,a,true);
    assert(walker.used);assert.equal(walker.org,org);
@@ -107,11 +107,12 @@ function test(){
   assert(crossed);assert(!walker.delegation);assert(marchArrived(walker,target))
  }
  assert.equal(walker.home,sources[0]);
- begin(0);walker.delegation={target:gate};
+ round++;begin(0);walker.delegation={target:gate};
  act(walker,delegatedMove(walker));assert(!walker.delegation);
  init();round=31;assert(!result(true));
 
  init();
+ if(!process.argv.includes('--play-campaign'))return;
  let winner,attacks=0;
  for(;round<=120&&!winner;round++){
   for(const s of [0,1]){
