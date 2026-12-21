@@ -1,0 +1,94 @@
+'use strict';
+// Headless paired AI comparison. Tactical time limits use a deterministic virtual clock.
+const fs=require('node:fs'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+function parse(argv){
+ const out={a:'v0.2',b:'current',pairs:1,seed:1,scenario:'',difficulty:1,aggression:1,maxRounds:120,full:false};
+ for(let i=0;i<argv.length;i++){
+  const k=argv[i].replace(/^--/,'');if(k==='full'||k==='vary'){out[k]=true;continue}
+  if(!['a','b','pairs','seed','scenario','difficulty','aggression','maxRounds','snapshot','snapshotIndex'].includes(k)||!argv[i].startsWith('--')||i+1===argv.length)throw Error('Invalid argument: '+argv[i]);
+  out[k]=argv[++i];
+ }
+ for(const k of ['pairs','seed','difficulty','aggression','maxRounds','snapshotIndex'])if(out[k]!==undefined){out[k]=Number(out[k]);if(!Number.isInteger(out[k]))throw Error(k+' must be an integer')}
+ if(out.pairs<1||out.maxRounds<1||out.difficulty<0||out.difficulty>2||out.aggression<0||out.aggression>2||out.seed<0||out.snapshotIndex<0)throw Error('Invalid numeric argument');
+ if(!['','qishan','shu','jiang'].includes(out.scenario))throw Error('Invalid scenario');
+ return out;
+}
+function bundle(version){
+ const dir=version==='v0.2'?'tools/ai-baselines/v0.2/':version==='current'?'':null;
+ if(dir===null)throw Error('Unknown AI version: '+version);
+ // Each controller has its own lexical plan/economy/tactics, but shares game rules.
+ const tactics=read(dir+'ai-tactics.js');
+ return `(()=>{const scope={};\n${tactics.includes('})(globalThis);')?tactics.replace('})(globalThis);','})(scope);')+'\nconst AITactics=scope.AITactics;':tactics}\n${read(dir+'ai-economy.js')}\n${read(dir+'ai-plan.js')}\nreturn AIPlan})()`;
+}
+function run(opts,versions,seed,snapshot){
+ const source=read('officers.js')+'\n'+require('./battle_source.cjs')()+'\n'+['grain','domestic','siege','policy'].map(f=>read(f+'.js')).join('\n');
+ const clock={now:()=>0};
+ const math=Object.create(Math);let random=seed>>>0;math.random=()=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296};
+ const code=source+'\nlet player=0;\nconst controllers=['+versions.map(bundle).join(',')+'];\nreturn ('+game.toString()+')(opts,snapshot)';
+ const start=process.hrtime.bigint();
+ const answer=new Function('location','performance','Math','opts','snapshot',code)({search:'?scenario='+opts.scenario+(opts.full?'&full':'')},clock,math,opts,snapshot);
+ answer.seconds=Number(process.hrtime.bigint()-start)/1e9;answer.seed=seed;answer.versions=versions;return answer;
+}
+function game(opts,snapshot){
+ if(opts.vary&&(snapshot||opts.full))throw Error('--vary requires a fresh battle-mode game');
+ // Both sides receive identical normal rule modifiers, independent of AI difficulty.
+ initField(0,1);startRealm();Grain.init();refresh();
+ if(opts.vary){
+  for(const u of army){
+   const original=u.p, occupied=new Set(army.filter(v=>v!==u&&v.hp).map(v=>v.p));
+   const candidates=[original,...near[original].filter(p=>pass(p)&&!occupied.has(p))];
+   const start=Math.floor(Math.random()*candidates.length);
+   for(let i=0;i<candidates.length;i++){
+    u.p=candidates[(start+i)%candidates.length];refresh();
+    if(army.every(v=>!v.hp||lines[v.s][v.p]))break;
+    u.p=original;
+   }
+   refresh();
+  }
+ }
+ begin(0);
+ if(snapshot){
+  if(snapshot.version!==2||snapshot.scenarioId!==scenarioId||snapshot.campaign!==campaign)throw Error('Snapshot scenario or mode mismatch');
+  ({player,round,side,held,secured,continuous,army,caps,policies,transfers,historyLog}=structuredClone(snapshot));
+  generals.splice(0,generals.length,...snapshot.generals);towns=new Map(structuredClone(snapshot.towns));Grain.settle.last=structuredClone(snapshot.settled);refresh();
+  if(snapshot.phase==="initial")begin(side);
+ }
+ const deployment=army.map(u=>u.p),startRound=round,initial=[0,1].map(s=>army.filter(u=>u.s===s).reduce((n,u)=>n+u.hp,0));
+ for(const c of controllers){c.init(opts.difficulty,opts.aggression);c.state.logging=false}
+ let winner=result(), actions=0,turns=0;
+ const casualties=[0,0],control=[0,0],shortages=[0,0],nodes=[0,0];
+ const manpower=()=>[0,1].map(s=>army.filter(u=>u.s===s).reduce((n,u)=>n+u.hp,0)+[...towns.values()].filter(c=>c.s===s).reduce((n,c)=>n+c.res,0));
+ function measure(fn){
+  const before=manpower();fn();
+  manpower().forEach((n,s)=>casualties[s]+=Math.max(0,before[s]-n))
+ }
+ while(!winner&&turns<opts.maxRounds*2){
+  const c=controllers[side];c.begin(side);
+  if(controls()||cityOwner()===1)control[cityOwner()]++;
+  shortages[side]+=army.filter(u=>u.s===side&&u.hp&&u.hungry).length;
+  for(let remaining=army.length*2;remaining>0;remaining--){
+   const step=c.next(side);if(!step)break;
+   const a=legalAction(step.u,step.a);if(!a)throw Error('AI returned illegal action');
+   measure(()=>act(step.u,a));c.after(step.u,a);actions++;winner=result();if(winner)break;
+  }
+  nodes[side]+=c.state.sides[side].nodes;
+  if(winner)break;
+  if(side){winner=result(true);if(winner)break;round++}
+  measure(()=>begin(1-side));winner=result();turns++;
+ }
+ const remaining=[0,1].map(s=>army.filter(u=>u.s===s).reduce((n,u)=>n+u.hp,0));
+ return {deployment,casualties,control,shortages,nodes,winner:winner?.[0]??null,reason:winner?.slice(1)??null,round,startRound,turns,actions,initial,remaining,losses:initial.map((v,i)=>v-remaining[i])};
+}
+function main(){
+ const opts=parse(process.argv.slice(2));let snapshot;
+ if(opts.snapshot){let data=JSON.parse(fs.readFileSync(opts.snapshot,'utf8'));if(data.battleLog?.snapshots)data=data.battleLog;if(data.snapshots){const i=opts.snapshotIndex??data.snapshots.length-1;if(!data.snapshots[i])throw Error('Snapshot index out of range');data=data.snapshots[i]}snapshot=data;opts.scenario=data.scenarioId||'';opts.full=data.campaign}
+ const games=[];
+ for(let i=0;i<opts.pairs;i++)for(const versions of [[opts.a,opts.b],[opts.b,opts.a]])games.push(run(opts,versions,(opts.seed+i)>>>0,snapshot));
+ const summary={};for(const name of new Set([opts.a,opts.b]))summary[name]={wins:0,losses:0,draws:0,games:0,winRate:0,troopLoss:0};
+ for(const g of games)for(let side=0;side<2;side++){const s=summary[g.versions[side]];s.games++;s.troopLoss+=g.casualties[side];if(g.winner===null)s.draws++;else if(g.winner===side)s.wins++;else s.losses++}
+ for(const s of Object.values(summary))s.winRate=s.wins/s.games;
+ console.log(JSON.stringify({versions:{rules:'grain-3',scenario:'3',map:'qinchuan-10km-v2',current:'0.3',baseline:'02fbfa5'},options:opts,summary,games},null,2));
+}
+if(require.main===module)try{main()}catch(e){console.error(e.stack);process.exitCode=1}
+module.exports={parse,run};

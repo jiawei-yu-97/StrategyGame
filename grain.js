@@ -29,7 +29,7 @@ const Grain=(()=>{
    const site=u.home==null?null:towns.get(u.home);
    if(site&&!isGate(site.p)){
     const r=results.get(site.p),fraction=r&&r.local?r.localSupplied/r.local:1;
-    units.set(u.id,{demand:u.hp,supplied:u.hp*fraction,sources:r?[{city:site.p,amount:u.hp*fraction}]:[],shortage:1-fraction});continue
+    units.set(u.id,{demand:u.hp,supplied:u.hp*fraction,sources:r?[{city:site.p,amount:u.hp*fraction}]:[],shortage:1-fraction,reachable:!!r});continue
    }
    const demand=u.hp*(site?config.garrison:config.field);
    demands.push({id:u.id,unit:u,demand,left:demand,sources:[],candidates:[...results.values()].filter(r=>r.distance.has(site?site.p:u.p)).sort((a,b)=>a.distance.get(site?site.p:u.p)-b.distance.get(site?site.p:u.p)||a.city.p-b.city.p)})
@@ -43,7 +43,7 @@ const Grain=(()=>{
    if(!groups.size)break;
    for(const [r,group] of groups){const total=group.reduce((n,d)=>n+d.left,0),fraction=Math.min(1,r.remaining/total);for(const d of group){const amount=d.left*fraction;d.left-=amount;r.remaining-=amount;r.fieldSupplied+=amount;d.sources.push({city:r.city.p,amount})}}
   }
-  for(const d of demands){const supplied=d.demand-d.left,info={demand:d.demand,supplied,sources:d.sources,shortage:d.demand?d.left/d.demand:0};if(d.unit)units.set(d.id,info);else d.gateInfo=info;for(const source of d.sources)results.get(source.city).field+=source.amount;
+  for(const d of demands){const supplied=d.demand-d.left,info={demand:d.demand,supplied,sources:d.sources,shortage:d.demand?d.left/d.demand:0,reachable:d.candidates.length>0};if(d.unit)units.set(d.id,info);else d.gateInfo=info;for(const source of d.sources)results.get(source.city).field+=source.amount;
    if(d.left>1e-9&&d.candidates.length)d.candidates[0].field+=d.left;}
   for(const r of results.values()){const consumed=r.localSupplied+r.fieldSupplied;r.remaining=Math.max(0,Math.min(r.remaining,Math.max(cap(r.city),r.city.grain-consumed)))}
   return {cities:results,units,demands}
@@ -75,5 +75,6 @@ const Grain=(()=>{
  }
  const info=u=>u.grainInfo||{demand:0,supplied:0,sources:[],shortage:0};
  const fed=u=>info(u).shortage<=1e-9;
- return {config,cap,init,settle,forecast,buy,fed,info,besieged}
+ const preview=u=>forecast(u.s).units.get(u.id)||{demand:0,supplied:0,sources:[],shortage:0,reachable:false};
+ return {config,cap,init,settle,forecast,buy,fed,info,preview,besieged}
 })();

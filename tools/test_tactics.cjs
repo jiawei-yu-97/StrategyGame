@@ -14,13 +14,16 @@ function test(){
  assert.throws(()=>withPrediction([{id:u.id,a:move}],()=>{throw Error('probe')},2),/probe/);
  assert.equal(JSON.stringify({army,towns:[...towns],area,lines,historyLog,held,secured,continuous}),before);
  const restrained={...mission,constraints:{forbidLeavingSite:true}};
- const chosen=AITactics.choose(u,restrained,{difficulty:2});
- assert(!chosen?.path,'hard constraint forbids moving');
- const result=AITactics.search([u.id],()=>mission,{difficulty:2,nodes:2,ms:1000});
- assert(result.nodes<=2);assert(result.step);assert(options(u).some(a=>a.kind===result.step.a.kind&&a.to===result.step.a.to));
+ const ctx=AITactics.context(side,2,[mission]);
+ const ranked=AITactics.rank(u,restrained,ctx,2);
+ assert(ranked.every(x=>!x.a.path),'hard constraint forbids moving');
+ for(const d of [0,1,2]){
+  const choices=AITactics.rank(u,mission,ctx,d);
+  assert(choices.some(x=>x.a.path));
+  assert(choices.every(x=>Number.isFinite(x.score)&&legalAction(u,x.a)));
+  assert(choices.every(x=>Object.keys(x.parts).length===8));
+ }
+ for(const layer of ['movement','attack','focus','support','traffic'])assert.equal(ctx.map[layer].length,cells.length);
  assert.equal(JSON.stringify({army,towns:[...towns],area,lines,historyLog,held,secured,continuous}),before);
- const medium=AITactics.search([u.id],()=>mission,{difficulty:1,nodes:2,ms:1000});
- assert(medium.step);assert(medium.nodes<=2);
- assert.equal(JSON.stringify({army,towns:[...towns],area,lines,historyLog,held,secured,continuous}),before);
- console.log('tactical isolation, constraints and node budget passed');
+ console.log('corps evaluation, isolation and constraints passed');
 }

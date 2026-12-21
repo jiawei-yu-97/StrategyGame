@@ -30,8 +30,8 @@ function anchor(name,type){
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
 const actingGovernor='代理太守';
 const scenarios={
- qishan:{title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，争夺天水郡治冀县。关兴、张苞按演义登场。',
-  bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3, detours:{'赵云':'子午关','邓芝':'子午关','曹真':'子午关','王双':'子午关'},
+ qishan:{title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，赵云、邓芝佯攻褒斜道。关兴、张苞按演义登场。',
+  bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3, detours:{'赵云':'褒斜道','邓芝':'褒斜道','曹真':'褒斜道','王双':'褒斜道'},
   troops:["诸葛亮 魏延 赵云 关兴 张苞 马岱 马谡 王平 高翔 邓芝 吴懿","张郃 曹真 郭淮 曹洪 王双 费曜 郝昭 游楚 马遵"],
   defenders:["郭淮","马遵","游楚"],units:{
    诸葛亮:[0,10000,6],
@@ -115,6 +115,7 @@ const scenarios={
 };
 const scenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
 const scenario=Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null;
+const northern=scenario===scenarios.qishan;
 const invasion=scenario===scenarios.shu;
 if(invasion){
  // 雒城位于涪县至成都之间，仅在入蜀剧本增设。
@@ -126,14 +127,16 @@ const city=anchor(scenario?.target??'南郑'),sources=(scenario?.bases??['成都
 const gate=scenario?city:anchor('阳平关','pass');
 const names=scenario?.names??['刘备军','曹军'];
 const objectiveText=scenario&&(invasion?'刘备军攻占成都，或刘璋军攻占剑门关即胜。':
+ northern?'蜀军守住南郑并连续占领冀县三个完整轮次，或守住南郑并攻占长安。魏军攻占南郑即胜。':
  '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。')+
  (scenario.limit?'第'+scenario.limit+'轮结束仍未分胜负则魏军胜。':'');
 function scenarioResult(end){
  if(towns.get(sources[0]).s===1)return [1,'攻占'+scenario.bases[0]];
+ if(northern&&towns.get(sources[0]).s===0&&towns.get(sources[1]).s===0)return [0,'守住南郑并攻占长安'];
  if(invasion&&towns.get(sources[1]).s===0)return [0,'攻占成都'];
 
  if(end){
-  if(!invasion&&continuous&&controls()&&++held>=rules.hold)return [0,'稳守'+scenario.target+'达成目标'];
+  if(!invasion&&(!northern||towns.get(sources[0]).s===0)&&continuous&&controls()&&++held>=rules.hold)return [0,'稳守'+scenario.target+'达成目标'];
   if(round>=scenario.limit)return [1,'守至期限']
  }
 }
@@ -250,6 +253,7 @@ function deployColumns(){
   let center;
   if(s===1&&scenario.defenders.includes(name))center=anchor(homeName);
   else if(invasion)center=east?pos(36,57):s?sources[1]:pos(23,32);
+  else if(diversion==='褒斜道')center=s?pos(40,10):pos(37,14);
   else if(diversion)center=s?pos(56,9):pos(50,16);
   else center=s?pos(34,5):pos(26,12);
   const start=exits.get(center)??[center];
@@ -273,7 +277,7 @@ const difficulties=[
 ];
 const capital=s=>towns.get(sources[s]).s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function init(player=0,difficulty=1){
- initField(player,difficulty);startRealm();Grain.init();refresh();begin(0)
+ initField(player,difficulty);startRealm();Grain.init();refresh();globalThis.BattleLog?.start();begin(0)
 }
 function initField(player=0,difficulty=1){
  towns=new Map();
@@ -457,12 +461,14 @@ function delegatedMove(unit){
  }
  return order
 }
+let predicting=0;
 function act(u,a,delegated=false){
+ if(!predicting)globalThis.BattleLog?.beforeAction(u,a,delegated);
  if(!delegated)delete u.delegation;
  historyLog.unshift(round+' · '+tag(u)+' '+describe(u,a));
  u.used=true;
  if(a.path){
-  u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
+  u.previousCell=u.p;u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
    u.home=u.p=a.enter
   }else{
@@ -480,11 +486,12 @@ function act(u,a,delegated=false){
   v.xp+=u.hp?1:2;u.xp+=v.hp?1:2
  }else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(25*recover(u)));
  else if(a.kind===8)u.xp=Math.min(rules.training,u.xp+1/3);
- refresh()
+ refresh();
+ if(!predicting)globalThis.BattleLog?.afterAction(u,a,delegated)
 }
 function begin(s){
  side=s;
- if(!Grain.settle(s))return;
+ const grainResult=Grain.settle(s);if(!grainResult)return;
  settle(s);
  const updates=living(s).map(u=>[u,Grain.fed(u)?Math.round(10*recover(u)):0]);
  for(const [u,gain] of updates){
@@ -492,7 +499,8 @@ function begin(s){
   u.org=Math.min(u.cap,u.org+gain)
  }
  refresh();
- if(!s)continuous=controls()
+ if(!s)continuous=controls();
+ globalThis.BattleLog?.turn(s,grainResult)
 }
 // Recompute each action in the branch. Never trust damage or occupancy from a parent node.
 function legalAction(u,a){
@@ -502,6 +510,7 @@ function legalAction(u,a){
 }
 function withPrediction(actions,fn,difficulty=2){
  const live={army,towns,area,lines,historyLog,held,continuous,secured};
+ predicting++;
  try{
   army=structuredClone(army);towns=structuredClone(towns);historyLog=[];
   if(difficulty<2){
@@ -519,6 +528,7 @@ function withPrediction(actions,fn,difficulty=2){
   }
   return fn()
  }finally{
+  predicting--;
   ({army,towns,area,lines,historyLog,held,continuous,secured}=live)
  }
 }

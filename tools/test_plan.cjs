@@ -35,3 +35,29 @@ function test(){
 
 }
 console.log('AI opening checks passed in all eight modes');
+
+new Function('assert','location',code+'\n('+northernCheck.toString()+')()')(assert,{search:'?scenario=qishan'});
+function northernCheck(){
+ init(0,0);begin(1);AIPlan.init(0,1);
+ const state=AIPlan.begin(1),passage=pos(37,14);
+ for(const p of sources)assert(Number.isFinite(distances(exits.get(p))[passage]));
+ for(const name of ['赵云','邓芝','曹真','王双'])assert(dist(army[generals.indexOf(name)].p,passage)<=7);
+ assert(!pass(pos(54,13)));
+ const g=state.missions.find(m=>m.type==='GARRISON'&&m.targetSite===city);
+ assert(g?.assignedUnitIds.length);
+ assert(state.missions.some(m=>m.targetSite===sources[1]&&m.constraints.screen!=null));
+ const slots=state.missions.flatMap(m=>Object.values(m.slots||{}));
+ assert(slots.length>1&&new Set(slots).size===slots.length);
+ const step=AIPlan.next(1);
+ assert.equal(step.a.enter,city);act(step.u,step.a);AIPlan.after(step.u,step.a);
+ assert(cityStrength(towns.get(city))>1000);
+ towns.get(sources[1]).s=0;assert.equal(result()[0],0);
+ towns.get(sources[0]).s=1;assert.equal(result()[0],1);
+ init(0,0);towns.get(city).s=0;held=2;continuous=true;
+ begin(1);AIPlan.init(0,1);
+ const crisis=AIPlan.begin(1);
+ assert.equal(crisis.objective.p,city);
+ assert(crisis.missions.some(m=>m.urgent));
+ assert(!crisis.missions.some(m=>m.type==='RECOVER'));
+ console.log('Northern Expedition routes, garrison, reserve and deadline passed');
+}

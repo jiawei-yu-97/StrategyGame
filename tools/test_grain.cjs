@@ -27,4 +27,11 @@ G.settle(0);assert.equal(city.grainHunger,1);assert.equal(city.pop,100);
 context.round++;G.settle(0);assert.equal(city.pop,99);assert.equal(a.hp,99);assert.equal(city.res,9);
 assert.equal(second.grain,G.cap(second));assert.equal(G.buy(second,50),false);
 second.grain-=100;assert.equal(G.buy(second,50),50);context.side=1;assert.equal(G.buy(second,50),false);
-console.log('Grain allocation, fallback, siege, purchase and starvation passed');
+// Forecast reflects changes immediately without overwriting the last settlement.
+context.round++;context.army=[a];a.home=null;a.p=2;a.hp=100;city.pop=100;city.res=0;city.grain=0;second.s=1;context.area[2].owner=-1;
+const settled=a.grainInfo, before=city.grain;
+let live=G.preview(a);assert(live.reachable);assert(live.shortage>0);assert.strictEqual(a.grainInfo,settled);assert.equal(city.grain,before);
+context.side=0;city.cash=100;city.grainBuyRound=-1;assert(G.buy(city,50));assert(G.preview(a).shortage<live.shortage);assert.strictEqual(a.grainInfo,settled);
+context.area[2].owner=1;live=G.preview(a);assert.equal(live.reachable,false);assert.equal(live.shortage,1);
+context.area[2].owner=-1;a.home=a.p=0;assert.equal(G.preview(a).demand,100);
+console.log('Grain allocation, forecast, fallback, siege, purchase and starvation passed');

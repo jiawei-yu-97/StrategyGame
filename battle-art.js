@@ -76,7 +76,7 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
  return `<g text-anchor="middle" font-weight="bold">
   ${formationArt}
   ${unit?.delegation?textAt(-23,21,'委',11,'#56aaff'):''}
-  ${hungry?textAt(7,22,'断',11,'#ff9875'):''}
+  ${hungry?textAt(7,22,hungry==='缺'?'缺':'断',11,hungry==='缺'?'#ffe076':'#ff8066'):''}
   <g transform="translate(${rightEdge?-29:-17} -41) scale(.9 1)" class="plaque">
    <rect width="75" height="44" fill="url(#plaque)" rx="2" stroke="${typeof selected!=='undefined'&&unit===selected?'#ffdf86':'none'}" stroke-width="2"/>
    <path d="M0 0H75V12H0Z" fill="${flag}" opacity=".72"/>

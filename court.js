@@ -4,7 +4,11 @@ const courtForms=new Map();
 function openCity(p,tab=0,keep=false){
  if(busy||finished||side!==player)return;
  const c=towns.get(p),box=$('court');if(!c)return;
- const left=keep?box.querySelector('.courtBody')?.scrollLeft||0:0,scroll=keep?box.scrollTop:0,again=()=>{paint();openCity(p,tab,true)};
+ const left=keep?box.querySelector('.courtBody')?.scrollLeft||0:0,scroll=keep?box.scrollTop:0,again=()=>{
+  globalThis.BattleLog?.trace({type:'city',round,side,site:p,label:document.activeElement?.textContent?.trim().slice(0,20)||'内政调整',
+   city:towns.get(p),units:stationed(towns.get(p)),policy:policies[side],transfers});
+  paint();openCity(p,tab,true)
+ };
  if(!courtForms.has(p))courtForms.set(p,{kind:0,amount:'1000',counts:{}});
  const formState=courtForms.get(p);
  box.replaceChildren();
@@ -36,6 +40,7 @@ function openCity(p,tab=0,keep=false){
   const net=r.production-r.local-r.field;
   const deficits=all.filter(x=>x.local-x.localSupplied+x.field-x.fieldSupplied>1e-8);
   if(deficits.length)add(panel,'small','粮源缺口 · '+deficits.map(x=>place(x.city.p)+' '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join(' · '));
+  add(panel,'small','预计粮源需求满足 '+Math.round((r.local+r.field?(r.localSupplied+r.fieldSupplied)/(r.local+r.field):1)*100)+'% · '+(r.besieged?'封锁停产':'按现有库存与产量配给'));
   add(panel,'small','预计本地缺粮 '+Math.round((r.local?1-r.localSupplied/r.local:0)*100)+'% · 按本次净消耗可维持 '+(net<0?(c.grain/-net).toFixed(1)+' 轮':'持续'));
   if(actual)add(panel,'small','上次结算：本地缺粮 '+Math.round(actual.shortage*100)+'% · 连续 '+(c.grainHunger||0)+' 轮');
   const input=add(panel,'input');input.type='number';input.min='1';input.step='1';input.value=Math.floor(c.pop*Grain.config.buyLimit);input.setAttribute('aria-label','购粮数量');

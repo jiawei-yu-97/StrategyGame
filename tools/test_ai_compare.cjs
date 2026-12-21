@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const {run,parse}=require('./ai_compare.cjs');
+const opts=parse(['--difficulty','0','--maxRounds','1']);
+const versions=['v0.2','current'];
+const a=run(opts,versions,42),b=run(opts,versions,42);
+delete a.seconds;delete b.seconds;assert.deepEqual(a,b);assert.deepEqual(a.initial,[50000,50000]);assert(a.actions>0);
+const read=f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8');
+const src=require('./battle_source.cjs')()+'\n'+['officers','grain','domestic','siege','policy'].map(read).join('\n');
+const snapshot=new Function('location',src+`\ninit(0,1);return structuredClone({version:2,scenarioId,campaign,player:0,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,policies,transfers,historyLog,settled:Grain.settle.last})`)({search:'?scenario='});
+const resumed=run(opts,versions,42,snapshot);delete resumed.seconds;assert.deepEqual(resumed,a);
+assert.throws(()=>run({...opts,scenario:'shu'},versions,42,snapshot),/mismatch/);
+assert.throws(()=>run({...opts,vary:true},versions,42,snapshot),/fresh battle-mode/);
+const v1=run({...opts,vary:true},versions,42),v2=run({...opts,vary:true},versions.slice().reverse(),42),v3=run({...opts,vary:true},versions,43);
+assert.deepEqual(v1.deployment,v2.deployment);assert.notDeepEqual(v1.deployment,v3.deployment);
+console.log('AI comparison reproducibility and snapshot tests passed');

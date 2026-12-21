@@ -151,7 +151,7 @@ const objective=objectiveText||'刘军连续占领南郑三个完整轮次，或
 function mountRealm(){
  document.title=(scenario?.title??'汉中之战')+(campaign?'（完全版）':'（战斗版）');
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
- $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征直接从城关中心选择行动。点远处格子可委托普通行军，结束回合时自动执行。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城储粮独立，野战军由可达城市供粮；敌军临城可封锁产粮。</p>';
+ $('sheet').querySelectorAll('details')[1].innerHTML='<summary>战略目标</summary><p>'+objective+'</p><p>点城池或内政管理驻军，出征直接从城关中心选择行动。点远处格子可委托普通行军，结束回合时自动执行。选中部队后点可达的友城或「回城」，确认行军后自动进城。选中部队后点金框城池攻城，守军只会反击。各城储粮独立，野战军由可达城市供粮；敌军临城封锁产粮和购粮。黄「缺」和红「断」实时预计下轮部分或完全缺粮，回合开始结算损失。</p>';
  $('menu').insertAdjacentHTML('afterend','<button id="government">内政</button>');
  document.body.insertAdjacentHTML('beforeend','<dialog id="court"></dialog>');
  $('government').onclick=()=>deployment?cancelDeployment():openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))

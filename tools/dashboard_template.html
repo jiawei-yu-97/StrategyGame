@@ -299,18 +299,22 @@ const aiReference=(()=>{
 })();
 function ai(){
  const config=aiReference.CONFIG;
- body.innerHTML=overview('分层指挥 · V0.2',[
-  ['战略',['胜利目标','占领、坚守、限期','strategy'],['资源调度','兵力、生产、购粮','resources']],
-  ['战役',['军团任务','分兵与增援','corps'],['城防决策','固守、迎击、解围','defense']],
-  ['战术',['行动搜索','移动、交锋、恢复','searchPlan'],['执行反馈','核验与重规划','trace']]
+ body.innerHTML=overview('两级指挥 · V0.3',[
+  ['战略',['战略规划','目标与资源','strategy'],['军团决策','任务与增援','corps']],
+  ['军团',['战场认知','威胁与补给','awareness'],['阵位规划','落点与路线','position']],
+  ['行动',['联合行动','落点、战法与顺序','joint'],['搜索与模拟','候选与副本','searchPlan']]
  ],[
-  ['strategy','胜利目标','从剧本胜利条件生成候选目标，比较目标价值、行军距离和守军压力。限期将至时，提高守住关键城池的优先级。','汉中 · 刘军夺取南郑后转为坚守，连续占领计数决定剩余轮次。<br><a href="#scenario/playable">各战役胜利条件 →</a>'],
-  ['resources','资源调度','城市按预计收支补粮，封锁时转向解围。完全版根据繁荣与威胁调整税率和征兵，按缺员安排装备预算。','<a href="#domestic/food">城市收支</a>　·　<a href="#march/food">粮源与配给</a>'],
-  ['corps','军团任务','AI 将应急任务和主攻任务分开编组。各组选统帅较高的主将带队，每支部队只接一项任务。先留守、解围和增援，再安排休整与推进。','夺城 → 接近目标 → 清除阻碍 → 攻击城防。兵力不足时，记录任务缺口。'],
-  ['defense','城防决策','比较固守、部分出征和主力出征。出城能解除封锁，也会削弱留守兵力。驻军、预备役、敌军威胁和余粮共同影响选择。','一支小队抵达城外即可停产。余粮越少，尽早解围的收益越高。'],
-  ['searchPlan','行动搜索','初级逐步评分。中高级对同一任务附近的部队尝试不同顺序，在副本上执行移动与交锋。每层保留得分靠前的分支，实际只执行首步。','评分考虑任务进度、兵力交换、位置、补给和消耗。预算耗尽后按单步得分行动。<br><a href="#combat/order">战斗行动顺序 →</a>'],
-  ['trace','执行反馈','执行前重新核对行动。城关易手、封锁变化、部队损失或缺粮会触发重评。','菜单 → 导出决策记录。按轮次检查目标、军团、城防方案、搜索开销和交战结果。']
- ])+'<div class="notes"><article id="difficultyAI" tabindex="-1" style="grid-column:1/-1"><h3>难度与倾向</h3>'+
+  ['command','指挥体系','战略与军团两级指挥，军团统一选择具体落点、战法和行动顺序。','战略层分配战区资源，军团为每支部队下达行动命令。'],
+  ['strategy','战略规划','按胜利条件、控制轮次、路程与压力确定攻守目标，分配资源和关键路线。','<a href="#scenario/playable">各战役胜利条件 →</a>'],
+  ['corps','军团决策','动态确定留守兵力与增援时限，比较前出、城下防守和侧击；目标失守时组织紧急夺回。','结合关键路线、威胁和余粮调整任务。'],
+  ['awareness','战场认知','汇总敌军移动、攻击与集火威胁，以及友军支援、通道和粮草预测。','行动后实时预计缺粮和断粮，粮草每方回合结算一次。'],
+  ['position','阵位规划','按地形、通道、支援、威胁与补给比较落点，预留阵位避免争用。','出城时兼顾留守与解围。'],
+  ['joint','联合行动','军团比较多队移动、战法和顺序，识别移动后攻击、集火与掩护机会。','执行前核验，局势变化时重规划。'],
+  ['scoring','行动评分','综合目标、交战、位置、阵形、威胁、粮草、机动与行动机会。','进攻倾向和紧急程度影响评分。'],
+  ['searchPlan','搜索与模拟','在副本中比较候选和顺序，只执行合法首步后再规划。','搜索不扣真实粮草，也不修改正式状态。'],
+  ['trace','决策记录','按轮次、阵营和部队查看行动与决策；JSON 包含状态快照、粮草和预测。','菜单导出或在结束时下载。'],
+  ['evaluation','版本评测','在相同剧本和难度下比较 V0.2 与 V0.3 的胜负、目标控制和搜索开销。','用同一初始部署换边，按版本统计胜率与战损。']
+ ])+'<div class="notes"><article id="difficultyAI" tabindex="-1" style="grid-column:1/-1"><h3>难度设置</h3>'+
  table([['敌军参数','初级','中级','高级'],...['兵力倍率','初始经验修正','组织上限'].map((label,i)=>[label,...aiReference.levels.map(d=>[d.troops,d.xp,d.cap][i])]),
  ['敌情','概略兵力','兵种与组织','经验与光环'],['战略周期（轮）',...config.strategy],['战役周期（轮）',...config.campaign],
  ...[['移动候选','k'],['搜索宽度','width'],['行动深度','depth'],['同组部队','units'],['回合预算（毫秒）','ms']].map(([name,key])=>[name,...aiReference.budgets.map(b=>b[key])])])+
@@ -329,7 +333,7 @@ function scenarios(){
  +'<div class="notes"><article id="playable" style="grid-column:1/-1"><h3>战役入口</h3><p>两版都要攻破城防才能占领，按完整轮次计算坚守时间。两版均可入城入关整编。战斗版关闭政策、营建及征兵和兵器产出。</p>'+table([
   ['战役','战斗版','完全版'],
   ...[['','汉中之战','刘军占南郑 3 轮，或占长安并全歼曹军。曹军占成都即胜','刘军占南郑 3 轮，或占长安并全歼曹军。曹军占成都即胜'],
-      ['qishan','出师北伐','蜀军占冀县 3 轮，魏军攻占南郑','蜀军占冀县 3 轮，魏军攻占南郑'],
+      ['qishan','出师北伐','蜀军守南郑与冀县 3 轮，或守南郑攻长安；魏军攻占南郑','蜀军占冀县 3 轮，魏军攻占南郑'],
       ['shu','刘备入蜀','刘备军攻占成都，刘璋军攻占剑门关','刘备军攻占成都，刘璋军攻占剑门关'],
       ['jiang','姜维北伐 · 254 年','蜀军占冀县 2 轮，魏军攻占南郑。第 24 轮末未决则魏胜','蜀军占冀县 2 轮，魏军攻占南郑。第 24 轮末未决则魏胜']
   ].map(([id,name,field,full])=>{
@@ -432,11 +436,13 @@ const index=pages.map(f=>{
   key:e.id||'ref'+j,label:e.querySelector('h3,summary').textContent.replace(/^\d{2}/,''),text:e.textContent
  }))
 });
+let activePage=-1;
 function render(){
  let [id,q]=location.hash.slice(1).split('/'),i=Math.max(0,ids.indexOf(id));
  $('h1').textContent=titles[i];$('#chapter').textContent='系统设计　/　0'+(i+1)+'　—　0'+pages.length;
  renderNavigation(i,q);
- pages[i](people.find(p=>encodeURIComponent(p.name)===q)?.name||'');
+ if(i!==activePage||i===3)pages[i](people.find(p=>encodeURIComponent(p.name)===q)?.name||'');
+ activePage=i;
  $('footer').innerHTML='← '+link((i+pages.length-1)%pages.length)+link((i+1)%pages.length)+' →';
  $('#results').replaceChildren();$('#search').value='';window.scrollTo(0,0);
  body.querySelectorAll('.notes article,details').forEach((e,j)=>{if(!e.id)e.id='ref'+j});

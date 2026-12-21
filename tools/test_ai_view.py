@@ -34,15 +34,28 @@ def battle(browser, base, width, full):
     page.click("#menu")
     page.locator("#saveGame").click()
     assert "已保存" in page.locator("#saveStatus").inner_text()
-    saved = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('strategy.ai02.'))))")
+    saved = page.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('strategy.ai03.'))))")
     assert saved["towns"] and saved["army"] and "ai" in saved
     with page.expect_download() as download:
         page.click("#traceGame")
     trace = json.loads(Path(download.value.path()).read_text(encoding="utf-8"))
-    assert trace["towns"] == saved["towns"] and trace["army"] == saved["army"]
-    assert trace["ai"] == saved["ai"]
+    assert trace["metadata"] and trace["snapshots"] and isinstance(trace["events"], list)
+    assert trace["metadata"]["player"] == saved["player"]
+    # Exercise the long-game storage path without generating a huge artificial log.
+    page.evaluate('''() => {
+      const write=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(key,value){
+        if(value.length>500)throw new DOMException('quota','QuotaExceededError');
+        return write.call(this,key,value)
+      };
+      document.querySelector('#saveStatus').textContent=''
+    }''')
+    page.click('#saveGame')
+    page.wait_for_function("document.querySelector('#saveStatus').textContent.includes('已保存')")
+    assert page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('strategy.ai03.') && localStorage.getItem(k)==='indexed')")
     page.reload()
     page.locator("#resumeGame").click()
+    page.wait_for_function("!document.querySelector('#setup').open")
     assert page.locator("#map").is_visible()
     restored = page.evaluate("JSON.parse(JSON.stringify({towns:[...towns],army,ai:AIPlan.state}))")
     assert all(restored[k] == saved[k] for k in restored)
@@ -54,6 +67,25 @@ def battle(browser, base, width, full):
     before = page.evaluate("[...towns.values()].reduce((n,c)=>n+c.grain,0)")
     page.get_by_role("button",name="购买粮草").click()
     assert page.evaluate("[...towns.values()].reduce((n,c)=>n+c.grain,0)") == before + 50
+    page.locator('#court').evaluate('(el) => el.close()')
+    page.evaluate("""() => {
+      BattleLog.trace({type:'action',round:11,side:0,unit:0,description:'筛选甲'});
+      BattleLog.trace({type:'action',round:12,side:1,unit:1,description:'筛选乙'});
+      paintBattleLog();
+    }""")
+    page.click('#menu')
+    page.select_option('#logRound', '11')
+    page.select_option('#logSide', '0')
+    page.select_option('#logUnit', '0')
+    assert '筛选甲' in page.locator('#log').inner_text()
+    assert '筛选乙' not in page.locator('#log').inner_text()
+    page.locator('#hideSheet').click()
+    page.evaluate("finish(0, '测试结束')")
+    with page.expect_download() as download:
+        page.click('#downloadBattleLog')
+    final = json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
+    assert final['metadata'] and final['snapshots']
+    assert any(e.get('type') == 'result' and e.get('reason') == '测试结束' for e in final['events'])
     assert not errors, errors
     context.close()
 
@@ -78,12 +110,12 @@ def design(browser, base, width):
     page.goto(base + "/design.html#domestic/ledger")
     page.select_option("#blockade", index=1)
     assert "130000" in page.locator("#grainResult").inner_text().replace(",","")
-    page.fill("#search", "解围")
-    page.locator('#results a[href="#ai/defense"]').click()
-    page.wait_for_url("**#ai/defense")
+    page.fill("#search", "战场认知")
+    page.locator('#results a[href="#ai/awareness"]').click()
+    page.wait_for_url("**#ai/awareness")
     page.goto(base + "/design.html#ai/strategy")
     assert page.locator("h1").inner_text() == "AI 系统"
-    assert "胜利目标" in page.locator("#strategy h3").inner_text()
+    assert "战略规划" in page.locator("#strategy h3").inner_text()
     page.locator('#strategy a[href="#scenario/playable"]').click()
     page.wait_for_function("location.hash === '#scenario/playable'")
     assert page.locator("h1").inner_text() == "剧本系统"
@@ -93,10 +125,10 @@ def design(browser, base, width):
     result.click()
     assert page.url.endswith(target)
     assert page.locator("h1").inner_text()
-    page.goto(base + "/design.html#ai/resources")
-    assert "资源调度" in page.locator("#resources h3").inner_text()
+    page.goto(base + "/design.html#ai/position")
+    assert "阵位规划" in page.locator("#position h3").inner_text()
     page.goto(base + "/design.html#ai/searchPlan")
-    assert "行动搜索" in page.locator("#searchPlan h3").inner_text()
+    assert "搜索与模拟" in page.locator("#searchPlan h3").inner_text()
     assert not errors, errors
     page.close()
 

@@ -1,6 +1,6 @@
 'use strict';
 const AIPlan=(()=>{
- const CONFIG={version:'0.2',traceLimit:160,aggression:[.25,.5,.75],
+ const CONFIG={version:'0.3',aggression:[.25,.5,.75],
   strategy:[5,4,3],campaign:[3,2,1],nodes:[1500,8000,16000],radius:6,lowOrg:35};
  let current;
  function init(difficulty=1,aggression=1){
@@ -9,8 +9,8 @@ const AIPlan=(()=>{
  const trace=(st,e)=>{
   if(current.logging===false)return;
   st.trace??=[];
-  st.trace.push({round,scenario:scenarioId||'hanzhong',side,version:CONFIG.version,difficulty:current.difficulty,...e});
-  if(st.trace.length>CONFIG.traceLimit)st.trace.shift()
+  const entry={round,scenario:scenarioId||'hanzhong',side,version:CONFIG.version,difficulty:current.difficulty,...e};
+  if(globalThis.BattleLog)globalThis.BattleLog.trace(entry);else st.trace.push(structuredClone(entry))
  };
  const missionFor=(st,id)=>st.missions.find(m=>m.assignedUnitIds.includes(id));
  const distance=(p,i)=>p===i?0:cities.has(i)?1+Math.min(...exits.get(i).map(j=>cityRoutes.get(p)?.[j]??999)):cityRoutes.get(p)?.[i]??999;
@@ -31,8 +31,8 @@ const AIPlan=(()=>{
  // Victory descriptors use the same anchors and counters as result().
  function goals(s){
   const out=[],add=(p,value,why)=>out.push({p,value,why});
-  if(invasion||s||secured)add(sources[1-s],1,'攻取敌方据点');
-  if(!invasion&&!secured)add(city,s?(controls()?2.4:.88):1.8,'连续占领 '+held+'/'+rules.hold);
+  if(invasion||s||secured||northern)add(sources[1-s],northern&&!s?1.45:1,'攻取敌方据点');
+  if(!invasion&&!secured)add(city,s?(controls()?3+held*3:1.5):1.8,'连续占领 '+held+'/'+rules.hold);
   if(scenario?.limit&&s&&scenario.limit-round<=rules.hold)add(city,2,'守至期限');
   if(secured&&!s)for(const c of towns.values())if(c.s===1&&cityStrength(c))add(c.p,1,'清除守军');
   return out
@@ -60,50 +60,138 @@ const AIPlan=(()=>{
    return {target:firstGate[origin]??target,cost:cost[origin]}
   }
  }
+ // Estimate the time available for relief from actual marching costs.
+ function assess(s,v,units){
+  const travel=u=>{
+   const path=marchDistances(u,v.p);
+   const n=u.home==null?path[u.p]:Math.min(...exits.get(u.home).map(p=>path[p]??999));
+   return Math.ceil((n??distance(v.p,u.p))/rules.move[u.k])
+  };
+  const approaching=living(1-s).filter(u=>distance(v.p,u.p)<=(v.p===sources[s]?26:15)).map(u=>({
+   id:u.id,eta:Math.min(travel(u),Math.ceil(distance(v.p,u.p)*1.5/rules.move[u.k])),power:force(u,s)
+  }));
+  const enemyETA=Math.min(99,...approaching.map(x=>x.eta));
+  const reliefETA=Math.min(99,...units.filter(u=>u.home!==v.p&&distance(v.p,u.p)<=16).map(travel));
+  const imminent=approaching.filter(x=>x.eta<=2).reduce((n,x)=>n+x.power,0);
+  const key=v.p===sources[s]||!invasion&&v.p===city;
+  const floor=key?(v.p===sources[s]?3500:3000):0;
+  const minimum=Math.max(floor,Math.ceil(imminent*.2*Math.min(3,Math.max(1,reliefETA-enemyETA+1))));
+  return {approaching,enemyETA,reliefETA,minimum,imminent,key}
+ }
+ function deploy(s,missions,sites){
+  const map=AITactics.influence(s,current.difficulty),taken=new Set();
+  for(const m of missions){
+   const goal=m.targetSite,v=sites.find(x=>x.p===goal);
+   m.defend=v.s===s;m.urgent=!!(s&&controls()&&goal===city&&held>=rules.hold-1&&!secured);
+   if(!m.defend||m.constraints.forbidLeavingSite||['GARRISON','RECOVER'].includes(m.type))continue;
+   const enemies=living(1-s).sort((a,b)=>distance(goal,a.p)-distance(goal,b.p));
+   if(!enemies.length)continue;
+   const approach=distances([enemies[0].p]);
+   const screen=m.constraints.screen;
+   const zone=cells.filter(i=>(screen!=null?dist(i,screen)<=3:distance(goal,i)<=4)&&pass(i)&&approach[i]!=null&&at(i)?.s!==1-s);
+   const group=m.assignedUnitIds.map(id=>army[id]).sort((a,b)=>a.k-b.k);
+   const plans=[['前沿阻击',3],['城下防御',1],['侧翼反击',2]].map(([name,ring])=>{
+    let score=0;const slots={},used=new Set(taken);
+    for(const u of group){
+     let best=-Infinity,slot;
+     for(const i of zone){
+      if(used.has(i)||at(i)&&at(i)!==u)continue;
+      const flank=ring===2&&u.k===1;
+      const value=-Math.abs((screen!=null?dist(i,screen)+1:distance(goal,i))-Math.max(1,ring-Number(u.k===2)))*1.2
+       -approach[i]*.65-dist(i,u.p)*.16+rules.terrain[land[i]][1]+Math.min(2,map.traffic[i])*(flank?-.3:1)
+       +Math.min(map.support[i],4)*.12-map.focus[i]*(u.k===2?.52:.18)+(lines[s][i]?.4:0)
+       +(flank&&map.movement[i]>.2?.9:0)+(v.besieged&&ring===1?1.5:0);
+      if(value>best){best=value;slot=i}
+     }
+     if(slot!=null){used.add(slot);slots[u.id]=slot;score+=best}else score-=50
+    }
+    return {name,slots,score}
+   }).sort((a,b)=>b.score-a.score);
+   m.formations=plans;m.slots=plans[0].slots;m.approach=enemies[0].p;
+   for(const p of Object.values(m.slots))taken.add(p)
+  }
+ }
  function replan(s,st,sites,urgent){
   const d=current.difficulty,a=CONFIG.aggression[current.aggression],units=army.filter(u=>u.hp&&u.s===s);
   const home=sites.filter(v=>v.s===s);
+  for(const v of home)Object.assign(v,assess(s,v,units));
   const candidates=goals(s).map(g=>{
    const v=sites.find(v=>v.p===g.p),defend=v.s===s;
    const cost=Math.min(999,...units.map(u=>distance(g.p,u.p)));
    const risk=(defend?v.pressure:v.garrison+v.pressure)/(1+units.reduce((n,u)=>n+strength(u),0));
-   return {...g,defend,cost,risk,score:g.value+(defend?0:a*.55)-cost*.014-risk*(1.5-a)}
+   return {...g,defend,cost,risk,score:g.value+(defend?0:a*.55)-cost*.021-risk*(1.5-a)}
   }).sort((x,y)=>y.score-x.score);
   const strategic=urgent||!st.objective||round-st.strategicRound>=CONFIG.strategy[d];
   if(strategic){st.objective=candidates[0];st.strategicRound=round}
-  if(!strategic&&round-st.planRound<CONFIG.campaign[d])return;
+  if(!strategic&&round-st.planRound<CONFIG.campaign[d]&&!home.some(v=>v.enemyETA<=2))return;
+  st.revision=(st.revision||0)+1;
   const goal=st.objective,defense=[],missions=[],assigned=new Set();
+  const decisive=s&&controls()&&!secured&&!invasion&&held>=rules.hold-1;
   const add=(type,p,group,priority,need=0,constraints={})=>{
    group=group.filter(u=>!assigned.has(u.id));
    if(!group.length)return;
    group.forEach(u=>assigned.add(u.id));
    const power=group.reduce((n,u)=>n+strength(u),0);
-   const eta=Math.max(...group.map(u=>Math.ceil(distance(p,u.p)/rules.move[u.k])));
-   missions.push({planId:[s,round,missions.length].join('-'),type,targetSite:p,priority,eta,
+   missions.push({planId:[s,round,st.revision,missions.length].join('-'),type,targetSite:p,priority,
     requiredPower:need,shortfall:Math.max(0,need-power),assignedUnitIds:group.map(u=>u.id),constraints,
-    aggression:a,steps:type==='CAPTURE_SITE'?['接近','清障','攻城']:type==='RELIEVE_SIEGE'?['迎击','解除封锁']:['就位','维持']})
+    aggression:a,status:'active'})
   };
-  for(const v of home.sort((x,y)=>Number(y.besieged)-Number(x.besieged)||y.pressure-x.pressure)){
-   const c=towns.get(v.p),g=stationed(c).filter(u=>canDeploy(c,u)).sort((x,y)=>strength(y)-strength(x));
-   const reliefPower=living(s).filter(u=>distance(v.p,u.p)<=rules.move[u.k]).reduce((n,u)=>n+strength(u),0);
-   const need=Math.max(v.p===sources[s]?1000:0,v.pressure*(v.p===goal.p?1.2:.75)-reliefPower*.35);
+  const available=v=>units.filter(u=>!assigned.has(u.id)&&u.home!==v.p&&generals[u.id])
+   .sort((x,y)=>distance(v.p,x.p)-distance(v.p,y.p)||strength(y)-strength(x));
+  // Reserve all garrisons before assigning a single reinforcement across theatres.
+  for(const v of home.sort((x,y)=>x.enemyETA-y.enemyETA||y.minimum-x.minimum)){
+   const g=stationed(towns.get(v.p)).filter(u=>generals[u.id]).sort((x,y)=>strength(y)-strength(x));
+   const need=decisive&&v.enemyETA>1?0:v.minimum;
    const alternatives=[0,Math.ceil(g.length/2),g.length].map((n,i)=>{
-    const out=g.slice(0,n).reduce((sum,u)=>sum+strength(u),0),left=v.garrison-out;
-    const exposure=Math.max(0,need-left);
-    const relief=v.besieged?Math.min(out,v.pressure+1000)*(v.turns!=null&&v.turns<2?3:1.6):0;
-    const score=out*(.18+a*.4)+relief-exposure*(1.5-a)-Math.max(0,out*.5-(v.grain??Infinity))*.6;
-    return {mode:['固守','部分出征','主力出征'][i],n,out,left,score}
-   }).sort((x,y)=>y.score-x.score);
-   const pick=alternatives[0];defense.push({site:v.p,need,alternatives,chosen:pick.mode});
-   add('HOLD_SITE',v.p,g.slice(pick.n),4,need,{forbidLeavingSite:true});
-   if(v.besieged||v.pressure>v.garrison){
-    const ready=units.filter(u=>!assigned.has(u.id)&&u.org>=CONFIG.lowOrg).sort((x,y)=>distance(v.p,x.p)-distance(v.p,y.p)||strength(y)-strength(x));
+    const left=v.garrison-g.slice(0,n).reduce((sum,u)=>sum+strength(u),0);
+    return {mode:['固守','部分出征','主力出征'][i],n,left,viable:left>=need}
+   });
+   let left=v.garrison,n=0;
+   for(const u of g){if(left-strength(u)<need)break;left-=strength(u);n++}
+   defense.push({site:v.p,need,alternatives,chosen:n===0?'固守':n===g.length?'主力出征':'部分出征',left});
+   add('HOLD_SITE',v.p,g.slice(n),5,need,{forbidLeavingSite:true});
+  }
+  for(const v of home){
+   if(decisive&&v.p!==city)continue;
+   let gap=v.minimum-v.garrison;
+   if(gap>0&&v.key){
+    const group=[];
+    for(const u of available(v)){
+     if(distance(v.p,u.p)>18&&v.enemyETA>3)break;
+     group.push(u);gap-=strength(u);if(gap<=0)break
+    }
+    add('GARRISON',v.p,group,4,v.minimum-v.garrison)
+   }
+   if(v.besieged||v.enemyETA<=3){
+    const need=Math.max(1,v.imminent*1.15,v.pressure,v.key?4500:0);
     let power=0;const group=[];
-    for(const u of ready){if(power>=Math.max(1,v.pressure*1.15))break;group.push(u);power+=strength(u)}
-    add(v.besieged?'RELIEVE_SIEGE':'REINFORCE',v.p,group,3,v.pressure)
+    for(const u of available(v)){
+     if(power>=need||distance(v.p,u.p)>20)break;
+     group.push(u);power+=strength(u)
+    }
+    add(v.besieged?'RELIEVE_SIEGE':'REINFORCE',v.p,group,3,need)
    }
   }
-  for(const u of units)if(!assigned.has(u.id)&&(u.org<CONFIG.lowOrg||u.hungry)){
+  // A mobile reserve can cover an approach only if it can return before the enemy.
+  const base=home.find(v=>v.p===sources[s]);
+  if(!decisive&&base&&goal.p!==base.p&&base.enemyETA>3&&base.enemyETA<99){
+   const reliefETA=Math.ceil(distance(base.p,goal.p)*1.5/rules.move[0]);
+   const delay=Math.floor(base.garrison/Math.max(1,base.approaching.reduce((n,x)=>n+x.power*.22,0)));
+   if(reliefETA>base.enemyETA+delay){
+    const front=base.approaching.sort((x,y)=>x.eta-y.eta)[0];
+    const threat=army[front.id],route=cityRoutes.get(base.p);
+    let screen=threat.p;
+    for(let k=0;k<4;k++){
+     const next=near[screen].find(i=>route[i]<route[screen]);if(next==null)break;screen=next
+    }
+    const group=available(base).filter(u=>distance(base.p,u.p)<=route[threat.p]&&dist(u.p,screen)<distance(goal.p,u.p))
+     .sort((x,y)=>dist(x.p,screen)-dist(y.p,screen));
+    let power=0;const guards=[],need=base.approaching.reduce((n,x)=>n+x.power,0)*.85;
+    for(const u of group){if(power>=need)break;guards.push(u);power+=strength(u)}
+    add('RESERVE',base.p,guards,2,need,{screen,reliefETA,delay})
+   }
+  }
+  if(!decisive)for(const u of units)if(!assigned.has(u.id)&&(u.org<CONFIG.lowOrg||u.hungry)){
    const refuge=home.filter(v=>!v.besieged&&!v.shortage&&!isGate(v.p)).sort((x,y)=>distance(x.p,u.p)-distance(y.p,u.p))[0];
    if(refuge)add('RECOVER',refuge.p,[u],2,0,{forbidLeavingSite:u.home===refuge.p})
   }
@@ -113,71 +201,90 @@ const AIPlan=(()=>{
    if(leg.cost==null&&u.p!==goal.p){
     const fallback=home.slice().sort((x,y)=>distance(x.p,u.p)-distance(y.p,u.p))[0];
     if(fallback)add('RESERVE',fallback.p,[u],2,0,{forbidLeavingSite:u.home!=null,reason:'unreachable'})
-   }else if(leg.target!==goal.p){
-    const gate=sites.find(v=>v.p===leg.target);
-    add('CAPTURE_SITE',gate.p,[u],1,gate.garrison,{then:goal.p})
-   }
+   }else if(leg.target!==goal.p)add('CAPTURE_SITE',leg.target,[u],1,sites.find(v=>v.p===leg.target).garrison,{then:goal.p})
   }
-  const dest=sites.find(v=>v.p===goal.p);
-  add(goal.defend?'DEFEND_REGION':'CAPTURE_SITE',goal.p,units,1,goal.defend?dest.pressure:dest.garrison);
+  add(goal.defend?'DEFEND_REGION':'CAPTURE_SITE',goal.p,units,decisive?6:1);
+  deploy(s,missions,sites);
   st.missions=missions;st.planRound=round;st.signature=signature(s);
-  st.corps=[true,false].map((local,i)=>{
-   const tasks=missions.filter(m=>(m.priority>1)===local),unitIds=tasks.flatMap(m=>m.assignedUnitIds);
+  st.corps=[...new Set(missions.map(m=>m.targetSite))].map(p=>{
+   const tasks=missions.filter(m=>m.targetSite===p),unitIds=tasks.flatMap(m=>m.assignedUnitIds);
    const leader=unitIds.map(id=>army[id]).filter(u=>generals[u.id]).sort((u,v)=>v.t-u.t)[0];
-   return {id:s+'-'+i,commanderId:leader?.id,unitIds,siteIds:[...new Set(tasks.map(m=>m.targetSite))],
-    authority:{sortie:true},priority:local?2:1,doctrine:current.aggression,budget:unitIds.reduce((n,id)=>n+army[id].hp*2,0)}
-  }).filter(c=>c.unitIds.length);
+   return {id:s+'-'+p,commanderId:leader?.id,unitIds,siteIds:[p],priority:Math.max(...tasks.map(m=>m.priority)),plans:tasks.map(m=>m.planId)}
+  });
   trace(st,{event:'plan',urgent,strategic,candidates,objective:goal,sites,defense,corps:st.corps,missions})
  }
  function begin(s){
-  const st=current.sides[s],sites=analyze(s);
+  const st=current.sides[s];
   st.nodes=0;st.ms=0;st.actions=0;
-  const events=AIEconomy.manage(s,sites);
+  const events=AIEconomy.manage(s,analyze(s));
   trace(st,{event:'economy',events});
   replan(s,st,analyze(s),st.signature!==signature(s));
   return st
  }
+ // Search the best local sequences within each corps. Revalidate the first order live.
  function next(s){
-  const st=current.sides[s],d=current.difficulty;
+  const st=current.sides[s],d=current.difficulty,b=AITactics.budgets[d];
   if(st.signature!==signature(s))replan(s,st,analyze(s),true);
-  const ready=army.filter(u=>u.s===s&&u.hp&&!u.used).map(u=>({u,m:missionFor(st,u.id)}))
-   .filter(({m})=>m&&!m.constraints.forbidLeavingSite).sort((x,y)=>y.m.priority-x.m.priority);
-  for(const {u,m} of ready){
-   if(u.home!=null){
-    if(!canDeploy(towns.get(u.home),u))continue;
-    const route=marchDistances(u,m.targetSite);
-    const cost=a=>(route[a.to]??distance(m.targetSite,a.to)+20)+a.kind*1.5+(lines[s][a.to]?0:3)+
-     (area[a.to].owner===1-s?1.5-m.aggression:0)-Number(m.type==='RELIEVE_SIEGE'&&living(1-s).some(v=>dist(v.p,a.to)<=rules.range[u.k]))*5;
-    const a=moves(sortiePreview(u)).filter(a=>a.enter==null).sort((x,y)=>cost(x)-cost(y))[0];
-    if(a)return {u,a};
-    continue
+  const start=performance.now(),ctx=AITactics.context(s,d,st.missions);
+  const mission=id=>missionFor(st,id);
+  const roots=[],candidates=[];
+  for(const corps of st.corps){
+   for(const id of corps.unitIds){
+    const u=army[id],m=mission(id);if(!u.hp||u.used||m.constraints.forbidLeavingSite)continue;
+    const choices=AITactics.rank(u,m,ctx,d);
+    if(current.logging!==false)for(const x of choices)candidates.push({id,kind:x.a.kind,to:x.a.to,enter:x.a.enter,siege:x.a.siege,score:x.score,parts:x.parts,follow:x.follow});
+    for(const x of choices.slice(0,b.k))roots.push({...x,corps,value:x.score+m.priority*.04})
    }
-   const ids=ready.filter(x=>x.u.home==null&&x.m===m&&dist(x.u.p,u.p)<=CONFIG.radius).map(x=>x.u.id);
-   const ms=AITactics.budgets[d].ms-st.ms,nodes=CONFIG.nodes[d]-st.nodes;
-   const fallback=ms<=0||nodes<=0;
-   const routes=new Map();
-   const local=id=>{
-    const unit=army[id];
-    if(!routes.has(unit.k))routes.set(unit.k,marchDistances(unit,m.targetSite));
-    return {...m,route:routes.get(unit.k)}
-   };
-   const choice=AITactics.search(ids,local,{difficulty:fallback?0:d,nodes,ms:Math.min(ms,90)});
-   st.ms+=choice.elapsed;st.nodes+=choice.nodes;
-   const step=choice.step;
-   if(!step)continue;
-   const actor=army[step.id],a=legalAction(actor,step.a);
-   if(!a)continue;
-   trace(st,{event:'search',group:ids,reason:fallback?'turn budget':choice.reason,nodes:choice.nodes,ms:choice.elapsed,
-    candidates:choice.trace,score:choice.score,expected:{damage:step.a.damage,counter:step.a.counter}});
-   return {u:actor,a}
   }
-  return null
+  if(!roots.length)return null;
+  const limit=Math.min(b.nodes,CONFIG.nodes[d]-st.nodes),deadline=start+Math.min(110,b.ms-st.ms);
+  let nodes=0,beam=roots.sort((x,y)=>y.value-x.value).slice(0,b.width).map(x=>({steps:[x],value:x.value}));
+  const budget=()=>nodes<limit&&performance.now()<deadline;
+  let depth=1;
+  for(;depth<b.depth&&budget();depth++){
+   const expanded=[];
+   for(const branch of beam){
+    if(!budget())break;
+    const first=branch.steps[0],last=branch.steps.at(-1);
+    const alternatives=withPrediction(branch.steps,()=>{
+     const ids=first.corps.unitIds.filter(i=>army[i].hp&&!army[i].used&&!mission(i).constraints.forbidLeavingSite)
+      .sort((i,j)=>dist(army[i].p,last.a.to)-dist(army[j].p,last.a.to)).slice(0,b.units);
+     const next=[];
+     for(const id of ids){
+      if(!budget())break;
+      const choices=AITactics.rank(army[id],mission(id),ctx,d);
+      for(const x of choices.slice(0,b.k)){
+       if(!budget())break;
+       nodes++;
+       const previous=last.id===id&&last.follow?last.parts.opportunity*AITactics.weights.opportunity:0;
+       const focus=last.a.label&&x.a.label&&last.a.to===x.a.to?.15:0;
+       next.push({steps:branch.steps.concat(x),value:branch.value+(.8**depth)*(x.score+focus)-previous*.8})
+      }
+     }
+     return next
+    },d);
+    if(alternatives?.length)expanded.push(...alternatives);else expanded.push(branch)
+   }
+   if(!expanded.length||!budget())break;
+   beam=expanded.sort((x,y)=>y.value-x.value).slice(0,b.width)
+  }
+  const chosen=beam[0],step=chosen.steps[0],u=army[step.id],a=legalAction(u,step.a);
+  if(!a)throw Error('Stale corps order '+step.id);
+  const elapsed=performance.now()-start;
+  st.ms+=elapsed;st.nodes+=nodes;
+  const decisionId=[s,round,st.actions].join('-'),planId=mission(u.id).planId;
+  st.pending={decisionId,planId};
+  trace(st,{event:'search',decisionId,planId,unit:u.id,group:step.corps.unitIds,
+   reason:budget()?'complete':'budget',nodes,ms:elapsed,depth,candidates,score:chosen.value,
+   sequence:chosen.steps.map(x=>({id:x.id,a:x.a,score:x.score})),expected:{damage:a.damage,counter:a.counter}});
+  return {u,a}
  }
  function after(u,a){
   const st=current.sides[u.s],m=missionFor(st,u.id),c=towns.get(m.targetSite);
-  m.status=!u.hp?'lost':m.type==='CAPTURE_SITE'&&c.s===u.s||m.type==='RELIEVE_SIEGE'&&!Grain.besieged(c)||m.type==='RECOVER'&&u.org>=70&&!u.hungry?'complete':'active';
+  m.status=!u.hp?'lost':m.type==='CAPTURE_SITE'&&c.s===u.s||m.type==='RELIEVE_SIEGE'&&!Grain.besieged(c)||m.type==='RECOVER'&&u.org>=70&&!u.hungry||m.type==='GARRISON'&&u.home===m.targetSite?'complete':'active';
   if(m.status!=='active')st.signature=null;
-  trace(st,{event:'act',stateVersion:++st.actions,id:u.id,kind:a.kind,to:a.to,status:m.status,hp:u.hp,org:u.org,damage:a.damage,counter:a.counter})
+  trace(st,{event:'act',...st.pending,unit:u.id,stateVersion:++st.actions,id:u.id,kind:a.kind,to:a.to,status:m.status,hp:u.hp,org:u.org,damage:a.damage,counter:a.counter});
+  delete st.pending
  }
  return {init,begin,next,after,CONFIG,missionFor,get state(){return current},set state(v){current=v}}
 })();

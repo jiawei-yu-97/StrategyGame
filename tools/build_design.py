@@ -40,7 +40,7 @@ def declaration(file, name):
     source = (root/file).read_text(encoding='utf8')
     return re.search(r'const '+name+r'\s*=.*?;',source,re.S)[0]
 ai_config = '\n'.join([declaration('ai-plan.js','CONFIG'), declaration('ai-tactics.js','budgets'),
-                        declaration('battle.js','difficulties'), 'return {CONFIG,budgets,levels:difficulties}'])
+                        declaration('ai-tactics.js','weights'), declaration('battle.js','difficulties'), 'return {CONFIG,budgets,weights,levels:difficulties}'])
 html = template.replace('@@AI_CONFIG@@',ai_config).replace('@@RULES@@',rules).replace('@@DATA@@',payload).replace('@@FIELD@@',field)
 (root/'design.html').write_text(html,encoding='utf-8')
 print(len(officers), 'generals')
