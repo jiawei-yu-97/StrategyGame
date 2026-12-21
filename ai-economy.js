@@ -52,5 +52,34 @@ const AIEconomy=(()=>{
   }
   return events;
  }
- return {config,manage};
+ // A reserve becomes a real unit only when it can leave without exposing its source.
+ function mobilize(s,sites,travel){
+  const events=[],used=new Set(),owned=sites.filter(v=>v.s===s);
+  const demands=owned.filter(v=>v.enemyETA<=3&&v.imminent>v.garrison).sort((a,b)=>a.enemyETA-b.enemyETA||b.imminent-a.imminent);
+  for(const v of demands){
+   let need=v.imminent-v.garrison-(v.committed||0);
+   const deadline=Math.min(6,Math.max(1,v.enemyETA+Math.floor(v.garrison/(v.imminent*.22))));
+   const options=[];
+   for(const base of owned){
+    const c=towns.get(base.p);
+    if(base===v||base.besieged||base.shortage||isGate(c.p)||used.has(c.p)||!c.free.length||!c.grain)continue;
+    const spare=Math.floor(c.res-Math.max(0,base.minimum-stationed(c).reduce((n,u)=>n+strength(u),0))*100/Math.max(1,c.reserveOrg));
+    for(let k=0;k<3;k++){
+     const eta=travel({home:c.p,p:c.p,s,k},v.p);
+     const amount=Math.floor(Math.min(spare,c.gear[k],Math.max(1000,Math.ceil(need)),6000));
+     if(amount>=1000&&eta<=deadline&&eta<base.enemyETA&&exits.get(c.p).some(i=>pass(i)&&!at(i)&&lines[s][i]))
+      options.push({c,k,eta,amount})
+    }
+   }
+   for(const {c,k,eta,amount} of options.sort((a,b)=>a.eta-b.eta||b.amount-a.amount)){
+    if(need<=0||used.has(c.p))continue;
+    const name=c.free.slice().sort((a,b)=>(officers[b]?.command||0)-(officers[a]?.command||0))[0];
+    if(!name||!recruit(c,k,amount))continue;
+    const u=army.at(-1);changeOffice(c,name,u);used.add(c.p);need-=strength(u);
+    events.push({type:'mobilize',site:c.p,target:v.p,unitId:u.id,eta,amount});
+   }
+  }
+  return events
+ }
+ return {config,manage,mobilize};
 })();

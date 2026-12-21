@@ -54,6 +54,7 @@ const AITactics=(()=>{
  function rank(u,m,ctx,d){
   const list=u.home==null?options(u):canDeploy(towns.get(u.home),u)?moves(sortiePreview(u)):[];
   const {map,reserved}=ctx,goal=m.targetSite,slot=m.slots?.[u.id],ag=m.aggression??.5;
+  const rally=Number.isInteger(m.rally)&&m.rally>=0&&m.rally<cells.length?m.rally:null;
   const route=ctx.route(u,slot??goal),distance=p=>route[p]??cityRoutes.get(goal)?.[p]??dist(p,slot??goal);
   const ranked=[];
   for(const a of list){
@@ -66,7 +67,14 @@ const AITactics=(()=>{
     const delta=from-(a.enter===goal?0:distance(p));
     parts.objective=Math.max(-1,Math.min(1,delta/5))*(m.urgent?2:1);
     if(a.enter!=null){
-     if(a.enter===goal)parts.objective+=m.type==='GARRISON'||m.type==='RECOVER'?4:m.defend?-.8:0;
+     if(a.enter===goal){
+      if(isGate(goal)&&m.defend){
+       const g=towns.get(goal),before=cityStrength(g),pressure=Math.max(1,m.requiredPower||0,map.attack[p]*5000);
+       const survival=Math.min(1,(before+strength(u))/pressure)-Math.min(1,before/pressure);
+       const choke=1/Math.max(1,exits.get(goal).length);
+       parts.objective+=survival*3+choke+Math.min(1,map.traffic[p])-.25*Number(before>=pressure);
+      }else parts.objective+=['GARRISON','RECOVER','WITHDRAW'].includes(m.type)?4:m.defend?-.8:0;
+     }
      else parts.objective+=delta>0?.4:-.5
     }else{
      if(m.type==='GARRISON')parts.objective-=.2;
@@ -82,7 +90,20 @@ const AITactics=(()=>{
       if(value>parts.opportunity){parts.opportunity=value;follow=b}
      }
     }
-    parts.mobility=-.08-a.kind*.25-(a.to===u.previousCell&&!follow ? .65:0);
+    parts.mobility=-.08-a.kind*.25-(a.to===u.previousCell&&!follow&&!m.urgent ? 3:0);
+    // A rendezvous is a temporary objective, not a replacement for the mission target.
+    if(rally!=null&&['relieve','intercept','flank'].includes(m.scheme)&&dist(u.p,rally)>1){
+     parts.position+=Math.max(-1,Math.min(1,(dist(u.p,rally)-dist(p,rally))/5));
+    }
+    if(['withdraw','rotate'].includes(m.scheme))parts.threat*=1.5;
+    if(['breach','breakout'].includes(m.scheme))parts.opportunity*=1.3;
+    if(m.scheme==='hold'&&a.enter===goal)parts.objective+=1;
+    if(m.scheme==='siege'&&a.enter==null){
+     parts.logistics*=1.4;
+     if(exits.get(goal).includes(p))parts.objective+=Grain.besieged(towns.get(goal))?.25:1;
+    }
+    if(m.scheme==='flank')parts.threat-=Math.min(1,map.focus[p]*.18);
+    if(m.scheme==='breakout'&&a.enter==null)parts.objective+=lines[u.s][p]?.65:.2;
    }else if(a.label)parts.combat=exchange(a,d,m);
    else if(a.kind===3)parts.mobility=Math.min(25,u.cap-u.org)/65+(m.type==='RECOVER'?.6:0);
    else if(a.kind===8)parts.mobility=.04;
@@ -100,5 +121,40 @@ const AITactics=(()=>{
    return routes.get(key)
   }}
  }
- return {budgets,weights,context,rank,influence}
+ // Deterministic, bounded strength projections; scores are heuristic, not win rates.
+ function project(v,group,relief,refuge){
+  // garrison already includes stationed units and the site's reserves.
+  const own=Math.max(0,v.garrison??group.reduce((n,u)=>n+(u.hp||0),0));
+  const enemy=v.approaching||[], incoming=relief||[], need=v.minimum||0;
+  const scale=Math.max(1000,need,own);
+  function simulate(scheme,delay){
+   let friendly=own+(v.screenPower||0),hostile=0,score=0;
+   const trace=[];
+   for(let t=1;t<=3;t++){
+    hostile+=enemy.filter(e=>Math.max(1,e.eta)===t).reduce((n,e)=>n+e.power,0);
+    if(scheme==='relieve')friendly+=incoming.filter(e=>!e.onScreen&&Math.max(1,e.eta+delay)===t).reduce((n,e)=>n+e.power,0);
+    const starving=v.shortage>0||(v.turns!=null&&t>v.turns);
+    if(starving&&scheme!=='withdraw')friendly*=.9;
+    if(scheme==='withdraw'){
+     if(t===1)friendly*=v.besieged?.65:.85;
+     score+=friendly/scale*.35-(v.holdObjective?2:v.key?1:0);
+    }else{
+     const contact=Math.min(friendly,hostile);
+     const attack=scheme==='breakout'?1.8:scheme==='relieve'&&v.besieged?1.35:1;
+     friendly=Math.max(0,friendly-contact*(scheme==='breakout'?.24:.12));
+     hostile=Math.max(0,hostile-contact*.12*attack);
+     score+=(friendly-hostile-Math.max(0,need-friendly))/scale;
+     if(scheme==='breakout'&&v.besieged&&t===1)score+=starving?1.4:v.holdObjective?.05:.7;
+     if(v.holdObjective&&scheme!=='breakout'&&!starving)score+=.5;
+    }
+    trace.push({turn:t,friendly,hostile,starving});
+   }
+   return {score,friendly,hostile,trace};
+  }
+  return ['hold','relieve','breakout','withdraw'].filter(s=>(s!=='withdraw'||refuge!=null&&!v.lastChance)&&(s!=='relieve'||incoming.length)).map(scheme=>{
+   const normal=simulate(scheme,0),delayed=scheme==='relieve'?simulate(scheme,1):null;
+   return {scheme,...normal,score:delayed?normal.score*.7+delayed.score*.3:normal.score,delayed,horizon:3};
+  }).sort((a,b)=>b.score-a.score)
+ }
+ return {budgets,weights,context,rank,influence,project}
 })();

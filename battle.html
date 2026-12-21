@@ -115,13 +115,13 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="modes"></div><div id="skills"></div><div id="plan"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
-<dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出决策记录</button> <small id="saveStatus"></small></div><details open><summary>战报</summary><div class="row"><select id="logRound" aria-label="轮次"><option value="">全部轮次</option></select><select id="logSide" aria-label="阵营"><option value="">全部阵营</option><option value="0">刘军</option><option value="1">曹军</option></select><select id="logUnit" aria-label="部队"><option value="">全部部队</option></select></div><div id="log"></div></details>
+<dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出压缩战报</button> <button id="traceJson">导出 JSON</button> <span id="observerControls"><label><input type="checkbox" id="showEnemyPlan" checked> 显示敌军计划</label> <button id="reviewEnemyPlan">重看敌军计划</button></span> <small id="saveStatus"></small></div><details open><summary>战报</summary><div class="row"><select id="logRound" aria-label="轮次"><option value="">全部轮次</option></select><select id="logSide" aria-label="阵营"><option value="">全部阵营</option><option value="0">刘军</option><option value="1">曹军</option></select><select id="logUnit" aria-label="部队"><option value="">全部部队</option></select></div><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
 <p>城市由城心和六面城墙组成。选中部队后点击射程内的黄色城墙，确认攻城。消灭驻军和预备役后占领城市，空城也需下令占领。占领当轮不计入连续守城轮次。两版均可进城、入关整编驻军。</p>
 <p>点小地图定位。地图上双指或滚轮缩放。城市先供本地，再按可达距离供应野战军和关隘。敌军临城停产、停购。地图实时预计下轮配给，黄「缺」为部分供给，红「断」为无粮。本方回合开始按缺口结算损失。</p></details>
 <details><summary>行军与交战</summary><p>点关隘入关驻守，入关后结束行动。下回合点关隘选择驻军。点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
 <p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断路时虚线表示受阻路线。普通交战各得 1 XP，击破敌军或夺城得 2 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
-</dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="downloadBattleLog" hidden>下载战报</button><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
+</dialog><dialog id="enemyPlan" style="width:min(32rem,90vw);max-height:85vh;overflow:auto"><h2></h2><div></div><button class="gold" style="position:sticky;bottom:0;width:100%" onclick="this.parentNode.close()">关闭</button></dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="downloadBattleLog" hidden>下载战报</button><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战（战斗版）</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
@@ -151,10 +151,11 @@ $('difficulty').onchange=$('faction').onchange=brief;
 $('setup').oncancel=e=>e.preventDefault();
 function setup(){brief();$('setup').showModal()}
 $('launch').onclick=()=>{
+ lastEnemyPlan=null;
  player=$('faction').selectedIndex;
  courtForms.clear();AIPlan.init($('difficulty').selectedIndex,$('aggression').selectedIndex);init(player,$('difficulty').selectedIndex);finished=busy=false;
  $('setup').close();focusCell=rulerPosition(player);clearSelection();size(innerWidth<700 ? 1.22 : 1.5);
- center(focusCell);if(player)enemy()
+ center(focusCell);if(player)enemy();else showEnemyPlan(false)
 };
 function check(end=false){
  const r=result(end);
@@ -179,8 +180,53 @@ function nextTurn(){
  const ruler=rulerPosition(player);
  if(ruler!=null)focusCell=ruler;
  clearSelection();
- if(ruler!=null)center(ruler)
+ if(ruler!=null)center(ruler);showEnemyPlan(player===1)
 }
+const observeAI=!new URLSearchParams(location.search).has('release')&&!new URLSearchParams(location.search).has('legacy');
+$('observerControls').hidden=!observeAI;
+let lastEnemyPlan=null;
+function captureEnemyPlan(plan,issued){
+ if(!observeAI||!plan)return;
+ const {objective,corps,changes,revision}=plan;
+ const missions=plan.missions.map(({planId,scheme,targetSite,reason,power,eta,deadline,alternatives})=>({
+  planId,scheme,targetSite,reason,power,eta,deadline,alternatives:alternatives?.map(({scheme,score})=>({scheme,score}))
+ }));
+ const roster=Object.fromEntries(corps.flatMap(c=>c.unitIds).map(id=>[id,generals[id]]));
+ lastEnemyPlan={round,side:1-player,issued,plan:structuredClone({objective,corps,changes,revision,missions,roster})};
+ BattleLog.trace({type:'enemyPlan',round,side:1-player,issued,plan:lastEnemyPlan.plan})
+}
+function showEnemyPlan(issued=false,review=false){
+ if(!observeAI||finished)return;
+ if(!review&&!issued)captureEnemyPlan(AIPlan.preview(1-player),false);
+ if(!review&&!$('showEnemyPlan').checked)return;
+ if(review&&!lastEnemyPlan){const events=BattleLog.filter().filter(e=>e.type==='enemyPlan');const e=events[events.length-1];if(e)lastEnemyPlan={round:e.round,side:e.side,issued:e.issued,plan:e.plan}}
+ if(!lastEnemyPlan)return;
+ const {plan,round:r,side:s,issued:done}=lastEnemyPlan,box=$('enemyPlan'),body=box.querySelector('div');
+ box.querySelector('h2').textContent='第 '+r+' 轮 · '+names[s]+'作战计划 · '+(done?'已下达':'轮初计划');
+ body.replaceChildren();box.scrollTop=0;
+ const line=text=>{const p=document.createElement('p');p.textContent=text;body.append(p)};
+ const schemes={relieve:'驰援解围',rotate:'轮换休整',control:'控制要点',intercept:'前沿阻击',consolidate:'巩固防线',siege:'围城',breach:'集中突破',flank:'绕行',hold:'坚守',breakout:'突围',withdraw:'撤退'};
+ const goal=plan.objective;
+ line(goal?(goal.defend?'保卫':'攻取')+place(goal.p)+' · '+goal.why+' · 修订 '+plan.revision:'无可争夺目标');
+ const roster=plan.roster||generals;
+ for(const corps of plan.corps||[]){
+  const missions=(plan.missions||[]).filter(m=>(corps.plans||[]).includes(m.planId));
+  const heading=document.createElement('h3');
+  heading.textContent=place(corps.siteIds[0])+'军团 · '+(roster[corps.commanderId]||'无主将');
+  body.append(heading);line(corps.unitIds.map(id=>roster[id]||'无主将').join('、'));
+  for(const m of missions){
+   line((schemes[m.scheme]||m.scheme||'任务')+' · '+place(m.targetSite)+' · '+(m.reason||'')+' · 战力 '+Math.round(m.power||0)+(Number.isFinite(m.eta)?' · 到达 '+m.eta+' 轮':'')+(Number.isFinite(m.deadline)?' · 期限 '+m.deadline+' 轮':''));
+   if(m.alternatives?.length){
+    const detail=document.createElement('details'),label=document.createElement('summary');
+    label.textContent='方案评分';detail.append(label,m.alternatives.map(a=>schemes[a.scheme]+' '+a.score.toFixed(2)).join(' · '));body.append(detail)
+   }
+  }
+ }
+ if(!(plan.corps||[]).length)line('暂无可用军团');
+ for(const c of plan.changes||[])line('改令：'+(generals[c.id]||c.id)+' · '+c.reason);
+ if(!box.open){box.showModal();box.scrollTop=0}
+}
+$('reviewEnemyPlan').onclick=()=>{if($('sheet').open)$('sheet').close();showEnemyPlan(false,true)};
 let cameraId=0;
 async function follow(path,centered=false,stepDuration=0){
  const id=++cameraId;
@@ -286,7 +332,7 @@ async function enemy(){
   if(finished)return;
   paint()
  }
- if(!finished)advance()
+ if(!finished){if(!legacy)captureEnemyPlan(AIPlan.state.sides[side],true);advance()}
 }
 function cityCenter(i,coord){
  return coord(i)
@@ -690,7 +736,7 @@ function paint(){
 
  $('experience').innerHTML=xpMeter(info);
  const food=previewFood(info);
- $('warning').textContent=deployment?'':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):''):'无粮草需求';
+ $('warning').textContent=deployment?'':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):'')+' · 携粮 '+Math.round(info.carriedGrain||0)+'（约 '+((info.carriedGrain||0)/(info.hp*Grain.config.field||1)).toFixed(1)+' 轮）':'无粮草需求';
  const card=$('unit');
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
 

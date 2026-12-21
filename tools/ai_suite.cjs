@@ -49,7 +49,10 @@ function main(){
   const group=groups.get(key);group.cases.push(c.full?'full':'battle');
   for(let i=0;i<opts.pairs;i++)for(const versions of [[opts.a,opts.b],[opts.b,opts.a]]){
    const seed=(opts.seed+i)>>>0,config={...opts,scenario:c.scenario,full:c.full,mapFile:c.mapFile,vary:opts.vary&&!c.full};
-   const game=run(config,versions,seed);games.push({case:c,...game});
+   let game;
+   try{game=run(config,versions,seed)}
+   catch(error){throw Error(JSON.stringify({scenario:c.scenario,full:c.full,versions,seed})+' '+error.stack)}
+   games.push({case:c,...game});
    for(let side=0;side<2;side++){
     const s=group.versions[versions[side]];s.games++;s.casualties+=game.casualties[side];s.rounds+=game.turns/2;s.seconds+=game.seconds;
     if(game.winner===null)s.unresolved++;else if(game.winner===side)s.wins++;else s.losses++;
@@ -58,7 +61,7 @@ function main(){
  }
  const grouped=[...groups.values()].map(g=>({...g,versions:Object.fromEntries(Object.entries(g.versions).map(([k,v])=>[k,finalize(v)]))}));
  const macro=Object.fromEntries(['train','holdout'].map(split=>[split,grouped.filter(g=>g.split===split)]).filter(([,gs])=>gs.length).map(([split,gs])=>[split,Object.fromEntries([opts.a,opts.b].map(v=>[v,Object.fromEntries(['winRate','lossRate','unresolvedRate','meanCasualties','meanRounds','meanSeconds'].map(metric=>[metric,gs.reduce((n,g)=>n+g.versions[v][metric],0)/gs.length]))]))]));
- console.log(JSON.stringify({activeMap:map,rules:'grain-3',scenarioVersion:'7',aiVersion:'0.3',options:opts,groups:grouped,macro,games},null,2));
+ console.log(JSON.stringify({activeMap:map,rules:'grain-4.1',scenarioVersion:'7',aiVersion:'0.4',options:opts,groups:grouped,macro,games},null,2));
 }
 module.exports={validate};
 if(require.main===module)try{main()}catch(e){console.error(e.message);process.exitCode=1}

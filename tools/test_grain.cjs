@@ -16,22 +16,32 @@ f=G.forecast(0);
 assert.deepEqual(Array.from(f.units.get(0).sources,x=>[x.city,x.amount]),[[0,150],[3,50]]);
 assert.equal(a.hungry,1);
 G.settle(0);assert.equal(a.hungry,0);
-context.round++;context.area[2].owner=1;city.grain=0;
+context.round++;context.area[2].owner=1;city.grain=0;a.carriedGrain=0;
 assert.equal(G.forecast(0).units.get(0).shortage,.25);
 context.area[2].owner=-1;
 const gate={...city,p:4,pop:0,res:20,grain:0};context.towns.set(4,gate);
 a.home=a.p=4;
 f=G.forecast(0);assert.equal(f.units.get(0).demand,100);assert.equal(f.cities.get(0).fieldSupplied,120);
-a.home=a.p=0;city.res=10;city.grain=0;enemy.p=1;context.army.push(enemy);
+second.s=1;a.home=a.p=0;city.res=10;city.grain=0;enemy.p=1;context.army.push(enemy);
 G.settle(0);assert.equal(city.grainHunger,1);assert.equal(city.pop,100);
 context.round++;G.settle(0);assert.equal(city.pop,99);assert.equal(a.hp,99);assert.equal(city.res,9);
-assert.equal(second.grain,G.cap(second));assert.equal(G.buy(second,50),false);
+second.s=0;second.grain=G.cap(second);assert.equal(G.buy(second,50),false);
 second.grain-=100;assert.equal(G.buy(second,50),50);context.side=1;assert.equal(G.buy(second,50),false);
 // Forecast reflects changes immediately without overwriting the last settlement.
-context.round++;context.army=[a];a.home=null;a.p=2;a.hp=100;city.pop=100;city.res=0;city.grain=0;second.s=1;context.area[2].owner=-1;
+context.round++;context.army=[a];a.carriedGrain=0;a.home=null;a.p=2;a.hp=100;city.pop=100;city.res=0;city.grain=0;second.s=1;context.area[2].owner=-1;
 const settled=a.grainInfo, before=city.grain;
 let live=G.preview(a);assert(live.reachable);assert(live.shortage>0);assert.strictEqual(a.grainInfo,settled);assert.equal(city.grain,before);
 context.side=0;city.cash=100;city.grainBuyRound=-1;assert(G.buy(city,50));assert(G.preview(a).shortage<live.shortage);assert.strictEqual(a.grainInfo,settled);
 context.area[2].owner=1;live=G.preview(a);assert.equal(live.reachable,false);assert.equal(live.shortage,1);
 context.area[2].owner=-1;a.home=a.p=0;assert.equal(G.preview(a).demand,100);
 console.log('Grain allocation, forecast, fallback, siege, purchase and starvation passed');
+
+// Conservation includes production, local and field consumption, transport loss and carried stock.
+context.round++;context.area.forEach(x=>x.owner=-1);city.s=second.s=0;city.pop=second.pop=100;city.res=second.res=0;city.grain=0;second.grain=100;
+const field={id:30,s:0,k:0,p:2,home:null,hp:10,org:100,carriedGrain:5},blocker={id:31,s:1,p:1,home:null,hp:1,org:100};context.army=[field,blocker];
+const totalBefore=city.grain+second.grain+field.carriedGrain,check=G.forecast(0),rows=[...check.cities.values()],production=rows.reduce((n,r)=>n+r.production,0),local=rows.reduce((n,r)=>n+r.localSupplied,0),transportLoss=rows.flatMap(r=>r.exports).reduce((n,t)=>n+t.loss,0),consumption=check.units.get(field.id).supplied+check.demands.filter(d=>d.gate).reduce((n,d)=>n+d.gateInfo.supplied,0);
+assert(rows.some(r=>r.exports.length),'fixture must transport grain');assert.equal(check.units.get(field.id).shortage,0);
+G.settle(0);const totalAfter=city.grain+second.grain+field.carriedGrain;
+assert(Math.abs(totalBefore+production-local-consumption-transportLoss-totalAfter)<1e-7,'grain must be conserved');
+const once=totalAfter;assert.equal(G.settle(0),null);assert.equal(city.grain+second.grain+field.carriedGrain,once);
+console.log('Transport and carried-grain conservation passed');

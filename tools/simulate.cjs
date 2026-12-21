@@ -69,6 +69,7 @@ function simulate(){
  const trainee=army[7];trainee.xp=0;
  for(let i=0;i<18;i++){round++;begin(0);act(trainee,options(trainee).find(a=>a.kind===8))}
  round++;begin(0);assert.equal(level(trainee.xp),4);assert(!options(trainee).some(a=>a.kind===8));
+ trainee.carriedGrain=0;
  army=[trainee,...near[trainee.p].map((p,id)=>({...army[10],id:id+10,p}))];refresh();
  round++;begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
  round++;begin(0);assert(trainee.hp<5000&&trainee.hungry===2);

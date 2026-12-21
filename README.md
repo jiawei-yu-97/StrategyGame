@@ -2,11 +2,11 @@
 
 打开 [选择剧本 / 战役](index.html) 进入全部试玩。双击 [design.html](design.html) 离线打开设计工作台。七个系统先用图示说明机制，再用案例和附录展示细节。点击图中节点可跳转到说明，全局搜索可定位规则与武将。
 
-AI V0.3 由战略与军团两级指挥。开局可选难度和独立的进攻倾向。部队实时预计配给，黄「缺」表示部分供给，红「断」表示没有供给。每方回合开始结算一次。敌军临城停产停购，己方可在未封锁的城市购粮。
+AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾向。部队实时预计配给，黄「缺」表示部分供给，红「断」表示没有供给。每方回合开始结算一次。敌军临城停产停购，己方可在未封锁的城市购粮。
 
-菜单中的战报可按轮次、阵营、部队筛选。对局中点「导出决策记录」，结束时点「下载战报」，获得包含双方行动、候选评分、粮草、版本和快照的未压缩 JSON。己方回合可保存，重开同一剧本和模式继续。V0.3 使用独立的存档位置，保留旧版数据。
+菜单中的战报可按轮次、阵营、部队筛选。默认下载 gzip 压缩战报，也可点「导出 JSON」。试玩时每个玩家回合展示敌军计划，可在菜单关闭或重看。URL 加 release 移除观察入口。己方回合可保存，重开同一剧本和模式继续。沿用 V0.3 存档位置，读入旧档时重建指挥计划。
 
-离线请保留所有运行脚本，包括 grain.js、ai-plan.js、ai-tactics.js、ai-economy.js、battle-log.js 和 campaign-save.js。战役 URL 添加 legacy 可使用旧单队 AI。运行 node tools/simulate.cjs --rules-only 和 tools/test_*.cjs 检查规则。参见[配对模拟与快照复盘](tools/ai_compare.md)，V0.2 基准保存在 tools/ai-baselines。[跨剧本评测与训练归档](tools/ai_suite.md)对应[工作台版本评测](design.html#ai/evaluation)。界面检查用 Playwright 和 Chrome 运行 tools/test_ai_view.py、tools/test_supply_view.py 和 tools/test_combat_view.py。
+离线请保留所有运行脚本，包括 grain.js、ai-plan.js、ai-tactics.js、ai-economy.js、battle-log.js 和 campaign-save.js。战役 URL 添加 legacy 可使用旧单队 AI。运行 node tools/simulate.cjs --rules-only 和 tools/test_*.cjs 检查规则。参见[配对模拟与快照复盘](tools/ai_compare.md)，V0.2 和 V0.3 基准保存在 tools/ai-baselines。[跨剧本评测与训练归档](tools/ai_suite.md)对应[工作台版本评测](design.html#ai/evaluation)。界面检查用 Playwright 和 Chrome 运行 tools/test_ai_view.py、tools/test_supply_view.py 和 tools/test_combat_view.py。
 
 秦川七场战役按年份排列，展开后选择战斗版或完全版。关中争雄（guanzhong）、刘备入蜀（shu）、汉中之战（默认）、出师北伐（qishan）、街亭之战（jieting）、曹真伐蜀（caozhen）和姜维北伐（jiang）共用 battle.html。链接使用 ?scenario=编号，追加 &full 进入完全版。
 

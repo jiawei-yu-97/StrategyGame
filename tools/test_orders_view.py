@@ -9,6 +9,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(Path('battle.html').resolve().as_uri() + '?full')
         page.locator('#launch').click()
+        page.locator('#enemyPlan').evaluate('el => el.close()')
         info = page.evaluate('''kind => {
           const u=army.find(a=>a.s===player && a.hp && isGate(a.home)===(kind==='gate'));
           if(kind==='field') {

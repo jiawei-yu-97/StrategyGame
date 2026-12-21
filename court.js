@@ -42,7 +42,10 @@ function openCity(p,tab=0,keep=false){
   if(deficits.length)add(panel,'small','粮源缺口 · '+deficits.map(x=>place(x.city.p)+' '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join(' · '));
   add(panel,'small','预计粮源需求满足 '+Math.round((r.local+r.field?(r.localSupplied+r.fieldSupplied)/(r.local+r.field):1)*100)+'% · '+(r.besieged?'封锁停产':'按现有库存与产量配给'));
   add(panel,'small','预计本地缺粮 '+Math.round((r.local?1-r.localSupplied/r.local:0)*100)+'% · 按本次净消耗可维持 '+(net<0?(c.grain/-net).toFixed(1)+' 轮':'持续'));
-  if(actual)add(panel,'small','上次结算：本地缺粮 '+Math.round(actual.shortage*100)+'% · 连续 '+(c.grainHunger||0)+' 轮');
+  if(r.localSupplied+1e-9<r.local)add(panel,'small',r.blocked?'无可达友城':'友城可调余粮不足');
+  for(const t of r.imports||[])add(panel,'small','预计调入 '+place(t.from)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received));
+  for(const t of r.exports||[])add(panel,'small','预计调出至 '+place(t.to)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received));
+  if(actual){add(panel,'small','上次结算：本地缺粮 '+Math.round(actual.shortage*100)+'% · 连续 '+(c.grainHunger||0)+' 轮');for(const t of actual.imports||[])add(panel,'small','上次调入 '+place(t.from)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received));for(const t of actual.exports||[])add(panel,'small','上次调出至 '+place(t.to)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received))}
   const input=add(panel,'input');input.type='number';input.min='1';input.step='1';input.value=Math.floor(c.pop*Grain.config.buyLimit);input.setAttribute('aria-label','购粮数量');
   const message=add(panel,'small');
   button(panel,'购买粮草',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='请检查数量、资金、容量和本轮限额。'},r.besieged);
@@ -57,7 +60,7 @@ function openCity(p,tab=0,keep=false){
  if(tab===1)renderPolicy(c,root,again,grainForecast);else if(tab===2){if(enemyCity)add(root,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,root,again);}
  else if(tab===0){
  add(root,'p','出征后从城关中心开始行军。');
- for(const u of field)button(root,tag(u)+' 入城',()=>{delete u.delegation;u.home=u.p=p;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
+ for(const u of field)button(root,tag(u)+' 入城',()=>{delete u.delegation;if(!isGate(p)){c.grain+=u.carriedGrain||0;u.carriedGrain=0}u.home=u.p=p;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
  if(!isGate(p)){const form=add(root,'div','','panel');select(form,'兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>formState.kind=v);
  const amount=add(form,'input');amount.type='number';amount.min=1;amount.value=formState.amount;amount.oninput=()=>formState.amount=amount.value;amount.setAttribute('aria-label','组建人数');
  const msg=add(form,'small','每人消耗一份装备');button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备。'});}
@@ -118,6 +121,8 @@ function openCity(p,tab=0,keep=false){
  const plan=add(row,'td');
  const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
  plan.textContent=trainingNames[u.train];
+ const food=Grain.preview(u),fraction=1-food.shortage,base=20*(1+u.t/250+c.build[5]*.15),loss=food.shortage>1e-9?rules.hunger[Math.min(u.hungry||0,rules.hunger.length-1)][0]*food.shortage:0,afterLoss=Math.max(0,u.org-loss),gain=Math.min(u.cap-afterLoss,Math.round(base*fraction));
+ add(plan,'small','预计休整 · 基础 +'+Math.round(base)+' · 配粮 '+Math.round(fraction*100)+'% · 缺粮组织 -'+loss.toFixed(1)+' · 净 '+(gain+afterLoss-u.org>=0?'+':'')+(gain+afterLoss-u.org).toFixed(1));
  const cell=add(add(body,'tr'),'td');cell.colSpan=5;
  const card=add(cell,'div','','strip orders');
  select(card,'主将',offices(n),n,v=>changeOffice(c,v,u));
@@ -175,6 +180,6 @@ function openCity(p,tab=0,keep=false){
  const rows=[c.gov===actingGovernor?null:c.gov,...g.map(u=>generals[u.id]),...c.free].filter(Boolean).map(n=>({name:n,role:c.free.includes(n)?'待命':n===c.gov?'太守':'主将',...officers[n],skill:traits(n)}));
  rows.sort((a,b)=>{const x=a[courtOfficerSort],y=b[courtOfficerSort];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(courtDesc?-1:1)});
  const body=add(table,'tbody');for(const v of rows){const r=add(body,'tr');const face=add(r,'td','<img src="assets/portraits/'+v.name+'.jpg" alt=""> '+v.name);face.onclick=()=>showOfficer(v.name);add(r,'td',v.role);for(const k of ['command','strength','intelligence','politics'])add(r,'td',rating(v[k]));add(r,'td',traits(v.name,true))}
- if(!enemyCity){const panel=add(root,'div');panel.hidden=true;button(root,'调动',()=>panel.hidden=!panel.hidden);add(panel,'p','闲置武将可跨城调动，每轮行程为步兵普通移动力的三倍。');for(const t of transfers.filter(t=>t.s===player))add(panel,'p',t.name+' → '+place(t.dest)+' · 余 '+t.left+' 轮');for(const n of c.free){const card=add(panel,'div','','panel');button(card,n,()=>showOfficer(n));for(const t of towns.values())if(t.s===player&&t!==c){const turns=transferTurns(c.p,t.p,player);button(card,'调往'+place(t.p)+(turns?' · '+turns+'轮':' · 不可达'),()=>{if(turns==null)return;c.free.splice(c.free.indexOf(n),1);transfers.push({s:player,name:n,dest:t.p,left:turns});again()},turns==null)}}}}
+ if(!enemyCity){const panel=add(root,'div');panel.hidden=true;button(root,'调动',()=>panel.hidden=!panel.hidden);add(panel,'p','闲置武将可跨城调动，每轮行程为步兵普通移动力的三倍。');for(const t of transfers.filter(t=>t.s===player))add(panel,'p',t.regroup?t.name+' · 等待归队':t.name+' → '+place(t.dest)+' · 余 '+t.left+' 轮');for(const n of c.free){const card=add(panel,'div','','panel');button(card,n,()=>showOfficer(n));for(const t of towns.values())if(t.s===player&&t!==c){const turns=transferTurns(c.p,t.p,player);button(card,'调往'+place(t.p)+(turns?' · '+turns+'轮':' · 不可达'),()=>{if(turns==null)return;c.free.splice(c.free.indexOf(n),1);transfers.push({s:player,name:n,dest:t.p,left:turns});again()},turns==null)}}}}
  if(!box.open)box.showModal();box.scrollTop=scroll;const body=box.querySelector('.courtBody');if(body)body.scrollLeft=left;
 }

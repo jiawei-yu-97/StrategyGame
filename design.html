@@ -137,7 +137,7 @@ body.onclick=e=>{
  const button=e.target.closest('[data-go]');
  if(!button)return;
  const target=document.getElementById(button.dataset.go);
- target.focus({preventScroll:true});if(target.matches('.lesson'))target.querySelector('details').open=true;
+ target.focus({preventScroll:true});if(target.matches('.lesson'))target.querySelector('details:last-of-type').open=true;
  target.scrollIntoView({block:target.matches('.lesson')?'start':'center'})
 };
 const compare=(...rows)=>'<div class="compare">'+rows.map(([name,x,y])=>
@@ -294,11 +294,26 @@ const objectiveText=scenario?.objectiveText||scenario&&(invasion?'刘备军攻�
 // Scenario rules expose roles and live progress. Controllers never need map or scenario names.
 function victoryObjectives(){
  const goals=battleObjectives();
+ // Field armies can outlive their last garrison. Give both controllers a
+ // reachable pursuit objective without changing the victory check.
+ for(const s of [0,1])if(!goals.some(g=>g.side===s||g.type==='hold')){
+  const enemy=living(1-s);
+  if(!enemy.length)continue;
+  const range=c=>Math.min(...enemy.map(u=>dist(u.p,c.p)));
+  const target=[...towns.values()].sort((a,b)=>range(a)-range(b))[0];
+  if(target)goals.push({side:s,type:'clear',p:target.p})
+ }
  if(!campaign)return goals;
  // 已达成或逾期的战役目标退出规划，随后拓展至尚未统一的城市与守军。
  const active=goals.filter(g=>g.type==='hold'?held<g.required&&(!g.limit||round<=g.limit):g.type==='defend'?round<=scenario.limit:towns.get(g.p).s!==g.side);
  for(const s of [0,1])if(!active.some(g=>g.side===s)){
-  for(const c of towns.values())if(c.s!==s&&(!isGate(c.p)||cityStrength(c)))active.push({side:s,type:'clear',p:c.p})
+  for(const c of towns.values())if(c.s!==s&&(!isGate(c.p)||cityStrength(c)))active.push({side:s,type:'clear',p:c.p});
+  if(!active.some(g=>g.side===s)){
+   const remaining=army.filter(u=>u.hp&&u.s!==s);
+   const range=c=>Math.min(...remaining.map(u=>dist(u.p,c.p)));
+   const target=[...towns.values()].sort((a,b)=>range(a)-range(b))[0];
+   active.push({side:s,type:'clear',p:target.p})
+  }
  }
  return active
 }
@@ -544,7 +559,7 @@ function stats(u){
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
 }
-function merge(u,v){reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
+function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>.8+.004*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v?rules.match[u.k][v.k]:1;
@@ -681,7 +696,7 @@ function domestic(){
  ['draft','征兵','征兵将民间人口转入预备役，自然增长补充人口。','预备役参与城防，也可用于组建和补员。'],
  ['food','粮草','城市每轮生产和消费粮草，库存有上限。城外围有敌军即遭封锁，停止生产且不能购粮。','每人每轮 · 平民产 2 耗 0.5，驻军、预备役和关隘守军耗 1，野战军耗 2。<br>1 钱购 50 粮，每轮限购平民数的一半。<a href="#march/food">配给顺序 →</a>'],
  ['build','建设与生产','太守政治影响内政效率；施工受容量限制，粮仓提高储粮上限。装备与战马生产受产能、预算和资金限制。','完工建筑从下回合参与经济结算。'],
- ['army','部队整编','补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。驻军可训练或休整。','步兵、弓兵使用装备，骑兵使用战马。'],
+ ['army','部队整编','补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
  ['defense','城关防御','驻军和预备役共同参加城防。关隘初始守军编为步兵部队，可直接出关或整编。','战斗版保留驻军管理，关闭政策、营建、征兵和装备生产。']
  ])+'<div class="notes"><article id="ledger" tabindex="-1" style="grid-column:1/-1"><h3>粮草试算</h3><div class="row">'+
  pick('城防 ','blockade',['正常','封锁'])+pick('野战军 ','fieldCount',['0','25,000','50,000','75,000'],2)+'</div><p>平民 120,000 · 驻军及预备役 10,000 · 初始库存 300,000 / 600,000</p><div id="grainResult" aria-live="polite"></div></article></div>';
@@ -701,7 +716,7 @@ function march(){
  ['zoc','控制区','进入新格后，若本队军力低于相邻敌军总军力的两倍，本次移动不能继续。起点不受此限制。','军力为兵力乘组织度比例。'],
  ['control','控制与缺粮','双方控制力决定粮路可否通过；控制力相同的格子为中立。粮路连通仍需粮源有足够库存。','缺粮损失按短缺比例与连续缺粮轮数计算；补足后计数清零。'],
  ['siege','攻城与占领','两版均可攻击射程内的城墙；驻军和预备役共同防御。守军耗尽后城关易主，空城也须下令占领。','需要坚守时，从下一完整轮次开始计数，失城清零。<a href="#map">查看城关 →</a>'],
- ['food','粮源与配给','城市优先供应本地人口和驻军，再按距离向可达野战部队与关隘供应；最近粮源不足时可使用其他可达城市。','城外围有敌军即封锁城市，停产且无法购粮。'],
+ ['food','粮源与配给','先供本城，再向缺粮友城调运，随后供应野战部队和关隘。断路时可动用携粮。','封锁使城市停产停购。有可达外围仍能调粮。运量上限为源城余粮的一半，每格损耗 1%，最多 40%。步弓携粮上限三轮，骑兵两轮。'],
  ['return','出征与回城','城关驻军和野战部队确认委托后立即行军。未抵达时保留目标，后续回合结束时继续，手动行动可接管。','可穿过己方关隘。选友城或友关为终点时进驻并结束行动。<a href="#domestic/army">查看整编 →</a>']
  ])+fold('地形与损耗',table([['地形','步骑弓消耗','步骑弓攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,b,a]])=>[t,c.join(' / '),a.join(' / '),b])])+table([['连续缺粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])+'<p>表中为完全缺粮损失，部分缺粮按短缺比例计算。</p>');
 }
@@ -743,7 +758,7 @@ function talent(query=''){
  for(let id of ['who','group','sort'])$('#'+id).oninput=draw;draw()
 }
 const aiReference=(()=>{
- const CONFIG={version:'0.3',aggression:[.25,.5,.75],
+ const CONFIG={version:'0.4',aggression:[.25,.5,.75],
   strategy:[5,4,3],campaign:[3,2,1],nodes:[1500,8000,16000],radius:6,lowOrg:35};
 const budgets=[{width:1,depth:1,units:3,nodes:80,ms:300,k:4},{width:3,depth:2,units:4,nodes:300,ms:800,k:7},{width:5,depth:3,units:6,nodes:600,ms:1500,k:10}];
 const weights={objective:1.4,combat:1.1,position:.55,formation:.35,threat:.44,logistics:.52,mobility:.36,opportunity:.85};
@@ -754,12 +769,12 @@ const difficulties=[
 ];
 return {CONFIG,budgets,weights,levels:difficulties}
 })();
-const aiHistory=[{"date": "2026-12-20", "kind": "baseline", "version": "v0.3", "baseline": "v0.2", "rules": "grain-3", "scenarioVersion": "3", "difficulty": 0, "aggression": 1, "seed": 42, "vary": true, "maxRounds": 24, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "hanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}, {"scenario": "qishan", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 1, "unresolved": 1}, {"scenario": "shu", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}]}];
-const aiGuide={"command": ["从胜负条件到一条命令", ["假设守方要阻止对手连续占城三轮。战略层先判断哪座城丢失会导致战败。军团再决定哪队留守、哪队堵路、哪队能在倒计时结束前夺城。最终命令具体到部队、格子和动作。", "同一格在不同任务下价值不同。弓兵站在城后可能安全，却打不到攻城入口。复盘时先查任务目标，再查分配的阵位，最后查实际行动。三者中最先偏离预期的一步，决定应先检查哪段算法。"]], "strategy": ["目标如何排序", ["先按紧急标记分组，紧急目标排在前面。同组才比较分数。这样即使普通目标的分数更高，也无法靠加分越过紧急目标。", "＝目标分 = 目标价值 + 进攻奖励 − 0.021 × 路程 − 风险 × (1.5 − 进攻倾向)", "路程取己方各队到目标的最短距离中的最小值，最高按 999 计。风险的分母是己方总战力加 1，分子在防守时取周边压力，进攻时还要加守军。进攻奖励只在攻方计入，等于 0.55 × 进攻倾向。", "同等风险和任务类型下，多走 10 个距离单位要多扣 0.21 分。若远处目标只多值 0.15 分，近处目标仍领先 0.06 分。最近一队能到达，也可能后续主力赶不上。"]], "corps": ["援军迟到一轮的代价", ["ETA 是预计抵达所需轮数。先加总两轮内能到的敌军估计战力，再比较最快援军和最快敌军的 ETA。用 clip(x, 1, 3) 把 x 限制在 1 至 3 之间。", "＝时间系数 = clip(援军 ETA − 敌军 ETA + 1, 1, 3)", "＝留守需求 = max(驻防下限, 向上取整(迫近战力 × 0.2 × 时间系数))", "假设部队平均满编 6,000，普通胜负关键城下限取 60%，即 3,600。后方补给源取 70%，其余非关键城下限为零。若迫近战力为 10,000，敌军一轮到、援军三轮到，需求为 6,000。援军提前一轮到，需求降至 4,000。双方同时到则由下限托住，仍需 3,600。", "需求是分兵依据。兵力不足、路径被堵或无法进城，都可能让实际守军低于这个数。"]], "awareness": ["威胁图如何计数", ["对每支敌军，先枚举可停留格，再把各停留格的射程合并。假设一支弓兵从三个位置都能射到桥头，它对桥头的集火计数只贡献 1。第二支部队也能打到，计数才变成 2。", "攻击威胁累加覆盖该格的战力，集火计数只数部队。两支弱队和一支强队可能有相同的总战力，却有不同的连续攻击机会。初级按千人取整估敌，按一格射程估算敌方覆盖，可能低估远射威胁。", "通道压力沿敌军到友城的递减距离路线累加，邻格越少，狭口权重越大。这是一条近似路线，遇到平行通道时可能漏掉另一条进攻方向。"]], "position": ["逐格分配与局部最优", ["前沿阻击、城下防御、侧翼反击的基准距离分别为 3、1、2。弓兵的目标距离减 1，最低为 1。偏离理想距离每单位扣 1.2 分，离来敌路线起点每单位扣 0.65 分，离本队每单位扣 0.16 分。", "相同条件下，南面来敌时，南口比北口距敌近 4 个单位，便多得 2.6 分。地形、通道、支援、集火和补给还会改变排序。军团为各方案依次分配空位，已分配的格子不能再选，缺一个位置扣 50 分。", "这种逐队取当前最高分的方法叫贪心分配。假设甲对桥头和山地打 9、8 分，乙打 8、2 分。甲先拿桥头，总分只有 11。甲让出桥头，总分可达 16。比较三种阵形仍可能错过同一阵形内更好的换位。"]], "joint": ["为什么先动的未必是主攻队", ["比较两条顺序。甲先打能立即造成伤害，乙先动则可能让出通道，使甲移到能攻击目标的格子。只有把第一步写入局面副本，再生成第二步，才能看到哪些动作变得可行。", "连续两次带攻击标记的动作命中同一目标格，后一步获得 0.15 集火加分。若同一队兑现上一步预估的后续攻击机会，搜索会扣回上一笔机会贡献的 80%，减少重复计分。最终只执行序列首步。"]], "scoring": ["从原始特征到加权和", ["效用 U 用来给合法动作排序。每个特征 x 表示一方面的得失，权重 w 决定这一项影响总分的幅度。Σ 表示把各项乘积相加。负特征乘正权重会拉低总分。", "＝U = Σᵢ wᵢ × xᵢ", "普通野外移动的目标特征取路程缩短量除以 5，再截断到 [−1, 1]，紧急任务随后翻倍。缩短 3 得 0.6，缩短 5 或 8 都得 1。截断让极长移动的收益有上限。进城另有修正。", "初级交战先把预计敌损减反击自损，再除以 500、四舍五入、乘 0.25。若敌损 1,300、自损 400，净收益项为 0.5。加上基础值 0.36，普通未击杀野战的交战特征为 0.86。击杀、攻城或保卫城口另计。", "权重大的一项未必贡献最大。要同时看输入尺度。效用可以超过 1，也可以为负，不能把 0.8 分理解成 80% 胜率。"]], "searchPlan": ["束搜索与折扣", ["束搜索（Beam Search）每层只保留得分最高的若干条序列。宽度决定留几条，深度决定向前看几个动作。每队先取前 k 个候选，再在各队之间筛选。节点和耗时预算也会提前终止搜索。", "＝首步价值 = 行动分 + 0.04 × 任务优先级", "＝扩展价值 = 已有价值 + 0.8ᵈ × (新行动分 + 集火奖励) − 机会修正", "d 从 1 开始，所以第二步乘 0.8，第三步乘 0.64。假设首步价值 A 为 1.2、B 为 1.0，次步分别得 0.2、0.8，无额外修正。两条序列得到 1.36 和 1.64。宽度为 1 时 B 已被剪掉，增加深度也找不回来。", "这里的深度计算己方动作。它能比较行动顺序，无法据此推断对手下一轮必然如何反击。"]], "trace": ["用战报定位一次误判", ["在战报里选定轮次、阵营、部队，导出决策记录。先对照行动前快照确认归属、兵力和粮路，再找候选列表 candidates。目标格完全缺席时，检查移动范围、出城限制和任务约束。", "若目标格在列表中，比较 parts 各项和 score 单步分。单步最高分没有执行时，再看 sequence 的队伍顺序、任务优先级和 depth。reason 为 budget 表示触及搜索预算。最后把 expected 的损伤预测与行动后快照对照。"]], "evaluation": ["怎样读懂换边胜率", ["同一局面先让新版执一方，再交换阵营。若两局都是进攻方胜，新旧版本各赢一局。若新版两边都赢，这一对才给出更强的优势信号。比较不同版本时还要对齐规则、难度、轮数上限和初始部署。", "＝全场胜率 = 胜场 ÷ (胜场 + 负场 + 未决场)", "首批 16 局中新版 8 胜、2 负、6 未决。全场胜率 50%，只看已决局则为 8 ÷ 10 = 80%。后者排除了 37.5% 的样本，容易忽略拖到上限的局面。未决也不同于规则判定的平局。", "这 16 局来自 8 组换边。同组共享开局，各剧本又来自同一地图族。重复相同种子能检查复现性，却不能增加独立局面的数量。比较稳定性时应增加新开局，并按换边组一起抽样。"]], "learning": ["权重、训练与泛化", ["当前权重由设计者设定。局内搜索改变这一手的选择，对局结束后权重保持原值。版本对战提供评测样本。训练还需要一个根据样本修改参数的过程。", "监督学习可以把局面作为输入，把专家选择的合法动作作为标签。模型给每个动作一个概率 p。交叉熵损失 −ln p 衡量模型给示范动作的概率有多低。概率从 0.25 升到 0.5，损失从约 1.386 降到 0.693。模仿得更像，仍需通过换边实战验证能否赢得更多。", "强化学习可以让策略与旧版本对战，按终局奖惩调整动作偏好。策略回答在当前局面选什么，价值函数估计从当前局面继续行动能得到多少回报。终局奖励传回早期动作时，很难区分胜利来自开局留守还是最后一次突击，这叫信用分配问题。", "泛化检验应按地图族划分开发集和留出集。同图改名、平移或换部署可以检验程序是否依赖特定标识，却仍共享地形结构。若反复看留出结果来调权重，这批地图就参与了开发，最终评测应另取未使用的地图族。"]]};
+const aiHistory=[{"date": "2026-12-21", "kind": "baseline", "version": "v0.4", "baseline": "v0.3", "behavior": [{"tag": "v0.4", "changes": 478, "reversals": 85, "idle": 38, "shortages": 489, "assigned": 5303, "arrived": 552}, {"tag": "v0.3", "changes": 604, "reversals": 100, "idle": 38, "shortages": 343, "assigned": 5774, "arrived": 1017}], "rules": "grain-4.1", "scenarioVersion": "7", "difficulty": 0, "aggression": 1, "seed": 42, "vary": true, "maxRounds": 48, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "hanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "qishan", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 1, "unresolved": 1}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "shu", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "guanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "guanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "jieting", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jieting", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "caozhen", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "caozhen", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}]}, {"date": "2026-12-21", "kind": "baseline", "version": "v0.4", "baseline": "v0.3", "behavior": [{"tag": "v0.4", "changes": 483, "reversals": 93, "idle": 38, "shortages": 489, "assigned": 5270, "arrived": 532}, {"tag": "v0.3", "changes": 608, "reversals": 101, "idle": 38, "shortages": 343, "assigned": 5772, "arrived": 1016}], "rules": "grain-4", "scenarioVersion": "7", "difficulty": 0, "aggression": 1, "seed": 42, "vary": true, "maxRounds": 48, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "hanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "qishan", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 1, "unresolved": 1}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "shu", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "guanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "guanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "jieting", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jieting", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "caozhen", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "caozhen", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}]}, {"date": "2026-12-21", "kind": "baseline", "version": "v0.4", "baseline": "v0.3", "behavior": [{"tag": "v0.4", "changes": 190, "reversals": 36, "idle": 4, "shortages": 213, "assigned": 1581, "arrived": 244}, {"tag": "v0.3", "changes": 205, "reversals": 48, "idle": 6, "shortages": 131, "assigned": 1789, "arrived": 366}], "rules": "grain-4", "scenarioVersion": "7", "difficulty": 0, "aggression": 1, "seed": 87, "vary": true, "maxRounds": 48, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 1, "unresolved": 1}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "guanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jieting", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "caozhen", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}]}, {"date": "2026-12-21", "kind": "baseline", "version": "v0.4", "baseline": "v0.2", "behavior": [{"tag": "v0.4", "changes": 500, "reversals": 58, "idle": 6, "shortages": 261, "assigned": 3666, "arrived": 435}, {"tag": "v0.2", "changes": 208, "reversals": 367, "idle": 10, "shortages": 317, "assigned": 3409, "arrived": 358}], "rules": "grain-4", "scenarioVersion": "7", "difficulty": 0, "aggression": 1, "seed": 73, "vary": true, "maxRounds": 24, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "hanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}, {"scenario": "qishan", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}, {"scenario": "shu", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "guanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "guanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "jieting", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 2, "unresolved": 0}, {"scenario": "jieting", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "caozhen", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}, {"scenario": "caozhen", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}]}, {"date": "2026-12-20", "kind": "baseline", "version": "v0.3", "baseline": "v0.2", "rules": "grain-3", "scenarioVersion": "3", "difficulty": 0, "aggression": 1, "seed": 42, "vary": true, "maxRounds": 24, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "hanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}, {"scenario": "qishan", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 1, "unresolved": 1}, {"scenario": "shu", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}]}];
+const aiGuide={"command": ["从胜负条件到一条命令", ["假设守方要阻止对手连续占城三轮。战略层先判断哪座城丢失会导致战败。军团再决定哪队留守、哪队堵路、哪队能在倒计时结束前夺城。最终命令具体到部队、格子和动作。", "同一格在不同任务下价值不同。弓兵站在城后可能安全，却打不到攻城入口。复盘时先查任务目标，再查分配的阵位，最后查实际行动。三者中最先偏离预期的一步，决定应先检查哪段算法。"]], "strategy": ["目标如何排序", ["先按紧急标记分组，紧急目标排在前面。同组才比较分数。这样即使普通目标的分数更高，也无法靠加分越过紧急目标。", "＝目标分 = 延续奖励 + 目标价值 + 进攻奖励 − 0.021 × 路程 − 风险 × (1.5 − 进攻倾向)", "路程取己方各队到目标的最短距离中的最小值，最高按 999 计。风险的分母是己方总战力加 1，分子在防守时取周边压力，进攻时还要加守军。进攻奖励只在攻方计入，等于 0.55 × 进攻倾向。", "同等风险和任务类型下，多走 10 个距离单位要多扣 0.21 分。若远处目标只多值 0.15 分，近处目标仍领先 0.06 分。最近一队能到达，也可能后续主力赶不上。", "旧目标仍有效且不紧急时加 0.22 分。新目标只好 0.1 分时，原计划会继续执行。这种让切换门槛取决于当前状态的设计叫滞回（hysteresis）。紧急夺回任务优先级更高。", "增援另按抵达时间排序。继续原任务可减一轮排序成本，换线要加上重新集结、原战线受压和两地距离的代价。若敌军一轮内抵达或旧路已断，重新比较可行路线。可达且仍有需求的增援任务最多延续三轮再重评，目标失守或无法按期到达时提前复核。已经走过的距离属于沉没成本，关键在于从当前地点出发还要付出多少。"]], "corps": ["援军迟到一轮的代价", ["ETA 是预计抵达所需轮数。先加总两轮内能到的敌军估计战力，再比较最快援军和最快敌军的 ETA。用 clip(x, 1, 3) 把 x 限制在 1 至 3 之间。", "＝时间系数 = clip(援军 ETA − 敌军 ETA + 1, 1, 3)", "＝留守需求 = max(驻防下限, 向上取整(迫近战力 × 0.2 × 时间系数))", "假设部队平均满编 6,000，普通胜负关键城下限取 60%，即 3,600。后方补给源取 70%，其余非关键城下限为零。若迫近战力为 10,000，敌军一轮到、援军三轮到，需求为 6,000。援军提前一轮到，需求降至 4,000。双方同时到则由下限托住，仍需 3,600。", "需求是分兵依据。兵力不足、路径被堵或无法进城，都可能让实际守军低于这个数。", "比较坚守、协同解围、突围和撤退时，在独立的战力副本上向前算三轮。初始战力包含三格内的友军，援军到达时跳过已计入的部队。每轮加入抵达的敌军，解围分支再加入己方援军。缺粮时留在当地的战力乘 0.9。取双方战力较小值作为接触规模，坚守分支双方各损失接触规模的 12%。这些系数是简化假设，实际交战仍由战斗系统结算。", "＝解围分 = 0.7 × 按期到援分 + 0.3 × 迟到一轮分", "若两个结果是 2 与 −1，加权后得 1.1。这里的 0.3 是设计者给延误风险的权重，没有从样本估计。若把它提高到 0.5，结果降到 0.5。这种逐个改变参数观察选择是否翻转的方法叫敏感性分析。", "无可达退路或失守立即判负时排除撤退。无援时排除协同解围。比较备选时可在战报查看每轮双方战力、预计粮期和实际调动。"]], "awareness": ["威胁图如何计数", ["对每支敌军，先枚举可停留格，再把各停留格的射程合并。假设一支弓兵从三个位置都能射到桥头，它对桥头的集火计数只贡献 1。第二支部队也能打到，计数才变成 2。", "攻击威胁累加覆盖该格的战力，集火计数只数部队。两支弱队和一支强队可能有相同的总战力，却有不同的连续攻击机会。初级按千人取整估敌，按一格射程估算敌方覆盖，可能低估远射威胁。", "通道压力沿敌军到友城的递减距离路线累加，邻格越少，狭口权重越大。这是一条近似路线，遇到平行通道时可能漏掉另一条进攻方向。"]], "position": ["逐格分配与局部最优", ["前沿阻击、城下防御、侧翼反击的基准距离分别为 3、1、2。弓兵的目标距离减 1，最低为 1。偏离理想距离每单位扣 1.2 分，离来敌路线起点每单位扣 0.65 分，离本队每单位扣 0.16 分。", "相同条件下，南面来敌时，南口比北口距敌近 4 个单位，便多得 2.6 分。地形、通道、支援、集火和补给还会改变排序。军团为各方案依次分配空位，已分配的格子不能再选，缺一个位置扣 50 分。", "这种逐队取当前最高分的方法叫贪心分配。假设甲对桥头和山地打 9、8 分，乙打 8、2 分。甲先拿桥头，总分只有 11。甲让出桥头，总分可达 16。V0.4 在分配后尝试两两交换，只有双方合计提高才交换。这里的增益为 16 − 11 = 5。需要三队同时轮换才能提高的组合仍可能遗漏。"]], "joint": ["为什么先动的未必是主攻队", ["比较两条顺序。甲先打能立即造成伤害，乙先动则可能让出通道，使甲移到能攻击目标的格子。只有把第一步写入局面副本，再生成第二步，才能看到哪些动作变得可行。", "连续两次带攻击标记的动作命中同一目标格，后一步获得 0.15 集火加分。若同一队兑现上一步预估的后续攻击机会，搜索会扣回上一笔机会贡献的 80%，减少重复计分。最终只执行序列首步。"]], "scoring": ["从原始特征到加权和", ["效用 U 用来给合法动作排序。每个特征 x 表示一方面的得失，权重 w 决定这一项影响总分的幅度。Σ 表示把各项乘积相加。负特征乘正权重会拉低总分。", "＝U = Σᵢ wᵢ × xᵢ", "普通野外移动的目标特征取路程缩短量除以 5，再截断到 [−1, 1]，紧急任务随后翻倍。缩短 3 得 0.6，缩短 5 或 8 都得 1。截断让极长移动的收益有上限。进城另有修正。", "初级交战先把预计敌损减反击自损，再除以 500、四舍五入、乘 0.25。若敌损 1,300、自损 400，净收益项为 0.5。加上基础值 0.36，普通未击杀野战的交战特征为 0.86。击杀、攻城或保卫城口另计。", "权重大的一项未必贡献最大。要同时看输入尺度。效用可以超过 1，也可以为负，不能把 0.8 分理解成 80% 胜率。"]], "searchPlan": ["束搜索与折扣", ["束搜索（Beam Search）每层只保留得分最高的若干条序列。宽度决定留几条，深度决定向前看几个动作。每队先取前 k 个候选，再在各队之间筛选。节点和耗时预算也会提前终止搜索。", "＝首步价值 = 行动分 + 0.04 × 任务优先级", "＝扩展价值 = 已有价值 + 0.8ᵈ × (新行动分 + 集火奖励) − 机会修正", "d 从 1 开始，所以第二步乘 0.8，第三步乘 0.64。假设首步价值 A 为 1.2、B 为 1.0，次步分别得 0.2、0.8，无额外修正。两条序列得到 1.36 和 1.64。宽度为 1 时 B 已被剪掉，增加深度也找不回来。", "这里的深度计算己方动作。它能比较行动顺序，无法据此推断对手下一轮必然如何反击。"]], "trace": ["用战报定位一次误判", ["在战报里选定轮次、阵营、部队，导出压缩战报或 JSON。轮初计划是玩家先手时的预案，已下达表示敌方完成行动后的最新修订。先对照行动前快照确认归属、兵力和粮路，再找候选列表 candidates。目标格完全缺席时，检查移动范围、出城限制和任务约束。", "若目标格在列表中，比较 parts 各项和 score 单步分。单步最高分没有执行时，再看 sequence 的队伍顺序、任务优先级和 depth。reason 为 budget 表示触及搜索预算。最后把 expected 的损伤预测与行动后快照对照。"]], "evaluation": ["怎样读懂换边胜率", ["同一局面先让新版执一方，再交换阵营。若两局都是进攻方胜，新旧版本各赢一局。若新版两边都赢，这一对才给出更强的优势信号。比较不同版本时还要对齐规则、难度、轮数上限和初始部署。", "＝全场胜率 = 胜场 ÷ (胜场 + 负场 + 未决场)", "V0.3 对 V0.2 的首批 16 局中新版 8 胜、2 负、6 未决。全场胜率 50%，只看已决局则为 8 ÷ 10 = 80%。后者排除了 37.5% 的样本，容易忽略拖到上限的局面。未决也不同于规则判定的平局。", "这 16 局来自 8 组换边。同组共享开局，各剧本又来自同一地图族。重复相同种子能检查复现性，却不能增加独立局面的数量。比较稳定性时应增加新开局，并按换边组一起抽样。", "规则 grain-4.1 加入败军武将归城，双方都能重新任用归队武将。比较版本时固定规则，避免把武将流动造成的差异算作 AI 进步。", "在完全版中，歼灭对手的野战部队后仍须统一城市并清除其余部队。无行动轮数可能包含已无兵可调的回合。若一批对局全都未决，只能验证两套控制器能运行到上限，不能用这批数据判断哪一方更强。"]], "learning": ["权重、训练与泛化", ["当前权重由设计者设定。局内搜索改变这一手的选择，对局结束后权重保持原值。版本对战提供评测样本。训练还需要一个根据样本修改参数的过程。", "监督学习可以把局面作为输入，把专家选择的合法动作作为标签。模型给每个动作一个概率 p。交叉熵损失 −ln p 衡量模型给示范动作的概率有多低。概率从 0.25 升到 0.5，损失从约 1.386 降到 0.693。模仿得更像，仍需通过换边实战验证能否赢得更多。", "强化学习可以让策略与旧版本对战，按终局奖惩调整动作偏好。策略回答在当前局面选什么，价值函数估计从当前局面继续行动能得到多少回报。终局奖励传回早期动作时，很难区分胜利来自开局留守还是最后一次突击，这叫信用分配问题。", "泛化检验应按地图族划分开发集和留出集。同图改名、平移或换部署可以检验程序是否依赖特定标识，却仍共享地形结构。若反复看留出结果来调权重，这批地图就参与了开发，最终评测应另取未使用的地图族。"]]};
 function scoreLab(article){
  const w=aiReference.weights;
  const names={objective:'目标',combat:'交战',position:'位置',formation:'阵形',threat:'威胁',logistics:'补给',mobility:'机动',opportunity:'后续机会'};
- article.insertAdjacentHTML('beforeend','<h4>八项权重 · V0.3</h4>'+
+ article.insertAdjacentHTML('beforeend','<h4>八项权重 · V0.4</h4>'+
  table([['特征','权重','特征','权重'],...Object.keys(names).slice(0,4).map((k,i)=>{
   const j=Object.keys(names)[i+4];return [names[k],w[k],names[j],w[j]]
  })])+'<h4>试算 · 抢占路口还是绕行</h4><p>两条普通移动路线只比较目标和威胁，其余贡献相同。绕行缩短 2 个路程单位，威胁为 0。调整抢占路口的条件，观察两条路线何时交换排名。</p>'+
@@ -783,31 +798,36 @@ function evaluationHistory(){
  };
  return aiHistory.map(r=>{
   const rows=[];
+  const modes=new Set(r.rows.map(g=>g.full));
+  const scope=modes.size>1?'双模式':modes.has(true)?'完全版':'战斗版';
   for(const [split,label] of [['train','开发地图'],['holdout','留出地图']]){
    const group=r.rows.filter(g=>g.split===split);if(!group.length)continue;
    rows.push(result('<b>'+label+'</b>',group));
    for(const g of group)rows.push(result(esc(g.mapFamily==='qinchuan'?'秦川':g.mapFamily)+' · '+esc(title[g.scenario]||g.scenario)+' · '+(g.full?'完全':'战斗'),[g]))
   }
-  return '<h4>'+esc(r.version)+' 对 '+esc(r.baseline)+'　'+(r.kind==='training'?'训练评测':'基准对战')+'</h4><p>'+esc(r.date)+' · '+['初级','中级','高级'][r.difficulty]+' · 上限 '+r.maxRounds+' 轮 · 种子 '+r.seed+' · 规则 '+esc(r.rules)+'</p>'+
-   table([['地图与剧本','场次','胜','负','未决','新版胜率'],...rows])
+  return '<h4>'+esc(r.version)+' 对 '+esc(r.baseline)+'　'+(r.kind==='training'?'训练评测':'基准对战')+'</h4><p>'+esc(r.date)+' · '+['初级','中级','高级'][r.difficulty]+' · '+['保守','均衡','激进'][r.aggression]+' · '+scope+' · 上限 '+r.maxRounds+' 轮 · 种子 '+r.seed+' · 规则 '+esc(r.rules)+' · 剧本 '+esc(String(r.scenarioVersion))+'</p>'+
+   table([['地图与剧本','场次','胜','负','未决','新版胜率'],...rows])+
+    (r.behavior?fold('行动指标',table([['版本','改目标','原路返回','最长无行动','缺粮队次','到达占比'],
+     ...r.behavior.map(v=>[esc(v.tag),v.changes,v.reversals,v.idle+' 轮',v.shortages,v.assigned?(v.arrived*100/v.assigned).toFixed(1)+'%':'—'])])+
+     '<p>按轮初任务队次统计，已在目标据点的留守部队也计入到达。原路返回统计相邻两次移动，包含主动撤退。无行动包括已无部队可指挥的回合。各项合计会受对局长度影响。</p>'):'')
  }).join('')
 }
 function ai(){
  const config=aiReference.CONFIG;
- body.innerHTML=overview('两级指挥 · V0.3',[
+ body.innerHTML=overview('两级指挥 · V0.4',[
   ['战略',['战略规划','目标与资源','strategy'],['军团决策','任务与增援','corps']],
   ['军团',['战场认知','威胁与补给','awareness'],['阵位规划','落点与路线','position']],
   ['行动',['联合行动','落点、战法与顺序','joint'],['搜索与模拟','候选与副本','searchPlan']]
  ],[
   ['command','指挥体系','战略与军团两级指挥，军团统一选择具体落点、战法和行动顺序。','战略层分配战区资源，军团为每支部队下达行动命令。'],
   ['strategy','战略规划','按胜利条件、控制轮次、路程与压力确定攻守目标，分配资源和关键路线。','<a href="#scenario/playable">各战役胜利条件 →</a>'],
-  ['corps','军团决策','动态确定留守兵力与增援时限，比较前出、城下防守和侧击；目标失守时组织紧急夺回。','结合关键路线、威胁和余粮调整任务。'],
+  ['corps','军团决策','比较坚守、协同解围、突围与转守，核算援军时限。','结合关键路线、威胁和余粮调整任务。'],
   ['awareness','战场认知','汇总敌军移动、攻击与集火威胁，以及友军支援、通道和粮草预测。','行动后实时预计缺粮和断粮，粮草每方回合结算一次。'],
   ['position','阵位规划','按地形、通道、支援、威胁与补给比较落点，预留阵位避免争用。','出城时兼顾留守与解围。'],
   ['joint','联合行动','军团比较多队移动、战法和顺序，识别移动后攻击、集火与掩护机会。','执行前核验，局势变化时重规划。'],
   ['scoring','行动评分','综合目标、交战、位置、阵形、威胁、粮草、机动与行动机会。','进攻倾向和紧急程度影响评分。'],
   ['searchPlan','搜索与模拟','在副本中比较候选和顺序，只执行合法首步后再规划。','搜索不扣真实粮草，也不修改正式状态。'],
-  ['trace','决策记录','按轮次、阵营和部队查看行动与决策；JSON 包含状态快照、粮草和预测。','菜单导出或在结束时下载。'],
+  ['trace','决策记录','按轮次、阵营和部队查看行动与决策；JSON 包含状态快照、粮草和预测。','试玩可重看敌方计划，下载 gzip 或 JSON。'],
 
  ])+'<div class="notes"><article id="difficultyAI" tabindex="-1" style="grid-column:1/-1"><h3>难度设置</h3>'+
  table([['敌军参数','初级','中级','高级'],...['兵力倍率','初始经验修正','组织上限'].map((label,i)=>[label,...aiReference.levels.map(d=>[d.troops,d.xp,d.cap][i])]),
@@ -815,7 +835,7 @@ function ai(){
  ...[['移动候选','k'],['搜索宽度','width'],['行动深度','depth'],['同组部队','units'],['回合预算（毫秒）','ms']].map(([name,key])=>[name,...aiReference.budgets.map(b=>b[key])])])+
  '<p>进攻倾向独立设置。保守、均衡、激进分别取 '+config.aggression.join(' / ')+'，影响推进收益与风险权重。</p></article>'+
  '<article id="evaluation" tabindex="-1"><h3>版本评测</h3><p>同一部署交换阵营。新版胜率按全部场次计算，达到轮次上限的对局计入未决。开发地图与留出地图分开统计。</p>'+evaluationHistory()+'</article>'+
- '<article id="learning" tabindex="-1"><h3>机器学习</h3><p>V0.3 使用手工评分与局内搜索。监督学习、强化学习是后续研究方向。</p></article></div>';
+ '<article id="learning" tabindex="-1"><h3>机器学习</h3><p>V0.4 使用手工评分与局内搜索。监督学习、强化学习是后续研究方向。</p></article></div>';
  for(const [key,[title,paragraphs]] of Object.entries(aiGuide)){
   const card=body.querySelector('#'+key);
   card.classList.add('lesson');
@@ -954,7 +974,7 @@ function render(){
  body.querySelectorAll('.notes article,details:not(.lesson details)').forEach((e,j)=>{if(!e.id)e.id='ref'+j});
  if(q){
   const target=index[i].some(entry=>entry.key===q)?document.getElementById(q):i===3?$('#atlas'):null;
-  if(target){if(target.tagName==='DETAILS')target.open=true;if(target.matches('.lesson'))target.querySelector('details').open=true;target.scrollIntoView()}
+  if(target){if(target.tagName==='DETAILS')target.open=true;if(target.matches('.lesson'))target.querySelector('details:last-of-type').open=true;target.scrollIntoView()}
  }
 }
 $('#search').oninput=e=>{

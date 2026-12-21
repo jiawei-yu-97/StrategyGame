@@ -30,14 +30,21 @@ function summarize(report,kind,date,version,baseline){
   const trained=new Set(rows.filter(g=>g.split==='train').map(g=>g.mapFamily));
   assert(!rows.some(g=>g.split==='holdout'&&trained.has(g.mapFamily)));
  }
- return {date,kind,version,baseline,rules:report.rules,scenarioVersion:report.scenarioVersion,
+ const behavior=games.every(g=>g.changes&&g.reversals&&g.longestIdle&&g.shortages&&g.assigned&&g.arrived)?
+   [version,baseline].map((tag,j)=>{
+    const values=k=>games.map(g=>g[k][g.versions.indexOf(j?baseline:'current')]);
+    const sum=k=>values(k).reduce((a,b)=>a+b,0);
+    return {tag,changes:sum('changes'),reversals:sum('reversals'),idle:Math.max(...values('longestIdle')),
+     shortages:sum('shortages'),assigned:sum('assigned'),arrived:sum('arrived')}
+   }):undefined;
+ return {date,kind,version,baseline,behavior,rules:report.rules,scenarioVersion:report.scenarioVersion,
   difficulty:o.difficulty,aggression:o.aggression,seed:o.seed,vary:o.vary,maxRounds:o.maxRounds,rows}
 }
 if(require.main===module){
  const [file,kind,date,version,baseline]=process.argv.slice(2);
  const record=summarize(JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')),kind,date,version,baseline);
  const data=JSON.parse(fs.readFileSync(history,'utf8'));
- assert(!data.some(r=>r.version===version&&r.baseline===baseline&&r.kind===kind&&r.date===date&&r.difficulty===record.difficulty),'Duplicate evaluation');
+ assert(!data.some(r=>r.version===version&&r.baseline===baseline&&r.kind===kind&&r.date===date&&r.rules===record.rules&&r.difficulty===record.difficulty&&r.seed===record.seed&&r.maxRounds===record.maxRounds&&r.aggression===record.aggression),'Duplicate evaluation');
  data.unshift(record);fs.writeFileSync(history,JSON.stringify(data,null,2)+'\n');
 }
 module.exports=summarize;

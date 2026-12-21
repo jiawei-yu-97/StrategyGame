@@ -70,12 +70,41 @@ function startRealm(player=0,difficulty=1){
   army.push(u);assign(u,c.gov===actingGovernor?'':c.gov);c.gov=actingGovernor
  }
 }
-function settle(s){
- for(const t of transfers.filter(t=>t.s===s))if(!--t.left){
-  const c=towns.get(t.dest);
-  (c.s===s?c:towns.get(capital(s)))?.free.push(t.name)
+// Defeated officers regroup by hex distance, independently of army pathfinding.
+function regroupOfficer(s,name,origin,unit){
+ if(!name||name===actingGovernor||s<0||predicting)return;
+ const dest=[...towns.values()].filter(c=>c.s===s&&!isGate(c.p))
+  .sort((a,b)=>dist(origin,a.p)-dist(origin,b.p)||a.p-b.p)[0];
+ if(dest){
+  if(!dest.free.includes(name))dest.free.push(name);
+  historyLog.unshift(name+' · 归队于'+place(dest.p))
+ }else{
+  transfers.push({s,name,origin,unit,regroup:true});
+  historyLog.unshift(name+' · 等待归队')
  }
- transfers=transfers.filter(t=>t.left);
+ globalThis.BattleLog?.trace({type:'regroup',side:s,round,name,unit,origin,dest:dest?.p??null})
+}
+function releaseCommander(u){
+ if(predicting||u.hp>0||!generals[u.id])return;
+ const name=generals[u.id];
+ u.formerCommander=name;
+ assign(u,'');
+ regroupOfficer(u.s,name,u.home??u.p,u.id)
+}
+function resumeRegroup(s){
+ if(predicting||![...towns.values()].some(c=>c.s===s&&!isGate(c.p)))return;
+ const waiting=transfers.filter(t=>t.regroup&&t.s===s);
+ transfers=transfers.filter(t=>!t.regroup||t.s!==s);
+ for(const t of waiting)regroupOfficer(s,t.name,t.origin,t.unit)
+}
+function settle(s){
+ resumeRegroup(s);
+ for(const t of transfers.filter(t=>t.s===s&&!t.regroup))if(!--t.left){
+  const c=towns.get(t.dest);
+  if(c.s===s)c.free.push(t.name);
+  else regroupOfficer(s,t.name,t.dest)
+ }
+ transfers=transfers.filter(t=>t.regroup||t.left);
  for(const c of towns.values())if(c.s===s){
   if(isGate(c.p)){
    for(const u of stationed(c)){u.used=u.moved=false;trainUnit(c,u)}
@@ -117,7 +146,7 @@ function changeOffice(c,name,u){
 }
 function splitUnit(c,u,n){
  if(!Number.isInteger(n)||n<1||n>=u.hp||u.s!==c.s||!stationed(c).includes(u))return false;
- const part={...u,id:army.length,hp:n,max:n};delete part.delegation;
+ const part={...u,id:army.length,hp:n,max:n};part.carriedGrain=(u.carriedGrain||0)*n/u.hp;u.carriedGrain=(u.carriedGrain||0)-part.carriedGrain;delete part.delegation;
  u.hp-=n;u.max-=n;
  army.push(part);assign(part,'');
  return part
@@ -130,18 +159,19 @@ function canDeploy(c,u){
  return !!generals[u.id]&&!u.used&&stationed(c).includes(u)&&moves(sortiePreview(u)).some(a=>a.enter==null)
 }
 function trainUnit(c,u){
- if(!Grain.fed(u)){u.last='缺粮，暂停训练与休整';return}
+ const fraction=Math.max(0,1-(Grain.info(u).shortage||0));
  const b=c.build;
    const factor=1+u.t/250+b[5]*.15;
    u.credit=Math.min(7,u.credit+4-u.train);
    if(u.train===0||u.train<4&&u.credit>=4&&u.org>=60&&u.xp<rules.training){
+    if(fraction<1-1e-9){u.last='缺粮，暂停训练';return}
     u.credit-=4;
     if(u.xp<rules.training){u.xp=Math.min(rules.training,u.xp+factor/3);u.org=Math.max(0,u.org-5);u.last='训练'}
     else u.last='训练已满'
-   }else{u.org=Math.min(u.cap,u.org+Math.round(20*factor));u.last='休整'}
+   }else{u.org=Math.min(u.cap,u.org+Math.round(20*factor*fraction));u.last='休整'}
 }
 function trainingForecast(c,u){
- const sample={...u};
+ const sample={...u,grainInfo:Grain.preview(u)};
  for(let i=0;i<4;i++)trainUnit(c,sample);
  return {xp:(sample.xp-u.xp)/4,org:(sample.org-u.org)/4}
 }

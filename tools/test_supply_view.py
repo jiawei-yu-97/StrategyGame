@@ -9,6 +9,7 @@ with sync_playwright() as pw:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(Path('battle.html').resolve().as_uri())
         page.locator('#launch').click()
+        page.locator('#enemyPlan').evaluate('el => el.close()')
         page.select_option('#layers', label='补给线')
         assert '预计' in page.locator('#balance').inner_text()
         assert page.evaluate('''() => {

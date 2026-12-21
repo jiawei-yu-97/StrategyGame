@@ -18,7 +18,7 @@ function test(){
  const state=AIPlan.begin(1),ids=state.corps.flatMap(c=>c.unitIds);
  assert.equal(ids.length,new Set(ids).size);
  assert.equal(ids.length,army.filter(u=>u.hp&&u.s===1).length);
- assert(state.missions.length&&state.trace.some(e=>e.defense?.every(c=>c.alternatives.length===3)));
+ assert(state.missions.length&&state.trace.some(e=>e.defense?.every(c=>c.alternatives.some(x=>x.scheme==="hold")&&c.alternatives.every(x=>Number.isFinite(x.score)))));
  const step=AIPlan.next(1);assert(step);assert.equal(step.u.s,1);
  assert(legalAction(step.u,step.a));
  act(step.u,step.a);AIPlan.after(step.u,step.a);

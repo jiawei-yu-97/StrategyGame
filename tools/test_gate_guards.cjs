@@ -6,10 +6,16 @@ for(const id of ['hanzhong','qishan','shu','jiang'])for(const full of ['', '&ful
  init();
  const key=scenario?scenarioId:'hanzhong';
  for(const [name,hp] of Object.entries(gateGuards[key])){
-  init();
+  initField();const commander=towns.get(anchor(name)).gov;init();
   const c=towns.get(anchor(name)),u=stationed(c).find(u=>u.id>=roster.length);
+  if(campaign&&!exits.get(c.p).length){
+   assert(!u);
+   const relocated=army.find(v=>v.id>=roster.length&&generals[v.id]===commander);
+   assert(relocated&&relocated.hp===hp&&!isGate(relocated.home)&&towns.get(relocated.home).s===c.s,name);
+   continue
+  }
   assert(u,name);assert.equal(u.hp,hp);assert.equal(c.res,0);
-  assert.equal(generals[u.id],districts[key][name]?.[1]??scenario.governors[0]);
+  assert.equal(generals[u.id],commander);
   assert.equal(c.gov,actingGovernor);
   assert.equal(cityStrength(c)>=hp,true);
   assert(defenders(c).parts.some(part=>part.u===u));

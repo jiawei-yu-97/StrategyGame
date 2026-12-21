@@ -147,11 +147,26 @@ const objectiveText=scenario?.objectiveText||scenario&&(invasion?'刘备军攻�
 // Scenario rules expose roles and live progress. Controllers never need map or scenario names.
 function victoryObjectives(){
  const goals=battleObjectives();
+ // Field armies can outlive their last garrison. Give both controllers a
+ // reachable pursuit objective without changing the victory check.
+ for(const s of [0,1])if(!goals.some(g=>g.side===s||g.type==='hold')){
+  const enemy=living(1-s);
+  if(!enemy.length)continue;
+  const range=c=>Math.min(...enemy.map(u=>dist(u.p,c.p)));
+  const target=[...towns.values()].sort((a,b)=>range(a)-range(b))[0];
+  if(target)goals.push({side:s,type:'clear',p:target.p})
+ }
  if(!campaign)return goals;
  // 已达成或逾期的战役目标退出规划，随后拓展至尚未统一的城市与守军。
  const active=goals.filter(g=>g.type==='hold'?held<g.required&&(!g.limit||round<=g.limit):g.type==='defend'?round<=scenario.limit:towns.get(g.p).s!==g.side);
  for(const s of [0,1])if(!active.some(g=>g.side===s)){
-  for(const c of towns.values())if(c.s!==s&&(!isGate(c.p)||cityStrength(c)))active.push({side:s,type:'clear',p:c.p})
+  for(const c of towns.values())if(c.s!==s&&(!isGate(c.p)||cityStrength(c)))active.push({side:s,type:'clear',p:c.p});
+  if(!active.some(g=>g.side===s)){
+   const remaining=army.filter(u=>u.hp&&u.s!==s);
+   const range=c=>Math.min(...remaining.map(u=>dist(u.p,c.p)));
+   const target=[...towns.values()].sort((a,b)=>range(a)-range(b))[0];
+   active.push({side:s,type:'clear',p:target.p})
+  }
  }
  return active
 }
@@ -397,7 +412,7 @@ function stats(u){
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
 }
-function merge(u,v){reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
+function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>.8+.004*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v?rules.match[u.k][v.k]:1;
@@ -519,9 +534,11 @@ function act(u,a,delegated=false){
  historyLog.unshift(round+' · '+tag(u)+' '+describe(u,a));
  u.used=true;
  if(a.path){
+  const origin=u.home==null?null:towns.get(u.home);
+  if(origin&&!isGate(origin.p)&&a.enter==null){const amount=Math.min(Math.max(0,origin.grain-origin.pop*Grain.config.civilian-(cityStrength(origin)-u.hp)*Grain.config.garrison),Math.max(0,u.hp*Grain.config.field*(u.k===1?2:3)-(u.carriedGrain||0)));origin.grain-=amount;u.carriedGrain=(u.carriedGrain||0)+amount}
   u.previousCell=u.p;u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
-   u.home=u.p=a.enter
+   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot&&!isGate(a.enter)){depot.grain+=u.carriedGrain||0;u.carriedGrain=0}
   }else{
    u.p=a.to;u.used=false;
    u.used=!options(u).some(b=>b.label)
@@ -533,8 +550,9 @@ function act(u,a,delegated=false){
  }else if(a.siege!=null)resolveSiege(u,a);
  else if(a.label){
   const v=at(a.to);
-  v.hp-=a.damage;u.hp-=a.counter;v.org-=a.loss;u.org-=a.self;
-  v.xp+=u.hp?1:2;u.xp+=v.hp?1:2
+  const oldV=v.hp,oldU=u.hp;v.hp-=a.damage;u.hp-=a.counter;v.carriedGrain=(v.carriedGrain||0)*Math.max(0,v.hp)/oldV;u.carriedGrain=(u.carriedGrain||0)*Math.max(0,u.hp)/oldU;v.org-=a.loss;u.org-=a.self;
+  v.xp+=u.hp?1:2;u.xp+=v.hp?1:2;
+  releaseCommander(v);releaseCommander(u)
  }else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(25*recover(u)));
  else if(a.kind===8)u.xp=Math.min(rules.training,u.xp+1/3);
  refresh();
@@ -542,7 +560,9 @@ function act(u,a,delegated=false){
 }
 function begin(s){
  side=s;
+ const fedUnits=army.filter(u=>u.s===s&&u.hp>0);
  const grainResult=Grain.settle(s);if(!grainResult)return;
+ for(const u of fedUnits)if(!u.hp)releaseCommander(u);
  settle(s);
  const updates=living(s).map(u=>[u,Grain.fed(u)?Math.round(10*recover(u)):0]);
  for(const [u,gain] of updates){

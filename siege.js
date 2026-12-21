@@ -54,18 +54,25 @@ function resolveSiege(u,a){
   const casualties=Math.round(remaining*t.hp/hp);
   remaining-=casualties;hp-=t.hp;
   if(t.u){
-   t.u.hp-=casualties;t.u.org=Math.max(0,t.u.org-a.loss);t.u.xp+=a.counter===u.hp?2:1;
-   if(!t.u.hp&&generals[t.u.id])c.free.push(generals[t.u.id])
+   t.u.carriedGrain=(t.u.carriedGrain||0)*(1-casualties/t.u.hp);t.u.hp-=casualties;t.u.org=Math.max(0,t.u.org-a.loss);t.u.xp+=a.counter===u.hp?2:1;
   }else{
    c.res-=casualties;c.reserveOrg=Math.max(0,c.reserveOrg-a.loss)
   }
  }
- u.hp-=a.counter;u.org-=a.self;if(cityStrength(c)){u.xp++;return}
+ u.carriedGrain=(u.carriedGrain||0)*(1-a.counter/u.hp);u.hp-=a.counter;u.org-=a.self;
+ if(cityStrength(c)){
+  u.xp++;releaseCommander(u);
+  for(const {u:guard} of g.parts)if(guard)releaseCommander(guard);
+  return
+ }
  u.xp+=2;
  const former=c.s;
  c.s=u.s;c.pros*=.6+u.poli*.0025;c.reserveOrg=caps[u.s];
- const refuge=former<0?null:towns.get(capital(former));
- if(refuge)refuge.free.push(...c.free,...(c.gov!==actingGovernor?[c.gov]:[]));
+ // Resolve ownership first so the fallen city cannot receive the defenders.
+ for(const name of [...c.free,c.gov])regroupOfficer(former,name,c.p);
+ for(const {u:guard} of g.parts)if(guard)releaseCommander(guard);
  c.free=[];c.gov=actingGovernor;c.policyRound=c.buildRound=0;
- historyLog.unshift(tag(u)+' 攻占'+place(c.p))
+ resumeRegroup(u.s);
+ historyLog.unshift(tag(u)+' 攻占'+place(c.p));
+ releaseCommander(u)
 }

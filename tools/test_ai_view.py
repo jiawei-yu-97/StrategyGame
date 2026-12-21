@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import gzip
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
@@ -25,6 +26,9 @@ def battle(browser, base, width, full):
     assert "1.2" in page.locator("#brief").inner_text()
     page.select_option("#aggression", index=0)
     page.locator("#launch").click()
+    assert page.locator("#enemyPlan").is_visible()
+    assert "轮初计划" in page.locator("#enemyPlan h2").inner_text()
+    page.locator("#enemyPlan").evaluate("el => el.close()")
     assert page.evaluate("AIPlan.state.aggression===0 && AIPlan.state.difficulty===2 && caps[1]===115")
 
     assert page.locator("#map").is_visible()
@@ -38,7 +42,10 @@ def battle(browser, base, width, full):
     assert saved["towns"] and saved["army"] and "ai" in saved
     with page.expect_download() as download:
         page.click("#traceGame")
-    trace = json.loads(Path(download.value.path()).read_text(encoding="utf-8"))
+    trace = json.loads(gzip.decompress(Path(download.value.path()).read_bytes()))
+    with page.expect_download() as plain:
+        page.click("#traceJson")
+    assert json.loads(Path(plain.value.path()).read_text(encoding="utf-8")) == trace
     assert trace["metadata"] and trace["snapshots"] and isinstance(trace["events"], list)
     assert trace["metadata"]["player"] == saved["player"]
     # Exercise the long-game storage path without generating a huge artificial log.
@@ -59,6 +66,11 @@ def battle(browser, base, width, full):
     assert page.locator("#map").is_visible()
     restored = page.evaluate("JSON.parse(JSON.stringify({towns:[...towns],army,ai:AIPlan.state}))")
     assert all(restored[k] == saved[k] for k in restored)
+    assert not page.locator("#enemyPlan").is_visible()
+    page.click("#menu")
+    page.click("#reviewEnemyPlan")
+    assert "轮初计划" in page.locator("#enemyPlan h2").inner_text()
+    page.locator("#enemyPlan").evaluate("el => el.close()")
     page.click("#government")
     assert page.locator(".grainPanel").is_visible()
     assert page.get_by_role("button", name="购买粮草").is_visible()
@@ -74,6 +86,12 @@ def battle(browser, base, width, full):
       paintBattleLog();
     }""")
     page.click('#menu')
+    officer = page.evaluate('''() => {
+      const u=army.find(u=>u.s===player&&u.hp&&generals[u.id]);
+      const name=generals[u.id];u.hp=0;releaseCommander(u);paintBattleLog();
+      return name;
+    }''')
+    assert officer + ' · 归队于' in page.inner_text('#log')
     page.select_option('#logRound', '11')
     page.select_option('#logSide', '0')
     page.select_option('#logUnit', '0')
@@ -83,11 +101,37 @@ def battle(browser, base, width, full):
     page.evaluate("finish(0, '测试结束')")
     with page.expect_download() as download:
         page.click('#downloadBattleLog')
-    final = json.loads(Path(download.value.path()).read_text(encoding='utf-8'))
+    final = json.loads(gzip.decompress(Path(download.value.path()).read_bytes()))
     assert final['metadata'] and final['snapshots']
     assert any(e.get('type') == 'result' and e.get('reason') == '测试结束' for e in final['events'])
     assert not errors, errors
     context.close()
+
+
+def observe(browser, base):
+    page = browser.new_page(viewport={"width": 375, "height": 812}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/battle.html")
+    page.select_option("#faction", index=1)
+    page.select_option("#difficulty", index=0)
+    page.click("#launch")
+    page.wait_for_selector("#enemyPlan[open]", timeout=60000)
+    assert "已下达" in page.inner_text("#enemyPlan h2")
+    assert page.evaluate("lastEnemyPlan.plan.revision === AIPlan.state.sides[0].revision")
+    page.locator("#enemyPlan button").click()
+    page.click("#menu")
+    page.uncheck("#showEnemyPlan")
+    page.click("#hideSheet")
+    page.evaluate("showEnemyPlan(true)")
+    assert not page.locator("#enemyPlan").is_visible()
+    page.goto(base + "/battle.html?release")
+    page.click("#launch")
+    assert not page.locator("#enemyPlan").is_visible()
+    page.click("#menu")
+    assert not page.locator("#observerControls").is_visible()
+    assert not errors, errors
+    page.close()
 
 
 def design(browser, base, width):
@@ -128,6 +172,9 @@ def design(browser, base, width):
     page.goto(base + "/design.html#ai/evaluation")
     page.wait_for_selector("#evaluation table")
     assert "v0.3 对 v0.2" in page.inner_text("#evaluation")
+    assert "v0.4 对 v0.3" in page.inner_text("#evaluation")
+    page.locator("#evaluation details summary").filter(has_text="行动指标").first.click()
+    assert "原路返回" in page.inner_text("#evaluation")
     assert "开发地图" in page.inner_text("#evaluation")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.goto(base + "/design.html#ai/position")
@@ -161,6 +208,7 @@ if __name__ == "__main__":
                     battle(browser, base, width, full)
                 design(browser, base, width)
                 print(f"Passed {width}px", flush=True)
+            observe(browser, base)
             browser.close()
     finally:
         server.shutdown()
