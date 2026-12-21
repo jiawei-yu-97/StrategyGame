@@ -139,17 +139,19 @@ const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].fi
 assert.equal(new Set(people).size,people.length);
 assert(people.every(n=>officers[n]));
 assert.deepEqual([0,1].map(s=>{
- const team=army.filter(u=>u.s===s);
+ const team=army.filter(u=>u.s===s&&u.id<roster.length);
  return [team.length,team.reduce((n,u)=>n+u.hp,0)]
 }),expected[scenarioId]);
 for(const c of towns.values()){
  assert(c.s>=0);
  if(!isGate(c.p))assert(c.res>=1000,place(c.p));
- if(!isGate(c.p)||c.res)assert(officers[c.gov]);
- else assert.equal(c.gov,actingGovernor);
- if(isGate(c.p))assert.equal(c.res,gateGuards[scenarioId][place(c.p)]??0)
+ if(!isGate(c.p))assert(officers[c.gov]);
+ if(isGate(c.p)){
+  assert.equal(c.res,0);
+  assert.equal(stationed(c).filter(u=>u.id>=roster.length).reduce((n,u)=>n+u.hp,0),gateGuards[scenarioId][place(c.p)]??0)
+ }
 }
-assert(army.every(u=>campaign===(u.home!=null)));
+assert(army.filter(u=>u.id<roster.length).every(u=>campaign===(u.home!=null)));
 if(!invasion)for(const name of ['成都','涪县','江州','阳平关'])assert.equal(towns.get(anchor(name)).s,0);
 assert(army.every(u=>u.home!=null?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
 assert(!result());

@@ -15,7 +15,7 @@
   configure(fn){provider=fn},
   start(metadata,state){
    const initial=state??provider?.();pending=null;
-   record={version:1,metadata:copy(metadata??{game:'0.3',rules:'grain-3',map:'qinchuan-10km-v2',scenarioVersion:'3',
+   record={version:1,metadata:copy(metadata??{game:'0.3',rules:'grain-3',map:'qinchuan-10km-v2',scenarioVersion:'4',
     scenarioId:initial?.scenarioId,campaign:initial?.campaign,player:initial?.player,aiVersion:initial?.legacy?'legacy':initial?.ai?.version,
     difficulty:initial?.ai?.difficulty,aggression:initial?.ai?.aggression,seed:null}),snapshots:[],events:[]};
    if(initial)api.snapshot(initial,'initial')

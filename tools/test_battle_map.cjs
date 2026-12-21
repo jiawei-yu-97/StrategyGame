@@ -17,7 +17,7 @@ function check(open=false){
  assert.equal(locations[gate],'阳平关');
  assert.equal(land[gate],'关隘');
  assert(sources.every(i=>exits.get(gate).some(j=>distances(exits.get(i))[j]!=null)));
- assert(army.every(u=>campaign?towns.get(u.home)?.s===u.s:pass(u.p)&&lines[u.s][u.p]));
+ assert(army.every(u=>campaign||isGate(u.home)?towns.get(u.home)?.s===u.s:pass(u.p)&&lines[u.s][u.p]));
  if(campaign){
   const u=army[0];u.home=null;u.k=2;
   const hit=new Set();
@@ -50,12 +50,13 @@ function check(open=false){
   init()
  }
  const fort=towns.get(gate),attacker=army[0];
- assert.equal(fort.gov,'夏侯尚');assert.equal(cityStrength(fort),3000);
+ const guard=stationed(fort)[0];
+ assert.equal(generals[guard.id],'夏侯尚');assert.equal(fort.res,0);assert.equal(cityStrength(fort),3000);
  attacker.home=null;attacker.p=exits.get(gate)[0];refresh();
  const assault=options(attacker).find(a=>a.siege===gate);
  assert.equal(assault.label,'攻关');assert(assault.counter>0);
- act(attacker,assault);assert.equal(fort.res,3000-assault.damage);
- assert.equal(fort.s,1);begin(1);assert.equal(fort.res,3000-assault.damage);
+ act(attacker,assault);assert.equal(guard.hp,3000-assault.damage);
+ assert.equal(fort.s,1);begin(1);assert.equal(guard.hp,3000-assault.damage);
  for(const p of [gate,anchor('江州')]){
   init();
   const [u,v]=army;army=[u,v];

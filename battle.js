@@ -230,7 +230,7 @@ const roster=[
  ['王平',1,'长安',0,6000,82,75,78,58,1]
 ];
 // 城关配置为战役推演，未参与主战的将领分任地方长官。
-// 固定守军使用城防预备役结算，不占野战编制。未列出的关隘没有固定守军。
+// 固定守军以驻军部队表示。未列出的关隘没有固定守军。
 const gateGuards={
  hanzhong:{阳平关:3000,剑门关:1000},
  qishan:{阳平关:1500,子午关:2000},
@@ -284,7 +284,7 @@ const difficulties=[
 ];
 const capital=s=>towns.get(sources[s]).s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function init(player=0,difficulty=1){
- initField(player,difficulty);startRealm();Grain.init();refresh();globalThis.BattleLog?.start();begin(0)
+ initField(player,difficulty);startRealm(player,difficulty);Grain.init();refresh();globalThis.BattleLog?.start();begin(0)
 }
 function initField(player=0,difficulty=1){
  towns=new Map();
@@ -302,7 +302,7 @@ function initField(player=0,difficulty=1){
   const district=districts[key][name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
-  if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:gateGuards[key][name]??0,gear:[0,0,0],build:[0,0,0,0,0,0]})
+  if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]})
  }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
   const d=difficulties[s===player?1:difficulty];

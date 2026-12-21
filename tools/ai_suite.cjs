@@ -58,7 +58,7 @@ function main(){
  }
  const grouped=[...groups.values()].map(g=>({...g,versions:Object.fromEntries(Object.entries(g.versions).map(([k,v])=>[k,finalize(v)]))}));
  const macro=Object.fromEntries(['train','holdout'].map(split=>[split,grouped.filter(g=>g.split===split)]).filter(([,gs])=>gs.length).map(([split,gs])=>[split,Object.fromEntries([opts.a,opts.b].map(v=>[v,Object.fromEntries(['winRate','lossRate','unresolvedRate','meanCasualties','meanRounds','meanSeconds'].map(metric=>[metric,gs.reduce((n,g)=>n+g.versions[v][metric],0)/gs.length]))]))]));
- console.log(JSON.stringify({activeMap:map,rules:'grain-3',scenarioVersion:'3',aiVersion:'0.3',options:opts,groups:grouped,macro,games},null,2));
+ console.log(JSON.stringify({activeMap:map,rules:'grain-3',scenarioVersion:'4',aiVersion:'0.3',options:opts,groups:grouped,macro,games},null,2));
 }
 module.exports={validate};
 if(require.main===module)try{main()}catch(e){console.error(e.message);process.exitCode=1}

@@ -36,12 +36,20 @@ function assign(u,name){
  const v=officers[name];
  Object.assign(u,{t:v?.command||0,w:v?.strength||0,int:v?.intelligence||0,poli:v?.politics||0})
 }
-function startRealm(){
+function startRealm(player=0,difficulty=1){
  transfers=[];generals.length=roster.length;
  policies=[0,1].map(()=>({tax:20,draft:5,training:2}));
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
+ }
+ const guards=gateGuards[scenario?scenarioId:'hanzhong'];
+ for(const c of towns.values())if(isGate(c.p)){
+  const base=guards[siteAt.get(c.p).name];
+  if(!base||c.s<0)continue;
+  const d=difficulties[c.s===player?1:difficulty],hp=Math.round(base*d.troops);
+  const u={id:army.length,s:c.s,k:0,hp,max:hp,xp:Math.max(0,d.xp),org:d.cap,cap:d.cap,p:c.p,home:c.p,defendedSite:c.p,train:2,credit:0,hungry:0,used:false,moved:false};
+  army.push(u);assign(u,c.gov===actingGovernor?'':c.gov);c.gov=actingGovernor
  }
 }
 function settle(s){

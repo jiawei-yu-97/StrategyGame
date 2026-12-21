@@ -129,10 +129,10 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=02"><script src="officers.js?v=03"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=03"></script>
-<script src="battle.js?v=03-pass"></script><script src="battle-art.js?v=03"></script>
+<script src="battle.js?v=03-guards"></script><script src="battle-art.js?v=03"></script>
 <link rel="stylesheet" href="game-ui.css"><link rel="stylesheet" href="policy.css?v=art03">
 <script src="grain.js?v=03"></script><script src="ai-tactics.js?v=03"></script><script src="ai-economy.js?v=03"></script><script src="ai-plan.js?v=03"></script>
-<script src="domestic.js?v=03"></script><script src="siege.js?v=03"></script>
+<script src="domestic.js?v=03-guards"></script><script src="siege.js?v=03"></script>
 <script src="game-ui.js?v=03"></script><script src="policy.js?v=03"></script><script src="court.js?v=03"></script>
 <script>
 'use strict';
@@ -484,11 +484,16 @@ function offerDelegation(target){
  }
  const destination=towns.get(target);
  const tip=destination?(destination.s===player?'抵达后进驻。':'抵达城关外围后停下，不自动攻城。'):'';
- ask('委托行军至'+marchName(target)+'？','每次结束回合时自动寻路，只用普通行军。'+tip+'手动执行行动会取消委托。','确定',()=>{
-  army[u.id].delegation={target};
+ ask('委托行军至'+marchName(target)+'？','立即按普通行军行动，后续每次结束回合时自动寻路。'+tip+'手动执行行动会取消委托。','确定',async()=>{
+  const unit=army[u.id];
+  unit.delegation={target};
   BattleLog.trace({type:'order',round,side,unit:u.id,target,description:'委托行军至'+marchName(target)});
   historyLog.unshift(round+' · '+tag(u)+' 委托 → '+marchName(target));
-  clearSelection()
+  busy=true;clearSelection();
+  const action=delegatedMove(unit);
+  if(action)await execute(unit,action,true);
+  else if(unit.delegation)historyLog.unshift(tag(unit)+' · 路线受阻，下回合重试');
+  busy=false;paint()
  });
  return true
 }
@@ -801,4 +806,4 @@ if(scenario){
 function rationSource(u){return previewFood(u).sources.filter(x=>x.amount>0).map(x=>place(x.city)+' '+Math.round(x.amount)).join('、')||'无'}
 mountRealm();
 setup()
-</script><script src="battle-log.js?v=03"></script><script src="campaign-save.js?v=03"></script></html>
+</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=03"></script></html>

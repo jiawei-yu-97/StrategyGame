@@ -44,12 +44,13 @@ function game(opts,snapshot){
  initField(0,1);startRealm();Grain.init();refresh();
  if(opts.vary){
   for(const u of army){
+   if(u.home!=null)continue;
    const original=u.p, occupied=new Set(army.filter(v=>v!==u&&v.hp).map(v=>v.p));
    const candidates=[original,...near[original].filter(p=>pass(p)&&!occupied.has(p))];
    const start=Math.floor(Math.random()*candidates.length);
    for(let i=0;i<candidates.length;i++){
     u.p=candidates[(start+i)%candidates.length];refresh();
-    if(army.every(v=>!v.hp||lines[v.s][v.p]))break;
+    if(army.every(v=>!v.hp||v.home!=null||lines[v.s][v.p]))break;
     u.p=original;
    }
    refresh();

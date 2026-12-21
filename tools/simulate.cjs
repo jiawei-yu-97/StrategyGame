@@ -33,7 +33,7 @@ function simulate(){
  assert(!lines[1][target]?.includes(cut));
  init();
  for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),50000);
- assert(army.every(u=>pass(u.p)&&lines[u.s][u.p]));
+ assert(living(0).concat(living(1)).every(u=>pass(u.p)&&lines[u.s][u.p]));
  const [u,v,w]=army;
  army=[u,v,w];
  Object.assign(u,{p:pos(15,14),k:0,w:100,hp:3000,xp:0});
@@ -76,7 +76,7 @@ function simulate(){
   init(player,d);
   assert.equal(living(1-player).reduce((n,u)=>n+u.hp,0),[40000,50000,60000][d]);
   for(const path of army.map(u=>lines[u.s][u.p]))for(let i=1;i<path.length;i++)if(i>1)assert.equal(dist(path[i-1],path[i]),1);
-  for(const u of army){
+  for(const u of army.filter(u=>u.home==null)){
    assert(pass(u.p)&&towns.get(lines[u.s][u.p][0]).s===u.s);
    assert.equal(u.xp,Math.max(0,roster[u.id][9]+(u.s===player?0:difficulties[d].xp)));
    assert.equal(u.cap,u.s===player?100:difficulties[d].cap);
