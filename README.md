@@ -6,7 +6,7 @@ AI V0.3 由战略与军团两级指挥。开局可选难度和独立的进攻倾
 
 菜单中的战报可按轮次、阵营、部队筛选。对局中点「导出决策记录」，结束时点「下载战报」，获得包含双方行动、候选评分、粮草、版本和快照的未压缩 JSON。己方回合可保存，重开同一剧本和模式继续。V0.3 使用独立的存档位置，保留旧版数据。
 
-离线请保留所有运行脚本，包括 grain.js、ai-plan.js、ai-tactics.js、ai-economy.js、battle-log.js 和 campaign-save.js。战役 URL 添加 legacy 可使用旧单队 AI。运行 node tools/simulate.cjs --rules-only 和 tools/test_*.cjs 检查规则。参见[配对模拟与快照复盘](tools/ai_compare.md)，V0.2 基准保存在 tools/ai-baselines。界面检查用 Playwright 和 Chrome 运行 tools/test_ai_view.py、tools/test_supply_view.py 和 tools/test_combat_view.py。
+离线请保留所有运行脚本，包括 grain.js、ai-plan.js、ai-tactics.js、ai-economy.js、battle-log.js 和 campaign-save.js。战役 URL 添加 legacy 可使用旧单队 AI。运行 node tools/simulate.cjs --rules-only 和 tools/test_*.cjs 检查规则。参见[配对模拟与快照复盘](tools/ai_compare.md)，V0.2 基准保存在 tools/ai-baselines。[跨剧本评测与训练归档](tools/ai_suite.md)对应[工作台版本评测](design.html#ai/evaluation)。界面检查用 Playwright 和 Chrome 运行 tools/test_ai_view.py、tools/test_supply_view.py 和 tools/test_combat_view.py。
 
 秦川另有出师北伐、刘备入蜀和姜维北伐（254 年），各含战斗版和完全版。入口使用 battle.html?scenario=qishan、shu 或 jiang，追加 &full 进入完全版。共享汉中资源和 officers.js，剧本参数在 battle.js。
 

@@ -41,6 +41,8 @@ def declaration(file, name):
     return re.search(r'const '+name+r'\s*=.*?;',source,re.S)[0]
 ai_config = '\n'.join([declaration('ai-plan.js','CONFIG'), declaration('ai-tactics.js','budgets'),
                         declaration('ai-tactics.js','weights'), declaration('battle.js','difficulties'), 'return {CONFIG,budgets,weights,levels:difficulties}'])
+history = json.loads((root/'docs/ai/benchmark-history.json').read_text(encoding='utf8'))
+template = template.replace('@@AI_HISTORY@@',json.dumps(history,ensure_ascii=False).replace('<',r'\u003c'))
 html = template.replace('@@AI_CONFIG@@',ai_config).replace('@@RULES@@',rules).replace('@@DATA@@',payload).replace('@@FIELD@@',field)
 (root/'design.html').write_text(html,encoding='utf-8')
 print(len(officers), 'generals')

@@ -1,0 +1,89 @@
+[
+  {
+    "date": "2026-12-20",
+    "kind": "baseline",
+    "version": "v0.3",
+    "baseline": "v0.2",
+    "rules": "grain-3",
+    "scenarioVersion": "3",
+    "difficulty": 0,
+    "aggression": 1,
+    "seed": 42,
+    "vary": true,
+    "maxRounds": 24,
+    "rows": [
+      {
+        "scenario": "hanzhong",
+        "full": false,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 1,
+        "losses": 0,
+        "unresolved": 1
+      },
+      {
+        "scenario": "hanzhong",
+        "full": true,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 0,
+        "losses": 0,
+        "unresolved": 2
+      },
+      {
+        "scenario": "qishan",
+        "full": false,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 2,
+        "losses": 0,
+        "unresolved": 0
+      },
+      {
+        "scenario": "qishan",
+        "full": true,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 1,
+        "losses": 0,
+        "unresolved": 1
+      },
+      {
+        "scenario": "shu",
+        "full": false,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 0,
+        "losses": 1,
+        "unresolved": 1
+      },
+      {
+        "scenario": "shu",
+        "full": true,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 1,
+        "losses": 0,
+        "unresolved": 1
+      },
+      {
+        "scenario": "jiang",
+        "full": false,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 1,
+        "losses": 1,
+        "unresolved": 0
+      },
+      {
+        "scenario": "jiang",
+        "full": true,
+        "split": "train",
+        "mapFamily": "qinchuan",
+        "wins": 2,
+        "losses": 0,
+        "unresolved": 0
+      }
+    ]
+  }
+]

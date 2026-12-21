@@ -297,6 +297,24 @@ function talent(query=''){
 const aiReference=(()=>{
  @@AI_CONFIG@@
 })();
+const aiHistory=@@AI_HISTORY@@;
+function evaluationHistory(){
+ const title={hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
+ const result=(label,rows)=>{
+  const sum=k=>rows.reduce((n,g)=>n+g[k],0),win=sum('wins'),loss=sum('losses'),draw=sum('unresolved'),n=win+loss+draw;
+  return [label,n,win,loss,draw,(win*100/n).toFixed(1)+'%']
+ };
+ return aiHistory.map(r=>{
+  const rows=[];
+  for(const [split,label] of [['train','开发地图'],['holdout','留出地图']]){
+   const group=r.rows.filter(g=>g.split===split);if(!group.length)continue;
+   rows.push(result('<b>'+label+'</b>',group));
+   for(const g of group)rows.push(result(esc(g.mapFamily==='qinchuan'?'秦川':g.mapFamily)+' · '+esc(title[g.scenario]||g.scenario)+' · '+(g.full?'完全':'战斗'),[g]))
+  }
+  return '<h4>'+esc(r.version)+' 对 '+esc(r.baseline)+'　'+(r.kind==='training'?'训练评测':'基准对战')+'</h4><p>'+esc(r.date)+' · '+['初级','中级','高级'][r.difficulty]+' · 上限 '+r.maxRounds+' 轮 · 种子 '+r.seed+' · 规则 '+esc(r.rules)+'</p>'+
+   table([['地图与剧本','场次','胜','负','未决','新版胜率'],...rows])
+ }).join('')
+}
 function ai(){
  const config=aiReference.CONFIG;
  body.innerHTML=overview('两级指挥 · V0.3',[
@@ -313,12 +331,13 @@ function ai(){
   ['scoring','行动评分','综合目标、交战、位置、阵形、威胁、粮草、机动与行动机会。','进攻倾向和紧急程度影响评分。'],
   ['searchPlan','搜索与模拟','在副本中比较候选和顺序，只执行合法首步后再规划。','搜索不扣真实粮草，也不修改正式状态。'],
   ['trace','决策记录','按轮次、阵营和部队查看行动与决策；JSON 包含状态快照、粮草和预测。','菜单导出或在结束时下载。'],
-  ['evaluation','版本评测','在相同剧本和难度下比较 V0.2 与 V0.3 的胜负、目标控制和搜索开销。','用同一初始部署换边，按版本统计胜率与战损。']
+
  ])+'<div class="notes"><article id="difficultyAI" tabindex="-1" style="grid-column:1/-1"><h3>难度设置</h3>'+
  table([['敌军参数','初级','中级','高级'],...['兵力倍率','初始经验修正','组织上限'].map((label,i)=>[label,...aiReference.levels.map(d=>[d.troops,d.xp,d.cap][i])]),
  ['敌情','概略兵力','兵种与组织','经验与光环'],['战略周期（轮）',...config.strategy],['战役周期（轮）',...config.campaign],
  ...[['移动候选','k'],['搜索宽度','width'],['行动深度','depth'],['同组部队','units'],['回合预算（毫秒）','ms']].map(([name,key])=>[name,...aiReference.budgets.map(b=>b[key])])])+
- '<p>进攻倾向独立设置。保守、均衡、激进分别取 '+config.aggression.join(' / ')+'，影响推进收益与风险权重。</p></article></div>'
+ '<p>进攻倾向独立设置。保守、均衡、激进分别取 '+config.aggression.join(' / ')+'，影响推进收益与风险权重。</p></article>'+
+ '<article id="evaluation" tabindex="-1" style="grid-column:1/-1"><h3>版本评测</h3><p>同一部署交换阵营。新版胜率按全部场次计算，达到轮次上限的对局计入未决。开发地图与留出地图分开统计。</p>'+evaluationHistory()+'</article></div>'
 }
 function scenarios(){
  body.innerHTML=overview('战役选择',[

@@ -30,7 +30,7 @@ function anchor(name,type){
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
 const actingGovernor='代理太守';
 const scenarios={
- qishan:{title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，赵云、邓芝佯攻褒斜道。关兴、张苞按演义登场。',
+ qishan:{captureBase:true,requireBase:true,title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，赵云、邓芝佯攻褒斜道。关兴、张苞按演义登场。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3, detours:{'赵云':'褒斜道','邓芝':'褒斜道','曹真':'褒斜道','王双':'褒斜道'},
   troops:["诸葛亮 魏延 赵云 关兴 张苞 马岱 马谡 王平 高翔 邓芝 吴懿","张郃 曹真 郭淮 曹洪 王双 费曜 郝昭 游楚 马遵"],
   defenders:["郭淮","马遵","游楚"],units:{
@@ -60,7 +60,7 @@ const scenarios={
    游楚:[2,4000,1],
    马遵:[2,3500,0]},
   governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎 廖化','司马懿']},
- shu:{title:'刘备入蜀',year:'建安十九年（214 年）',intro:'刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
+ shu:{captureBase:true,holdVictory:false,title:'刘备入蜀',year:'建安十九年（214 年）',intro:'刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
   bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},names:['刘备军','刘璋军'],hold:2,
   troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
   defenders:["张任","刘璝","冷苞","邓贤","严颜"],units:{
@@ -130,15 +130,22 @@ const objectiveText=scenario&&(invasion?'刘备军攻占成都，或刘璋军攻
  northern?'蜀军守住南郑并连续占领冀县三个完整轮次，或守住南郑并攻占长安。魏军攻占南郑即胜。':
  '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。')+
  (scenario.limit?'第'+scenario.limit+'轮结束仍未分胜负则魏军胜。':'');
+// Scenario rules expose roles and live progress. Controllers never need map or scenario names.
+function victoryObjectives(){
+ const objectives=[{side:1,type:'capture',p:sources[0]}];
+ if(scenario?.captureBase||secured)objectives.push({side:0,type:'capture',p:sources[1],requires:scenario?.requireBase?sources[0]:null});
+ if(scenario?.holdVictory!==false&&!secured)objectives.push({side:0,type:'hold',p:city,required:rules.hold,progress:held,limit:scenario?.limit,requires:scenario?.requireBase?sources[0]:null});
+ if(secured)for(const c of towns.values())if(c.s===1&&cityStrength(c))objectives.push({side:0,type:'clear',p:c.p});
+ return objectives
+}
 function scenarioResult(end){
- if(towns.get(sources[0]).s===1)return [1,'攻占'+scenario.bases[0]];
- if(northern&&towns.get(sources[0]).s===0&&towns.get(sources[1]).s===0)return [0,'守住南郑并攻占长安'];
- if(invasion&&towns.get(sources[1]).s===0)return [0,'攻占成都'];
-
- if(end){
-  if(!invasion&&(!northern||towns.get(sources[0]).s===0)&&continuous&&controls()&&++held>=rules.hold)return [0,'稳守'+scenario.target+'达成目标'];
-  if(round>=scenario.limit)return [1,'守至期限']
+ for(const g of victoryObjectives()){
+  if(g.requires!=null&&towns.get(g.requires).s!==g.side)continue;
+  if(g.type==='capture'&&towns.get(g.p).s===g.side)
+   return [g.side,(g.requires==null?'':'守住'+place(g.requires)+'并')+'攻占'+place(g.p)];
+  if(end&&g.type==='hold'&&continuous&&controls()&&++held>=g.required)return [g.side,'稳守'+place(g.p)+'达成目标']
  }
+ if(end&&round>=scenario.limit)return [1,'守至期限']
 }
 const locations=Object.fromEntries(battleMap.labels.map(({i,name})=>[i,name]));
 const cities=new Map(),siteAt=new Map(),land=battleMap.land.slice();

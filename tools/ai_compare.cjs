@@ -6,7 +6,7 @@ function parse(argv){
  const out={a:'v0.2',b:'current',pairs:1,seed:1,scenario:'',difficulty:1,aggression:1,maxRounds:120,full:false};
  for(let i=0;i<argv.length;i++){
   const k=argv[i].replace(/^--/,'');if(k==='full'||k==='vary'){out[k]=true;continue}
-  if(!['a','b','pairs','seed','scenario','difficulty','aggression','maxRounds','snapshot','snapshotIndex'].includes(k)||!argv[i].startsWith('--')||i+1===argv.length)throw Error('Invalid argument: '+argv[i]);
+  if(!['a','b','pairs','seed','scenario','difficulty','aggression','maxRounds','mapFile','snapshot','snapshotIndex'].includes(k)||!argv[i].startsWith('--')||i+1===argv.length)throw Error('Invalid argument: '+argv[i]);
   out[k]=argv[++i];
  }
  for(const k of ['pairs','seed','difficulty','aggression','maxRounds','snapshotIndex'])if(out[k]!==undefined){out[k]=Number(out[k]);if(!Number.isInteger(out[k]))throw Error(k+' must be an integer')}
@@ -15,14 +15,22 @@ function parse(argv){
  return out;
 }
 function bundle(version){
- const dir=version==='v0.2'?'tools/ai-baselines/v0.2/':version==='current'?'':null;
+ const dir=version==='current'?'':/^v[0-9]+(?:[.][0-9]+)*$/.test(version)?'tools/ai-baselines/'+version+'/':null;
  if(dir===null)throw Error('Unknown AI version: '+version);
  // Each controller has its own lexical plan/economy/tactics, but shares game rules.
  const tactics=read(dir+'ai-tactics.js');
  return `(()=>{const scope={};\n${tactics.includes('})(globalThis);')?tactics.replace('})(globalThis);','})(scope);')+'\nconst AITactics=scope.AITactics;':tactics}\n${read(dir+'ai-economy.js')}\n${read(dir+'ai-plan.js')}\nreturn AIPlan})()`;
 }
 function run(opts,versions,seed,snapshot){
- const source=read('officers.js')+'\n'+require('./battle_source.cjs')()+'\n'+['grain','domestic','siege','policy'].map(f=>read(f+'.js')).join('\n');
+ let field=require('./battle_source.cjs')();
+ if(opts.mapFile){
+  const map=JSON.parse(fs.readFileSync(opts.mapFile,'utf8').replace(/^\uFEFF/,''));
+  if(!Number.isInteger(map.n)||!Number.isInteger(map.m)||map.n<1||map.m<1||map.land?.length!==map.n*map.m||
+     !Array.isArray(map.sites)||!Array.isArray(map.labels)||map.sites.some(site=>!site.tiles?.length||site.tiles.some(p=>!Number.isInteger(p)||p<0||p>=map.land.length)))throw Error('Invalid map dimensions or sites');
+  if(snapshot)throw Error('Custom map requires a fresh game');
+  field='const battleMap='+JSON.stringify(map)+';\n'+read('battle.js')
+ }
+ const source=read('officers.js')+'\n'+field+'\n'+['grain','domestic','siege','policy'].map(f=>read(f+'.js')).join('\n');
  const clock={now:()=>0};
  const math=Object.create(Math);let random=seed>>>0;math.random=()=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return random/4294967296};
  const code=source+'\nlet player=0;\nconst controllers=['+versions.map(bundle).join(',')+'];\nreturn ('+game.toString()+')(opts,snapshot)';
@@ -88,7 +96,7 @@ function main(){
  const summary={};for(const name of new Set([opts.a,opts.b]))summary[name]={wins:0,losses:0,draws:0,games:0,winRate:0,troopLoss:0};
  for(const g of games)for(let side=0;side<2;side++){const s=summary[g.versions[side]];s.games++;s.troopLoss+=g.casualties[side];if(g.winner===null)s.draws++;else if(g.winner===side)s.wins++;else s.losses++}
  for(const s of Object.values(summary))s.winRate=s.wins/s.games;
- console.log(JSON.stringify({versions:{rules:'grain-3',scenario:'3',map:'qinchuan-10km-v2',current:'0.3',baseline:'02fbfa5'},options:opts,summary,games},null,2));
+ console.log(JSON.stringify({versions:{rules:'grain-3',scenario:'3',map:opts.mapFile?path.basename(opts.mapFile):'qinchuan-10km-v2',current:'0.3',baseline:'02fbfa5'},options:opts,summary,games},null,2));
 }
 if(require.main===module)try{main()}catch(e){console.error(e.stack);process.exitCode=1}
 module.exports={parse,run};

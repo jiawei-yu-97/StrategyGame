@@ -1,0 +1,43 @@
+'use strict';
+// Store only aggregated, paired results. Never embed local manifests, paths or raw logs.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const history=path.resolve(__dirname,'../docs/ai/benchmark-history.json');
+function summarize(report,kind,date,version,baseline){
+ assert(['baseline','training'].includes(kind));
+ assert(/^\d{4}-\d\d-\d\d$/.test(date));
+ for(const tag of [version,baseline])assert(/^v[\w.-]+$/.test(tag));
+ assert.notEqual(version,baseline);
+ const {options:o,games}=report;
+ assert(o.b==='current'&&o.a===baseline&&games.length>0&&games.length%2===0);
+ const groups=new Map();
+ for(let i=0;i<games.length;i+=2){
+  const a=games[i],b=games[i+1];
+  assert.deepEqual(a.case,b.case);assert.equal(a.seed,b.seed);assert.deepEqual(a.deployment,b.deployment);
+  assert.deepEqual(a.versions,[baseline,'current']);assert.deepEqual(b.versions,['current',baseline]);
+  const {scenario,full,split,mapFamily}=a.case;
+  assert(['train','holdout'].includes(split)&&/^[\p{L}\d._-]+$/u.test(mapFamily));
+  const key=JSON.stringify([scenario,full,split,mapFamily]);
+  if(!groups.has(key))groups.set(key,{scenario:scenario||'hanzhong',full,split,mapFamily,wins:0,losses:0,unresolved:0});
+  const g=groups.get(key);
+  for(const game of [a,b]){
+   assert([0,1,null].includes(game.winner));
+   if(game.winner===null)g.unresolved++;
+   else if(game.versions[game.winner]==='current')g.wins++;else g.losses++
+  }
+ }
+ const rows=[...groups.values()];
+ if(kind==='training'){
+  const trained=new Set(rows.filter(g=>g.split==='train').map(g=>g.mapFamily));
+  assert(!rows.some(g=>g.split==='holdout'&&trained.has(g.mapFamily)));
+ }
+ return {date,kind,version,baseline,rules:report.rules,scenarioVersion:report.scenarioVersion,
+  difficulty:o.difficulty,aggression:o.aggression,seed:o.seed,vary:o.vary,maxRounds:o.maxRounds,rows}
+}
+if(require.main===module){
+ const [file,kind,date,version,baseline]=process.argv.slice(2);
+ const record=summarize(JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')),kind,date,version,baseline);
+ const data=JSON.parse(fs.readFileSync(history,'utf8'));
+ assert(!data.some(r=>r.version===version&&r.baseline===baseline&&r.kind===kind&&r.date===date&&r.difficulty===record.difficulty),'Duplicate evaluation');
+ data.unshift(record);fs.writeFileSync(history,JSON.stringify(data,null,2)+'\n');
+}
+module.exports=summarize;
