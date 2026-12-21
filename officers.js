@@ -1,4 +1,7 @@
 const officers={
+"张卫":{"faction":"汉中","command":69,"strength":68,"intelligence":54,"politics":49,"domestic_skill":null,"military_skill":null},
+"张鲁":{"faction":"汉中","command":64,"strength":47,"intelligence":72,"politics":81,"domestic_skill":null,"military_skill":null},
+"韩遂":{"faction":"关中","command":82,"strength":72,"intelligence":81,"politics":70,"domestic_skill":null,"military_skill":null},
 "关兴":{"faction":"蜀","command":77,"strength":86,"intelligence":71,"politics":65,"domestic_skill":null,"military_skill":null},
 "张苞":{"faction":"蜀","command":75,"strength":88,"intelligence":58,"politics":47,"domestic_skill":null,"military_skill":null},
 "夏侯霸":{"faction":"蜀","command":82,"strength":85,"intelligence":76,"politics":65,"domestic_skill":null,"military_skill":null},

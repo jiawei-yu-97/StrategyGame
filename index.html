@@ -16,7 +16,7 @@ a{color:inherit;text-decoration:none}
 header a{font-size:14px;color:#d2ded7}
 h1{font-size:clamp(26px,4vw,38px);margin:6vh 0 22px;font-weight:500}
 main>p{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:20px}
-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:14px}
+section{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px} details{border:1px solid #96b9a96b;border-radius:12px;background:#102d30ef;overflow:hidden} summary{cursor:pointer;padding:18px;list-style:none} summary::-webkit-details-marker{display:none} summary:focus-visible{outline:2px solid #efd08d;outline-offset:-3px} details a{border-radius:0} details a+a{border-top:0}
 section h2{font-size:22px;color:#efd08d;letter-spacing:.15em;border-bottom:1px solid #d4b67588;padding:0 0 6px}
 section a{width:100%;gap:14px;padding:20px 16px;border:1px solid #96b9a96b;border-radius:12px;background:linear-gradient(100deg,#102d30f7 30%,#113437cc),url(assets/field/valley.jpg) center/cover;box-shadow:0 8px 24px #06191c33}
 section a:last-child{background-position:center bottom}
@@ -37,36 +37,20 @@ img{width:46px}
 main{padding:20px 0}h1{margin:24px 0 18px}section a{gap:10px;padding:17px 12px}
 img{width:40px}span{font-size:19px}p{font-size:13px}small{font-size:12px;letter-spacing:0}
 }
+summary{display:flex;align-items:center;gap:20px;padding:14px 20px}summary small{width:100px;color:#ebcf93;font-variant-numeric:tabular-nums}summary h3{display:flex;align-items:center;flex:1;margin:0;font-size:19px;font-weight:500}summary span{line-height:1}details[open] summary{background:#275048}details[open] summary span{transform:rotate(180deg)}details a h3{margin:0}details a{border:0;border-top:1px solid #96b9a944;border-radius:0;box-shadow:none;padding:12px 20px}summary:hover{background:#254644}
+@media(max-width:820px){section summary span{position:static}summary{gap:6px;padding:14px}summary small{width:84px}section details a{flex-direction:row;align-items:center;gap:12px}section details a span{position:static}}
 </style>
 <main>
 <header><strong>山河志</strong><a href="design.html">设计工作台 ↗</a></header>
 <h1>选择剧本 / 战役</h1><p><a href="editor.html">秦蜀地图编辑器 V0.7 ↗</a><a href="editor.html?map=qinchuan">秦川 · 六城五关 ↗</a></p>
 <section aria-label="可玩战役">
-<h2>战斗版</h2><h2>完全版</h2>
-<a aria-label="汉中之战（战斗版）" href="battle.html"><img src="assets/field/v03/gate.png" alt=""><div>
-<small>野战与攻城 · 不限轮次</small><h3>汉中之战</h3>
-<p>五队沿金牛道攻阳平关，三队沿米仓道直取南郑。</p></div><span>→</span></a>
-<a aria-label="汉中之战（完全版）" href="battle.html?full"><img src="assets/field/v03/city.png" alt=""><div>
-<small>内政与攻城 · 不限轮次</small><h3>汉中之战</h3>
-<p>刘军夺取南郑并坚守三轮，或占领长安并全歼曹军。曹军攻占成都。</p></div><span>→</span></a>
-<a aria-label="出师北伐（战斗版）" href="battle.html?scenario=qishan"><img src="assets/field/v03/gate.png" alt=""><div>
-<small>228 年 · 野战与攻城</small><h3>出师北伐</h3>
-<p>蜀守南郑，稳占冀县三轮或攻占长安。魏取南郑。</p></div><span>→</span></a>
-<a aria-label="出师北伐（完全版）" href="battle.html?scenario=qishan&amp;full"><img src="assets/field/v03/city.png" alt=""><div>
-<small>228 年 · 内政与攻城</small><h3>出师北伐</h3>
-<p>蜀守南郑，稳占冀县三轮或攻占长安。魏取南郑。</p></div><span>→</span></a>
-<a aria-label="刘备入蜀（战斗版）" href="battle.html?scenario=shu"><img src="assets/field/v03/gate.png" alt=""><div>
-<small>214 年 · 野战与攻城</small><h3>刘备入蜀</h3>
-<p>刘备由剑阁南攻雒城，诸葛亮、张飞、赵云进攻江州。</p></div><span>→</span></a>
-<a aria-label="刘备入蜀（完全版）" href="battle.html?scenario=shu&amp;full"><img src="assets/field/v03/city.png" alt=""><div>
-<small>214 年 · 内政与攻城</small><h3>刘备入蜀</h3>
-<p>严颜拒守江州。刘备军夺成都或刘璋军夺剑门关即胜。</p></div><span>→</span></a>
-<a aria-label="姜维北伐（战斗版）" href="battle.html?scenario=jiang"><img src="assets/field/v03/gate.png" alt=""><div>
-<small>254 年 · 野战与攻城</small><h3>姜维北伐</h3>
-<p>限 24 轮夺取冀县并坚守两轮，魏军可反攻南郑。</p></div><span>→</span></a>
-<a aria-label="姜维北伐（完全版）" href="battle.html?scenario=jiang&amp;full"><img src="assets/field/v03/city.png" alt=""><div>
-<small>254 年 · 内政与攻城</small><h3>姜维北伐</h3>
-<p>限 24 轮夺取冀县并坚守两轮，魏军可反攻南郑。</p></div><span>→</span></a>
+<details><summary><small>211 年</small><h3>关中争雄 <span>⌄</span></h3></summary><a href="battle.html?scenario=guanzhong"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=guanzhong&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
+<details><summary><small>214 年</small><h3>刘备入蜀 <span>⌄</span></h3></summary><a href="battle.html?scenario=shu"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=shu&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
+<details><summary><small>217–219 年</small><h3>汉中之战 <span>⌄</span></h3></summary><a href="battle.html"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
+<details><summary><small>228 年</small><h3>出师北伐 <span>⌄</span></h3></summary><a href="battle.html?scenario=qishan"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=qishan&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
+<details><summary><small>228 年</small><h3>街亭之战 <span>⌄</span></h3></summary><a href="battle.html?scenario=jieting"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=jieting&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
+<details><summary><small>230 年</small><h3>曹真伐蜀 <span>⌄</span></h3></summary><a href="battle.html?scenario=caozhen"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=caozhen&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
+<details><summary><small>254 年</small><h3>姜维北伐 <span>⌄</span></h3></summary><a href="battle.html?scenario=jiang"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=jiang&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
 </section>
 </main>
 </html>

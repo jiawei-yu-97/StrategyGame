@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const code=['officers','battle','domestic','policy','siege','grain','ai-tactics','ai-economy','ai-plan'].map(f=>f==='battle'?require('./battle_source.cjs')():fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 // One opening action per fixture, no campaign rollout.
-for(const id of ['','qishan','shu','jiang'])for(const full of [false,true]){
+for(const id of ['','qishan','shu','jiang','guanzhong','jieting','caozhen'])for(const full of [false,true]){
  const search='?scenario='+id+(full?'&full':'');
  new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search});
 }
@@ -34,7 +34,7 @@ function test(){
  }
 
 }
-console.log('AI opening checks passed in all eight modes');
+console.log('AI opening checks passed in all fourteen modes');
 
 new Function('assert','location',code+'\n('+northernCheck.toString()+')()')(assert,{search:'?scenario=qishan'});
 function northernCheck(){

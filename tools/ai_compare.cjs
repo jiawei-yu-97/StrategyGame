@@ -11,7 +11,7 @@ function parse(argv){
  }
  for(const k of ['pairs','seed','difficulty','aggression','maxRounds','snapshotIndex'])if(out[k]!==undefined){out[k]=Number(out[k]);if(!Number.isInteger(out[k]))throw Error(k+' must be an integer')}
  if(out.pairs<1||out.maxRounds<1||out.difficulty<0||out.difficulty>2||out.aggression<0||out.aggression>2||out.seed<0||out.snapshotIndex<0)throw Error('Invalid numeric argument');
- if(!['','qishan','shu','jiang'].includes(out.scenario))throw Error('Invalid scenario');
+ if(!['','qishan','shu','jiang','guanzhong','jieting','caozhen'].includes(out.scenario))throw Error('Invalid scenario');
  return out;
 }
 function bundle(version){
@@ -41,7 +41,7 @@ function run(opts,versions,seed,snapshot){
 function game(opts,snapshot){
  if(opts.vary&&(snapshot||opts.full))throw Error('--vary requires a fresh battle-mode game');
  // Both sides receive identical normal rule modifiers, independent of AI difficulty.
- initField(0,1);startRealm();Grain.init();refresh();
+ initField(0,1);campaignSide=null;startRealm();Grain.init();refresh();
  if(opts.vary){
   for(const u of army){
    if(u.home!=null)continue;

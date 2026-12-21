@@ -1,9 +1,9 @@
 'use strict';
 (()=>{
- const key='strategy.ai03.'+(scenarioId||'default')+'.'+Number(campaign);
+ const key=(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
-  return {version:2,legacy,scenarioId,campaign,player,round,side,held,secured,continuous,
+  return {version:2,achieved,legacy,scenarioId,campaign,player,round,side,held,secured,continuous,
    towns:[...towns],army,generals,caps,policies,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}
  }
  BattleLog.configure(snapshot);
@@ -46,7 +46,7 @@
   if(data?.version!==2||data.scenarioId!==scenarioId||data.campaign!==campaign)return;
   ({player,round,side,held,secured,continuous,army,caps,policies,transfers,historyLog}=data);
   generals.splice(0,generals.length,...data.generals);
-  towns=new Map(data.towns);AIPlan.state=data.ai;Grain.settle.last=data.settled;
+  campaignSide=player;achieved=data.achieved||[];towns=new Map(data.towns);AIPlan.state=data.ai;Grain.settle.last=data.settled;
   BattleLog.restore(data.battleLog);courtForms.clear();finished=busy=false;deployment=null;
   $('faction').selectedIndex=player;$('difficulty').selectedIndex=data.ai.difficulty;$('aggression').selectedIndex=data.ai.aggression;
   refresh();$('setup').close();focusCell=rulerPosition(player)??capital(player)??city;

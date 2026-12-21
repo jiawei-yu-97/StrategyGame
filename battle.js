@@ -29,7 +29,20 @@ function anchor(name,type){
 }
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
 const actingGovernor='代理太守';
+// 关中、陇右与汉中的补充战役。
+const extraScenarios={
+ guanzhong:{title:'关中争雄',year:'211 年',intro:'借长安至冀县推演潼关战后的关中西线。张鲁、刘璋各自守土。',bases:['长安','冀县'],target:'长安',names:['曹军','关中联军'],hold:1,objectiveMode:'elimination',status:'全歼对方军队',objectiveText:'全歼对方野战军、驻军及预备役即胜，无需占领都城。',
+  districts:{子午关:[0,actingGovernor],南郑:[2,'张鲁'],阳平关:[2,'张卫'],成都:[3,'刘璋'],涪县:[3,'张任'],江州:[3,'严颜'],剑门关:[3,actingGovernor]},guards:{阳平关:1500,剑门关:1000},locals:['张鲁军','刘璋军'],
+  troops:['曹操 曹仁 徐晃 许褚 张郃','马超 韩遂 庞德 马岱'],defenders:[],units:{曹操:[0,9000,6],曹仁:[0,7000,6],徐晃:[0,6500,6],许褚:[0,4500,6],张郃:[1,6000,6],韩遂:[1,7500,6],马超:[1,9000,6],庞德:[1,6500,6],马岱:[1,4500,3]},governors:['张既','代理太守'],free:['','']},
+ jieting:{title:'街亭之战',year:'228 年',intro:'马谡、王平扼守街亭，阻击张郃援军。在冀县以东设置一格街亭城寨。',bases:['长安','南郑'],target:'街亭',names:['魏军','蜀军'],hold:1,limit:20,objectiveMode:'reliefDefense',status:'街亭阻援 · 限20轮',objectiveText:'魏军攻下街亭据点即胜。蜀军守至第20轮末或提前全歼魏军即胜。',
+  districts:{冀县:[1,actingGovernor],成都:[1,'蒋琬'],江州:[1,'李严'],涪县:[1,'费祎'],阳平关:[1,actingGovernor],剑门关:[1,actingGovernor],子午关:[0,actingGovernor]},guards:{街亭:1200},
+  troops:['张郃 郭淮 费曜','马谡 王平 高翔'],defenders:['马谡','王平'],units:{张郃:[1,9000,6],郭淮:[0,7000,6],费曜:[0,4500,3],马谡:[0,5500,1],王平:[0,4000,3],高翔:[2,3500,1]},governors:['曹真','诸葛亮','代理太守'],free:['','']},
+ caozhen:{title:'曹真伐蜀',year:'230 年',intro:'曹真、司马懿分道伐蜀，蜀军据险迎击。',bases:['长安','南郑'],target:'南郑',names:['魏军','蜀军'],hold:1,limit:24,objectiveMode:'captureDefense',status:'争夺南郑 · 限24轮',objectiveText:'魏军攻下南郑即胜。蜀军守至第24轮末或提前全歼魏军即胜。',
+  districts:{成都:[1,'费祎'],江州:[1,'李严'],涪县:[1,'董允'],阳平关:[1,actingGovernor],剑门关:[1,actingGovernor],冀县:[0,'游楚'],子午关:[0,actingGovernor]},guards:{阳平关:2000,子午关:1500},
+  troops:['曹真 司马懿 张郃 郭淮 费曜','诸葛亮 魏延 吴懿 王平 陈式'],defenders:['诸葛亮','魏延','王平'],units:{曹真:[0,9000,6],司马懿:[0,8000,6],张郃:[1,7000,6],郭淮:[0,6500,6],费曜:[0,4500,3],诸葛亮:[0,9000,6],魏延:[0,7000,6],吴懿:[0,5500,3],王平:[0,4500,3],陈式:[2,3500,1]},governors:['陈群','蒋琬'],free:['','']}
+};
 const scenarios={
+ ...extraScenarios,
  qishan:{captureBase:true,requireBase:true,title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，赵云、邓芝佯攻褒斜道。关兴、张苞按演义登场。',
   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3, detours:{'赵云':'褒斜道','邓芝':'褒斜道','曹真':'褒斜道','王双':'褒斜道'},
   troops:["诸葛亮 魏延 赵云 关兴 张苞 马岱 马谡 王平 高翔 邓芝 吴懿","张郃 曹真 郭淮 曹洪 王双 费曜 郝昭 游楚 马遵"],
@@ -60,8 +73,8 @@ const scenarios={
    游楚:[2,4000,1],
    马遵:[2,3500,0]},
   governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎 廖化','司马懿']},
- shu:{captureBase:true,holdVictory:false,title:'刘备入蜀',year:'建安十九年（214 年）',intro:'刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
-  bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},names:['刘备军','刘璋军'],hold:2,
+ shu:{captureBase:true,holdVictory:false,title:'刘备入蜀',year:'建安十九年（214 年）',intro:'张鲁据汉中，曹操据关中，两军只守本土。刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
+  bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},locals:['张鲁军','曹军'],names:['刘备军','刘璋军'],hold:2,
   troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
   defenders:["张任","刘璝","冷苞","邓贤","严颜"],units:{
    刘备:[0,8000,3],
@@ -120,26 +133,46 @@ const invasion=scenario===scenarios.shu;
 if(invasion){
  // 雒城位于涪县至成都之间，仅在入蜀剧本增设。
  const p=pos(12,43);
- siteByName.set('雒城',{name:'雒城',type:'city',tiles:[p,p-W,p+W,p-1,p+1,p-W-1,p-W+1]})
+ siteByName.set('雒城',{name:'雒城',type:'fort',displayName:'雒城 · 城寨',tiles:[p]})
 }
+if(scenarioId==='jieting')siteByName.set('街亭',{name:'街亭',type:'fort',displayName:'街亭 · 城寨',tiles:[pos(28,4)]});
 if(scenario)rules.hold=scenario.hold;
 const city=anchor(scenario?.target??'南郑'),sources=(scenario?.bases??['成都','长安']).map(n=>anchor(n));
 const gate=scenario?city:anchor('阳平关','pass');
-const names=scenario?.names??['刘备军','曹军'];
-const objectiveText=scenario&&(invasion?'刘备军攻占成都，或刘璋军攻占剑门关即胜。':
+const names=[...(scenario?.names??['刘备军','曹军']),...(scenario?.locals??[])];
+const objectiveText=scenario?.objectiveText||scenario&&(invasion?'刘备军攻占成都，或刘璋军攻占剑门关即胜。':
  northern?'蜀军守住南郑并连续占领冀县三个完整轮次，或守住南郑并攻占长安。魏军攻占南郑即胜。':
  '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。')+
  (scenario.limit?'第'+scenario.limit+'轮结束仍未分胜负则魏军胜。':'');
 // Scenario rules expose roles and live progress. Controllers never need map or scenario names.
 function victoryObjectives(){
+ const goals=battleObjectives();
+ if(!campaign)return goals;
+ // 已达成或逾期的战役目标退出规划，随后拓展至尚未统一的城市与守军。
+ const active=goals.filter(g=>g.type==='hold'?held<g.required&&(!g.limit||round<=g.limit):g.type==='defend'?round<=scenario.limit:towns.get(g.p).s!==g.side);
+ for(const s of [0,1])if(!active.some(g=>g.side===s)){
+  for(const c of towns.values())if(c.s!==s&&(!isGate(c.p)||cityStrength(c)))active.push({side:s,type:'clear',p:c.p})
+ }
+ return active
+}
+function battleObjectives(){
+ if(scenario?.objectiveMode==='elimination')return [0,1].flatMap(s=>[...towns.values()].filter(c=>c.s===1-s&&cityStrength(c)).map(c=>({side:s,type:'clear',p:c.p})));
+ if(scenario?.objectiveMode)return [{side:0,type:'capture',p:city},{side:1,type:'defend',p:city}];
  const objectives=[{side:1,type:'capture',p:sources[0]}];
  if(scenario?.captureBase||secured)objectives.push({side:0,type:'capture',p:sources[1],requires:scenario?.requireBase?sources[0]:null});
  if(scenario?.holdVictory!==false&&!secured)objectives.push({side:0,type:'hold',p:city,required:rules.hold,progress:held,limit:scenario?.limit,requires:scenario?.requireBase?sources[0]:null});
  if(secured)for(const c of towns.values())if(c.s===1&&cityStrength(c))objectives.push({side:0,type:'clear',p:c.p});
  return objectives
 }
+function defeated(s){
+ return !army.some(u=>u.hp>0&&u.s===s)&&![...towns.values()].some(c=>c.s===s&&c.res>0)
+}
 function scenarioResult(end){
- for(const g of victoryObjectives()){
+ if(scenario.objectiveMode){
+  if(scenario.objectiveMode!=='elimination'&&cityOwner()===0)return [0,'攻占'+place(city)];
+  for(const s of [0,1])if(defeated(1-s))return [s,'全歼'+names[1-s]];
+ }
+ for(const g of battleObjectives()){
   if(g.requires!=null&&towns.get(g.requires).s!==g.side)continue;
   if(g.type==='capture'&&towns.get(g.p).s===g.side)
    return [g.side,(g.requires==null?'':'守住'+place(g.requires)+'并')+'攻占'+place(g.p)];
@@ -234,15 +267,19 @@ const roster=[
 const gateGuards={
  hanzhong:{阳平关:3000,剑门关:1000},
  qishan:{阳平关:1500,子午关:2000},
- shu:{剑门关:2500,阳平关:800},
+ shu:{剑门关:2500,雒城:1800,阳平关:1800,子午关:1200},
  jiang:{子午关:1800}
 };
 const districts={
  hanzhong:{江州:[0,'陈式'],涪县:[0,'高翔'],剑门关:[0,'马岱'],冀县:[1,'张既'],阳平关:[1,'夏侯尚'],子午关:[1,actingGovernor]},
  qishan:{成都:[0,'董允'],江州:[0,'李严'],涪县:[0,'张翼'],阳平关:[0,'陈式'],剑门关:[0,actingGovernor],子午关:[1,'戴陵']},
- shu:{江州:[1,'费观'],涪县:[0,'简雍'],南郑:[0,'卓膺'],阳平关:[0,'陈到'],长安:[1,'吴兰'],冀县:[1,'雷铜'],子午关:[1,actingGovernor]},
+ shu:{江州:[1,'费观'],涪县:[0,'简雍'],南郑:[2,'张鲁'],阳平关:[2,'张卫'],长安:[3,'曹操'],冀县:[3,'夏侯渊'],子午关:[3,'张既']},
  jiang:{成都:[0,'霍弋'],江州:[0,'柳隐'],涪县:[0,'句扶'],阳平关:[0,actingGovernor],剑门关:[0,actingGovernor],子午关:[1,'陈骞']}
 };
+for(const [id,v] of Object.entries(extraScenarios)){
+ districts[id]=v.districts;
+ gateGuards[id]=v.guards
+}
 if(scenario){
  roster.length=0;
  scenario.troops.forEach((list,s)=>list.split(' ').forEach(name=>{
@@ -258,7 +295,10 @@ function deployColumns(){
  for(const [id,[name,s,homeName]] of roster.entries()){
   const east=scenario.fronts?.[name],diversion=scenario.detours?.[name];
   let center;
-  if(s===1&&scenario.defenders.includes(name))center=anchor(homeName);
+  if(scenarioId==='guanzhong')center=s?pos(33,5):pos(40,6);
+  else if(scenarioId==='jieting')center=s?city:pos(35,5);
+  else if(scenarioId==='caozhen')center=s?city:['曹真','张郃'].includes(name)?pos(50,12):pos(39,12);
+  else if(s===1&&scenario.defenders.includes(name))center=anchor(homeName);
   else if(invasion)center=east?pos(36,57):s?sources[1]:pos(23,32);
   else if(diversion==='褒斜道')center=s?pos(40,10):pos(37,14);
   else if(diversion)center=s?pos(56,9):pos(50,16);
@@ -272,7 +312,7 @@ function deployColumns(){
  }
 }
 if(scenario)deployColumns();else fieldDeployment();
-const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820'],types=['步','骑','弓'];
+const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820','#72532c','#365568'],types=['步','骑','弓'];
 let towns,caps,army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,
@@ -282,15 +322,18 @@ const difficulties=[
  {name:'中级',troops:1,xp:0,cap:100},
  {name:'高级',troops:1.2,xp:3,cap:115}
 ];
-const capital=s=>towns.get(sources[s]).s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
+const capital=s=>towns.get(sources[s])?.s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function init(player=0,difficulty=1){
  initField(player,difficulty);startRealm(player,difficulty);Grain.init();refresh();globalThis.BattleLog?.start();begin(0)
 }
+let campaignSide=0,achieved=[];
 function initField(player=0,difficulty=1){
+ campaignSide=player;achieved=[];
  towns=new Map();
- caps=[0,1].map(s=>difficulties[s===player?1:difficulty].cap);
+ caps=names.map((_,s)=>difficulties[s===player?1:difficulty].cap);
  for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚 曹真'],[city,1,'司马懿','']]){
-  const poor=p===city;
+  if(towns.has(p))continue;
+  const poor=p===city&&!sources.includes(p);
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
    cash:poor?1200:7000,grain:0,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
    budget:[300,300,300],build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
@@ -302,6 +345,7 @@ function initField(player=0,difficulty=1){
   const district=districts[key][name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
+  if(c.s>=2)c.res=5000;
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]})
  }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
@@ -330,7 +374,7 @@ function refresh(){
  if(!controls()){held=0;continuous=false}
 }
 const cityOwner=()=>towns.get(city).s;
-const controls=()=>cityOwner()===0;
+const controls=()=>cityOwner()===0&&(!scenario?.requireBase||towns.get(sources[0]).s===0);
 const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
 function auraEffect(u,key){
@@ -426,7 +470,7 @@ function options(u){
 }
 const tag=u=>generals[u.id]+'·'+types[u.k];
 function describe(u,a){
- if(a.enter!=null)return (a.kind?'急行军 −10 · ':'')+(isGate(a.enter)?'入关':'回城')+' → '+place(a.enter)+' · 结束行动';
+ if(a.enter!=null)return (a.kind?'急行军 −10 · ':'')+(siteAt.get(a.enter)?.type==='fort'?'入寨':isGate(a.enter)?'入关':'回城')+' → '+place(a.enter)+' · 结束行动';
 
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+Number((u.org-a.kind*rules.fatigue).toFixed(2));
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
@@ -539,7 +583,41 @@ function withPrediction(actions,fn,difficulty=2){
   ({army,towns,area,lines,historyLog,held,continuous,secured}=live)
  }
 }
+function campaignGoals(s){
+ const owns=p=>towns.get(p).s===s,opponent=1-s;
+ const goals=[];
+ if(scenario?.objectiveMode==='elimination'||invasion){
+  goals.push(['攻占'+place(sources[opponent]),owns(sources[opponent])]);
+  if(invasion)goals.push([s?'收复涪县':'攻克雒城',owns(s?anchor('涪县'):city)])
+ }else if(scenario?.objectiveMode){
+  goals.push([s?'守住'+place(city)+'至第'+scenario.limit+'轮':'限期攻占'+place(city),
+   s?round===scenario.limit&&owns(city)&&!achieved[0]?.includes('限期攻占'+place(city)):round<=scenario.limit&&owns(city)])
+ }else if(s===0){
+  goals.push(['稳守'+place(city)+rules.hold+'轮',held>=rules.hold&&(!scenario?.limit||round<=scenario.limit)]);
+  goals.push(['攻占'+place(sources[1]),owns(sources[1])])
+ }else{
+  goals.push(['攻占'+place(sources[0]),owns(sources[0])]);
+  if(scenario?.limit)goals.push(['守至第'+scenario.limit+'轮',round===scenario.limit&&held<rules.hold&&!achieved[0]?.includes('稳守'+place(city)+rules.hold+'轮')])
+ }
+ goals.push(['全歼'+names[opponent],defeated(opponent)]);
+ return goals
+}
+function unified(s){
+ return [...towns.values()].every(c=>isGate(c.p)||c.s===s)&&!army.some(u=>u.hp>0&&u.s!==s)&&
+  ![...towns.values()].some(c=>c.s>=0&&c.s!==s&&c.res>0)
+}
 function result(end=false){
+ if(campaign){
+  if(end&&continuous&&controls()&&(!scenario?.requireBase||towns.get(sources[0]).s===0))held=Math.min(rules.hold,held+1);
+  for(const s of [0,1]){
+   const done=achieved[s]??=[];
+   for(const [label,met] of campaignGoals(s))if(met&&(end||!label.includes('守至')&&!label.includes('至第'))&&!done.includes(label)){
+    done.push(label);historyLog.unshift(names[s]+' · 达成目标 · '+label)
+   }
+   if((campaignSide===s||campaignSide===null)&&unified(s))return [s,'统一全境，敌军尽灭']
+  }
+  return
+ }
  if(scenario)return scenarioResult(end);
  return campaignResult(end)
 }

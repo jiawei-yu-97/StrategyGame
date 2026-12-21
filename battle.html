@@ -658,6 +658,14 @@ function paint(){
  const totals=[0,1].map(s=>{const food=living(s).map(previewFood);return '缺 '+food.filter(f=>f.shortage>1e-9&&f.shortage<1-1e-9).length+' · 断 '+food.filter(f=>f.shortage>=1-1e-9).length+'/'+food.length});
  $('balance').innerHTML='<b class="liuText">'+names[0]+' '+sum(0)+' · 预计 '+totals[0]+'</b><i style="--ratio:'+100*sum(0)/Math.max(1,sum(0)+sum(1))+'%"></i><b>'+names[1]+' '+sum(1)+' · 预计 '+totals[1]+'</b>';
  realmStatus();
+ if(campaign){
+  const goals=campaignGoals(player),done=achieved[player]||[];
+  const citiesLeft=[...towns.values()].filter(c=>!isGate(c.p)&&c.s!==player).map(c=>place(c.p));
+  const enemies=army.filter(u=>u.hp&&u.s!==player).length;
+  $('hold').textContent='目标 '+done.length+'/'+goals.length+' · 待占 '+citiesLeft.length+' 城';
+  $('progress').textContent=goals.map(([label])=>(done.includes(label)?'✓ ':'○ ')+label).join('　')+'。待占城市 '+(citiesLeft.join('、')||'无')+'。其他势力剩余 '+enemies+' 支部队。';
+  $('retire').disabled=busy||finished||!!deployment
+ }
  $('government').textContent=deployment?'取消出征':'内政'
  $('supplyStatus').textContent=$('layers').selectedIndex===2&&u?'预计粮源 · '+rationSource(u):'';
  mini();
@@ -765,7 +773,7 @@ function ask(t,p,label,fn){
  $('no').textContent=finished?'查看战场':'取消';$('no').onclick=()=>box.close();box.showModal()
 }
 function finish(s,why){
- finished=true;busy=false;proposal=null;const t=s<0?'平局':names[s]+'胜利';
+ finished=true;busy=false;proposal=null;const t=s<0?(campaign?'战役结算':'平局'):names[s]+'胜利';
  historyLog.unshift(t+' · '+why);BattleLog.trace({type:'result',round,side,winner:s,reason:why});paint();ask(t,why,'再来一局',setup);$('downloadBattleLog').hidden=false
 }
 async function endPlayerTurn(){
@@ -795,7 +803,7 @@ if(scenario){
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
  for(const e of document.querySelectorAll('header small,#setup small'))e.textContent=scenario.year;
  $('map').setAttribute('aria-label',scenario.title);
- names.forEach((n,s)=>{
+ names.slice(0,2).forEach((n,s)=>{
   $('faction').options[s].textContent=n;
  });
  const help=$('sheet').querySelectorAll('details')[1];
@@ -805,5 +813,13 @@ if(scenario){
 }
 function rationSource(u){return previewFood(u).sources.filter(x=>x.amount>0).map(x=>place(x.city)+' '+Math.round(x.amount)).join('、')||'无'}
 mountRealm();
+if(campaign){
+ const panel=$('sheet').querySelectorAll('details')[1];
+ panel.querySelector('summary').insertAdjacentHTML('afterend','<p id="progress"></p><button id="retire">结束并结算</button>');
+ $('retire').onclick=()=>{
+  $('sheet').close();
+  ask('结束本局？','已达成 '+((achieved[player]||[]).join('、')||'零项目标')+'。','结算',()=>finish(-1,'主动结束 · '+((achieved[player]||[]).join('、')||'未达成目标')))
+ }
+}
 setup()
 </script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=03"></script></html>

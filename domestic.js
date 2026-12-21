@@ -5,7 +5,7 @@ const economy={
  price:1800,work:400,slots:8,capacity:200000,
  taxMax:50,draftMax:20,budgetMax:2000,cost:[1,2,1],
  governor:{growth:.009,draft:.006,income:.006,craft:.012,work:.015,prosper:.03},
- transfer:2
+ transfer:3
 };
 const politicsOf=c=>officers[c.gov]?.politics??50;
 const politicsDelta=c=>politicsOf(c)-50;
@@ -30,7 +30,21 @@ let policies,transfers;
 const stationed=c=>army.filter(u=>u.hp&&u.home===c.p);
 const localUnits=c=>living(c.s).filter(u=>perimeter(c.p).includes(u.p));
 const storage=c=>Grain.cap(c);
-const capability=kind=>({reorganize:['城市','关隘'].includes(kind),appoint:['城市','关隘'].includes(kind),production:kind==='城市',transfer:['城市','关隘','独立粮仓'].includes(kind)});
+const capability=kind=>({reorganize:['城市','关隘','城寨'].includes(kind),appoint:['城市','关隘','城寨'].includes(kind),production:kind==='城市',transfer:['城市','关隘','城寨','独立粮仓'].includes(kind)});
+function transferTurns(from,to,s){
+ const costs=[],queue=[from];costs[from]=0;
+ while(queue.length){
+  queue.sort((a,b)=>costs[a]-costs[b]);const p=queue.shift();
+  for(const j of roadLinks(p,s)){
+   if(at(j)?.s===1-s)continue;
+   const cost=costs[p]+rules.terrain[land[j]][0][0];
+   if(costs[j]!=null&&costs[j]<=cost)continue;
+   costs[j]=cost;queue.push(j)
+  }
+ }
+ const cost=Math.min(...exits.get(to).map(p=>(costs[p]??Infinity)+1));
+ return Number.isFinite(cost)?Math.max(1,Math.ceil(cost/(rules.move[0]*economy.transfer))):null
+}
 function assign(u,name){
  generals[u.id]=name;
  const v=officers[name];
@@ -38,7 +52,7 @@ function assign(u,name){
 }
 function startRealm(player=0,difficulty=1){
  transfers=[];generals.length=roster.length;
- policies=[0,1].map(()=>({tax:20,draft:5,training:2}));
+ policies=names.map(()=>({tax:20,draft:5,training:2}));
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
@@ -49,6 +63,10 @@ function startRealm(player=0,difficulty=1){
   if(!base||c.s<0)continue;
   const d=difficulties[c.s===player?1:difficulty],hp=Math.round(base*d.troops);
   const u={id:army.length,s:c.s,k:0,hp,max:hp,xp:Math.max(0,d.xp),org:d.cap,cap:d.cap,p:c.p,home:c.p,defendedSite:c.p,train:2,credit:0,hungry:0,used:false,moved:false};
+  if(campaign&&!exits.get(c.p).length){
+   const refuge=[...towns.values()].filter(v=>v.s===c.s&&!isGate(v.p)).sort((a,b)=>dist(c.p,a.p)-dist(c.p,b.p))[0];
+   if(refuge)u.p=u.home=u.defendedSite=refuge.p
+  }
   army.push(u);assign(u,c.gov===actingGovernor?'':c.gov);c.gov=actingGovernor
  }
 }
@@ -155,7 +173,7 @@ function musterAI(s){
 }
 
 // 城务界面
-const objective=objectiveText||'刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。消灭城内驻军和预备役即可夺城。';
+const objective=campaign?'战役目标可分别达成，失守或到期仍可继续。占领全部城市并消灭所有其他势力的部队后自动结束。':objectiveText||'刘军连续占领南郑三个完整轮次，或占领长安并全歼曹军。曹军攻占成都即胜。消灭城内驻军和预备役即可夺城。';
 function mountRealm(){
  document.title=(scenario?.title??'汉中之战')+(campaign?'（完全版）':'（战斗版）');
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
@@ -165,9 +183,9 @@ function mountRealm(){
  $('government').onclick=()=>deployment?cancelDeployment():openCity(selected&&selected.s===player?[...towns.values()].find(c=>localUnits(c).includes(selected))?.p??capital(player):capital(player))
 }
 function realmBrief(){
- $('brief').textContent=((campaign?'双方从城关内出发。':'')+(scenario?.intro??(campaign?'':'金牛道进攻阳平关，米仓道直取南郑。')))+objective
+ $('brief').textContent=((campaign?'双方从城关内出发。':'')+(scenario?.intro??(campaign?'':'金牛道进攻阳平关，米仓道直取南郑。')))+objective+(campaign?' 本局战役条件仅作阶段目标。'+(objectiveText||'刘备守南郑三轮或夺长安，曹军夺成都。').replaceAll('即胜','').replaceAll('获胜','').replace('仍未分胜负则魏军胜','结算守备目标'):'')
 }
 function realmStatus(){
  $('government').disabled=busy||finished||capital(player)==null;
- $('hold').textContent=scenario?(invasion?'目标 · '+scenario.bases[1-player]:scenario.target+' · '+names[cityOwner()]+' '+held+'/'+rules.hold+(scenario.limit?'　限 '+scenario.limit+' 轮':'')):'南郑 · '+names[cityOwner()]+(secured?'　战略胜利 · 进攻长安':'　刘军稳守 '+held+'/3')+'　曹军目标 · 成都'
+ $('hold').textContent=scenario?.status??(scenario?(invasion?'目标 · '+scenario.bases[1-player]:scenario.target+' · '+names[cityOwner()]+' '+held+'/'+rules.hold+(scenario.limit?'　限 '+scenario.limit+' 轮':'')):'南郑 · '+names[cityOwner()]+(secured?'　战略胜利 · 进攻长安':'　刘军稳守 '+held+'/3')+'　曹军目标 · 成都')
 }

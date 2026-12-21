@@ -273,7 +273,7 @@ function talent(query=''){
  ],[
  ['stats','四维属性','统帅影响单兵质量与训练效率，武力强化亲卫，政治影响战场恢复和受击组织损失。统帅与政治可通过光环影响友军。','<a href="#combat">查看战斗加成</a>　·　<button data-go="atlas">查询武将四维 ↓</button>'],
  ['skills','候选特技','图鉴中的候选特技列出适用对象、触发条件和效果限制。它们属于设计提案，尚未计入汉中战斗。协同攻击仍是候选机制，普通交锋只结算主动攻击与反击。','V3 以生涯巅峰评定四维。王平在名册中归蜀，汉中归曹军，出师北伐归蜀军。'],
- ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。武将调动耗时取决于两地物理距离。','<a href="#domestic">查看城市结算 →</a>']
+ ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。武将按步兵地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
  '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
@@ -281,8 +281,8 @@ function talent(query=''){
  let cast=people;
  $('#cast').onchange=()=>{
   const v=Object.values(fieldLab.scenarios)[idx('cast')-1];
-  const factions=v?.names||['刘备军','曹军'];
-  const sides=v?.troops.map((troops,i)=>new Set([...troops.split(' '),...v.free[i].split(' '),...Object.values(fieldLab.districts[Object.keys(fieldLab.scenarios)[idx('cast')-1]]).filter(([s])=>s===i).map(([,n])=>n),...v.governors.filter((_,j)=>Number(j>0)===i)]));
+  const factions=v?[...v.names,...(v.locals||[])]:['刘备军','曹军'];
+  const sides=v&&factions.map((_,i)=>new Set([...(v.troops[i]||'').split(' '),...(v.free[i]||'').split(' '),...Object.values(fieldLab.districts[Object.keys(fieldLab.scenarios)[idx('cast')-1]]).filter(([s])=>s===i).map(([,n])=>n),...v.governors.filter((_,j)=>Number(j>0)===i)]));
   cast=v?people.map(p=>({...p,group:factions[sides.findIndex(set=>set.has(p.name))]||'未出场'})):people;
   $('#group').replaceChildren(...['全部',...factions,'未出场'].map(t=>new Option(t,t)));
   draw()
@@ -327,7 +327,7 @@ function scoreLab(article){
  article.oninput=update;update()
 }
 function evaluationHistory(){
- const title={hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
+ const title={guanzhong:'关中争雄',jieting:'街亭之战',caozhen:'曹真伐蜀',hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
  const result=(label,rows)=>{
   const sum=k=>rows.reduce((n,g)=>n+g[k],0),win=sum('wins'),loss=sum('losses'),draw=sum('unresolved'),n=win+loss+draw;
   return [label,n,win,loss,draw,(win*100/n).toFixed(1)+'%']
@@ -378,18 +378,21 @@ function scenarios(){
  body.innerHTML=overview('战役选择',[
  ['开局',['战斗版','野战部署与城关整编','modes'],['完全版','城内起兵与内政','modes']],
  ['目标',['攻占','击溃城防','victory'],['坚守','按完整轮次计数','victory']],
- ['战局',['本地存档','保存与继续','save'],['战役入口','四场战役 · 两种模式','playable']]
+ ['战局',['本地存档','保存与继续','save'],['战役入口','七场战役 · 两种模式','playable']]
  ],[
  ['modes','开局模式','战斗版从野外展开，完全版从城关内出征。两版共用粮草、攻城和驻军规则。','完全版可施政、营建、征兵和生产装备。<a href="#domestic">内政系统 →</a>'],
  ['victory','胜利条件','攻占目标在城防耗尽后判定。坚守要求完整轮次内持续控制目标，中途失守重新计数。','<a href="#ai/strategy">AI 目标选择 →</a>'],
  ['save','战局存档','己方回合在菜单保存。重新打开同一战役和模式，在开局面板选择继续存档。','两种模式分别保存，读档沿用本轮配给和行动状态。']
  ])
- +'<div class="notes"><article id="playable" style="grid-column:1/-1"><h3>战役入口</h3><p>两版都要攻破城防才能占领，按完整轮次计算坚守时间。两版均可入城入关整编。战斗版关闭政策、营建及征兵和兵器产出。</p>'+table([
+ +'<div class="notes"><article id="playable" style="grid-column:1/-1"><h3>战役入口</h3><p>两版都要攻破城防才能占领，按完整轮次计算坚守时间。完全版阶段目标不强制结束，全部城市归玩家且其余势力部队清零后自动结算。两版均可入城入关整编。战斗版关闭政策、营建及征兵和兵器产出。</p>'+table([
   ['战役','战斗版','完全版'],
-  ...[['','汉中之战','刘军占南郑 3 轮，或占长安并全歼曹军。曹军占成都即胜','刘军占南郑 3 轮，或占长安并全歼曹军。曹军占成都即胜'],
-      ['qishan','出师北伐','蜀军守南郑与冀县 3 轮，或守南郑攻长安；魏军攻占南郑','蜀军占冀县 3 轮，魏军攻占南郑'],
-      ['shu','刘备入蜀','刘备军攻占成都，刘璋军攻占剑门关','刘备军攻占成都，刘璋军攻占剑门关'],
-      ['jiang','姜维北伐 · 254 年','蜀军占冀县 2 轮，魏军攻占南郑。第 24 轮末未决则魏胜','蜀军占冀县 2 轮，魏军攻占南郑。第 24 轮末未决则魏胜']
+  ...[['guanzhong','关中争雄 · 211 年','全歼对方军队','夺取对方基地、全歼对方军队'],
+      ['shu','刘备入蜀 · 214 年','刘备取成都，刘璋取剑门关','雒城为城寨，张鲁与曹操各守其土'],
+      ['','汉中之战 · 217–219 年','刘军守南郑 3 轮，或占长安并全歼曹军。曹军取成都','争汉中、攻敌都、歼敌'],
+      ['qishan','出师北伐 · 228 年','蜀军保南郑并守冀县 3 轮或取长安，魏军取南郑','争夺陇右、进取敌都'],
+      ['jieting','街亭之战 · 228 年','魏取街亭，蜀守满 20 轮或全歼魏军','争夺街亭城寨'],
+      ['caozhen','曹真伐蜀 · 230 年','魏取南郑，蜀守满 24 轮或全歼魏军','争夺汉中'],
+      ['jiang','姜维北伐 · 254 年','蜀守冀县 2 轮，魏取南郑或守满 24 轮','24 轮结算阶段目标']
   ].map(([id,name,field,full])=>{
    const url='battle.html'+(id?'?scenario='+id:'');
    return [name,'<a href="'+url+'">'+field+' ↗</a>','<a href="'+url+(id?'&amp;':'?')+'full">'+full+' ↗</a>']
@@ -403,7 +406,7 @@ function cartography(){
  const hues={平原:'#dfdbb4',林地:'#8eb393',丘陵:'#bcb78f',山地:'#948269',险峰:'#554f47',水域:'#649aba',城池:'#ab4529',关隘:'#e4ad32'};
  body.innerHTML='<article id="geography"><canvas id="relief" width="1024" height="1064" aria-label="秦川战役地形图，可用城关列表定位"></canvas><div><div class="tag">秦川 v2　/　约 10 公里一格</div><h2>秦川战役地图</h2><p>四场战役共用这张地图。切换到通行图，查看山谷与水域怎样限制行军。</p>'+
  pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>s.displayName),names.indexOf('南郑'))+
- '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">对照四场战役目标 →</a></p></div></article>'+
+ '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">对照七场战役目标 →</a></p></div></article>'+
  overview('地图与通行',[
  ['刻画地表',['地形与水域','覆盖底层地貌','surface'],['通行格','连成陆路','roads']],
  ['放置城关',['城心与六面墙','禁停，共用守军','wall'],['关隘','单格驻军','gate']],

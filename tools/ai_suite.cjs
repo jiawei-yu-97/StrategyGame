@@ -4,7 +4,7 @@ const {run}=require('./ai_compare.cjs');
 const root=path.resolve(__dirname,'..');
 const map=(fs.readFileSync(path.join(root,'battle.html'),'utf8').match(/<script id="scenario-map" src="([^"?]+)/)||[])[1];
 if(!map)throw Error('Cannot determine active map');
-const builtin=['','qishan','shu','jiang'].flatMap(scenario=>[false,true].map(full=>({scenario,full,mapFamily:'qinchuan',split:'train'})));
+const builtin=['','qishan','shu','jiang','guanzhong','jieting','caozhen'].flatMap(scenario=>[false,true].map(full=>({scenario,full,mapFamily:'qinchuan',split:'train'})));
 function args(argv){
  const out={a:'v0.2',b:'current',pairs:1,seed:1,difficulty:0,aggression:1,maxRounds:1,split:'all',vary:false};
  for(let i=0;i<argv.length;i++){
@@ -22,7 +22,7 @@ function validate(cases){
  if(!Array.isArray(cases)||!cases.length)throw Error('Manifest must be a nonempty JSON array');
  const splits=new Map(),unique=new Set(),mapFamilies=new Map();
  for(const c of cases){
-  if(!c||!['','qishan','shu','jiang'].includes(c.scenario)||typeof c.full!=='boolean'||typeof c.mapFamily!=='string'||!c.mapFamily.trim()||!['train','holdout'].includes(c.split)||(c.mapFile!==undefined&&(typeof c.mapFile!=='string'||!c.mapFile.trim())))throw Error('Invalid manifest case');
+  if(!c||!['','qishan','shu','jiang','guanzhong','jieting','caozhen'].includes(c.scenario)||typeof c.full!=='boolean'||typeof c.mapFamily!=='string'||!c.mapFamily.trim()||!['train','holdout'].includes(c.split)||(c.mapFile!==undefined&&(typeof c.mapFile!=='string'||!c.mapFile.trim())))throw Error('Invalid manifest case');
   const mapId=c.mapFile?path.resolve(c.mapFile):map;
   if(mapFamilies.has(mapId)&&mapFamilies.get(mapId)!==c.mapFamily)throw Error('Same map assigned to different families: '+mapId);
   mapFamilies.set(mapId,c.mapFamily);
@@ -58,7 +58,7 @@ function main(){
  }
  const grouped=[...groups.values()].map(g=>({...g,versions:Object.fromEntries(Object.entries(g.versions).map(([k,v])=>[k,finalize(v)]))}));
  const macro=Object.fromEntries(['train','holdout'].map(split=>[split,grouped.filter(g=>g.split===split)]).filter(([,gs])=>gs.length).map(([split,gs])=>[split,Object.fromEntries([opts.a,opts.b].map(v=>[v,Object.fromEntries(['winRate','lossRate','unresolvedRate','meanCasualties','meanRounds','meanSeconds'].map(metric=>[metric,gs.reduce((n,g)=>n+g.versions[v][metric],0)/gs.length]))]))]));
- console.log(JSON.stringify({activeMap:map,rules:'grain-3',scenarioVersion:'4',aiVersion:'0.3',options:opts,groups:grouped,macro,games},null,2));
+ console.log(JSON.stringify({activeMap:map,rules:'grain-3',scenarioVersion:'7',aiVersion:'0.3',options:opts,groups:grouped,macro,games},null,2));
 }
 module.exports={validate};
 if(require.main===module)try{main()}catch(e){console.error(e.message);process.exitCode=1}

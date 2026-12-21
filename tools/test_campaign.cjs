@@ -3,7 +3,7 @@ const code=['officers','grain','battle','domestic','policy','siege'].map(f=>f===
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();
- assert.equal(Object.keys(officers).length,168);
+ assert.equal(Object.keys(officers).length,171);
  assert.equal(cityOwner(),1);
  assert(depots.every(i=>pass(i)));
  assert(!land.includes('古道'));
@@ -84,13 +84,13 @@ function test(){
  assert.equal(attacker.xp,siegeXP+2);
  assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
  assert(!result(true));assert.equal(held,0);
- for(let i=1;i<=3;i++){round++;begin(0);const r=result(true);if(i<3)assert(!r);else {assert.equal(r[0],0);assert.equal(r[2],true)}}
+ for(let i=1;i<=3;i++){round++;begin(0);const r=result(true);assert(!r);if(i===3)assert(achieved[0].includes("稳守南郑3轮"))}
  assert.equal(result(true),undefined);assert.equal(held,3);
- init();towns.get(sources[0]).s=1;assert.equal(result()[0],1);
+ init();towns.get(sources[0]).s=1;assert.equal(result()?.[0],campaign?undefined:1);
  init();for(const u of army)if(u.s)u.hp=0;
  assert(!result());towns.get(sources[1]).s=0;assert(!result());
  towns.get(city).res=0;assert(!result());towns.get(gate).res=0;assert(!result());
- towns.get(anchor('冀县')).res=0;assert.equal(result()[0],0);
+ towns.get(anchor('冀县')).res=0;assert(!result());for(const c of towns.values())c.s=0;assert.equal(result()[0],0);
  // 从城心委托，普通行军穿过己关后停在敌关外围，再委托返回成都。
  init();
  const walker=army[0],bridge=anchor('剑门关');
@@ -148,7 +148,7 @@ for(const c of towns.values()){
  if(!isGate(c.p))assert(officers[c.gov]);
  if(isGate(c.p)){
   assert.equal(c.res,0);
-  assert.equal(stationed(c).filter(u=>u.id>=roster.length).reduce((n,u)=>n+u.hp,0),gateGuards[scenarioId][place(c.p)]??0)
+  assert.equal(stationed(c).filter(u=>u.id>=roster.length).reduce((n,u)=>n+u.hp,0),campaign&&!exits.get(c.p).length?0:gateGuards[scenarioId][place(c.p)]??0)
  }
 }
 assert(army.filter(u=>u.id<roster.length).every(u=>campaign===(u.home!=null)));
@@ -162,10 +162,10 @@ if(invasion){
  else for(const n of ['诸葛亮','张飞','赵云'])assert(dist(army[generals.indexOf(n)].p,east)<8);
  assert.equal(place(city),'雒城')
 }
-if(scenario.limit){round=scenario.limit;assert.equal(result(true)[0],1);round=1}
+if(scenario.limit){round=scenario.limit;assert.equal(result(true)?.[0],campaign?undefined:1);round=1}
 {
- towns.get(sources[0]).s=1;assert.equal(result()[0],1);towns.get(sources[0]).s=0;
- if(invasion){towns.get(sources[1]).s=0;assert.equal(result()[0],0)}
- else{towns.get(city).s=0;continuous=true;held=rules.hold-1;assert.equal(result(true)[0],0)}
+ towns.get(sources[0]).s=1;assert.equal(result()?.[0],campaign?undefined:1);towns.get(sources[0]).s=0;
+ if(invasion){towns.get(sources[1]).s=0;assert.equal(result()?.[0],campaign?undefined:0)}
+ else{towns.get(city).s=0;continuous=true;held=rules.hold-1;assert.equal(result(true)?.[0],campaign?undefined:0)}
 }
 `)({search:'?scenario='+id+full},assert)
