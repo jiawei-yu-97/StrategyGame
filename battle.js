@@ -168,7 +168,7 @@ const near=cells.map(i=>{
 const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
 const exits=new Map([...cities.keys()].map(i=>[i,perimeter(i)]));
-// 只让己方关隘衔接两侧道路。部队通过时仍须入关，下一轮再出发。
+// 只让己方关隘衔接两侧道路。行军可经关，选关隘为终点才驻防。
 const adjacentGates=new Map();
 for(const [p,around] of exits)if(isGate(p))for(const i of around)
  adjacentGates.set(i,[...(adjacentGates.get(i)??[]),p]);
@@ -387,13 +387,13 @@ function moves(u){
  const best=[],paths=[],queue=[u.p];best[u.p]=0;paths[u.p]=[u.p];
  for(const i of queue){
   if(i!==u.p&&strength(u)<2*zoc(u,i))continue;
-  for(const j of (i===u.p&&u.sortie!=null?exits.get(u.sortie):near[i])){
+  for(const j of roadLinks(i,u.s)){
    const cost=best[i]+rules.terrain[land[j]][0][u.k];
    if(cost>budget+extra||best[j]<=cost||at(j)?.s===1-u.s)continue;
    best[j]=cost;paths[j]=[...paths[i],j];queue.push(j)
   }
  }
- const routes=[...new Set(queue)].filter(i=>i!==u.p&&!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}));
+ const routes=[...new Set(queue)].filter(i=>i!==u.p&&!isGate(i)&&!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}));
  // 友城只作终点，不能借城穿越敌方控制区。
  for(const c of towns.values()){
   if(c.s!==u.s||c.p===u.sortie)continue;

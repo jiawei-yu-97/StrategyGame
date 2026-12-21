@@ -102,7 +102,7 @@ function test(){
    const a=delegatedMove(walker);assert(a);assert.equal(a.kind,0);
    const org=walker.org;act(walker,a,true);
    assert(walker.used);assert.equal(walker.org,org);
-   if(walker.home===bridge)crossed=true
+   if(a.path.includes(bridge))crossed=true
   }
   assert(crossed);assert(!walker.delegation);assert(marchArrived(walker,target))
  }

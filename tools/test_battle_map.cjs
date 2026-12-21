@@ -31,6 +31,24 @@ function check(open=false){
   if(open){assert.equal(outskirts.length,12);assert.equal(hit.size,6)}
  }
  init();
+ if(open){
+  const [u,v]=army;army=[u,v];
+  u.home=null;u.p=exits.get(gate)[0];v.p=v.home=gate;
+  const target=exits.get(gate).find(i=>dist(i,u.p)===2&&!near[i].some(j=>near[u.p].includes(j)));
+  assert(target!=null);
+  const c=towns.get(gate);
+  for(const s of [1,-1,0]){
+   c.s=s;refresh();
+   const routes=moves(u);
+   assert(!routes.some(a=>a.to===gate&&a.enter==null));
+   assert.equal(routes.some(a=>a.enter===gate),s===0);
+   assert.equal(routes.some(a=>a.path.includes(gate)&&a.to===target&&a.kind===0),s===0)
+  }
+  u.delegation={target};
+  const order=delegatedMove(u);assert.deepEqual(order.path,[u.p,gate,target]);
+  act(u,order,true);assert.equal(u.p,target);assert.equal(v.home,gate);
+  init()
+ }
  const fort=towns.get(gate),attacker=army[0];
  assert.equal(fort.gov,'夏侯尚');assert.equal(cityStrength(fort),3000);
  attacker.home=null;attacker.p=exits.get(gate)[0];refresh();

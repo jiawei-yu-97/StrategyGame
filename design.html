@@ -315,7 +315,7 @@ const near=cells.map(i=>{
 const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
 const exits=new Map([...cities.keys()].map(i=>[i,perimeter(i)]));
-// 只让己方关隘衔接两侧道路。部队通过时仍须入关，下一轮再出发。
+// 只让己方关隘衔接两侧道路。行军可经关，选关隘为终点才驻防。
 const adjacentGates=new Map();
 for(const [p,around] of exits)if(isGate(p))for(const i of around)
  adjacentGates.set(i,[...(adjacentGates.get(i)??[]),p]);
