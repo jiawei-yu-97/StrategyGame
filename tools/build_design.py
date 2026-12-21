@@ -42,6 +42,10 @@ def declaration(file, name):
 ai_config = '\n'.join([declaration('ai-plan.js','CONFIG'), declaration('ai-tactics.js','budgets'),
                         declaration('ai-tactics.js','weights'), declaration('battle.js','difficulties'), 'return {CONFIG,budgets,weights,levels:difficulties}'])
 history = json.loads((root/'docs/ai/benchmark-history.json').read_text(encoding='utf8'))
+lessons = (root/'docs/ai/guide.md').read_text(encoding='utf8')
+sections = re.split(r'^## (\w+) · (.+)$', lessons, flags=re.M)
+guide = {k:[title, text.strip().split('\n\n')] for k,title,text in zip(sections[1::3],sections[2::3],sections[3::3])}
+template = template.replace('@@AI_GUIDE@@',json.dumps(guide,ensure_ascii=False).replace('<',r'\u003c'))
 template = template.replace('@@AI_HISTORY@@',json.dumps(history,ensure_ascii=False).replace('<',r'\u003c'))
 html = template.replace('@@AI_CONFIG@@',ai_config).replace('@@RULES@@',rules).replace('@@DATA@@',payload).replace('@@FIELD@@',field)
 (root/'design.html').write_text(html,encoding='utf-8')

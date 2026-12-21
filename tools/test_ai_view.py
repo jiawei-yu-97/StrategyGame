@@ -134,6 +134,17 @@ def design(browser, base, width):
     assert "阵位规划" in page.locator("#position h3").inner_text()
     page.goto(base + "/design.html#ai/searchPlan")
     assert "搜索与模拟" in page.locator("#searchPlan h3").inner_text()
+    page.fill("#search", "交叉熵")
+    page.locator('#results a[href="#ai/learning"]').click()
+    page.wait_for_selector("#learning details[open]")
+    page.goto(base + "/design.html#ai/scoring")
+    page.wait_for_selector("#scoring details[open]")
+    assert "绕行领先 0.160" in page.inner_text("#scoring output")
+    page.check("#urgentAI")
+    assert "路口领先 0.450" in page.inner_text("#scoring output")
+    page.locator("#progressAI").press("Home")
+    assert "绕行领先" in page.inner_text("#scoring output")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     page.close()
 

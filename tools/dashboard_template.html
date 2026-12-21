@@ -76,6 +76,13 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 #legend{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13px;margin:10px 0}
 #legend i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}
 @media(max-width:1080px){#geography{grid-template-columns:1fr;gap:10px}#relief{max-width:510px;margin:auto}}
+.notes article.lesson{grid-column:1/-1;min-width:0}
+.lesson details{margin:12px 0 0;padding:10px 14px;border:1px solid #cedbd2;background:#f6f8f4;border-radius:8px;overflow-wrap:anywhere}
+.lesson summary{cursor:pointer;color:#24574a;font-weight:700}
+.lesson details p{max-width:52em;line-height:1.9}
+.lesson .formula,.lesson output{display:block;padding:10px 14px;border-left:3px solid #ba9149;background:#f6eddb;color:#47371e;font-variant-numeric:tabular-nums}
+.lesson input[type=range]{width:min(100%,320px);vertical-align:middle;accent-color:#24574a}
+.lesson label{display:block;margin:12px 0}
 </style>
 <button id="menu" aria-controls="guide" aria-expanded="false">☰　导览</button>
 <div id="shade"></div>
@@ -119,7 +126,8 @@ body.onclick=e=>{
  const button=e.target.closest('[data-go]');
  if(!button)return;
  const target=document.getElementById(button.dataset.go);
- target.focus({preventScroll:true});target.scrollIntoView({block:'center'})
+ target.focus({preventScroll:true});if(target.matches('.lesson'))target.querySelector('details').open=true;
+ target.scrollIntoView({block:target.matches('.lesson')?'start':'center'})
 };
 const compare=(...rows)=>'<div class="compare">'+rows.map(([name,x,y])=>
  `<div><b>${name}</b><span>${x}</span><span>${y}</span></div>`).join('')+'</div>';
@@ -298,6 +306,26 @@ const aiReference=(()=>{
  @@AI_CONFIG@@
 })();
 const aiHistory=@@AI_HISTORY@@;
+const aiGuide=@@AI_GUIDE@@;
+function scoreLab(article){
+ const w=aiReference.weights;
+ const names={objective:'目标',combat:'交战',position:'位置',formation:'阵形',threat:'威胁',logistics:'补给',mobility:'机动',opportunity:'后续机会'};
+ article.insertAdjacentHTML('beforeend','<h4>八项权重 · V0.3</h4>'+
+ table([['特征','权重','特征','权重'],...Object.keys(names).slice(0,4).map((k,i)=>{
+  const j=Object.keys(names)[i+4];return [names[k],w[k],names[j],w[j]]
+ })])+'<h4>试算 · 抢占路口还是绕行</h4><p>两条普通移动路线只比较目标和威胁，其余贡献相同。绕行缩短 2 个路程单位，威胁为 0。调整抢占路口的条件，观察两条路线何时交换排名。</p>'+
+ '<label>路口缩短量 <input type="range" min="0" max="8" value="3" id="progressAI"> <b></b></label>'+
+ '<label>路口威胁特征 <input type="range" min="-1.8" max="0" step="0.1" value="-1" id="riskAI"> <b></b></label>'+
+ '<label><input type="checkbox" id="urgentAI"> 紧急任务 · 目标翻倍，威胁降至四分之一</label><output aria-live="polite"></output>');
+ const [move,risk,urgent]=article.querySelectorAll('input');
+ const update=()=>{
+  for(const el of [move,risk])el.nextElementSibling.textContent=el.value;
+  const factor=urgent.checked?2:1,x=Math.min(1,move.value/5)*factor,y=risk.value*(urgent.checked?.25:1);
+  const a=x*w.objective+y*w.threat,b=.4*factor*w.objective;
+  article.querySelector('output').textContent='路口 '+x.toFixed(2)+' × '+w.objective+' + ('+Number(y.toFixed(3))+') × '+w.threat+' = '+a.toFixed(3)+'　｜　绕行 '+b.toFixed(3)+'　｜　'+(Math.abs(a-b)<1e-8?'两者并列':(a>b?'路口':'绕行')+'领先 '+Math.abs(a-b).toFixed(3))
+ };
+ article.oninput=update;update()
+}
 function evaluationHistory(){
  const title={hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
  const result=(label,rows)=>{
@@ -334,10 +362,17 @@ function ai(){
 
  ])+'<div class="notes"><article id="difficultyAI" tabindex="-1" style="grid-column:1/-1"><h3>难度设置</h3>'+
  table([['敌军参数','初级','中级','高级'],...['兵力倍率','初始经验修正','组织上限'].map((label,i)=>[label,...aiReference.levels.map(d=>[d.troops,d.xp,d.cap][i])]),
- ['敌情','概略兵力','兵种与组织','经验与光环'],['战略周期（轮）',...config.strategy],['战役周期（轮）',...config.campaign],
+ ['敌情','概略兵力','兵种与组织','经验与光环'],['战略周期（轮）',...config.strategy],['军团周期（轮）',...config.campaign],
  ...[['移动候选','k'],['搜索宽度','width'],['行动深度','depth'],['同组部队','units'],['回合预算（毫秒）','ms']].map(([name,key])=>[name,...aiReference.budgets.map(b=>b[key])])])+
  '<p>进攻倾向独立设置。保守、均衡、激进分别取 '+config.aggression.join(' / ')+'，影响推进收益与风险权重。</p></article>'+
- '<article id="evaluation" tabindex="-1" style="grid-column:1/-1"><h3>版本评测</h3><p>同一部署交换阵营。新版胜率按全部场次计算，达到轮次上限的对局计入未决。开发地图与留出地图分开统计。</p>'+evaluationHistory()+'</article></div>'
+ '<article id="evaluation" tabindex="-1"><h3>版本评测</h3><p>同一部署交换阵营。新版胜率按全部场次计算，达到轮次上限的对局计入未决。开发地图与留出地图分开统计。</p>'+evaluationHistory()+'</article>'+
+ '<article id="learning" tabindex="-1"><h3>机器学习</h3><p>V0.3 使用手工评分与局内搜索。监督学习、强化学习是后续研究方向。</p></article></div>';
+ for(const [key,[title,paragraphs]] of Object.entries(aiGuide)){
+  const card=body.querySelector('#'+key);
+  card.classList.add('lesson');
+  card.insertAdjacentHTML('beforeend',fold(esc(title),paragraphs.map(p=>p.startsWith('＝')?'<p class="formula">'+esc(p.slice(1))+'</p>':'<p>'+esc(p)+'</p>').join('')));
+  if(key==='scoring')scoreLab(card.querySelector('details'))
+ }
 }
 function scenarios(){
  body.innerHTML=overview('战役选择',[
@@ -451,7 +486,7 @@ function renderNavigation(i,q){
 }
 const index=pages.map(f=>{
  f();
- return [...body.querySelectorAll('.notes article,details')].map((e,j)=>({
+ return [...body.querySelectorAll('.notes article,details:not(.lesson details)')].map((e,j)=>({
   key:e.id||'ref'+j,label:e.querySelector('h3,summary').textContent.replace(/^\d{2}/,''),text:e.textContent
  }))
 });
@@ -464,10 +499,10 @@ function render(){
  activePage=i;
  $('footer').innerHTML='← '+link((i+pages.length-1)%pages.length)+link((i+1)%pages.length)+' →';
  $('#results').replaceChildren();$('#search').value='';window.scrollTo(0,0);
- body.querySelectorAll('.notes article,details').forEach((e,j)=>{if(!e.id)e.id='ref'+j});
+ body.querySelectorAll('.notes article,details:not(.lesson details)').forEach((e,j)=>{if(!e.id)e.id='ref'+j});
  if(q){
   const target=index[i].some(entry=>entry.key===q)?document.getElementById(q):i===3?$('#atlas'):null;
-  if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView()}
+  if(target){if(target.tagName==='DETAILS')target.open=true;if(target.matches('.lesson'))target.querySelector('details').open=true;target.scrollIntoView()}
  }
 }
 $('#search').oninput=e=>{

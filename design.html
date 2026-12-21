@@ -76,6 +76,13 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 #legend{display:flex;gap:4px 12px;flex-wrap:wrap;font-size:13px;margin:10px 0}
 #legend i{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:2px}
 @media(max-width:1080px){#geography{grid-template-columns:1fr;gap:10px}#relief{max-width:510px;margin:auto}}
+.notes article.lesson{grid-column:1/-1;min-width:0}
+.lesson details{margin:12px 0 0;padding:10px 14px;border:1px solid #cedbd2;background:#f6f8f4;border-radius:8px;overflow-wrap:anywhere}
+.lesson summary{cursor:pointer;color:#24574a;font-weight:700}
+.lesson details p{max-width:52em;line-height:1.9}
+.lesson .formula,.lesson output{display:block;padding:10px 14px;border-left:3px solid #ba9149;background:#f6eddb;color:#47371e;font-variant-numeric:tabular-nums}
+.lesson input[type=range]{width:min(100%,320px);vertical-align:middle;accent-color:#24574a}
+.lesson label{display:block;margin:12px 0}
 </style>
 <button id="menu" aria-controls="guide" aria-expanded="false">☰　导览</button>
 <div id="shade"></div>
@@ -130,7 +137,8 @@ body.onclick=e=>{
  const button=e.target.closest('[data-go]');
  if(!button)return;
  const target=document.getElementById(button.dataset.go);
- target.focus({preventScroll:true});target.scrollIntoView({block:'center'})
+ target.focus({preventScroll:true});if(target.matches('.lesson'))target.querySelector('details').open=true;
+ target.scrollIntoView({block:target.matches('.lesson')?'start':'center'})
 };
 const compare=(...rows)=>'<div class="compare">'+rows.map(([name,x,y])=>
  `<div><b>${name}</b><span>${x}</span><span>${y}</span></div>`).join('')+'</div>';
@@ -703,6 +711,26 @@ const difficulties=[
 return {CONFIG,budgets,weights,levels:difficulties}
 })();
 const aiHistory=[{"date": "2026-12-20", "kind": "baseline", "version": "v0.3", "baseline": "v0.2", "rules": "grain-3", "scenarioVersion": "3", "difficulty": 0, "aggression": 1, "seed": 42, "vary": true, "maxRounds": 24, "rows": [{"scenario": "hanzhong", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "hanzhong", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 0, "unresolved": 2}, {"scenario": "qishan", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}, {"scenario": "qishan", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "shu", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 0, "losses": 1, "unresolved": 1}, {"scenario": "shu", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 0, "unresolved": 1}, {"scenario": "jiang", "full": false, "split": "train", "mapFamily": "qinchuan", "wins": 1, "losses": 1, "unresolved": 0}, {"scenario": "jiang", "full": true, "split": "train", "mapFamily": "qinchuan", "wins": 2, "losses": 0, "unresolved": 0}]}];
+const aiGuide={"command": ["从胜负条件到一条命令", ["假设守方要阻止对手连续占城三轮。战略层先判断哪座城丢失会导致战败。军团再决定哪队留守、哪队堵路、哪队能在倒计时结束前夺城。最终命令具体到部队、格子和动作。", "同一格在不同任务下价值不同。弓兵站在城后可能安全，却打不到攻城入口。复盘时先查任务目标，再查分配的阵位，最后查实际行动。三者中最先偏离预期的一步，决定应先检查哪段算法。"]], "strategy": ["目标如何排序", ["先按紧急标记分组，紧急目标排在前面。同组才比较分数。这样即使普通目标的分数更高，也无法靠加分越过紧急目标。", "＝目标分 = 目标价值 + 进攻奖励 − 0.021 × 路程 − 风险 × (1.5 − 进攻倾向)", "路程取己方各队到目标的最短距离中的最小值，最高按 999 计。风险的分母是己方总战力加 1，分子在防守时取周边压力，进攻时还要加守军。进攻奖励只在攻方计入，等于 0.55 × 进攻倾向。", "同等风险和任务类型下，多走 10 个距离单位要多扣 0.21 分。若远处目标只多值 0.15 分，近处目标仍领先 0.06 分。最近一队能到达，也可能后续主力赶不上。"]], "corps": ["援军迟到一轮的代价", ["ETA 是预计抵达所需轮数。先加总两轮内能到的敌军估计战力，再比较最快援军和最快敌军的 ETA。用 clip(x, 1, 3) 把 x 限制在 1 至 3 之间。", "＝时间系数 = clip(援军 ETA − 敌军 ETA + 1, 1, 3)", "＝留守需求 = max(驻防下限, 向上取整(迫近战力 × 0.2 × 时间系数))", "假设部队平均满编 6,000，普通胜负关键城下限取 60%，即 3,600。后方补给源取 70%，其余非关键城下限为零。若迫近战力为 10,000，敌军一轮到、援军三轮到，需求为 6,000。援军提前一轮到，需求降至 4,000。双方同时到则由下限托住，仍需 3,600。", "需求是分兵依据。兵力不足、路径被堵或无法进城，都可能让实际守军低于这个数。"]], "awareness": ["威胁图如何计数", ["对每支敌军，先枚举可停留格，再把各停留格的射程合并。假设一支弓兵从三个位置都能射到桥头，它对桥头的集火计数只贡献 1。第二支部队也能打到，计数才变成 2。", "攻击威胁累加覆盖该格的战力，集火计数只数部队。两支弱队和一支强队可能有相同的总战力，却有不同的连续攻击机会。初级按千人取整估敌，按一格射程估算敌方覆盖，可能低估远射威胁。", "通道压力沿敌军到友城的递减距离路线累加，邻格越少，狭口权重越大。这是一条近似路线，遇到平行通道时可能漏掉另一条进攻方向。"]], "position": ["逐格分配与局部最优", ["前沿阻击、城下防御、侧翼反击的基准距离分别为 3、1、2。弓兵的目标距离减 1，最低为 1。偏离理想距离每单位扣 1.2 分，离来敌路线起点每单位扣 0.65 分，离本队每单位扣 0.16 分。", "相同条件下，南面来敌时，南口比北口距敌近 4 个单位，便多得 2.6 分。地形、通道、支援、集火和补给还会改变排序。军团为各方案依次分配空位，已分配的格子不能再选，缺一个位置扣 50 分。", "这种逐队取当前最高分的方法叫贪心分配。假设甲对桥头和山地打 9、8 分，乙打 8、2 分。甲先拿桥头，总分只有 11。甲让出桥头，总分可达 16。比较三种阵形仍可能错过同一阵形内更好的换位。"]], "joint": ["为什么先动的未必是主攻队", ["比较两条顺序。甲先打能立即造成伤害，乙先动则可能让出通道，使甲移到能攻击目标的格子。只有把第一步写入局面副本，再生成第二步，才能看到哪些动作变得可行。", "连续两次带攻击标记的动作命中同一目标格，后一步获得 0.15 集火加分。若同一队兑现上一步预估的后续攻击机会，搜索会扣回上一笔机会贡献的 80%，减少重复计分。最终只执行序列首步。"]], "scoring": ["从原始特征到加权和", ["效用 U 用来给合法动作排序。每个特征 x 表示一方面的得失，权重 w 决定这一项影响总分的幅度。Σ 表示把各项乘积相加。负特征乘正权重会拉低总分。", "＝U = Σᵢ wᵢ × xᵢ", "普通野外移动的目标特征取路程缩短量除以 5，再截断到 [−1, 1]，紧急任务随后翻倍。缩短 3 得 0.6，缩短 5 或 8 都得 1。截断让极长移动的收益有上限。进城另有修正。", "初级交战先把预计敌损减反击自损，再除以 500、四舍五入、乘 0.25。若敌损 1,300、自损 400，净收益项为 0.5。加上基础值 0.36，普通未击杀野战的交战特征为 0.86。击杀、攻城或保卫城口另计。", "权重大的一项未必贡献最大。要同时看输入尺度。效用可以超过 1，也可以为负，不能把 0.8 分理解成 80% 胜率。"]], "searchPlan": ["束搜索与折扣", ["束搜索（Beam Search）每层只保留得分最高的若干条序列。宽度决定留几条，深度决定向前看几个动作。每队先取前 k 个候选，再在各队之间筛选。节点和耗时预算也会提前终止搜索。", "＝首步价值 = 行动分 + 0.04 × 任务优先级", "＝扩展价值 = 已有价值 + 0.8ᵈ × (新行动分 + 集火奖励) − 机会修正", "d 从 1 开始，所以第二步乘 0.8，第三步乘 0.64。假设首步价值 A 为 1.2、B 为 1.0，次步分别得 0.2、0.8，无额外修正。两条序列得到 1.36 和 1.64。宽度为 1 时 B 已被剪掉，增加深度也找不回来。", "这里的深度计算己方动作。它能比较行动顺序，无法据此推断对手下一轮必然如何反击。"]], "trace": ["用战报定位一次误判", ["在战报里选定轮次、阵营、部队，导出决策记录。先对照行动前快照确认归属、兵力和粮路，再找候选列表 candidates。目标格完全缺席时，检查移动范围、出城限制和任务约束。", "若目标格在列表中，比较 parts 各项和 score 单步分。单步最高分没有执行时，再看 sequence 的队伍顺序、任务优先级和 depth。reason 为 budget 表示触及搜索预算。最后把 expected 的损伤预测与行动后快照对照。"]], "evaluation": ["怎样读懂换边胜率", ["同一局面先让新版执一方，再交换阵营。若两局都是进攻方胜，新旧版本各赢一局。若新版两边都赢，这一对才给出更强的优势信号。比较不同版本时还要对齐规则、难度、轮数上限和初始部署。", "＝全场胜率 = 胜场 ÷ (胜场 + 负场 + 未决场)", "首批 16 局中新版 8 胜、2 负、6 未决。全场胜率 50%，只看已决局则为 8 ÷ 10 = 80%。后者排除了 37.5% 的样本，容易忽略拖到上限的局面。未决也不同于规则判定的平局。", "这 16 局来自 8 组换边。同组共享开局，各剧本又来自同一地图族。重复相同种子能检查复现性，却不能增加独立局面的数量。比较稳定性时应增加新开局，并按换边组一起抽样。"]], "learning": ["权重、训练与泛化", ["当前权重由设计者设定。局内搜索改变这一手的选择，对局结束后权重保持原值。版本对战提供评测样本。训练还需要一个根据样本修改参数的过程。", "监督学习可以把局面作为输入，把专家选择的合法动作作为标签。模型给每个动作一个概率 p。交叉熵损失 −ln p 衡量模型给示范动作的概率有多低。概率从 0.25 升到 0.5，损失从约 1.386 降到 0.693。模仿得更像，仍需通过换边实战验证能否赢得更多。", "强化学习可以让策略与旧版本对战，按终局奖惩调整动作偏好。策略回答在当前局面选什么，价值函数估计从当前局面继续行动能得到多少回报。终局奖励传回早期动作时，很难区分胜利来自开局留守还是最后一次突击，这叫信用分配问题。", "泛化检验应按地图族划分开发集和留出集。同图改名、平移或换部署可以检验程序是否依赖特定标识，却仍共享地形结构。若反复看留出结果来调权重，这批地图就参与了开发，最终评测应另取未使用的地图族。"]]};
+function scoreLab(article){
+ const w=aiReference.weights;
+ const names={objective:'目标',combat:'交战',position:'位置',formation:'阵形',threat:'威胁',logistics:'补给',mobility:'机动',opportunity:'后续机会'};
+ article.insertAdjacentHTML('beforeend','<h4>八项权重 · V0.3</h4>'+
+ table([['特征','权重','特征','权重'],...Object.keys(names).slice(0,4).map((k,i)=>{
+  const j=Object.keys(names)[i+4];return [names[k],w[k],names[j],w[j]]
+ })])+'<h4>试算 · 抢占路口还是绕行</h4><p>两条普通移动路线只比较目标和威胁，其余贡献相同。绕行缩短 2 个路程单位，威胁为 0。调整抢占路口的条件，观察两条路线何时交换排名。</p>'+
+ '<label>路口缩短量 <input type="range" min="0" max="8" value="3" id="progressAI"> <b></b></label>'+
+ '<label>路口威胁特征 <input type="range" min="-1.8" max="0" step="0.1" value="-1" id="riskAI"> <b></b></label>'+
+ '<label><input type="checkbox" id="urgentAI"> 紧急任务 · 目标翻倍，威胁降至四分之一</label><output aria-live="polite"></output>');
+ const [move,risk,urgent]=article.querySelectorAll('input');
+ const update=()=>{
+  for(const el of [move,risk])el.nextElementSibling.textContent=el.value;
+  const factor=urgent.checked?2:1,x=Math.min(1,move.value/5)*factor,y=risk.value*(urgent.checked?.25:1);
+  const a=x*w.objective+y*w.threat,b=.4*factor*w.objective;
+  article.querySelector('output').textContent='路口 '+x.toFixed(2)+' × '+w.objective+' + ('+Number(y.toFixed(3))+') × '+w.threat+' = '+a.toFixed(3)+'　｜　绕行 '+b.toFixed(3)+'　｜　'+(Math.abs(a-b)<1e-8?'两者并列':(a>b?'路口':'绕行')+'领先 '+Math.abs(a-b).toFixed(3))
+ };
+ article.oninput=update;update()
+}
 function evaluationHistory(){
  const title={hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
  const result=(label,rows)=>{
@@ -739,10 +767,17 @@ function ai(){
 
  ])+'<div class="notes"><article id="difficultyAI" tabindex="-1" style="grid-column:1/-1"><h3>难度设置</h3>'+
  table([['敌军参数','初级','中级','高级'],...['兵力倍率','初始经验修正','组织上限'].map((label,i)=>[label,...aiReference.levels.map(d=>[d.troops,d.xp,d.cap][i])]),
- ['敌情','概略兵力','兵种与组织','经验与光环'],['战略周期（轮）',...config.strategy],['战役周期（轮）',...config.campaign],
+ ['敌情','概略兵力','兵种与组织','经验与光环'],['战略周期（轮）',...config.strategy],['军团周期（轮）',...config.campaign],
  ...[['移动候选','k'],['搜索宽度','width'],['行动深度','depth'],['同组部队','units'],['回合预算（毫秒）','ms']].map(([name,key])=>[name,...aiReference.budgets.map(b=>b[key])])])+
  '<p>进攻倾向独立设置。保守、均衡、激进分别取 '+config.aggression.join(' / ')+'，影响推进收益与风险权重。</p></article>'+
- '<article id="evaluation" tabindex="-1" style="grid-column:1/-1"><h3>版本评测</h3><p>同一部署交换阵营。新版胜率按全部场次计算，达到轮次上限的对局计入未决。开发地图与留出地图分开统计。</p>'+evaluationHistory()+'</article></div>'
+ '<article id="evaluation" tabindex="-1"><h3>版本评测</h3><p>同一部署交换阵营。新版胜率按全部场次计算，达到轮次上限的对局计入未决。开发地图与留出地图分开统计。</p>'+evaluationHistory()+'</article>'+
+ '<article id="learning" tabindex="-1"><h3>机器学习</h3><p>V0.3 使用手工评分与局内搜索。监督学习、强化学习是后续研究方向。</p></article></div>';
+ for(const [key,[title,paragraphs]] of Object.entries(aiGuide)){
+  const card=body.querySelector('#'+key);
+  card.classList.add('lesson');
+  card.insertAdjacentHTML('beforeend',fold(esc(title),paragraphs.map(p=>p.startsWith('＝')?'<p class="formula">'+esc(p.slice(1))+'</p>':'<p>'+esc(p)+'</p>').join('')));
+  if(key==='scoring')scoreLab(card.querySelector('details'))
+ }
 }
 function scenarios(){
  body.innerHTML=overview('战役选择',[
@@ -856,7 +891,7 @@ function renderNavigation(i,q){
 }
 const index=pages.map(f=>{
  f();
- return [...body.querySelectorAll('.notes article,details')].map((e,j)=>({
+ return [...body.querySelectorAll('.notes article,details:not(.lesson details)')].map((e,j)=>({
   key:e.id||'ref'+j,label:e.querySelector('h3,summary').textContent.replace(/^\d{2}/,''),text:e.textContent
  }))
 });
@@ -869,10 +904,10 @@ function render(){
  activePage=i;
  $('footer').innerHTML='← '+link((i+pages.length-1)%pages.length)+link((i+1)%pages.length)+' →';
  $('#results').replaceChildren();$('#search').value='';window.scrollTo(0,0);
- body.querySelectorAll('.notes article,details').forEach((e,j)=>{if(!e.id)e.id='ref'+j});
+ body.querySelectorAll('.notes article,details:not(.lesson details)').forEach((e,j)=>{if(!e.id)e.id='ref'+j});
  if(q){
   const target=index[i].some(entry=>entry.key===q)?document.getElementById(q):i===3?$('#atlas'):null;
-  if(target){if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView()}
+  if(target){if(target.tagName==='DETAILS')target.open=true;if(target.matches('.lesson'))target.querySelector('details').open=true;target.scrollIntoView()}
  }
 }
 $('#search').oninput=e=>{
