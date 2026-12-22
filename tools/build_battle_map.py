@@ -1,4 +1,10 @@
-"""Compile an editor map into battle data and its rendered terrain image."""
+"""Compile an editor map into battle data and its rendered terrain image.
+
+Usage: build_battle_map.py [map] [outdir]
+Default outdir is maps/ (writes <stem>.webp and <stem>.js). When outdir is given, the
+script also writes <stem>.cells.json: one [z, land, cover, water, access, edited, class]
+entry per cell, which tools/art/render_map.py hashes to find the changed map tiles.
+"""
 from pathlib import Path
 import sys, json, base64
 root = Path(__file__).resolve().parents[1]
@@ -10,8 +16,8 @@ source = source.resolve()
 if not all(c.isalnum() or c in '-_.' for c in source.stem):
     raise ValueError('地图文件名请使用汉字、字母、数字、点、短横线或下划线')
 data = json.loads(source.read_text(encoding='utf-8'))
-out = root / 'maps'
-out.mkdir(exist_ok=True)
+out = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else root / 'maps'
+out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome')
     page = browser.new_page()
@@ -29,11 +35,16 @@ with sync_playwright() as p:
       const [x,y,r,b]=grid.bounds, image=document.createElement('canvas');
       image.width=r-x;image.height=b-y;
       image.getContext('2d').drawImage(sc.canvas,-x,-y);
-      return {n:grid.n,m:grid.m,sites,labels,land,credits:f.credits,image:image.toDataURL('image/webp',.92)};
+      const cells=grid.cells.map((raw,k)=>{const c=grid.edits[k]||raw;return [c.z,c.land,c.cover,grid.waters[k]?1:0,grid.access[k]??-1,grid.edits[k]?1:0]});
+      return {n:grid.n,m:grid.m,sites,labels,land,cells,credits:f.credits,image:image.toDataURL('image/webp',.92)};
     }''', data)
     browser.close()
 image = result.pop('image').split(',',1)[1]
+cells = result.pop('cells')
 (out / (source.stem + '.webp')).write_bytes(base64.b64decode(image))
 result['background'] = 'maps/' + source.stem + '.webp'
 (out / (source.stem + '.js')).write_text('const battleMap='+json.dumps(result,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
+if len(sys.argv) > 2:
+    cells = [c + [result['land'][i]] for i, c in enumerate(cells)]
+    (out / (source.stem + '.cells.json')).write_text(json.dumps(cells, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 print(f"{source.name}: {result['n']}x{result['m']}, {len(result['sites'])} sites, {len(result['labels'])} labels")
