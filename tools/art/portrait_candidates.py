@@ -32,8 +32,11 @@ def logged(asset):
     raise KeyError(asset)
 
 
-C = logged("portrait-S8c-zhuge")
-FREE = logged("portrait-S10-free-combined")
+# Facial hair rule (Charlie, 2026-12-22): the model added beards to clean-shaven stills.
+BEARD = (" Facial hair must match the reference exactly: if he has no beard or moustache in the reference, keep him "
+         "clean-shaven; never add, lengthen or thicken a beard or moustache.")
+C = logged("portrait-S8c-zhuge") + BEARD
+FREE = logged("portrait-S10-free-combined") + BEARD
 
 
 def gen(asset, prompt, ref):
@@ -47,11 +50,11 @@ def job(args):
     base = os.path.join(out, f"{name}-{sid}")
     if os.path.exists(base + "-free.png"):
         return base
-    c = gen(f"portrait-S11-c-{name}-{sid}", C, os.path.join(stills, name, f"{sid}.png"))
+    c = gen(f"portrait-S12-c-{name}-{sid}", C, os.path.join(stills, name, f"{sid}.png"))
     if not c:
         return base + " FAILED c"
     shutil.copy(c, base + "-c.png")
-    f = gen(f"portrait-S11-free-{name}-{sid}", FREE, base + "-c.png")
+    f = gen(f"portrait-S12-free-{name}-{sid}", FREE, base + "-c.png")
     if not f:
         return base + " FAILED free"
     shutil.copy(f, base + "-free.png")

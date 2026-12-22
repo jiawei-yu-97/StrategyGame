@@ -51,12 +51,13 @@ Text alone cannot reproduce the 1994 actors' faces, in English or Chinese (schem
 2. Edit 1 (`S8c`): repaint the still as a painting, keeping the person. This keeps the face.
 3. Edit 2 (`S8d`): the 三国志11 look in text only: standard neutral expression, three-quarter pose, crisp painting, cloudy blue-violet and brown background.
 
-### Candidate workflow (Charlie, 2026-12-22; scheme S11)
+### Candidate workflow (agreed by Charlie, 2026-12-22)
 
 1. `python3 tools/art/still_search.py <ArtAssets/stills> <names...>`: Bing "94版三国演义 <name>", top 15 images, numbered contact sheet per officer.
 2. A reviewer drops images that do not show the actor in the role (posters, other characters, captions, group shots, black and white), then picks the 3 best stills into `ArtAssets/stills/picks.json` with the reason for each drop. If the role cannot be told apart, the officer gets no stills and uses the text-only recipe.
 3. `python3 tools/art/portrait_candidates.py <stills> <picks.json> <out>`: per still, edit c (repaint, keep the face) and edit free (三国志11 look, calm expression, natural head angle and gaze), 2 image calls per candidate.
-4. Charlie picks one per officer on `ArtAssets/portrait-schemes/pick-S11.html`; his notes show which look he prefers.
+4. Both edits end with a facial-hair rule: keep the still's facial hair exactly, and never add a beard to a clean-shaven still (S11 added beards; fixed from S12 on).
+5. Charlie picks one per officer on `ArtAssets/portrait-schemes/pick-S11.html`; his notes show which look he prefers.
 
 ### Batch generation for all officers
 
