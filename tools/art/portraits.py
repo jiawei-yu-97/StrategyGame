@@ -48,6 +48,36 @@ SCHEMES = {
            "desaturated so the face and costume colour read first."),
 }
 
+SCHEMES["S5"] = ("三国志11 × 94版（点名演员）",
+    "Style: an officer portrait painted exactly like Koei's Romance of the Three Kingdoms XI (三国志11): realistic digital oil "
+    "painting, single warm key light, deep shadows, dark plain background. The face, make-up, hair, beard, headwear and costume "
+    "must be the character as portrayed in the 1994 CCTV television series 《三国演义》 (Romance of the Three Kingdoms, 1994).")
+SCHEMES["S6"] = ("三国志11 × 94版（只描述造型）", SCHEMES["S1"][1] + " Face, beard, headwear and costume follow the 1994 CCTV series 《三国演义》 exactly as described below.")
+
+# 94版 portrayal: actor (for S5) and the look on screen (for S5 and S6).
+LOOK94 = {
+    "刘备": ("孙彦军", "full round gentle face with soft sad eyes, a thin moustache and a small pointed goatee (no long beard), "
+             "hair in a topknot under a tall black gauze crown cap tied with ribbons, a pale grey-lavender robe with a dark purple collar"),
+    "曹操": ("鲍国安", "broad strong face, thick heavy eyebrows, piercing eyes, a short full black beard and moustache, "
+             "a black official crown cap with a gold piece, a dark red and black robe, a cunning commanding look"),
+    "诸葛亮": ("唐国强", "slim refined face, calm intelligent eyes, a neat black three-strand beard of medium length, "
+              "a black silk lun-jin scholar's cap, a white crane-feather robe with wide black trim, a white feather fan"),
+    "关羽": ("陆树铭", "deep red face, long narrow phoenix eyes, thick eyebrows, a very long flowing black beard, "
+            "a green headscarf, a green robe over armour, a solemn majestic look"),
+    "张飞": ("李靖飞", "dark face, big round glaring eyes, a thick bristling black full beard, "
+            "a black headscarf, black armour, a fierce bold look"),
+    "赵云": ("张山", "young handsome face, a faint thin moustache, a silver helmet with a red tassel, "
+            "white robe and silver armour, a calm brave look"),
+    "孙权": (None, "young square face, a short dark reddish beard and moustache, a gold crown cap, "
+           "a crimson robe, a proud determined look"),
+    "周瑜": ("洪宇宙", "handsome fair face, a thin moustache, hair under a small gold crown, "
+            "a red and white robe over light armour, an elegant confident look"),
+    "司马懿": ("魏宗万", "long lean face, deep-set sharp eyes, a long grey-black beard, "
+             "a black official hat, a dark grey robe, a cold patient look"),
+    "吕布": ("张光北", "handsome fierce face, clean-shaven, a purple-gold crown with two very long pheasant tail feathers, "
+            "ornate armour with a red cape, an arrogant look"),
+}
+
 # Signature features. Faction colours: Shu red, Wei dark blue, Wu crimson-gold, Qun neutral.
 LOOK = {
     "曹操": "Cao Cao, ruler of Wei, about 50: pale face, narrow sharp shrewd eyes, thick dark eyebrows, a short neat black "
@@ -76,6 +106,12 @@ LOOK = {
 
 
 def prompt(scheme, name):
+    if scheme in ("S5", "S6"):
+        actor, look = LOOK94[name]
+        who = f"{name} ({LOOK[name].split(',')[0]})"
+        if scheme == "S5" and actor:
+            who += f", as played by {actor} in the 1994 series"
+        return FRAME + SCHEMES[scheme][1] + f" Character: {who}: {look}."
     return FRAME + SCHEMES[scheme][1] + " Character: " + LOOK[name]
 
 

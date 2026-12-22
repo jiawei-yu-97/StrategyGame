@@ -38,7 +38,7 @@ The AI cannot restyle the whole map in one image, and a styled prompt with a sty
 `portraits.py` builds each prompt from three parts:
 
 - `FRAME`: the same crop and pose for every officer (head and upper chest, three-quarter view, eyes at about 38% from the top, 3:4).
-- `SCHEMES`: the style. S1 三国志11 厚涂写实, S2 94版剧照质感, S3 工笔重彩, S4 L3-A 游戏统一.
+- `SCHEMES`: the style. S1 三国志11 厚涂写实, S2 94版剧照质感, S3 工笔重彩, S4 L3-A 游戏统一, S5 三国志11 画法 × 94版造型（提示词点名 94 版演员）, S6 同 S5 但只描述造型、不点名.
 - `LOOK`: the officer's signature features: face colour, beard, headwear, costume colour and one prop. These follow the costume and make-up tradition of the 1994 CCTV drama 《三国演义》 and the novel. The prompts describe costume and make-up only and never name an actor.
 
 Results for the 10 test officers are in `ArtAssets/portrait-schemes/<scheme>/` with a contact sheet per scheme (`python3 tools/art/portraits.py sheet`).
