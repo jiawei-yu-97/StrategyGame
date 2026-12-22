@@ -53,11 +53,11 @@ Text alone cannot reproduce the 1994 actors' faces, in English or Chinese (schem
 
 ### Candidate workflow (agreed by Charlie, 2026-12-22)
 
-1. `python3 tools/art/still_search.py <ArtAssets/stills> <names...>`: Bing "94版三国演义 <name>", top 15 images, numbered contact sheet per officer.
-2. A reviewer drops images that do not show the actor in the role (posters, other characters, captions, group shots, black and white), then picks the 3 best stills into `ArtAssets/stills/picks.json` with the reason for each drop. If the role cannot be told apart, the officer gets no stills and uses the text-only recipe.
-3. `python3 tools/art/portrait_candidates.py <stills> <picks.json> <out>`: per still, edit c (repaint, keep the face) and edit free (三国志11 look, calm expression, natural head angle and gaze), 2 image calls per candidate.
-4. Both edits end with a facial-hair rule: keep the still's facial hair exactly, and never add a beard to a clean-shaven still (S11 added beards; fixed from S12 on).
-5. Charlie picks one per officer on `ArtAssets/portrait-schemes/pick-S11.html`; his notes show which look he prefers.
+1. `python3 tools/art/still_search.py <ArtAssets/stills> <names...>`: Bing "94版三国演义 <name>", top 15 images per officer.
+2. `python3 tools/art/plan_ui.py <names...>`, open http://127.0.0.1:8741/: Charlie marks each officer 剧照流程 (stills) or 直接生成 (direct, with an editable prompt). 保存 writes `ArtAssets/stills/plan.json`.
+3. Stills officers: the agent drops images that are not the actor in the role and writes the 3 best still numbers to `ArtAssets/stills/picks.json` (`{"<name>": ["05", "10", "04"]}`).
+4. `python3 tools/art/portrait_candidates.py <stills> <picks.json> <out> <plan.json>`: stills officers get 2 image calls per still (repaint keeping the face, then the 三国志11 look with a calm expression and natural angle); direct officers get 3 text-only images. Every prompt ends with a facial-hair rule: keep the still's facial hair, never add a beard.
+5. Charlie picks one of the 3 candidates per officer on the pick page.
 
 ### Batch generation for all officers
 

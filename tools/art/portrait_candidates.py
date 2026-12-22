@@ -3,15 +3,16 @@
 
 Workflow (Charlie, 2026-12-22):
 1. still_search.py: Bing "94版三国演义 <name>", top 15 images, contact sheet.
-2. Reviewer drops images that are not the actor in the role, then picks the 3 best stills
-   (picks.json: {"<name>": {"actor": "...", "stills": ["05", "10", "04"], "note": "..."}}).
-   If the role cannot be told apart, the officer gets no stills and falls back to text-only.
+0. plan_ui.py: Charlie marks each officer "stills" or "direct" (with a prompt) -> plan.json.
+2. For "stills" officers the agent drops images that are not the actor in the role and picks
+   the 3 best stills (picks.json: {"<name>": ["05", "10", "04"]}).
+   "direct" officers get 3 text-only candidates from their plan.json prompt.
 3. For each still: edit c (repaint, keep the face) then edit "free" (三国志11 look and calm
    expression, natural head angle and gaze kept). Prompts are read from prompts.jsonl
    (assets portrait-S8c-zhuge and portrait-S10-free-combined) so they stay identical.
 4. Charlie picks one of the 3 on the review page.
 
-Usage: python3 tools/art/portrait_candidates.py <stills_dir> <picks.json> <out_dir>
+Usage: python3 tools/art/portrait_candidates.py <stills_dir> <picks.json> <out_dir> [plan.json]
 """
 import json
 import os
@@ -39,15 +40,24 @@ C = logged("portrait-S8c-zhuge") + BEARD
 FREE = logged("portrait-S10-free-combined") + BEARD
 
 
-def gen(asset, prompt, ref):
-    r = subprocess.run([sys.executable, os.path.join(HERE, "gen.py"), asset, prompt, "--ref", ref, "--aspect", "3:4"],
-                       capture_output=True, text=True).stdout.strip()
+def gen(asset, prompt, ref=None):
+    cmd = [sys.executable, os.path.join(HERE, "gen.py"), asset, prompt, "--aspect", "3:4"] + (["--ref", ref] if ref else [])
+    r = subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
     return r if r.startswith("/") else None
 
 
 def job(args):
     stills, out, name, sid = args
     base = os.path.join(out, f"{name}-{sid}")
+    if isinstance(sid, tuple):  # direct: ("direct", k, prompt)
+        _, k, prompt = sid
+        base = os.path.join(out, f"{name}-direct{k}")
+        if not os.path.exists(base + "-free.png"):
+            f = gen(f"portrait-S12-direct-{name}-{k}", prompt)
+            if not f:
+                return base + " FAILED direct"
+            shutil.copy(f, base + "-free.png")
+        return base
     if os.path.exists(base + "-free.png"):
         return base
     c = gen(f"portrait-S12-c-{name}-{sid}", C, os.path.join(stills, name, f"{sid}.png"))
@@ -64,8 +74,11 @@ def job(args):
 def main():
     stills, picks, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
-    p = json.load(open(picks))
-    jobs = [(stills, out, n, s) for n, v in p.items() for s in v["stills"]]
+    p = json.load(open(picks)) if os.path.exists(picks) else {}
+    plan = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else {}
+    jobs = [(stills, out, n, s) for n, v in p.items() if plan.get(n, {}).get("mode", "stills") == "stills"
+            for s in (v["stills"] if isinstance(v, dict) else v)]
+    jobs += [(stills, out, n, ("direct", k, v["prompt"])) for n, v in plan.items() if v.get("mode") == "direct" for k in (1, 2, 3)]
     with ThreadPoolExecutor(8) as ex:
         for r in ex.map(job, jobs):
             print(r)
