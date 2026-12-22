@@ -105,3 +105,15 @@ Agreed with Charlie on 2026-12-22. Every officer gets up to 3 candidate portrait
 
 - Stills with a pointing hand or a hand on the chin carry that pose into the portrait (S17). A check for hands in front of the face or pointing out of frame is not in the brief yet.
 - Direct branch: the beard rule is followed only when the prompt states the beard explicitly (S13 versus S14).
+
+### Batch run (281 officers, 2026-12-22)
+
+The run folder is `~/Documents/Personal/ArtAssets/portraits-v1`. The orchestrator brief is `~/Documents/Personal/ArtAssets/portraits-v1/orchestrator-brief.md`, outside the repo. The phases:
+
+1. Still search, one Chrome tab at a time: `python3 tools/art/still_search.py <run>/stills <names...>` (54 stills officers).
+2. Batch workers on Haiku 5.5 high, started with the OpenCode CLI. Stills run in batches of 9 (`brief_stills.md`); direct officers run in batches of 10 (`brief_direct.md`).
+3. Collect: each officer gets 3 candidates in `<run>/candidates/<name>/1.png` to `3.png`, listed in `<run>/manifest.json` (843 files). A stills officer with fewer than 3 usable stills got the missing candidates from one more direct batch: 37 officers, 72 images. The manifest records each candidate's source (`still NN`, `direct` or `direct top-up`). The collection step was a one-off script in the run folder, not part of the repo.
+4. Pick: `python3 tools/art/pick_ui.py <run>`, then open http://127.0.0.1:8742/. The 保存 button writes `<run>/choices.json` as `{name: 1|2|3}`.
+5. Install: `python3 tools/art/install_portraits.py --run <run>` writes `assets/portraits/<name>.jpg` (272×272 head crop, centred) and copies the full 3:4 image to `<run>/final/<name>.png`. The old portraits stay in `~/Documents/Personal/ArtAssets/production-v0.4/`. This step has not run: Charlie has not picked yet.
+
+Cost (gemini-3.1-flash-image at $0.101 per image): 1,111 image calls, counted with `grep -c '"portrait-v1-' tools/art/prompts.jsonl`, which is about $112. That is above the $100 guide. The agent cost was not measured.
