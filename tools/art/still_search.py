@@ -6,7 +6,9 @@ write a numbered contact sheet. A reviewer (person or agent) then removes images
 not show the actor in the role and picks up to 3 stills (see tools/art/README.md).
 
 curl and DuckDuckGo are blocked by bot checks, so the search runs through cli-chrome in one
-background tab that this script opens and closes.
+background tab that this script opens and closes. Only the Bing page step uses the tab (about 3 s
+per name, serial: parallel tabs in one Chrome returned empty results). Downloads and contact sheets
+run in a thread pool, so names overlap.
 
 Usage: python3 tools/art/still_search.py <outdir> <name> [<name> ...]
 Writes <outdir>/<name>/NN.png, <outdir>/<name>/results.json (url, title) and <outdir>/<name>/sheet.jpg.
@@ -18,6 +20,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -53,35 +56,57 @@ def sheet(d, items):
     s.save(os.path.join(d, "sheet.jpg"), quality=82)
 
 
+def fetch(d, i, it):
+    try:
+        req = urllib.request.Request(it["url"], headers={"User-Agent": UA})
+        data = urllib.request.urlopen(req, timeout=15).read()
+        tmp = os.path.join(d, f"{i + 1:02d}.bin")
+        open(tmp, "wb").write(data)
+        Image.open(tmp).convert("RGB").save(os.path.join(d, f"{i + 1:02d}.png"))
+        os.remove(tmp)
+    except Exception as e:  # noqa: BLE001 - a failed download is shown on the sheet
+        it["error"] = str(e)[:80]
+
+
+def finish(pool, n, d, items):
+    list(pool.map(lambda a: fetch(d, *a), enumerate(items)))
+    json.dump(items, open(os.path.join(d, "results.json"), "w"), ensure_ascii=False, indent=1)
+    sheet(d, items)
+    print(n, len(items), "results", flush=True)
+
+
+def search(tid, n):
+    q = urllib.parse.quote(f"94版三国演义 {n}")
+    for wait in (3, 6):  # one retry with a longer wait when the page returns nothing
+        cc("tab", "open", "--tab-id", tid, "--url", f"https://www.bing.com/images/search?q={q}")
+        time.sleep(wait)
+        v = cc("tab", "eval", "--tab-id", tid, "--expression", JS)
+        v = v.get("value", v) if isinstance(v, dict) else v
+        try:
+            items = json.loads(v) if isinstance(v, str) else v
+        except ValueError:
+            items = []
+        items = [it for it in (items or []) if isinstance(it, dict) and it.get("url")]
+        if items:
+            return items
+    return []
+
+
 def main():
     out, names = sys.argv[1], sys.argv[2:]
     tab = cc("tab", "open", "--url", "about:blank")
     tid = str(tab.get("tabId") or tab.get("id") or tab.get("tab", {}).get("id"))
-    try:
-        for n in names:
-            d = os.path.join(out, n)
-            os.makedirs(d, exist_ok=True)
-            q = urllib.parse.quote(f"94版三国演义 {n}")
-            cc("tab", "open", "--tab-id", tid, "--url", f"https://www.bing.com/images/search?q={q}")
-            time.sleep(3)
-            v = cc("tab", "eval", "--tab-id", tid, "--expression", JS)
-            v = v.get("value", v)
-            items = json.loads(v) if isinstance(v, str) else v
-            for i, it in enumerate(items):
-                try:
-                    req = urllib.request.Request(it["url"], headers={"User-Agent": UA})
-                    data = urllib.request.urlopen(req, timeout=15).read()
-                    tmp = os.path.join(d, f"{i + 1:02d}.bin")
-                    open(tmp, "wb").write(data)
-                    Image.open(tmp).convert("RGB").save(os.path.join(d, f"{i + 1:02d}.png"))
-                    os.remove(tmp)
-                except Exception as e:  # noqa: BLE001 - a failed download is shown on the sheet
-                    it["error"] = str(e)[:80]
-            json.dump(items, open(os.path.join(d, "results.json"), "w"), ensure_ascii=False, indent=1)
-            sheet(d, items)
-            print(n, len(items), "results")
-    finally:
-        cc("tab", "close", "--tab-id", tid)
+    jobs = []
+    with ThreadPoolExecutor(16) as pool, ThreadPoolExecutor(4) as names_pool:
+        try:
+            for n in names:
+                d = os.path.join(out, n)
+                os.makedirs(d, exist_ok=True)
+                jobs.append(names_pool.submit(finish, pool, n, d, search(tid, n)))
+        finally:
+            cc("tab", "close", "--tab-id", tid)
+        for j in jobs:
+            j.result()
 
 
 if __name__ == "__main__":
