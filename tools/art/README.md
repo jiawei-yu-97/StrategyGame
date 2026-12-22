@@ -54,7 +54,7 @@ Agreed with Charlie on 2026-12-22. Every officer gets up to 3 candidate portrait
 
 - Still branch: about 6 image calls per officer; with Haiku about $0.51 per officer, about $510 per 1,000 (S17).
 - Direct branch: 3 image calls plus research; with Haiku about $0.31 per officer (S16 measured $0.01 of agent cost per officer for one image).
-- The agent is under 10% of the cost on Haiku. Sonnet medium and Opus medium were compared and cost 1.3 to 6 times more for the agent part with similar results (S16, S17); Charlie chose Haiku for both branches.
+- The agent is under 10% of the cost on Haiku. Sonnet medium and Opus medium were compared: their agent cost was 8 to 18 times Haiku's and their total 1.3 to 2.2 times, with similar results (S16, S17); Charlie chose Haiku for both branches.
 
 ### Where things are
 
