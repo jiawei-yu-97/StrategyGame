@@ -48,12 +48,14 @@ GEN = HERE / "gen.py"
 PROMPT = HERE / "map-tile-prompt.txt"
 CACHE = Path(os.path.expanduser("~/Documents/Personal/ArtAssets/L3A-dev/maptiles"))
 KEYFRAME = Path(os.path.expanduser("~/Documents/Personal/ArtAssets/proposal-L3-painterly/keyframe.png"))
-TINT = {  # RGB per terrain class, as the build names them
-    "水域": (31, 143, 208), "险峰": (74, 85, 102), "山地": (139, 94, 60),
-    "丘陵": (211, 154, 63), "林地": (46, 110, 74), "平原": (217, 214, 138),
-}
-TINT_ALPHA = 0.35
+# Only the three relief classes get a tint. Water, plain and forest already show in the
+# procedural render, so tinting them only adds cell-shaped patches.
+TINT = {"险峰": (120, 128, 140), "山地": (110, 84, 56), "丘陵": (196, 160, 90)}
+TINT_ALPHA = 0.18  # opacity at the centre of a class region
+FEATHER = 1.0  # blur sigma of each class mask, in cell widths (no hard cell edges)
+MARGIN = 2  # cells around a tile whose edits can change its tint (blur reach)
 DRIFT_LIMIT = 3  # px, the same threshold stitch_map.py uses
+RETRIES = 3  # extra attempts for a tile whose drift is over DRIFT_LIMIT
 WORKERS = 4
 
 
@@ -68,28 +70,39 @@ def build(map_path, tmp):
 
 
 def tint_source(procedural, cells, bounds, n, m, out):
-    """Blend the class tint into the procedural render, cell by cell."""
+    """Blend a feathered class tint into the procedural render.
+
+    Each class is a 0/1 mask of pixels whose cell has that class. The mask is blurred by
+    FEATHER cell widths, so a class boundary becomes a gradient instead of a cell edge.
+    """
+    from scipy import ndimage
     x0, y0, x1, y1 = bounds
     dx, dy = (x1 - x0) / n, (y1 - y0) / (m + 0.5)  # same cell geometry as editor.js make()
     img = np.asarray(Image.open(procedural).convert("RGB"), float)
     H, W = img.shape[:2]
-    names = sorted(TINT)
-    lut = np.array([TINT[name] for name in names] + [(0, 0, 0)], float)
-    index = {name: i for i, name in enumerate(names)}
-    label = np.array([index[c[6]] for c in cells] + [len(names)])
     yy, xx = np.mgrid[0:H, 0:W]
     I = np.floor((xx + 0.5) / dx).astype(int)
     J = np.floor((yy + 0.5) / dy - (I & 1) / 2).astype(int)
     inside = (I >= 0) & (I < n) & (J >= 0) & (J < m)
-    cell = np.where(inside, J * n + I, len(cells))
-    tint = lut[label[cell]]
-    mixed = np.where(inside[..., None], img * (1 - TINT_ALPHA) + tint * TINT_ALPHA, img)
+    cell = np.clip(J * n + I, 0, n * m - 1)
+    weight = np.zeros((H, W))
+    colour = np.zeros((H, W, 3))
+    sigma = (FEATHER * dy, FEATHER * dx)
+    for name, rgb in TINT.items():
+        mask = np.array([c[6] == name for c in cells], float)[cell] * inside
+        soft = ndimage.gaussian_filter(mask, sigma=sigma, mode="constant")
+        weight += soft
+        colour += soft[..., None] * np.array(rgb, float)
+    tint = colour / np.maximum(weight, 1e-6)[..., None]
+    a = (TINT_ALPHA * np.clip(weight, 0, 1))[..., None]
+    mixed = img * (1 - a) + tint * a
     Image.fromarray(np.clip(mixed, 0, 255).astype("uint8")).save(out)
 
 
 def tile_key(cells, n, m, dx, dy, r, c, style):
-    """Hash of every cell that overlaps tile (r, c), plus the style (prompt and tint)."""
-    x0, y0, x1, y1 = c * sm.SX, r * sm.SY, c * sm.SX + sm.TW, r * sm.SY + sm.TH
+    """Hash of every cell that can change tile (r, c): its box plus MARGIN cells, and the style."""
+    x0, y0 = c * sm.SX - MARGIN * dx, r * sm.SY - MARGIN * dy
+    x1, y1 = c * sm.SX + sm.TW + MARGIN * dx, r * sm.SY + sm.TH + MARGIN * dy
     ks = []
     for k in range(n * m):
         i, j = k % n, k // n
@@ -109,24 +122,31 @@ def paint(asset, prompt, src_png):
 
 
 def paint_tile(stem, rc, h, prompt, cache):
-    """Paint one tile. Retry once if its drift exceeds the limit. Return the manifest entry."""
+    """Paint one tile: up to RETRIES retries while its drift exceeds the limit.
+
+    Keeps the attempt with the smallest drift as map-tile-RC.png. Returns the manifest entry.
+    """
     src = cache / f"src-{rc}.png"
     src_img = Image.open(src).convert("RGB")
-    entry = None
-    for attempt, suffix in enumerate(["", "-retry"]):
+    best, calls = None, 0
+    for attempt in range(RETRIES + 1):
+        suffix = "" if attempt == 0 else f"-retry{attempt}"
         out = paint(f"map-{stem}-{rc}-{h[:8]}{suffix}", prompt, src)
+        calls += 1
         if out is None:
             continue
         ai = Image.open(out).convert("RGB").resize((sm.TW, sm.TH), Image.LANCZOS)
         drift = sm.drift(src_img, ai)
-        entry = {"hash": h, "raw": f"{rc}", "asset": f"map-{stem}-{rc}-{h[:8]}{suffix}",
-                 "drift": round(drift, 1), "shift_ok": drift <= DRIFT_LIMIT, "source_file": str(out)}
-        shutil.copyfile(out, cache / f"map-tile-{rc}.png")
-        if entry["shift_ok"]:
+        if best is None or drift < best["drift"]:
+            best = {"hash": h, "asset": f"map-{stem}-{rc}-{h[:8]}{suffix}",
+                    "drift": round(drift, 1), "shift_ok": drift <= DRIFT_LIMIT, "source_file": str(out)}
+            shutil.copyfile(out, cache / f"map-tile-{rc}.png")
+        if drift <= DRIFT_LIMIT:
             break
-    if entry is None:
+    if best is None:
         raise RuntimeError(f"tile {rc}: gen.py returned no image")
-    return entry
+    best["image_calls"] = calls
+    return best
 
 
 def main():
@@ -135,7 +155,9 @@ def main():
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--tiles", default="", help="comma list such as 12,03: repaint only these tiles (test use)")
     a = ap.parse_args()
+    only = set(a.tiles.split(",")) - {""}
 
     map_path = Path(a.map).resolve()
     stem = map_path.stem
@@ -146,7 +168,7 @@ def main():
     cache = CACHE / stem
     cache.mkdir(parents=True, exist_ok=True)
     prompt = PROMPT.read_text(encoding="utf-8").strip()
-    style = sha(prompt + json.dumps(TINT, sort_keys=True) + str(TINT_ALPHA))
+    style = sha(prompt + json.dumps(TINT, sort_keys=True) + f"{TINT_ALPHA}|{FEATHER}|{MARGIN}")
 
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
         tmp = Path(tmp)
@@ -176,11 +198,13 @@ def main():
                     reason = "no raw tile"
                 elif not old or old["hash"] != h:
                     reason = "hash changed" if old else "no manifest entry"
-                if reason:
+                if reason and (not only or rc in only):
                     todo.append((rc, reason))
         print(f"{stem}: {n}x{m} cells, {W}x{H} px, {len(todo)} of {sm.NR * sm.NC} tiles to repaint")
         for rc, reason in todo:
             print(f"  tile {rc}: {reason}")
+        if only:
+            print("  --tiles set: other tiles keep their old raw tiles, so the output mixes styles")
         if a.plan:
             return
 
@@ -198,8 +222,6 @@ def main():
                     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
         if failed:
             raise SystemExit("repaint failed: " + "; ".join(failed))
-        for rc in keys:
-            manifest["tiles"].setdefault(rc, {})["hash"] = keys[rc]
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
         if a.out:
