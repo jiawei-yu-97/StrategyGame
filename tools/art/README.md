@@ -29,6 +29,35 @@ The AI cannot restyle the whole map in one image, and a styled prompt with a sty
 
 `paint_map.py` is an earlier procedural attempt (colour lookup learned from one AI tile). It is kept for reference; its result was flatter than the stitched AI tiles.
 
+## Map workflow
+
+A battle map goes through four steps. The editor (`editor.html`) edits the map file (`<name>.map`), and the art is rendered from that file.
+
+1. **Select the area (框选建网).** In the editor, choose the 框选 mode and drag a box on the map, then open the 建网 tab, set the cell size and generate the grid. The grid reads the real elevation (Copernicus WorldDEM-90) and land cover (ESA WorldCover). Save the file with 保存, or with 完整导出, which also embeds the base image.
+2. **Edit the cells.** Select a cell in the 格子 tab, set 地貌 (平原, 丘陵, 山地, 险峰) and 覆盖, and press 应用到选格. Use 增加水域 and 移除水域 for water, and 可进入, 不可进入 or 恢复自动 for passage. 险峰 (sheer peak) is closed to movement by default, like 山地. A 可进入 override on a 险峰 cell makes it passable, and it renders as 山地 in the battle map.
+3. **Build the procedural render and the cell data.** `tools/build_battle_map.py <map> [outdir]` opens `editor.html` in Chrome through Playwright, writes `<stem>.webp` (the terrain render) and `<stem>.js` (the battle data), and, when `outdir` is given, `<stem>.cells.json` (one entry per cell: 海拔, 地貌, 覆盖, 水域, 通行, 已修改, class). Without `outdir` it writes into `maps/`.
+4. **Render the L3-A art.** `tools/art/render_map.py <map>` runs step 3 into a temp folder, blends a flat tint per class into the render (险峰 slate grey, 山地 brown, 丘陵 ochre, 平原 pale yellow, 林地 dark green, 水域 blue, 35% opacity), cuts the 20 tiles of `stitch_map.py`, repaints the changed tiles and stitches the result to `maps/<stem>.webp`.
+
+Status (2026-12-22). The full render of `qinchuan-10km-v2.map` used 20 tile images plus 3 retries (23 calls, about $2.32). Tiles 03, 40 and 41 still shifted after the retry (56, 4 and 51 px), so `stitch_map.py` uses their source tiles unpainted. The `--plan` run on a copy with 5 cells changed to 险峰 (row 0, columns 16 to 20) repainted only tiles 00 and 01 (2 image calls). The output of both runs is in the session temp folder, not in `maps/`.
+
+Commands (run with the Python that has Playwright, numpy and Pillow, for example `/Users/jiaweiyu/Documents/Technical/.venv/bin/python3`):
+
+- `python3 tools/art/render_map.py <map> --plan`: list the tiles to repaint, with the reason for each. No image calls.
+- `python3 tools/art/render_map.py <map> --out <file.webp>`: render, and write the output to `<file.webp>` (without `--out`, the output goes to `maps/<stem>.webp`, which replaces the game's map).
+- `python3 tools/art/render_map.py <map> --force`: repaint all 20 tiles.
+
+Files:
+
+- Prompt: `tools/art/map-tile-prompt.txt`. It names each class with the tint colour and says how to paint it. It is the edit prompt: the source tile is the only reference, so the geography stays.
+- Cache: `~/Documents/Personal/ArtAssets/L3A-dev/maptiles/<stem>/`. It holds `source.png` (the tinted render), `src-RC.png` (the 20 source tiles), `map-tile-RC.png` (the raw AI tiles) and `manifest.json` (per tile: hash, asset id, drift, shift check). Every image call is also logged in `prompts.jsonl` and kept in `ArtAssets/L3A-dev/raw/`.
+- Model: `gemini-3.1-flash-image` through `gen.py`, 2K, aspect 4:3, $0.101 per image (Google list price, 2026-12-22).
+
+Changed-tile rule. The hash of a tile covers the cells that overlap it (海拔, 地貌, 覆盖, 水域, 通行, 已修改 and class), the prompt and the tint. A tile is repainted only when its hash changed or it has no raw tile. A tile that shifts more than 3 px is retried once; `stitch_map.py` then uses the source tile for a tile that still shifts. One cell touches up to four tiles, so `--plan` shows how many a given edit needs.
+
+Cost. A full render is 20 image calls, about $2.02. An edit that touches 2 tiles costs about $0.20. The agent that runs the workflow is Claude Haiku 5.5 high (`geotab-anthropic/claude-haiku-5-5#high`).
+
+Production files. `maps/qinchuan-10km-v2.webp` and `.js` are the game's copies; test renders go to a temp path with `--out`. The previous files are in `ArtAssets/production-v0.4/`.
+
 ## Sprites and textures
 
 `python3 tools/art/sprites.py gen` generates every item in `ITEMS` that has no raw file yet; `python3 tools/art/sprites.py install` writes them into `assets/`. Each sprite prompt uses two references: the old sprite (subject, camera angle, framing) and the L3 keyframe (style). Sprites are drawn on flat magenta, keyed to alpha, and fitted into the old file's canvas and content box, bottom-centre aligned, so the drawing offsets in `battle-art.js` stay valid.
