@@ -53,8 +53,9 @@ Text alone cannot reproduce the 1994 actors' faces, in English or Chinese (schem
 
 ### Candidate workflow (agreed by Charlie, 2026-12-22)
 
-1. `python3 tools/art/still_search.py <ArtAssets/stills> <names...>`: Bing "94版三国演义 <name>", top 15 images per officer.
-2. `python3 tools/art/plan_ui.py <names...>`, open http://127.0.0.1:8741/: Charlie marks each officer 剧照流程 (stills) or 直接生成 (direct, with an editable prompt). 保存 writes `ArtAssets/stills/plan.json`.
+1. 查图生成 officers: `python3 tools/art/still_search.py <ArtAssets/stills> <names...>`: Bing "94版三国演义 <name>", top 15 images per officer.
+0. `python3 tools/art/plan_ui.py <names...>`, open http://127.0.0.1:8741/: a sheet of names only; Charlie marks each officer 查图生成 or 自动生成. 保存 writes `ArtAssets/stills/plan.json`. No image search at this step.
+2. 自动生成 officers skip the search: `python3 tools/art/direct.py <out> <names...>` makes 3 versions from 3 Chinese prompts (A 原著外貌, B 94版造型, C 三国志11 立绘). Prompts for direct generation are always in Chinese (Charlie, 2026-12-22).
 3. Stills officers: the agent drops images that are not the actor in the role and writes the 3 best still numbers to `ArtAssets/stills/picks.json` (`{"<name>": ["05", "10", "04"]}`).
 4. `python3 tools/art/portrait_candidates.py <stills> <picks.json> <out> <plan.json>`: stills officers get 2 image calls per still (repaint keeping the face, then the 三国志11 look with a calm expression and natural angle); direct officers get 3 text-only images. Every prompt ends with a facial-hair rule: keep the still's facial hair, never add a beard.
 5. Charlie picks one of the 3 candidates per officer on the pick page.
