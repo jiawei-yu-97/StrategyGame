@@ -35,35 +35,34 @@ The AI cannot restyle the whole map in one image, and a styled prompt with a sty
 
 ## Officer portraits
 
-`portraits.py` builds each prompt from three parts:
+Agreed with Charlie on 2026-12-22. Every officer gets up to 3 candidate portraits; Charlie picks one. Style: Koei 三国志11 officer portraits. Faces come from the 1994 CCTV series 《三国演义》 where usable stills exist.
 
-- `FRAME`: the same crop and pose for every officer (head and upper chest, three-quarter view, eyes at about 38% from the top, 3:4).
-- `SCHEMES`: the style. S1 三国志11 厚涂写实, S2 94版剧照质感, S3 工笔重彩, S4 L3-A 游戏统一, S5 三国志11 画法 × 94版造型（提示词点名 94 版演员）, S6 同 S5 但只描述造型、不点名.
-- `LOOK`: the officer's signature features: face colour, beard, headwear, costume colour and one prop. These follow the costume and make-up tradition of the 1994 CCTV drama 《三国演义》 and the novel. The prompts describe costume and make-up only and never name an actor.
+### Workflow
 
-Results for the 10 test officers are in `ArtAssets/portrait-schemes/<scheme>/` with a contact sheet per scheme (`python3 tools/art/portraits.py sheet`).
+1. **Plan sheet.** `python3 tools/art/plan_ui.py <officers...>`, open http://127.0.0.1:8741/. The sheet lists names only. Charlie marks each officer 查图生成 (still branch) or 自动生成 (direct branch) and clicks 保存, which writes `ArtAssets/stills/plan.json`.
+2. **Still branch (查图生成)**, run end to end by one worker on Haiku 5.5 high with [brief_stills.md](brief_stills.md):
+   1. `still_search.py` searches Bing for "94版三国演义 <name>" in Charlie's Chrome (one background tab) and downloads the top 15 results with a numbered contact sheet.
+   2. The worker drops every image that is not the 1994 actor in this role (posters, other characters, unclear group shots, black and white, heavy captions, other TV versions), using the result titles to confirm the actor.
+   3. It picks up to 3 sharp, fairly frontal stills into `picks.json` (`{"<name>": ["05", "10", "04"]}`, numbers only). No stills if none is clearly the role.
+   4. `portrait_candidates.py` makes one candidate per still in 2 image calls: repaint keeping the face, then the 三国志11 look with a calm expression and the still's natural head angle. Both prompts end with the facial-hair rule (keep the still's facial hair, never add a beard).
+   5. The worker checks each result for a second person, text, a watermark or an added beard, swaps in its next-best still and reruns once.
+3. **Direct branch (自动生成)**, run end to end by one worker on Haiku 5.5 high with [brief_direct.md](brief_direct.md): the worker follows [meta_prompt.md](meta_prompt.md) (prompt 1). It researches the officer with sources, then writes one Chinese Gemini prompt: the fixed 三国志11 opening, the beard rule, and one paragraph that merges personality, life story and best-known deeds into visible features, with an explicit beard, faction colours (蜀 red, 魏 dark blue and black, 吴 crimson and gold) and plain looks stated strongly when the sources say so. It generates 3 images from that prompt.
+4. **Pick.** Charlie picks one candidate per officer on a pick page (example: `ArtAssets/portrait-schemes/pick-S11.html`).
+5. **Install** (not done yet): crop the picked image to 272×272 for `assets/portraits/<name>.jpg` and keep the 3:4 file for the officer card.
 
-### Recipe that works (tested 2026-12-22 on 刘备, 曹操, 诸葛亮)
+### Cost (measured 2026-12-22, Google list price $0.101 per 2K image)
 
-Text alone cannot reproduce the 1994 actors' faces, in English or Chinese (schemes S5 to S7). Passing a 三国志11 portrait as a second reference makes the model copy that face (S8a, S8b). What works is two edits of one 1994 still, with no other image (assets `portrait-S8c-*` and `portrait-S8d-*` in `prompts.jsonl`):
+- Still branch: about 6 image calls per officer; with Haiku about $0.51 per officer, about $510 per 1,000 (S17).
+- Direct branch: 3 image calls plus research; with Haiku about $0.31 per officer (S16 measured $0.01 of agent cost per officer for one image).
+- The agent is under 10% of the cost on Haiku. Sonnet medium and Opus medium were compared and cost 1.3 to 6 times more for the agent part with similar results (S16, S17); Charlie chose Haiku for both branches.
 
-1. Find one clear front-facing still per character with a Bing image search in a background Chrome tab (curl and DuckDuckGo are blocked by bot checks). Stills and their source titles are in `ArtAssets/refs/` (`*.urls`).
-2. Edit 1 (`S8c`): repaint the still as a painting, keeping the person. This keeps the face.
-3. Edit 2 (`S8d`): the 三国志11 look in text only: standard neutral expression, three-quarter pose, crisp painting, cloudy blue-violet and brown background.
+### Where things are
 
-### Candidate workflow (agreed by Charlie, 2026-12-22)
+- Prompts: every image call is logged in `prompts.jsonl` (asset id, prompt, references, output). Fixed prompts live in `meta_prompt.md`, `portrait_candidates.py` (read from the log entries `portrait-S8c-zhuge` and `portrait-S10-free-combined`, plus the beard rule) and `direct.py`.
+- Experiments S1 to S17 and their comparison notes: `ArtAssets/portrait-schemes/` (`S9-comparison.md`, `S16-comparison.md`, `S17-comparison.md`).
+- Running a worker on a model other than the default: the subagent tool keeps a named model only when Charlie's latest message names it; otherwise start a session with `opencode run --model <provider/model#variant> --agent worker --auto "<brief>"` (binary under `~/.cache/gia/runtime/*/clis/node_modules/@opencode/cli-darwin-arm64/bin/opencode`).
 
-1. 查图生成 officers: `python3 tools/art/still_search.py <ArtAssets/stills> <names...>`: Bing "94版三国演义 <name>", top 15 images per officer.
-0. `python3 tools/art/plan_ui.py <names...>`, open http://127.0.0.1:8741/: a sheet of names only; Charlie marks each officer 查图生成 or 自动生成. 保存 writes `ArtAssets/stills/plan.json`. No image search at this step.
-2. 自动生成 officers skip the search: `python3 tools/art/direct.py <out> <names...>` makes 3 versions from 3 Chinese prompts: name, role and age plus one short hint from personality (1), life experience (2) or best-known deed (3). Prompts for direct generation are always in Chinese (Charlie, 2026-12-22).
-3. Stills officers: the agent drops images that are not the actor in the role and writes the 3 best still numbers to `ArtAssets/stills/picks.json` (`{"<name>": ["05", "10", "04"]}`).
-4. `python3 tools/art/portrait_candidates.py <stills> <picks.json> <out> <plan.json>`: stills officers get 2 image calls per still (repaint keeping the face, then the 三国志11 look with a calm expression and natural angle); direct officers get 3 text-only images. Every prompt ends with a facial-hair rule: keep the still's facial hair, never add a beard.
-5. Charlie picks one of the 3 candidates per officer on the pick page.
+### Open items
 
-### Batch generation for all officers
-
-1. Pick one scheme and one approved "anchor" portrait in that scheme.
-2. Write a `LOOK` line for every officer in `officers.js` (171 officers). A language model can draft them from the novel and the 1994 drama costumes, grouped by faction colour (Shu red, Wei dark blue, Wu crimson and gold, others neutral); a person checks the famous ones.
-3. Run `python3 tools/art/portraits.py gen <scheme> <names...>` with the anchor added as `--ref` in `gen()`, so every portrait copies the anchor's light, crop and background. Eight calls run in parallel. The 40 test portraits all finished within 79 seconds of the first one, so 171 portraits should take about 10 to 15 minutes (estimate).
-4. Check each portrait: face colour and beard match `LOOK`, one person only, no text. Regenerate failures.
-5. Crop to 272×272 for the map plaques (current size) and keep the 3:4 file for the officer card.
+- Stills with a pointing hand or a hand on the chin carry that pose into the portrait (S17). A check for hands in front of the face or pointing out of frame is not in the brief yet.
+- Direct branch: the beard rule is followed only when the prompt states the beard explicitly (S13 versus S14).
