@@ -19,6 +19,8 @@ import os
 import shutil
 import subprocess
 import sys
+
+TAG = os.environ.get("ART_TAG", "S12")  # asset-id prefix in prompts.jsonl, e.g. S17-haiku
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,18 +55,18 @@ def job(args):
         _, k, prompt = sid
         base = os.path.join(out, f"{name}-direct{k}")
         if not os.path.exists(base + "-free.png"):
-            f = gen(f"portrait-S12-direct-{name}-{k}", prompt)
+            f = gen(f"portrait-{TAG}-direct-{name}-{k}", prompt)
             if not f:
                 return base + " FAILED direct"
             shutil.copy(f, base + "-free.png")
         return base
     if os.path.exists(base + "-free.png"):
         return base
-    c = gen(f"portrait-S12-c-{name}-{sid}", C, os.path.join(stills, name, f"{sid}.png"))
+    c = gen(f"portrait-{TAG}-c-{name}-{sid}", C, os.path.join(stills, name, f"{sid}.png"))
     if not c:
         return base + " FAILED c"
     shutil.copy(c, base + "-c.png")
-    f = gen(f"portrait-S12-free-{name}-{sid}", FREE, base + "-c.png")
+    f = gen(f"portrait-{TAG}-free-{name}-{sid}", FREE, base + "-c.png")
     if not f:
         return base + " FAILED free"
     shutil.copy(f, base + "-free.png")
