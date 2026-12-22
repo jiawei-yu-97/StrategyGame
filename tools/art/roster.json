@@ -1,0 +1,1688 @@
+[
+{
+"name": "张卫",
+"faction": "汉中",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "张鲁",
+"faction": "汉中",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "韩遂",
+"faction": "关中",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "关兴",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张苞",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "夏侯霸",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "马谡",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "吴懿",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "费曜",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "郝昭",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "戴陵",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "孙礼",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "游楚",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "马遵",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "简雍",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "卓膺",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "刘璝",
+"faction": "益州",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "冷苞",
+"faction": "益州",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "邓贤",
+"faction": "益州",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "费观",
+"faction": "益州",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "吴兰",
+"faction": "益州",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "雷铜",
+"faction": "益州",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "胡济",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "句扶",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "柳隐",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "王经",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈骞",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "刘循",
+"faction": "益州",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "刘璋",
+"faction": "益州",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张任",
+"faction": "益州",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "曹操",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "司马懿",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张辽",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张郃",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "徐晃",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "曹仁",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "夏侯惇",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "夏侯渊",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "曹真",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "曹休",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "郭淮",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "邓艾",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "钟会",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "满宠",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "王基",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈泰",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "司马师",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "司马昭",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "贾诩",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "荀彧",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "荀攸",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "郭嘉",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "程昱",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "刘晔",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "董昭",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈群",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "司马孚",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "华歆",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "王朗",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "杜袭",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "张既",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "蒋济",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "桓阶",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "梁习",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "臧霸",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "乐进",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "于禁",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "庞德",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "典韦",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "许褚",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "曹洪",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "李典",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "文鸯",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "夏侯尚",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "王双",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "曹彰",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "曹丕",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "曹叡",
+"faction": "魏",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "毌丘俭",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "田豫",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "徐质",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "曹纯",
+"faction": "魏",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "刘备",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "诸葛亮",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "庞统",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "法正",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "关羽",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张飞",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "赵云",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "马超",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "黄忠",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "魏延",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "姜维",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "王平",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "严颜",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "刘封",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "高翔",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈式",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "马岱",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "关平",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "廖化",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张翼",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "张嶷",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "马忠",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "霍弋",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "罗宪",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "傅佥",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "邓芝",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "费祎",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "蒋琬",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "董允",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "刘巴",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "李严",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "黄权",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "马良",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "伊籍",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "董和",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈震",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "吕乂",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "杨仪",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "许靖",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "秦宓",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈到",
+"faction": "蜀",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "孟达",
+"faction": "蜀",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "孙坚",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "孙策",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "孙权",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "周瑜",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "鲁肃",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "吕蒙",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "陆逊",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "陆抗",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "甘宁",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "太史慈",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "周泰",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "黄盖",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "程普",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "韩当",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "凌统",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "蒋钦",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "徐盛",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "丁奉",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "朱然",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "全琮",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "朱桓",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "贺齐",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "潘璋",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陈武",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "董袭",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "张昭",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "张纮",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "顾雍",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "诸葛瑾",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "步骘",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "阚泽",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "虞翻",
+"faction": "吴",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "陆绩",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "诸葛恪",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "张承",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "吕范",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "骆统",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "陆凯",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "薛综",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "是仪",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "严畯",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "吾粲",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "朱治",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "孙桓",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "留赞",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "朱绩",
+"faction": "吴",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "吕布",
+"faction": "群雄",
+"in_game": true,
+"suggest": "stills"
+},
+{
+"name": "韩信",
+"faction": "其他",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "张良",
+"faction": "其他",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "萧何",
+"faction": "其他",
+"in_game": true,
+"suggest": "direct"
+},
+{
+"name": "汉献帝",
+"faction": "汉",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "汉灵帝",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "刘辩",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "何进",
+"faction": "汉",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "何太后",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "王允",
+"faction": "汉",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "貂蝉",
+"faction": "汉",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "卢植",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "皇甫嵩",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "朱儁",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "丁原",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "张让",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "伏完",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "董承",
+"faction": "汉",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "吉平",
+"faction": "汉",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "董卓",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "李儒",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "华雄",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "李傕",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "郭汜",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "张济",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "张绣",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "胡车儿",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "陈宫",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "高顺",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "袁绍",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "袁术",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "袁谭",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "袁尚",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "颜良",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "文丑",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "田丰",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "沮授",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "审配",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "郭图",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "许攸",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "高览",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "淳于琼",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "公孙瓒",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "刘表",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "刘琮",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "蔡瑁",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "张允",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "蒯越",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "黄祖",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "陶谦",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "孔融",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "陈登",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "刘焉",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "张松",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "马腾",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "张角",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "张宝",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "张梁",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "孟获",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "祝融夫人",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "孟优",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "兀突骨",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "华佗",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "左慈",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "于吉",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "管辂",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "祢衡",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "司马徽",
+"faction": "群",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "黄承彦",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "韩玄",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "邢道荣",
+"faction": "群",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "徐庶",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "曹植",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "曹冲",
+"faction": "魏",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "曹爽",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "杨修",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "蒋干",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "文聘",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "钟繇",
+"faction": "魏",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "诸葛诞",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "夏侯楙",
+"faction": "魏",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "牛金",
+"faction": "魏",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "司马炎",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "羊祜",
+"faction": "魏",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "杜预",
+"faction": "魏",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "王濬",
+"faction": "魏",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "刘禅",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "孙乾",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "糜竺",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "糜芳",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "周仓",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "甘夫人",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "糜夫人",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "黄月英",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "孙尚香",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "李恢",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "吴班",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "黄皓",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "谯周",
+"faction": "蜀",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "诸葛瞻",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "刘谌",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "沙摩柯",
+"faction": "蜀",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "大乔",
+"faction": "吴",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "小乔",
+"faction": "吴",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "吴国太",
+"faction": "吴",
+"in_game": false,
+"suggest": "stills"
+},
+{
+"name": "孙亮",
+"faction": "吴",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "孙休",
+"faction": "吴",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "孙皓",
+"faction": "吴",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "孙綝",
+"faction": "吴",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "孙峻",
+"faction": "吴",
+"in_game": false,
+"suggest": "direct"
+},
+{
+"name": "吕岱",
+"faction": "吴",
+"in_game": false,
+"suggest": "direct"
+}
+]
