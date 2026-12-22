@@ -68,7 +68,7 @@ aside{width:340px;scrollbar-gutter:stable}
 <div id="brush">
 <div class="row"><button id="addWater" disabled title="给选格铺满水域，阻挡陆行。跳过城关和已有水格。">增加水域</button><button id="removeWater" disabled title="移除选格的游戏水域，露出下方地形，恢复原通行设置。支持 Ctrl 多选和撤销。">移除水域</button></div>
 <div class="row" id="access" title="选中一格后立即生效，可撤销。自动判定下山地封闭，关隘可进，城心和城墙禁停。水道始终阻挡陆行。"><button data-access="1">可进入</button><button data-access="0">不可进入</button><button data-access="-1">恢复自动</button></div>
-<div class="row"><input id="height" type="number" min="-500" max="9000" placeholder="米" title="海拔（米）"><select id="land"><option value="">地貌不变</option><option>平原</option><option>丘陵</option><option>山地</option></select><select id="cover"><option value="">覆盖不变</option></select></div>
+<div class="row"><input id="height" type="number" min="-500" max="9000" placeholder="米" title="海拔（米）"><select id="land"><option value="">地貌不变</option><option>平原</option><option>丘陵</option><option>山地</option><option>险峰</option></select><select id="cover"><option value="">覆盖不变</option></select></div>
 <div id="chips"></div>
 <div class="row"><button class="gold" id="apply">应用到选格</button><button id="reset">恢复采样</button></div><small id="preview" role="status">单击地图选格，调整属性可预览。</small></div>
 <div id="edgePanel" hidden><select id="rule"><option>自动</option><option>普通</option><option>困难</option><option>禁止</option></select> 选类型，再点共边或方向<div id="edges" class="row"></div></div>

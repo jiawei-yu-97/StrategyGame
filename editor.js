@@ -5,7 +5,7 @@ const region=[0,0,W,H], places=window.PLACES||[], credits='produced using Copern
 $('credits').textContent=credits;
 const vegetation=['森林','灌丛','草地','农田','建成区','裸地','冰雪','水域','湿地','苔藓'],
  codes=[10,20,30,40,50,60,70,80,90,100], colors=['#327154','#849958','#afbe72','#e3c47a','#c08776','#b4a697','#ffffff','#408dc1','#52aea2','#908553'],
- lands=['平原','丘陵','山地'], rock=['#c9cf8b','#bc995d','#856b58'], rules=['自动','普通','困难','禁止'], ink=['','#f6faf1','#ffb436','#e22f24'];
+ lands=['平原','丘陵','山地','险峰'], rock=['#c9cf8b','#bc995d','#856b58','#5b6472'], rules=['自动','普通','困难','禁止'], ink=['','#f6faf1','#ffb436','#e22f24'];
 vegetation.forEach(v=>$('cover').add(new Option(v,v)));
 places.forEach(([n],i)=>$('locate').add(new Option(n,i)));
 let base, pixels, grid, selection=-1, pending, mode='pan', scale=1, ox=0,oy=0, vw,vh,dirty=false;
@@ -117,7 +117,12 @@ function paintCell(x,y,w,h,cell,changed){
  if(Math.min(w,h)<16&&!changed)return;
  const size=Math.min(w,h,48);
  ctx.save();ctx.globalAlpha=changed?1:.78;ctx.translate(x+w/2,y+h/2);ctx.scale(size/24,size/24);
- if(land===2||land===1){
+ if(land===3){
+  // 险峰: a tall, narrow spire with a pale summit, so it reads apart from the broad 山地 glyph.
+  ctx.fillStyle='#2b3340d9';ctx.beginPath();ctx.moveTo(-11,7);ctx.lineTo(-4,-10);ctx.lineTo(-1,-3);ctx.lineTo(2,-12);ctx.lineTo(11,7);ctx.fill();
+  ctx.fillStyle='#eef4fbd9';ctx.beginPath();ctx.moveTo(2,-12);ctx.lineTo(0,-6);ctx.lineTo(4,-6);ctx.fill();
+ }
+ else if(land===2||land===1){
   ctx.fillStyle=land===2?'#51342299':'#9a682563';ctx.beginPath();
   if(land===2){ctx.moveTo(-10,6);ctx.lineTo(-3,-8);ctx.lineTo(1,-1);ctx.lineTo(4,-5);ctx.lineTo(10,6)}
   else ctx.ellipse(0,3,9,4,0,Math.PI,Math.PI*2);
@@ -469,7 +474,7 @@ function update(){
 }
 function cityTile(k){return grid.occupied.get(k)?.site.type==='city'}
 function canEnter(k,cell){
- return !cityTile(k)&&!grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land!==2));
+ return !cityTile(k)&&!grid.waters[k]&&!!(grid.access[k]??(grid.occupied.has(k)||cell.land<2));
 }
 function editSelectedWater(add){
  const batch=[];
@@ -679,7 +684,7 @@ function validate(f){
  for(const o of [f.edits,f.edges])if(!o||o.constructor!==Object)throw Error('缺少地图记录');
  if(f.access!==undefined&&(f.access?.constructor!==Object||Object.entries(f.access).some(([k,v])=>String(+k)!==k||!valid(+k,f.n*f.m)||![0,1].includes(v))))throw Error('通行记录错误');
  for(const [k,v] of Object.entries(f.edits)){
-  if(String(+k)!==k||!valid(+k,f.n*f.m)||!Number.isInteger(v.z)||!valid(v.z+500,9501)||!valid(v.land,3)||!valid(v.cover,10))throw Error('格子记录错误');
+  if(String(+k)!==k||!valid(+k,f.n*f.m)||!Number.isInteger(v.z)||!valid(v.z+500,9501)||!valid(v.land,4)||!valid(v.cover,10))throw Error('格子记录错误');
  }
 }
 $('file').onchange=async()=>{
