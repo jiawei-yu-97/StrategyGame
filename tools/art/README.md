@@ -43,6 +43,14 @@ The AI cannot restyle the whole map in one image, and a styled prompt with a sty
 
 Results for the 10 test officers are in `ArtAssets/portrait-schemes/<scheme>/` with a contact sheet per scheme (`python3 tools/art/portraits.py sheet`).
 
+### Recipe that works (tested 2026-12-22 on 刘备, 曹操, 诸葛亮)
+
+Text alone cannot reproduce the 1994 actors' faces, in English or Chinese (schemes S5 to S7). Passing a 三国志11 portrait as a second reference makes the model copy that face (S8a, S8b). What works is two edits of one 1994 still, with no other image (assets `portrait-S8c-*` and `portrait-S8d-*` in `prompts.jsonl`):
+
+1. Find one clear front-facing still per character with a Bing image search in a background Chrome tab (curl and DuckDuckGo are blocked by bot checks). Stills and their source titles are in `ArtAssets/refs/` (`*.urls`).
+2. Edit 1 (`S8c`): repaint the still as a painting, keeping the person. This keeps the face.
+3. Edit 2 (`S8d`): the 三国志11 look in text only: standard neutral expression, three-quarter pose, crisp painting, cloudy blue-violet and brown background.
+
 ### Batch generation for all officers
 
 1. Pick one scheme and one approved "anchor" portrait in that scheme.
