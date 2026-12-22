@@ -60,6 +60,15 @@ def ramp(n, lo, hi):
     return w
 
 
+def grade(m, keyframe, k=0.5):
+    """Move the colour mean and spread of m (H x W x 3, 0..255) a fraction k toward the L3 keyframe's map area."""
+    ref = np.asarray(Image.open(keyframe).convert("RGB"), float)
+    h, w = ref.shape[:2]
+    ref = ref[int(h * .12):int(h * .82), int(w * .06):int(w * .66)].reshape(-1, 3)
+    mu, sd, rmu, rsd = m.reshape(-1, 3).mean(0), m.reshape(-1, 3).std(0), ref.mean(0), ref.std(0)
+    return (m - mu) / sd * (sd + k * (rsd - sd)) + (mu + k * (rmu - mu))
+
+
 def main():
     if sys.argv[1] == "--cut":
         return cut(sys.argv[2], sys.argv[3])
@@ -93,12 +102,7 @@ def main():
     m = m - (low - low.reshape(-1, 3).mean(0))
     # 4. grade halfway toward the L3 keyframe's map colours (darker slate mountains, more contrast)
     if len(sys.argv) > 5:
-        ref = np.asarray(Image.open(sys.argv[5]).convert("RGB"), float)
-        h, w = ref.shape[:2]
-        ref = ref[int(h * .12):int(h * .82), int(w * .06):int(w * .66)].reshape(-1, 3)
-        k = 0.5
-        mu, sd, rmu, rsd = m.reshape(-1, 3).mean(0), m.reshape(-1, 3).std(0), ref.mean(0), ref.std(0)
-        m = (m - mu) / sd * (sd + k * (rsd - sd)) + (mu + k * (rmu - mu))
+        m = grade(m, sys.argv[5])
     Image.fromarray(np.clip(m, 0, 255).astype("uint8")).save(out, quality=86, method=6)
     print("wrote", out, "fallback tiles:", bad or "none")
 
