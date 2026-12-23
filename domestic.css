@@ -296,3 +296,9 @@
   #court .unitDialog.d1 .d1Grid{grid-template-columns:minmax(0,1fr);gap:6px}
   #court .unitDialog.d1 .unitFoot{grid-column:1/-1;grid-row:2;padding:8px 12px}
 }
+/* D1 tidy-up: rows start at the left, one label style, no duplicate effect line */
+#court .d1Grid .grp .row{justify-content:flex-start}
+#court .d1Grid .grp .row>*{margin-left:0;margin-right:0}
+#court .d1Grid .rowLabel,#court .d1Grid .gui-select>span{min-width:2.6em;color:#cdb98f;font-size:12px}
+#court .d1Grid input[type=number]{flex:none;width:7em}
+#court .d1Grid .planEffect{display:none}

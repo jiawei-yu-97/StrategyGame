@@ -362,7 +362,7 @@ function openCity(p,tab=0,keep=false){
      button(head,'×',()=>d.close(),false,'unitX').setAttribute('aria-label','关闭部队详情');
      const inner=add(d,'div','','d1Body'),cards=add(inner,'div','','d1Grid');
      const grp=(title,cls='')=>{const g=add(cards,'div','','grp'+cls);add(g,'small',title,'grpLabel');return g};
-     const gOffice=grp('人事 · 主将'),gPlan=grp('训练 · 方针'),gTroop=grp('兵员',' wide');
+     const gOffice=grp('人事'),gPlan=grp('训练'),gTroop=grp('兵员',' wide');
      const officeSelect=gameSelect('主将',offices(n),n,v=>{changeOffice(c,v,u);again()});
      gOffice.append(officeSelect);
      select(gPlan,'方针',choices,u.train,v=>u.train=v);
