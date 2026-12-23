@@ -18,7 +18,9 @@ function traits(name,colored=false){const o=officers[name];return o?[o.domestic_
 }).join(' · '):''}
 function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=document.createElement('dialog');d.className='gui-officer';const title=document.createElement('h2');title.textContent=name;
  const portrait=document.createElement('img');
- portrait.src='assets/portraits/'+name+'.jpg';portrait.alt=name;d.append(portrait,title);
+ portrait.src='assets/portraits/'+name+'.jpg';portrait.alt=name;portrait.title='点击看大图';portrait.style.cursor='zoom-in';
+ portrait.onclick=()=>{const big=document.createElement('dialog');big.className='gui-portrait';const img=document.createElement('img');img.src='assets/portraits/full/'+name+'.jpg';img.alt=name;big.append(img);big.onclick=()=>big.close();big.onclose=()=>big.remove();document.body.append(big);big.showModal()};
+ d.append(portrait,title);
  const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');cell.innerHTML=label+' '+rating(o[key]);stats.append(cell)}d.append(stats);
  if(unit){
   const aura=document.createElement('p');

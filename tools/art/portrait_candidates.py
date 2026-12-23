@@ -40,8 +40,11 @@ BEARD = (" Facial hair must match the reference exactly: if he has no beard or m
          "clean-shaven; never add, lengthen or thicken a beard or moustache.")
 ETHNIC = (" He is a Han Chinese man of the late Eastern Han: keep the East Asian face of the actor in the reference and a natural"
           " East Asian skin tone (warm yellow-beige, sunburnt bronze at most); never darken the skin. Painted portrait, not a photo.")
+# Framing (Charlie, 2026-12-23): some candidates (曹操) were too zoomed out.
+FRAMING = (" Frame a close head-and-shoulders portrait: the head, with its hat or helmet, fills about half of the"
+           " image height, the top of the headwear near the top edge, cut at the upper chest; no waist, hands or arms.")
 C = logged("portrait-S8c-zhuge") + BEARD + ETHNIC
-FREE = logged("portrait-S10-free-combined") + BEARD + ETHNIC
+FREE = logged("portrait-S10-free-combined") + BEARD + ETHNIC + FRAMING
 
 
 def gen(asset, prompt, ref=None):
