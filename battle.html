@@ -377,6 +377,7 @@ async function follow(path,centered=false,stepDuration=0){
 async function animateAction(u,a){
  if(!a.path&&!a.label)return;
  const node=$('map').querySelector('[data-army="'+u.id+'"]');
+ if(node)dropPlaque(u);
  if(!node||matchMedia('(prefers-reduced-motion: reduce)').matches){
   if(side!==player&&a.path)await follow([a.to]);
   return
@@ -820,7 +821,7 @@ function paint(){
  $('government').textContent=deployment?'取消出征':'内政'
  $('supplyStatus').textContent=$('layers').selectedIndex===2&&u?'预计粮源 · '+rationSource(u):'';
  mini();
- $('overlays').innerHTML=scene(actions());
+ $('overlays').innerHTML=scene(actions());liftPlaques();
  $('inspect').textContent=proposal?.enter!=null?describe(u,proposal):place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
  $('unit').hidden=!showCard||busy||finished;
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished||!!deployment;$('reset').disabled=busy&&!finished;
@@ -898,6 +899,19 @@ function paint(){
 
 
 }
+// Plaques are drawn in one layer above every unit's troop sprites, so a neighbour's (or the raised
+// selected unit's) sprites never cover a name or number. The original stays in place, hidden, for moves.
+function liftPlaques(){
+ const units=$('units');if(!units)return;
+ const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='plaques';layer.setAttribute('pointer-events','none');
+ for(const node of units.querySelectorAll('[data-army]')){
+  const p=node.querySelector('.plaque');if(!p)continue;
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform',node.getAttribute('transform'));g.dataset.plaqueOf=node.dataset.army;
+  g.append(p.cloneNode(true));layer.append(g);p.style.visibility='hidden'
+ }
+ units.after(layer)
+}
+function dropPlaque(u){$('plaques')?.querySelector('[data-plaque-of="'+u.id+'"]')?.remove();const p=$('units')?.querySelector('[data-army="'+u.id+'"] .plaque');if(p)p.style.visibility=''}
 function raiseUnit(u){
  const node=u&&$('units')?.querySelector('[data-army="'+u.id+'"]');
  if(node)node.parentNode.append(node)
