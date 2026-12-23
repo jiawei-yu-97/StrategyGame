@@ -232,9 +232,12 @@
   #court .unitActs{padding:8px 12px}
   #court .unitFoot{padding:0 12px 10px}
 }
-/* Unit level badge on the lineup portrait */
-#court button.lineupTile{position:relative}
-#court .lineupTile .tileLv{position:absolute;top:6px;left:6px;z-index:1;padding:0 4px;background:#1d100ce6;border:1px solid #b8914f;border-radius:3px;color:#ffdf86;font:700 11px/16px "Songti SC",STSong,serif}
+/* Status row under the name: level medallion bottom-left, 兵力 and 组织度 bars beside it */
+#court .lineupTile .tileStat{display:flex;align-items:center;gap:5px;width:100%;margin-top:4px}
+#court .lineupTile .tileLv{flex:none;display:inline-flex;align-items:baseline;justify-content:center;min-width:26px;height:18px;padding:0 3px;box-sizing:border-box;background:linear-gradient(#e9cd8c,#a9803f);border:1px solid #5a3d1c;border-radius:9px;box-shadow:inset 0 1px #fff4d699,0 1px 2px #0008;color:#2a1508;font:800 12px/16px "Songti SC",STSong,serif}
+#court .lineupTile .tileLv i{font:italic 700 9px/16px system-ui,sans-serif;margin-right:1px}
+#court .lineupTile .tileBars{flex:1;min-width:0}
+#court .lineupTile .tileBars .thinBar{margin-top:0}#court .lineupTile .tileBars .thinBar.org{margin-top:3px}
 /* 下轮预测: income green, expenses red, one line each */
 #court .grainForecast{margin:6px 0;display:grid;gap:3px}
 #court .grainForecast .gfHead{color:#e2c182;font-weight:700}
@@ -249,3 +252,18 @@
 #court .govRow img{width:40px;height:50px;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px;cursor:pointer}
 #court .grainForecast .gfRow{flex-wrap:nowrap}
 #court .grainForecast .gfItems{display:flex;flex-wrap:wrap;gap:2px 14px}
+/* Grain panel: header tag, labelled realm stats, plain status lines, buy row */
+#court .grainPanel{display:block}
+#court .grainPanel .gpHead{display:flex;align-items:center;gap:8px}
+#court .grainPanel .gpHead strong{font:700 16px "Songti SC",STSong,serif;color:#e2c182}
+#court .grainPanel .gpTag{padding:0 6px;border-radius:3px;font-size:12px;line-height:18px}
+#court .grainPanel .gpTag.ok{background:#8fd19b22;color:#8fd19b;border:1px solid #8fd19b66}
+#court .grainPanel .gpTag.bad{background:#e6a07a22;color:#e6a07a;border:1px solid #e6a07a66}
+#court .grainPanel .gpStats{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}
+#court .grainPanel .gpStat{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+#court .grainPanel .gpStat b{font:700 15px "Songti SC",STSong,serif;color:#f1e4c6}
+#court .grainPanel .gpStat.bad b{color:#e6a07a}
+#court .grainPanel .gpNotes p{margin:3px 0;font-size:13px;color:#cdb98f}
+#court .grainPanel .gpNotes p.ok{color:#8fd19b}#court .grainPanel .gpNotes p.bad{color:#e6a07a}
+#court .grainPanel .gpBuy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;padding-top:8px;border-top:1px solid #6b533366}
+#court .grainPanel .gpBuy strong{color:#e2c182}

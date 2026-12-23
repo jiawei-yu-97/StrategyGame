@@ -159,9 +159,11 @@ function renderGrainPanel(c,root,again,grainForecast){
   const fmt=n=>Math.round(n).toLocaleString();
   const panel=add(root,'div','','grainPanel');
   const all=[...grainForecast.cities.values()];
-  add(panel,'strong','粮草 · '+(r.besieged?'封锁中':'未封锁'));
   const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0), suppliedTroops=army.filter(u=>u.hp&&u.s===c.s&&u.home==null).reduce((n,u)=>n+u.hp,0);
-  add(panel,'small','全势力库存 '+fmt(all.reduce((n,x)=>n+x.city.grain,0))+' · 野战军 '+fmt(suppliedTroops)+' 人 · 预计缺口 '+fmt(shortage));
+  // Header: title and blockade tag; then the realm-wide numbers, one labelled stat each, wrapping as needed.
+  add(panel,'div','<strong>粮草</strong><span class="gpTag '+(r.besieged?'bad':'ok')+'">'+(r.besieged?'封锁中 · 停产':'未封锁')+'</span>','gpHead');
+  const stat=(k,v,cls='')=>'<span class="gpStat '+cls+'"><small>'+k+'</small><b>'+v+'</b></span>';
+  add(panel,'div',stat('全势力库存',fmt(all.reduce((n,x)=>n+x.city.grain,0)))+stat('野战军',fmt(suppliedTroops)+' 人')+stat('预计缺口',fmt(shortage),shortage>0?'bad':''),'gpStats');
   // 下轮预测: income, expenses and net on separate lines, coloured by meaning.
   const netGrain=r.remaining-c.grain,out=n=>Math.round(n)?'−'+fmt(n):'0',item=(k,n,cls)=>'<span class="'+cls+'"><small>'+k+'</small> '+n+'</span>';
   add(panel,'div','<small class="gfHead">下轮预测</small>'
@@ -169,18 +171,24 @@ function renderGrainPanel(c,root,again,grainForecast){
    +'<div class="gfRow"><small class="gfTag">支出</small><div class="gfItems">'+item('平民',out(r.civilian),'gfOut')+item('驻军及预备役',out(r.garrison),'gfOut')+item('外供',out(r.fieldSupplied),'gfOut')+'</div></div>'
    +'<div class="gfRow"><small class="gfTag">净</small>'+item('',(netGrain>=0?'+':'−')+fmt(Math.abs(netGrain)),netGrain>=0?'gfIn gfNet':'gfOut gfNet')+'</div>','grainForecast');
   const net=r.production-r.local-r.field;
+  // Status in plain words: is next round covered, how long the stock lasts, and last round's result only if it went wrong.
+  const need=r.local+r.field,met=need?(r.localSupplied+r.fieldSupplied)/need:1,why=r.localSupplied+1e-9<r.local?(r.blocked?'（没有能运粮过来的友城）':'（友城可调的余粮不够）'):'';
+  const notes=add(panel,'div','','gpNotes');
+  add(notes,'p',met>=1-1e-9?'下轮粮食够吃。':'下轮粮食只够需求的 '+Math.round(met*100)+'%'+why+'。',met>=1-1e-9?'ok':'bad');
+  add(notes,'p',net<0?'照现在的消耗，存粮还能撑 '+(c.grain/-net).toFixed(1)+' 轮。':'存粮在增加，不会耗尽。',net<0&&c.grain/-net<5?'bad':'');
   const deficits=all.filter(x=>x.local-x.localSupplied+x.field-x.fieldSupplied>1e-8);
-  if(deficits.length)add(panel,'small','粮源缺口 · '+deficits.map(x=>place(x.city.p)+' '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join(' · '));
-  add(panel,'small','预计粮源需求满足 '+Math.round((r.local+r.field?(r.localSupplied+r.fieldSupplied)/(r.local+r.field):1)*100)+'% · '+(r.besieged?'封锁停产':'按现有库存与产量配给'));
-  add(panel,'small','预计本地缺粮 '+Math.round((r.local?1-r.localSupplied/r.local:0)*100)+'% · 按本次净消耗可维持 '+(net<0?(c.grain/-net).toFixed(1)+' 轮':'持续'));
-  if(r.localSupplied+1e-9<r.local)add(panel,'small',r.blocked?'无可达友城':'友城可调余粮不足');
-  for(const t of r.imports||[])add(panel,'small','预计调入 '+place(t.from)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received));
-  for(const t of r.exports||[])add(panel,'small','预计调出至 '+place(t.to)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received));
-  if(actual){add(panel,'small','上次结算：本地缺粮 '+Math.round(actual.shortage*100)+'% · 连续 '+(c.grainHunger||0)+' 轮');for(const t of actual.imports||[])add(panel,'small','上次调入 '+place(t.from)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received));for(const t of actual.exports||[])add(panel,'small','上次调出至 '+place(t.to)+' · 运出 '+fmt(t.sent)+' · 损耗 '+fmt(t.loss)+' · 实收 '+fmt(t.received))}
-  const input=add(panel,'input');input.type='number';input.min='1';input.step='1';input.value=Math.floor(c.pop*Grain.config.buyLimit);input.setAttribute('aria-label','购粮数量');
+  if(deficits.length)add(notes,'p','缺粮的城：'+deficits.map(x=>place(x.city.p)+' 缺 '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join('，'),'bad');
+  const move=(t,dir)=>add(notes,'p',dir+' · 运出 '+fmt(t.sent)+'，路上损耗 '+fmt(t.loss)+'，实收 '+fmt(t.received));
+  for(const t of r.imports||[])move(t,'下轮从 '+place(t.from)+' 调入');
+  for(const t of r.exports||[])move(t,'下轮调往 '+place(t.to));
+  if(actual&&(actual.shortage>0||c.grainHunger>0))add(notes,'p','上轮缺粮 '+Math.round(actual.shortage*100)+'%，已连续 '+(c.grainHunger||0)+' 轮。','bad');
+  // Buy grain: amount, one fixed button, price and this round's limit.
+  const buy=add(panel,'div','','gpBuy');
+  add(buy,'strong','购买粮草');
+  const input=add(buy,'input');input.type='number';input.min='1';input.step='1';input.value=Math.floor(c.pop*Grain.config.buyLimit);input.setAttribute('aria-label','购粮数量');
   const message=add(panel,'small');
-  button(panel,'购买粮草',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='请检查数量、资金、容量和本轮限额。'},r.besieged);
-  add(panel,'small','1 钱购 '+Grain.config.price+' 粮 · 本轮已购 '+fmt(c.grainBuyRound===round?c.grainBought:0)+' / '+fmt(c.pop*Grain.config.buyLimit));
+  button(buy,'买入',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='请检查数量、资金、容量和本轮限额。'},r.besieged);
+  add(buy,'small','1 钱买 '+Grain.config.price+' 粮 · 本轮已买 '+fmt(c.grainBuyRound===round?c.grainBought:0)+' / 上限 '+fmt(c.pop*Grain.config.buyLimit));
 }
 function openCity(p,tab=0,keep=false){
   if(busy||finished||side!==player)return;
@@ -378,11 +386,12 @@ function openCity(p,tab=0,keep=false){
      const n=generals[u.id];
      const tile=button(lineup,'',()=>{formState.sel=u.id;formState.pop=u.id;formState.merge=undefined;view()},false,'lineupTile'+(u===pick?' on':''));
      tile.dataset.troop=u.id;
-     tile.innerHTML='<span class="tileLv">Lv'+level(u.xp)+'</span>'+(n?'<img src="assets/portraits/'+n+'.jpg" alt="">':'<span class="tileNone">未任命</span>')
+     tile.innerHTML=(n?'<img src="assets/portraits/'+n+'.jpg" alt="">':'<span class="tileNone">未任命</span>')
       +'<b class="tileName">'+(n||'无主将')+'</b>'
       +'<small class="tileMeta">'+types[u.k]+' · '+u.hp+'</small>'
+      +'<span class="tileStat"><span class="tileLv" title="等级 '+level(u.xp)+'"><i>Lv</i>'+level(u.xp)+'</span><span class="tileBars">'
       +'<span class="thinBar" title="兵力 '+u.hp+' / '+rules.unitCap+'"><i style="width:'+Math.min(100,u.hp/rules.unitCap*100)+'%"></i></span>'
-      +'<span class="thinBar org" title="组织度 '+Math.round(u.org)+' / '+Math.round(u.cap)+'"><i style="width:'+Math.min(100,u.org/Math.max(1,u.cap)*100)+'%"></i></span>';
+      +'<span class="thinBar org" title="组织度 '+Math.round(u.org)+' / '+Math.round(u.cap)+'"><i style="width:'+Math.min(100,u.org/Math.max(1,u.cap)*100)+'%"></i></span></span></span>';
     }
   }else if(tab===3){
    add(body,'p','点击头像查看详情。特技为候选，尚未生效。');
