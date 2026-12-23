@@ -1,6 +1,6 @@
 /* 内政 · 方案二 账簿（L3-A：漆器底色 + 黄铜线）
-   Layout: desktop three columns (cities | city | governor); phone portrait: chips, header, tabs, one advice line, body;
-   phone landscape: narrow city column, header with tabs, one advice line, body. */
+   Layout: desktop two columns (cities | city); phone portrait: chips, header, tabs, body;
+   phone landscape: narrow city column, header with tabs, body. Unit detail is a popup (.unitDialog). */
 .splitDialog{width:min(380px,92vw);box-sizing:border-box;background:linear-gradient(#2a1712f2,#1d100cf2),url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px}
 .splitDialog label{display:flex;align-items:center;justify-content:space-between}
 .splitDialog input[type=number]{width:7em;color:#ffe8ad;background:#1d100c;padding:8px;font:inherit;border:1px solid #b8914f;border-radius:4px}
@@ -27,10 +27,11 @@
 #court p{margin:6px 0}
 
 /* grid shell */
-#court .court2{display:grid;grid-template-columns:172px minmax(0,1fr) 236px;grid-template-rows:auto auto auto minmax(0,1fr);height:100%;min-height:0;background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px}
+#court .court2{display:grid;grid-template-columns:172px minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);height:100%;min-height:0;background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px}
 #court .courtMain{display:contents}
 #court .courtHead{grid-column:2;grid-row:1;display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
 #court .courtHead h2{flex:1;min-width:0}
+#court .courtHead .backMap,#court .courtHead .backMap:hover:not(:disabled){flex:none;min-height:40px;padding:0 18px;font:700 16px "Songti SC",STKaiti,serif;color:#2a1712;background:linear-gradient(#e2c182,#a9803f);border:1px solid #f3dca2;border-radius:4px;white-space:nowrap}
 #court .courtStats{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 16px;padding:8px 10px;background:#0006;border:1px solid #6b5333;border-radius:4px;font-size:13px;font-variant-numeric:tabular-nums}
 #court .courtStats span{display:inline-flex;align-items:center;gap:4px}
 #court .courtTabs{grid-column:2;grid-row:3;display:flex;gap:6px;margin:10px 16px 0;border-bottom:1px solid #b8914f;padding-bottom:0}
@@ -53,31 +54,59 @@
 #court .warn{color:#e6a07a;font-size:12px}
 #court .cityList .city .warn{display:inline-block}
 
-/* right: governor */
-#court .courtAdvisor{grid-column:3;grid-row:1/-1;display:flex;flex-direction:column;gap:8px;padding:12px;border-left:1px solid #b8914f;background:#0005;min-height:0;overflow:auto}
-#court .courtAdvisor .portrait{width:100%;aspect-ratio:3/4;border:1px solid #b8914f;border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0006}
-#court .courtAdvisor .portrait img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;cursor:zoom-in}
-#court .courtAdvisor .portrait.none{color:#cdb98f;font-family:"Songti SC",STKaiti,serif;font-size:16px;text-align:center}
-#court .advName{font:700 17px "Songti SC",STKaiti,serif;color:#e2c182;line-height:1.4}
-#court .advName small{display:block;font:12px system-ui,sans-serif;color:#cdb98f}
-#court .advice{background:#efe3c8;color:#2b2018;border-radius:4px;padding:8px 10px;font:14px/1.6 "Kaiti SC",STKaiti,serif;position:relative;margin:0}
-#court .advisor-none{color:#cdb98f}
-
 /* panels and action bars */
 #court .panel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin:8px 0;background:#0004;border:1px solid #6b5333;border-radius:4px}
 #court .panel>b{flex-basis:100%;font:700 14px "Songti SC",STKaiti,serif;color:#e2c182}
 #court .strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 #court .strip .gui-select{flex-direction:row;align-items:center}
 #court .strip>small{flex-basis:100%}
-#court .unitPanel{align-items:flex-start}
-#court .unitInfo{display:flex;gap:10px;align-items:flex-start;flex:1 0 100%;font-size:13px}
-#court .unitInfo img{width:46px;height:57px;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px;flex:none}
-#court .unitInfo>div{min-width:0}
-#court .actBar{flex:1 0 100%;padding-top:8px;border-top:1px solid #6b5333;margin-top:2px}
-#court .actBar .gui-select-button{min-width:0}
-#court .actBar>button.gold{margin-left:auto}
-#court .actBar input{width:88px}
 #court .reinforcement{color:#86e5ae;flex-basis:100%;margin:0}
+/* unit popup: portrait, stats and the fixed action set (a dialog inside #court, so #court rules apply) */
+#court .unitDialog{width:min(460px,92vw);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:0;margin:auto;background:linear-gradient(#2a1712f2,#1d100cf2),url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px;box-shadow:inset 0 0 0 1px #000a,0 18px 70px #000b}
+#court .unitDialog::backdrop{background:#0009}
+#court .unitDialog,#court .recruitDialog{max-width:none} /* battle.html sets a global dialog max-width of 430px */
+#court .unitHead{display:flex;gap:14px;align-items:flex-start;padding:16px 16px 10px}
+#court .unitPortrait{flex:none;width:112px;height:150px;border:1px solid #b8914f;border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0006;color:#cdb98f;font-family:"Songti SC",STKaiti,serif;font-size:15px}
+#court .unitPortrait img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;cursor:zoom-in}
+#court .unitFacts{flex:1;min-width:0}
+#court .unitFacts h2{margin-bottom:8px}
+#court .unitStats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:0;font-size:13px;font-variant-numeric:tabular-nums}
+#court .unitStats dt{color:#cdb98f}
+#court .unitStats dd{margin:0}
+#court .unitFacts>small{display:block;margin-top:8px;line-height:1.5}
+#court .unitActs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #6b5333;font-size:13px}
+#court .unitActs .gui-select-button{min-width:0}
+#court .unitActs input{width:88px}
+#court .unitActs .reinforcement{flex-basis:100%;margin:0}
+#court .unitActs>button.gold{margin-left:auto}
+#court .unitFoot{display:flex;justify-content:flex-end;padding:0 16px 16px}
+/* 驻军 toolbar (one row), recruit popup, one-line unit rows */
+#court .troopBar{flex-wrap:nowrap;align-items:center;gap:8px;margin-top:8px}
+#court .troopBar>.troopSum{flex-basis:auto;white-space:nowrap;color:#ffe397;font-variant-numeric:tabular-nums}
+#court .troopBar .gui-select-button{min-height:34px;min-width:0}
+#court .troopBar>button.recruitOpen{white-space:nowrap}
+#court .recruitDialog{width:min(340px,92vw);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:16px;margin:auto;background:linear-gradient(#2a1712f2,#1d100cf2),url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px;box-shadow:inset 0 0 0 1px #000a,0 18px 70px #000b}
+#court .recruitDialog::backdrop{background:#0009}
+#court .recruitDialog h2{margin-bottom:12px}
+#court .recruitForm{display:grid;gap:10px;font-size:13px}
+#court .recruitForm label{justify-content:space-between}
+#court .recruitForm input{width:8em}
+#court .recruitStock{font-size:13px;color:#f3d288}
+#court .recruitMsg{color:#e6a07a;min-height:1em;display:block}
+#court .recruitDialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#court .troopTable tr.unitRow td{height:44px;padding:2px 8px;vertical-align:middle}
+#court .troopTable .identity{min-width:0}
+#court .idWrap{display:flex;align-items:center;gap:8px;min-width:0}
+#court .troopTable .identity img{float:none;margin:0;flex:none;width:32px;height:40px}
+#court .rowSeal{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:3px;background:#a8281e;color:#ffe9c9;font:700 12px/1 "Songti SC",STSong,"Noto Serif SC",serif;box-shadow:0 1px 2px #0008}
+#court .rowPortrait{flex:none;width:32px;height:40px;display:grid;place-items:center;border:1px dashed #6b5333;border-radius:3px;color:#cdb98f;font-size:11px}
+#court .rowName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#court .troopTable .identity{width:250px}
+#court .troopTable .hpCell,#court .troopTable .orgCell{width:150px}
+#court .thinBar{display:block;width:76px;height:4px;margin-top:4px;background:#142b2b;border-radius:3px;overflow:hidden}
+#court .thinBar i{display:block;height:100%;background:#d9ae56}
+#court .thinBar.org i{background:#6ec98c}
+#court .orgCell small{display:inline-block;margin-left:6px;vertical-align:top;color:#cdb98f}
 #court .pickList{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%}
 #court .pickList button{font-size:13px}
 #court .pickList button.on{border-color:#e2c182;background:linear-gradient(#7a5528,#4d3418);color:#fff4d6}
@@ -139,36 +168,45 @@
 .grainPanel small{color:#cdb98f}
 #court .grainPanel{margin-top:0}
 
-/* phone portrait (up to 680px wide): chips, header, tabs, one advice line, body */
+/* phone portrait (up to 680px wide): chips, header, tabs, body */
 @media(max-width:680px){
+ #court .troopBar{flex-wrap:wrap}
+ #court .thinBar{width:52px}
+ #court .troopTable .identity{width:auto}
+ #court .troopTable .hpCell,#court .troopTable .orgCell{width:auto}
+ #court .troopTable tr.unitRow td{height:44px}
  #court{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
- #court .court2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr)}
+ #court .court2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr)}
  #court .cityList{grid-column:1;grid-row:1;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;padding:8px 8px 6px;border-right:0;border-bottom:1px solid #6b5333;gap:6px}
  #court .cityTitle{display:none}
  #court .cityList .city{flex:none;flex-direction:row;align-items:center;gap:4px;padding:5px 10px;border-radius:14px;white-space:nowrap}
  #court .cityList .city small{font-size:11px}
  #court .courtHead{grid-column:1;grid-row:2;padding:8px 10px 0}
  #court .courtHead h2{font-size:16px}
+  #court .courtHead .backMap{min-height:40px;font-size:16px}
  #court .courtStats{grid-column:1;grid-row:3;margin:6px 10px 0;padding:6px 8px;font-size:12px;gap:4px 8px}
  #court .courtTabs{grid-column:1;grid-row:4;margin:8px 10px 0}
  #court .courtTabs button{font-size:13px;padding:6px 0}
- #court .courtAdvisor{grid-column:1;grid-row:5;flex-direction:row;align-items:center;padding:6px 10px;border-left:0;gap:6px;overflow:visible}
- #court .courtAdvisor .portrait,#court .advName{display:none}
- #court .advice{margin:6px 0 0;font-size:13px;padding:6px 8px;flex:1}
- #court .courtBody{grid-column:1;grid-row:6;padding:6px 10px 14px}
+ #court .courtBody{grid-column:1;grid-row:5;padding:6px 10px 14px}
  #court .troopTable .extra,#court .officerTable .extra{display:none}
  #court .troopTable th,#court .troopTable td,#court .officerTable th,#court .officerTable td{padding:5px 4px;font-size:12px}
  #court .identity{min-width:0}
  #court .identity img,#court .officerTable img{width:32px;height:40px}
  #court .identity small{display:none}
- #court .actBar>button.gold{margin-left:0}
  #court .transfer .transferMap{max-height:220px}
 }
 
-/* phone landscape (short screens): narrow city column, header with tabs, one advice line, body */
+/* phone landscape (short screens): narrow city column, header with tabs, body */
 @media(max-height:560px) and (orientation:landscape){
+ #court .troopBar{flex-wrap:wrap;gap:6px}
+ #court .thinBar{width:56px}
+ #court .unitDialog{width:min(720px,94vw)}
+ #court .unitStats{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:4px 10px}
+ #court .unitStats dt,#court .unitStats dd{white-space:nowrap}
+ #court .troopTable tr.unitRow td{height:40px;padding:2px 6px}
+ #court .troopTable .identity img{width:28px;height:35px}
  #court{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
- #court .court2{grid-template-columns:104px auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+ #court .court2{grid-template-columns:104px auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
  #court .cityList{grid-column:1;grid-row:1/-1;padding:8px 6px;gap:5px;border-right:1px solid #b8914f}
  #court .cityTitle{font-size:13px;margin-bottom:2px}
  #court .cityList .city{padding:4px 6px;font-size:12px}
@@ -182,14 +220,20 @@
  #court .courtTabs strong{display:none}
  #court .courtStats{grid-column:2/4;grid-row:2;margin:4px 8px 0;padding:3px 6px;font-size:11px;gap:2px 8px}
  #court .courtStats svg{width:12px;height:12px}
- #court .courtAdvisor{grid-column:2/4;grid-row:3;flex-direction:row;align-items:center;padding:3px 8px;border-left:0;overflow:visible}
- #court .courtAdvisor .portrait,#court .advName{display:none}
- #court .advice{margin:0;font-size:12px;line-height:1.4;padding:4px 8px;flex:1}
- #court .courtBody{grid-column:2/4;grid-row:4;padding:4px 8px 10px}
+ #court .courtBody{grid-column:2/4;grid-row:3;padding:4px 8px 10px}
  #court .courtBody .grainPanel{padding:.4rem}
  #court .troopTable .extra,#court .officerTable .extra{display:none}
  #court .troopTable th,#court .troopTable td,#court .officerTable th,#court .officerTable td{padding:4px 4px;font-size:12px}
  #court .identity img,#court .officerTable img{width:28px;height:35px}
  #court .identity small{display:none}
  #court .transfer .transferMap{max-height:180px}
+}
+
+/* unit popup on short landscape screens */
+@media(max-height:560px) and (orientation:landscape){
+ #court .unitDialog{max-height:94dvh}
+ #court .unitPortrait{width:84px;height:112px;font-size:13px}
+ #court .unitHead{padding:10px 12px 6px;gap:10px}
+ #court .unitActs{padding:8px 12px}
+ #court .unitFoot{padding:0 12px 10px}
 }
