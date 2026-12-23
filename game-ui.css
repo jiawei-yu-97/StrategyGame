@@ -1,12 +1,35 @@
-.gui-icon{width:1.15em;height:1.15em;vertical-align:-.2em;filter:drop-shadow(0 1px 1px #142c2b)}.gui-select{display:inline-flex;align-items:center;gap:.45rem;color:#d7c79b}.gui-select select{appearance:none;min-height:36px;max-width:100%;padding:.4rem 2rem .4rem .7rem;border:1px solid #927c4a;border-radius:5px;color:#f3e4bc;background:#173c3c linear-gradient(45deg,transparent 50%,#d8bf7d 50%) no-repeat right 13px center;background-size:7px 7px;font:inherit}.gui-select select:disabled{opacity:.45}.gui-select select:focus-visible,.gui-officer button:focus-visible{outline:2px solid #ebc66c;outline-offset:2px}.gui-rating.high{color:#f4c764}.gui-rating.mid{color:#8ed0ae}.gui-rating.low{color:#bbcbca}.gui-officer{max-width:min(90vw,480px);max-height:85vh;overflow:auto;border:1px solid #b79b5e;border-radius:8px;padding:1.2rem;background:#183a39;color:#efe4c5;box-shadow:0 12px 50px #0009}.gui-officer::backdrop{background:#071919aa}.gui-officer h2{color:#eaca80;margin:.1rem 0 1rem}.gui-officer p{line-height:1.6}.gui-officer button{background:#315b53;color:#f4e3ba;border:1px solid #ae965e;border-radius:4px;padding:.5rem 1.2rem}.gui-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}.gui-stats div{background:#102c2c;padding:.5rem;text-align:center}.gui-stats strong{display:block;font-size:1.2em}.gui-meter{display:inline-flex;flex-direction:column;gap:2px;font-size:.8em;min-width:85px}.gui-track{height:5px;background:#142b2b;border-radius:5px;overflow:hidden}.gui-track>span{display:block;height:100%;background:#d9ae56}.gui-meter.org .gui-track>span{background:#6ec98c}@media(max-width:500px){.gui-officer{padding:1rem}.gui-stats{grid-template-columns:repeat(2,1fr)}.gui-select select{font-size:16px}}
+.gui-icon{width:1.15em;height:1.15em;vertical-align:-.2em;filter:drop-shadow(0 1px 1px #142c2b)}.gui-select{display:inline-flex;align-items:center;gap:.45rem;color:#d7c79b}.gui-select select{appearance:none;min-height:36px;max-width:100%;padding:.4rem 2rem .4rem .7rem;border:1px solid #927c4a;border-radius:5px;color:#f3e4bc;background:#173c3c linear-gradient(45deg,transparent 50%,#d8bf7d 50%) no-repeat right 13px center;background-size:7px 7px;font:inherit}.gui-select select:disabled{opacity:.45}.gui-select select:focus-visible,.gui-officer button:focus-visible{outline:2px solid #ebc66c;outline-offset:2px}.gui-rating.high{color:#f4c764}.gui-rating.mid{color:#8ed0ae}.gui-rating.low{color:#bbcbca}.gui-officer::backdrop{background:#071919aa}.gui-officer h2{color:#eaca80;margin:.1rem 0 1rem}.gui-officer p{line-height:1.6}.gui-officer button{background:#315b53;color:#f4e3ba;border:1px solid #ae965e;border-radius:4px;padding:.5rem 1.2rem}.gui-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}.gui-stats div{background:#102c2c;padding:.5rem;text-align:center}.gui-stats strong{display:block;font-size:1.2em}.gui-meter{display:inline-flex;flex-direction:column;gap:2px;font-size:.8em;min-width:85px}.gui-track{height:5px;background:#142b2b;border-radius:5px;overflow:hidden}.gui-track>span{display:block;height:100%;background:#d9ae56}.gui-meter.org .gui-track>span{background:#6ec98c}@media(max-width:500px){.gui-stats{grid-template-columns:repeat(2,1fr)}.gui-select select{font-size:16px}}
 .gui-select-button{min-height:36px;max-width:100%;padding:.4rem 2rem .4rem .7rem;border:1px solid #927c4a;border-radius:5px;color:#f3e4bc;background:#173c3c;font:inherit;position:relative;text-align:left}.gui-select-button:after{content:'▾';position:absolute;right:.6rem;color:#d8bf7d}.gui-select-button:disabled{opacity:.45}.gui-select-button:focus-visible,.gui-option:focus-visible{outline:2px solid #ebc66c;outline-offset:-2px}.gui-options{position:fixed;z-index:2147483647;min-width:150px;max-width:calc(100vw - 16px);max-height:260px;overflow:auto;padding:4px;border:1px solid #b3995d;border-radius:6px;background:#173a38;box-shadow:0 8px 25px #0009;color:#f3e4bc}.gui-options[hidden]{display:none}.gui-option{display:block;width:100%;min-height:38px;padding:.45rem .7rem;border:0;border-radius:3px;background:transparent;color:inherit;text-align:left;font:inherit}.gui-option:hover,.gui-option:focus{background:#35645a}.gui-option[aria-selected=true]{color:#f4cf77;background:#294f47}
 
-.gui-officer img{width:80px;height:100px;object-position:top;border-radius:10px;object-fit:cover;border:1px solid #a98847}
-.gui-officer h2{color:#f2d186;margin:6px 0 15px}
 .gui-rating.fair{color:#9dc8ed}.gui-rating.weak{color:#f28c7e}
-.gui-officer p{color:#d0ded7}
 .gui-officer .gui-stats{clear:both}
 
 .gui-skill-1{color:#a8c9ae}.gui-skill-2{color:#6fc58c}.gui-skill-3{color:#35a967}
 
 .gui-portrait{padding:0;border:1px solid #b79b5e;border-radius:6px;background:#0b0705;cursor:zoom-out;max-width:none;max-height:none}.gui-portrait img{display:block;width:auto;height:auto;max-height:min(88vh,800px);max-width:90vw}.gui-portrait::backdrop{background:#000c}
+
+/* Officer card: full-portrait splash layout (方案三) */
+.gui-officer{width:min(340px,92vw);max-width:92vw;max-height:92vh;padding:0;border:1px solid #b8914f;border-radius:6px;background:#000;color:#f1e4c6;overflow:hidden;box-shadow:0 12px 50px #0009}
+.gui-officer .gui-card{position:relative;display:flex;flex-direction:column;height:min(500px,92vh);overflow-y:auto}
+.gui-officer .gui-card-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;border:0;border-radius:0;margin:0;cursor:zoom-in}
+.gui-officer .gui-seal{position:absolute;left:14px;top:14px;width:34px;height:34px;background:#a8281e;color:#ffe9c9;font:700 18px/34px "Songti SC",STSong,"Noto Serif SC",serif;text-align:center;border-radius:3px;box-shadow:0 2px 6px #0009}
+.gui-officer .gui-card-text{position:relative;margin-top:auto;padding:70px 14px 14px;background:linear-gradient(#0000,#000c 30%,#000e)}
+.gui-officer .gui-card-text h2{margin:0 0 4px;font:700 34px/1.15 "Songti SC",STSong,"Noto Serif SC",serif;letter-spacing:.2em;color:#fff;text-shadow:0 2px 8px #000}
+.gui-officer .gui-sub{margin:0 0 6px;color:#cdb98f;font-size:13px;line-height:1.4;text-shadow:0 1px 4px #000}
+.gui-officer .gui-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:8px 0;background:none}
+.gui-officer .gui-stats div{background:none;padding:0;text-align:center}
+.gui-officer .gui-stat-label{display:block;color:#cdb98f;font-size:12px;letter-spacing:.1em}
+.gui-officer .gui-stats strong{display:block;font:300 28px/1.1 "Avenir Next",system-ui,sans-serif;text-shadow:0 1px 6px #000}
+.gui-officer .gui-skill-line{margin:6px 0 0;padding-top:6px;border-top:1px solid #fff3;color:#ddd0b2;font-size:12.5px;line-height:1.55;text-shadow:0 1px 4px #000}
+.gui-officer .gui-aura{color:#cdb98f}
+.gui-officer .gui-card-text>button{display:block;width:100%;margin-top:12px;padding:.5rem 0;background:#315b53cc;color:#f4e3ba;border:1px solid #ae965e;border-radius:4px}
+@media (orientation:landscape) and (max-height:560px){
+ .gui-officer{width:min(640px,92vw)}
+ .gui-officer .gui-card{height:92vh;flex-direction:row}
+ .gui-officer .gui-card-bg{left:0;right:auto;width:42%}
+ .gui-officer .gui-card-text{margin:0 0 0 auto;width:58%;height:100%;box-sizing:border-box;padding:22px 16px 14px;background:linear-gradient(90deg,#0000,#000c 12%,#000e)}
+ .gui-officer .gui-card-text h2{font-size:28px}
+ .gui-officer .gui-stats strong{font-size:22px}
+ .gui-officer .gui-skill-line{font-size:12px;line-height:1.45}
+ .gui-officer .gui-card-text>button{margin-top:8px;padding:.35rem 0}
+}

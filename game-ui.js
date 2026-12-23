@@ -16,21 +16,27 @@ function traits(name,colored=false){const o=officers[name];return o?[o.domestic_
  const skill=s.skill_id+(['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level);
  return colored?`<span class="gui-skill gui-skill-${s.level}">${skill}</span>`:skill
 }).join(' · '):''}
-function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=document.createElement('dialog');d.className='gui-officer';const title=document.createElement('h2');title.textContent=name;
- const portrait=document.createElement('img');
- portrait.src='assets/portraits/'+name+'.jpg';portrait.alt=name;portrait.title='点击看大图';portrait.style.cursor='zoom-in';
+function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=document.createElement('dialog');d.className='gui-officer';
+ const card=document.createElement('div');card.className='gui-card';
+ const portrait=document.createElement('img');portrait.className='gui-card-bg';
+ portrait.src='assets/portraits/full/'+name+'.jpg';portrait.alt=name;portrait.title='点击看大图';portrait.style.cursor='zoom-in';
  portrait.onclick=()=>{const big=document.createElement('dialog');big.className='gui-portrait';const img=document.createElement('img');img.src='assets/portraits/full/'+name+'.jpg';img.alt=name;big.append(img);big.onclick=()=>big.close();big.onclose=()=>big.remove();document.body.append(big);big.showModal()};
- d.append(portrait,title);
- const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');cell.innerHTML=label+' '+rating(o[key]);stats.append(cell)}d.append(stats);
+ card.append(portrait);
+ if(o.faction){const seal=document.createElement('div');seal.className='gui-seal';seal.textContent=o.faction.charAt(0);card.append(seal)}
+ const text=document.createElement('div');text.className='gui-card-text';
+ const title=document.createElement('h2');title.textContent=name;text.append(title);
+ if(unit){const type=typeof types!=='undefined'&&types[unit.k];const sub=document.createElement('p');sub.className='gui-sub';sub.textContent=[typeof level==='function'?'Lv'+level(unit.xp):'',type?type+'兵':''].join(' ').trim();if(sub.textContent)text.append(sub)}
+ const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');cell.innerHTML='<span class="gui-stat-label">'+label+'</span>'+rating(o[key]);stats.append(cell)}text.append(stats);
+ for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');p.className='gui-skill-line';const badge=document.createElement('span');badge.className='gui-skill gui-skill-'+s.level;badge.textContent=`${s.skill_id}${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`;p.append(badge,document.createTextNode(` · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`));text.append(p)}
  if(unit){
-  const aura=document.createElement('p');
+  const aura=document.createElement('p');aura.className='gui-skill-line gui-aura';
   aura.textContent=['t','poli'].map((key,i)=>{
    const effect=auraEffect(unit,key);
    return ['统帅','政治'][i]+'光环 '+reach(unit,key)+' 格'+(effect.source?' · '+generals[effect.source.id]+' 加成 +'+(effect.value-unit[key]).toFixed(1):'')
   }).join('　');
-  d.append(aura)
+  text.append(aura)
  }
- for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');const badge=document.createElement('span');badge.className='gui-skill gui-skill-'+s.level;badge.textContent=`${s.skill_id}${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`;p.append(badge,document.createTextNode(` · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`));d.append(p)}const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
+ const close=document.createElement('button');close.type='button';close.textContent='关闭';close.onclick=()=>d.close();text.append(close);card.append(text);d.append(card);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
 function guiMeter(label,n,max,kind){n=Math.max(0,Number(n)||0);max=Math.max(0,Number(max)||0);const fmt=x=>Number(x.toFixed(2));return `<span class="gui-meter ${kind}"><span>${label} ${fmt(n)}/${fmt(max)}</span><span class="gui-track"><span style="width:${max?Math.min(100,n/max*100):0}%"></span></span></span>`}
 function xpMeter(u){const l=level(u.xp),base=l*(l-1)/2;return guiMeter('经验',u.xp-base,l,'xp')}
 function orgMeter(u){return guiMeter('组织',u.org,u.cap,'org')}
