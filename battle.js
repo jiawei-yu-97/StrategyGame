@@ -525,11 +525,10 @@ function delegatedMove(unit){
  const enter=legal.find(a=>a.enter===target);
  if(enter)return enter;
  const cost=marchDistances(u,target);
- let best=cost[u.p]??Infinity,order;
- for(const a of legal)if((a.enter==null||isGate(a.enter))&&cost[a.to]<best){
-  best=cost[a.to];order=a
- }
- return order
+ // En route the unit stays outside cities, passes and depots. It enters a pass only when no move outside
+ // gets closer (the pass is the only way through), and enters a building only when it is the target.
+ const start=cost[u.p]??Infinity,pick=ok=>{let best=start,order;for(const a of legal)if(ok(a)&&cost[a.to]<best){best=cost[a.to];order=a}return order};
+ return pick(a=>a.enter==null)||pick(a=>a.enter!=null&&isGate(a.enter))
 }
 let predicting=0;
 function act(u,a,delegated=false){
