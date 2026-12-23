@@ -59,3 +59,8 @@
 .policy-page .policy-effect .mut{color:#cdb98f;font-size:12px;margin-right:4px}
 .policy-page .policy-gov{display:flex;align-items:center;gap:8px;margin-top:6px}
 .policy-page .policy-gov img{width:34px;height:42px;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px}
+/* An open section shows its numbers in the body, so its header keeps only the title (no duplicates). */
+.policy-page .policy-sec.open .policy-sum{display:none}
+/* Phones: a collapsed header shows its first two chips on one line. */
+@media (max-width:680px){.policy-page .policy-sum{flex-wrap:nowrap;overflow:hidden}.policy-page .policy-sum .pchip:nth-child(n+3){display:none}.policy-page .policy-effect{gap:4px 0}.policy-page .policy-effect .pchip{margin-right:12px}}
+.policy-page .policy-caret{margin-left:auto}

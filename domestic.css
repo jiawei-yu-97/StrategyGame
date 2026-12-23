@@ -96,16 +96,16 @@
 #court .recruitStock{font-size:13px;color:#f3d288}
 #court .recruitMsg{color:#e6a07a;min-height:1em;display:block}
 #court .recruitDialog .row{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
-/* portrait lineup (U4): 111 x 138 (Charlie, 2026-12-23: 50% larger) portraits in a row; a placeholder tile when no commander */
+/* portrait lineup (U4): 89 x 110 (Charlie, 2026-12-23: +50% then -20%) portraits in a row; a placeholder tile when no commander */
 #court .lineup{display:flex;flex-wrap:wrap;gap:14px 12px;align-items:flex-start;margin-top:10px}
-#court button.lineupTile,#court button.lineupTile:hover:not(:disabled){display:flex;flex-direction:column;align-items:center;flex:none;width:111px;padding:4px;background:#0005;border:1px solid #6b5333;border-radius:4px;color:#f1e4c6;font:inherit;text-align:center;white-space:normal}
+#court button.lineupTile,#court button.lineupTile:hover:not(:disabled){display:flex;flex-direction:column;align-items:center;flex:none;width:89px;padding:3px;background:#0005;border:1px solid #6b5333;border-radius:4px;color:#f1e4c6;font:inherit;text-align:center;white-space:normal}
 #court button.lineupTile:hover:not(:disabled){border-color:#e2c182;background:#e2c18211}
 #court button.lineupTile.on,#court button.lineupTile.on:hover:not(:disabled){border-color:#ffdf86;background:#e2c18222;box-shadow:0 0 0 1px #ffdf86,0 0 10px #ffdf8655}
-#court .lineupTile img,#court .lineupTile .tileNone{display:block;flex:none;width:111px;height:138px;box-sizing:border-box;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px}
+#court .lineupTile img,#court .lineupTile .tileNone{display:block;flex:none;width:89px;height:110px;box-sizing:border-box;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px}
 #court .lineupTile .tileNone{display:grid;place-items:center;background:#0006;border-style:dashed;border-color:#6b5333;color:#cdb98f;font:600 14px "Songti SC",STKaiti,serif}
 #court .lineupTile .tileName,#court .lineupTile .tileMeta{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#court .lineupTile .tileName{margin-top:4px;font:700 17px "Songti SC",STKaiti,serif;color:#e2c182}
-#court .lineupTile .tileMeta{font-size:14px;color:#cdb98f}
+#court .lineupTile .tileName{margin-top:4px;font:700 14px "Songti SC",STKaiti,serif;color:#e2c182}
+#court .lineupTile .tileMeta{font-size:12px;color:#cdb98f}
 #court .lineupTile .thinBar{width:100%;height:5px;margin-top:4px}
 #court .lineupTile .thinBar.org{margin-top:2px}
 #court .lineupTile .thinBar.org i{background:#6ec98c}
