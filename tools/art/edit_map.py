@@ -31,40 +31,51 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CACHE = os.path.expanduser("~/Documents/Personal/ArtAssets/L3A-dev/mapedits")
 PY = "/Users/jiaweiyu/Documents/Technical/.venv/bin/python3"  # has Playwright for build_battle_map.py
-VERSION = "edit-v1"
+VERSION = "edit-v2"
 
 # Mask colour and painting instruction per class.
 CLASSES = {
-    "险峰": ((255, 255, 255), "white: sheer peaks, seen straight from above like the rest of the map: tight clusters of steep, jagged ridges in muted grey stone with deep shadows, little vegetation, colours as muted as the surrounding mountains"),
-    "山地": ((150, 90, 40), "brown: high forested mountains with sharp ridges and deep valleys"),
-    "丘陵": ((255, 150, 0), "orange: low rolling hills with gentle rounded slopes, scattered trees and small terraces"),
-    "平原": ((255, 255, 0), "yellow: flat open plain with fields and farmland, no hills or ridges at all"),
-    "林地": ((0, 200, 0), "green: flat land under dense forest"),
-    "水域": ((0, 120, 255), "blue: open water, a lake or a wide river"),
+    "险峰": ((255, 255, 255), "sheer peaks, seen straight from above like the rest of the map: tight clusters of steep, jagged ridges in muted grey stone with deep shadows, little vegetation, colours as muted as the surrounding mountains"),
+    "山地": ((150, 90, 40), "high forested mountains with sharp ridges and deep valleys, like the mountains elsewhere in image 1"),
+    "丘陵": ((255, 150, 0), "low rolling hills: many small rounded hills with soft shading in the same greens and ochres as the land around them, not pale and not glowing"),
+    "平原": ((255, 255, 0), "a flat open farmland plain: a soft patchwork of ochre and pale green fields like the plains elsewhere in image 1, no hills, no ridges, no roads and no grid lines"),
+    "林地": ((0, 200, 0), "flat land under dense forest, painted as soft clustered tree crowns"),
+    "水域": ((0, 120, 255), "a lake: calm open water in the muted blue-green of the rivers in image 1, with a natural irregular shoreline and slightly darker banks, crisp and not blurred"),
 }
 PROMPT = (
     "Image 1 is a tile of a painted strategy-game terrain map seen from directly above: painterly realism, "
     "muted jade greens and warm ochres, soft visible brush texture, light from the north-west. "
-    "Image 2 is a mask of the same tile. Repaint only the areas that are coloured in image 2, as the terrain "
-    "named for each colour: {legend}. Everything that is black in image 2 must stay exactly as in image 1. "
+    "Image 2 is a mask of the same tile. Repaint only {where}: {legend}. Everything that is black in image 2 "
+    "must stay exactly as in image 1. The new terrain gets the same level of brush detail and sharpness as image 1. "
     "Match image 1's painting style, scale, lighting and colour palette, and blend the repainted areas into the "
     "surrounding terrain so ridges, valleys and rivers continue naturally across the border. Do not paint the "
-    "mask colours themselves. Keep the same straight top-down view (no perspective, no 3D side views) and the same framing as image 1. No text, labels, borders or grid lines."
+    "mask colours or the mask outline itself. Keep the same straight top-down view (no perspective, no 3D side views) and the same framing as image 1. No text, labels, borders or grid lines."
 )
 ASPECTS = {"4:3": 4 / 3, "1:1": 1.0, "3:4": 3 / 4}
 
 
-def build_cells(map_path, tmp):
-    """Per-cell class of the edited map and of the same map without edits."""
+def art_class(c):
+    """Painted class from the cell fields [z, land, cover, water, access, edited, battle class].
+
+    The battle class marks every closed cell 险峰 (closed 山地 included), so the art reads the land field.
+    """
+    if c[3]:
+        return "水域"
+    return {3: "险峰", 2: "山地", 1: "丘陵"}.get(c[1], "林地" if c[2] == 0 else "平原")
+
+
+def build_cells(map_path, tmp, stem):
+    """Per-cell class of the edited map and of the unedited map (<repo>/<stem>.map, else the same file without edits)."""
     data = json.load(open(map_path))
-    plain = dict(data, edits={})
+    orig = os.path.join(ROOT, stem + ".map")
+    plain = json.load(open(orig)) if os.path.exists(orig) else dict(data, edits={})
     out = {}
     for tag, d in (("edited", data), ("plain", plain)):
         p = os.path.join(tmp, f"{tag}.map")
         json.dump(d, open(p, "w"), ensure_ascii=False)
         subprocess.run([PY, os.path.join(ROOT, "tools/build_battle_map.py"), p, os.path.join(tmp, tag)],
                        check=True, capture_output=True)
-        out[tag] = [c[6] for c in json.load(open(os.path.join(tmp, tag, f"{tag}.cells.json")))]
+        out[tag] = [art_class(c) for c in json.load(open(os.path.join(tmp, tag, f"{tag}.cells.json")))]
     return data, out["edited"], out["plain"]
 
 
@@ -130,6 +141,20 @@ def align(crop, out, keep):
     return np.clip(o + corr, 0, 255), (sy, sx)
 
 
+def organic(m, dx, seed):
+    """Warp a cell mask with smooth noise so its outline follows no cell edge."""
+    from scipy import ndimage
+    rng = np.random.default_rng(int(seed, 16))
+    h, w = m.shape
+    amp, sig = dx * 0.35, dx * 0.6
+    wy = ndimage.gaussian_filter(rng.standard_normal((h, w)), sig)
+    wx = ndimage.gaussian_filter(rng.standard_normal((h, w)), sig)
+    wy, wx = wy / (wy.std() + 1e-9) * amp, wx / (wx.std() + 1e-9) * amp
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    f = ndimage.gaussian_filter(m.astype(float), dx * 0.25)
+    return ndimage.map_coordinates(f, [yy + wy, xx + wx], order=1, mode="nearest") > 0.5
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("map")
@@ -148,7 +173,7 @@ def main():
     W, H = art.size
 
     with tempfile.TemporaryDirectory() as tmp:
-        data, edited, plain = build_cells(a.map, tmp)
+        data, edited, plain = build_cells(a.map, tmp, stem)
     kidx, dx, dy = cell_index(data, W, H)
     changed_cells = {k for k, (e, p) in enumerate(zip(edited, plain)) if e != p and e in CLASSES}
     changed = np.isin(kidx, list(changed_cells)) if changed_cells else np.zeros((H, W), bool)
@@ -167,14 +192,25 @@ def main():
             continue
         crop = art.crop((x0, y0, x1, y1))
         mask = np.zeros((y1 - y0, x1 - x0, 3), np.uint8)
+        m = np.zeros(sub.shape, bool)
         for k in cells_here:
-            mask[sub == k] = CLASSES[edited[k]][0]
+            mk = organic(sub == k, dx, h) if len(classes) > 1 else (sub == k)
+            mask[mk] = CLASSES[edited[k]][0] if len(classes) > 1 else (255, 255, 255)
+            m |= mk
+        if len(classes) == 1:
+            m = organic(m, dx, h)
+            mask[:] = 0
+            mask[m] = 255
         cp, mp = os.path.join(cdir, f"win-{h}-crop.png"), os.path.join(cdir, f"win-{h}-mask.png")
         crop.save(cp)
         Image.fromarray(mask).save(mp)
         if not os.path.exists(raw):
-            legend = "; ".join(CLASSES[c][1] for c in classes)
-            p = subprocess.run([sys.executable, os.path.join(HERE, "gen.py"), f"map-edit-{stem}-{h}", PROMPT.format(legend=legend),
+            if len(classes) == 1:
+                where, legend = "the white area of image 2", "paint it as " + CLASSES[classes[0]][1]
+            else:
+                where = "the coloured areas of image 2, as the terrain named for each colour"
+                legend = "; ".join(f"{n} {CLASSES[c][1]}" for c in classes for n in [{(255,255,255):'white',(150,90,40):'brown',(255,150,0):'orange',(255,255,0):'yellow',(0,200,0):'green',(0,120,255):'blue'}[CLASSES[c][0]]])
+            p = subprocess.run([sys.executable, os.path.join(HERE, "gen.py"), f"map-edit-{stem}-{h}", PROMPT.format(where=where, legend=legend),
                                 "--ref", cp, mp, "--aspect", aspect], capture_output=True, text=True)
             calls += 1
             path = p.stdout.strip().splitlines()[-1] if p.stdout.strip() else ""
@@ -183,7 +219,6 @@ def main():
                 continue
             shutil.copy(path, raw)
         out = Image.open(raw).convert("RGB").resize(crop.size, Image.LANCZOS)
-        m = (sub[..., None] == np.array(cells_here)).any(-1) if cells_here else np.zeros(sub.shape, bool)
         keep = (~np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(15)))).astype(bool).astype(float)
         fixed, sh = align(crop, out, keep)
         alpha = np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))

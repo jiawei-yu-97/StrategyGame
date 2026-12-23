@@ -43,6 +43,8 @@ A battle map goes through four steps. The editor (`editor.html`) edits the map f
    - The output is aligned to the crop on the unmasked part (phase correlation), colour-matched (40 px low-frequency correction measured outside the mask) and blended in through the cell mask feathered by about 0.35 cell.
    - Cache: each window result is stored as `win-<hash>.png`; the hash covers the window, its changed cells and classes, and the prompt. A rerun calls the model only for changed windows (tested: second run 0 calls, identical output).
    - Test (2026-12-22): 12 cells to 险峰 in the 四川 basin and 12 cells to 平原 in the 秦岭, 2 image calls per run, about 40 s. Before and after: `ArtAssets/L3A-dev/map-edit-test.jpg`.
+   - Class showcase: `python3 tools/art/class_showcase.py <outdir>` sets the same four 3×3-cell blocks (渭河 plain, 四川 basin forest, 汉中 hills, 秦岭 mountains) to each of the six classes and builds `class-showcase.jpg` (rows: setting, columns: original painting and the six classes). Run of 2026-12-22 (prompt `edit-v2`, 20 image calls): `ArtAssets/L3A-dev/class-showcase/`.
+   - Mask: one class per window gets a white mask; the outline is warped with smooth noise (about 0.35 cell) so it follows no cell edge.
    - `--plan` lists the windows and which are cached, with no image calls. Without `--out` the result replaces `maps/<stem>.webp`.
    - A new area that has no painting yet: render the procedural map with `build_battle_map.py` and paint it once with `render_map.py --force` (tile repaint, below); that painting becomes the pristine base for later edits.
 
