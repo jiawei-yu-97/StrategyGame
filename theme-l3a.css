@@ -4,7 +4,7 @@
 html,body{background:#1a0f0c url(assets/field/ui/lacquer.jpg) center/512px;color:var(--ink)}
 .top,.board,aside,details,#inspect,#bottom,#unit{background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px;border-color:var(--brass)}
 .top,.board,aside,details{border-width:1px;box-shadow:inset 0 0 0 1px #00000066,0 4px 14px #0008}
-#unit{border-color:var(--brass);box-shadow:inset 0 1px 0 #000a}
+#unit{border-color:var(--brass);box-shadow:0 8px 24px #000b}
 #field{background:#2a3a30}
 #bottom{border-top:1px solid var(--brass)}
 h1,h2,h3{color:var(--brass-hi);font-family:"Songti SC",STKaiti,KaiTi,serif}
@@ -27,4 +27,3 @@ dialog::backdrop{background:#0d0705b8}
 /* Remaining teal on the battle toolbar (2026-12-23) */
 #tools{background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px!important;border-bottom:1px solid var(--brass)}
 #layers,#court select{background:#1d100c!important;color:var(--ink);border:1px solid var(--brass)}
-#more,#unit #more{background:#0005!important;border:1px solid #6b5333}

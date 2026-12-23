@@ -1,15 +1,85 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>汉中之战（战斗版） · StrategyGame</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:20px;background:#101f23;color:#edf1df;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}header,.row,nav,.top{display:flex;align-items:center;justify-content:space-between;gap:7px}h1,h2,p{margin:0}h1{font:700 30px serif;letter-spacing:3px}small,a,summary{color:#e5c787}button,a{touch-action:manipulation}button{font:inherit;color:inherit;background:#223a40;border:1px solid #456167;border-radius:9px;padding:9px 12px;cursor:pointer}button:hover,button.on{border-color:#ecc277;color:#ffdb93}button:disabled{opacity:.45;cursor:default}.gold{background:#edca83;color:#162a2d;font-weight:700;border-color:transparent}.gold:hover{color:#132629;background:#ffe2a9}
-.top{margin:16px 0;padding:12px 16px;border:1px solid #415354;border-radius:12px;background:#1c3235;flex-wrap:wrap}.blue{color:#83caff}.red{color:#ffa595}main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}.board,aside,details{background:#182d31;border:1px solid #384e50;border-radius:15px;overflow:hidden}nav{padding:10px;justify-content:flex-start}nav button{font-size:14px;flex:1;padding:8px 0}svg{display:block;user-select:none;width:100%;background:#233b3e;touch-action:manipulation}g.tile{cursor:pointer}g.tile:hover>rect{rx:6px;stroke:white;stroke-width:2}svg text{text-anchor:middle;font-family:system-ui,sans-serif;font-weight:bold;pointer-events:none}aside{padding:16px}#roster{display:flex;gap:5px}#roster button{padding:7px 2px;flex:1;font-size:13px}#info{margin:14px 0}.bar{height:6px;background:#3d5457;border-radius:5px;margin:4px 0 8px}.bar div{height:100%;border-radius:5px}#modes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#modes button{padding:9px 1px}#hint{padding:12px 0;min-height:70px;color:#c4d8d3}#go,#end{width:100%;margin-top:7px}#go{background:#256456}#inspect{font-size:13px;padding:8px 12px;background:#102629}details{margin-top:12px;padding:12px}summary{cursor:pointer}li{margin-bottom:6px}#sheet .row:has(#logRound){flex-wrap:wrap;gap:4px}#logRound,#logSide,#logUnit{min-width:0;flex:1;padding:6px 2px;font-size:13px}#log{overflow-wrap:anywhere;max-height:32vh;overflow:auto;color:#b7d0cc}dialog{background:#1a3439;color:white;border:1px solid #708079;border-radius:15px;max-width:min(92%,430px)}dialog::backdrop{background:#061417bb}dialog p{margin:15px 0}a{text-decoration:none}
-@media(max-width:850px){main{display:block}body{padding:8px}aside{margin-top:8px;padding:10px}h1{font-size:23px}.top{margin:8px 0;padding:7px 10px;font-size:13px}header button{padding:7px}nav{padding:6px}#info{margin:6px 0}#hint{min-height:0;padding:6px 0;font-size:14px}#info .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}#go,#end{font-size:15px;padding:9px 2px}.buttons{display:flex;gap:6px}#inspect{padding:4px 10px}}
-.brief{margin-top:10px;background:linear-gradient(110deg,#533a26,#273634);border-left:3px solid #d3ac61;padding:8px 12px;font-size:14px}.brief b{color:#ffda90}h1{font-family:STKaiti,KaiTi,serif}.top{margin:8px 0}#roster button{min-height:40px}@media(max-width:600px){header{flex-wrap:wrap}h1{font-size:20px;letter-spacing:1px}header a{font-size:13px}header small{font-size:11px}.brief{font-size:13px}.top{font-size:12px}header button{font-size:13px}}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1190px;padding:20px;background:#101f23;color:#edf1df;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,.row,nav,.top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+h1,h2,p{margin:0}
+h1{font:700 30px serif;letter-spacing:3px}
+small,a,summary{color:#e5c787}
+button,a{touch-action:manipulation}
+button{font:inherit;color:inherit;background:#223a40;border:1px solid #456167;border-radius:9px;padding:9px 12px;cursor:pointer}
+button:hover,button.on{border-color:#ecc277;color:#ffdb93}
+button:disabled{opacity:.45;cursor:default}
+.gold{background:#edca83;color:#162a2d;font-weight:700;border-color:transparent}
+.gold:hover{color:#132629;background:#ffe2a9}
+.top{margin:16px 0;padding:12px 16px;border:1px solid #415354;border-radius:12px;background:#1c3235;flex-wrap:wrap}
+.blue{color:#83caff}
+.red{color:#ffa595}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+.board,aside,details{background:#182d31;border:1px solid #384e50;border-radius:15px;overflow:hidden}
+nav{padding:10px;justify-content:flex-start}
+nav button{font-size:14px;flex:1;padding:8px 0}
+svg{display:block;user-select:none;width:100%;background:#233b3e;touch-action:manipulation}
+g.tile{cursor:pointer}
+g.tile:hover>rect{rx:6px;stroke:white;stroke-width:2}
+svg text{text-anchor:middle;font-family:system-ui,sans-serif;font-weight:bold;pointer-events:none}
+aside{padding:16px}
+#roster{display:flex;gap:5px}
+#roster button{padding:7px 2px;flex:1;font-size:13px}
+#info{margin:14px 0}
+.bar{height:6px;background:#3d5457;border-radius:5px;margin:4px 0 8px}
+.bar div{height:100%;border-radius:5px}
+#hint{padding:12px 0;min-height:70px;color:#c4d8d3}
+#end{width:100%;margin-top:7px}
+#inspect{font-size:13px;padding:8px 12px;background:#102629}
+details{margin-top:12px;padding:12px}
+summary{cursor:pointer}
+li{margin-bottom:6px}
+#sheet .row:has(#logRound){flex-wrap:wrap;gap:4px}
+#logRound,#logSide,#logUnit{min-width:0;flex:1;padding:6px 2px;font-size:13px}
+#log{overflow-wrap:anywhere;max-height:32vh;overflow:auto;color:#b7d0cc}
+dialog{background:#1a3439;color:white;border:1px solid #708079;border-radius:15px;max-width:min(92%,430px)}
+dialog::backdrop{background:#061417bb}
+dialog p{margin:15px 0}
+a{text-decoration:none}
+@media(max-width:850px){
+ main{display:block}
+ body{padding:8px}
+ aside{margin-top:8px;padding:10px}
+ h1{font-size:23px}
+ .top{margin:8px 0;padding:7px 10px;font-size:13px}
+ header button{padding:7px}
+ nav{padding:6px}
+ #info{margin:6px 0}
+ #hint{min-height:0;padding:6px 0;font-size:14px}
+ #info .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ #end{font-size:15px;padding:9px 2px}
+ .buttons{display:flex;gap:6px}
+ #inspect{padding:4px 10px}
+}
+.brief{margin-top:10px;background:linear-gradient(110deg,#533a26,#273634);border-left:3px solid #d3ac61;padding:8px 12px;font-size:14px}
+.brief b{color:#ffda90}
+h1{font-family:STKaiti,KaiTi,serif}
+.top{margin:8px 0}
+#roster button{min-height:40px}
+@media(max-width:600px){
+ header{flex-wrap:wrap}
+ h1{font-size:20px;letter-spacing:1px}
+ header a{font-size:13px}
+ header small{font-size:11px}
+ .brief{font-size:13px}
+ .top{font-size:12px}
+ header button{font-size:13px}
+}
 body{max-width:1180px;background:#17201e;color:#f3ead7;padding:14px;font-family:system-ui,"Microsoft YaHei",sans-serif}
-header{padding:5px 0 12px}h1{font-size:clamp(21px,3vw,33px)}
+header{padding:5px 0 12px}
+h1{font-size:clamp(21px,3vw,33px)}
 .top{margin:0 0 8px;background:#29332e;border-color:#4c5043}
-main{display:block}.board{background:#23302c;border-color:#62583f}
-#field{position:relative}#scroll{overflow:auto;max-height:76vh;overscroll-behavior:contain;scrollbar-width:thin}
+main{display:block}
+.board{background:#23302c;border-color:#62583f}
+#field{position:relative}
+#scroll{overflow:auto;max-height:76vh;overscroll-behavior:contain;scrollbar-width:thin}
 #map{max-width:none;background:#d8c896;touch-action:none}
 #map text{font-family:"Microsoft YaHei",sans-serif}
 #tools,#bottom{display:flex;gap:8px;align-items:center;padding:8px;flex-wrap:wrap}
@@ -17,19 +87,22 @@ main{display:block}.board{background:#23302c;border-color:#62583f}
 #bottom #end{width:auto;flex:none;background:#ecc989;color:#20291d;margin:0;font-weight:bold}
 #bottom #hint{min-height:0;flex:1;margin:0;padding:0;font-size:14px}
 #inspect{background:#141e1b;color:#eddbaf}
-#unit{position:absolute;z-index:2;width:min(278px,96%);background:#132825;box-shadow:0 5px 22px #120d0877;border:1px solid #c0a26c;border-radius:12px;padding:11px;font-size:14px;max-height:96%;overflow:auto}
-#unit[hidden]{display:none}#unit button{font-size:14px;padding:7px 5px}
-#unit .row b{font-size:17px}#unit .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:5px}
-#unit .bar{height:5px;margin:3px 0 6px}
-#unit .row button{padding:1px 9px;font-size:19px}
-#unit .meta{color:#dcc493;font-size:13px}#plan{font-size:13px;padding-top:5px}
-#unit #go{background:#edcb8b;color:#28342c;font-weight:bold;margin-top:5px}#unit #go:disabled{display:none}
-#unit #modes{gap:4px}#unit #modes button{font-size:13px;white-space:nowrap;padding:8px 1px;min-height:38px}
-#unit .on{background:#6c512b}#unit .pin{font-size:12px}
-
-#log{font-size:14px}#log .liu{color:#ff9c89}#log .cao{background:#080c0d;color:#f1dfbf}
-.liuText{color:#ff9985}.caoText{background:#080c0d;color:#f1dfbf;padding:1px 6px;border-radius:4px}
-@media(max-width:650px){body{padding:6px}#tools{gap:4px}#tools button{padding:6px 9px;font-size:13px}#unit{width:226px;padding:8px;font-size:12px}#unit .row b{font-size:15px}#unit .meta,#plan{font-size:12px}#scroll{max-height:63svh}#bottom #hint{font-size:12px}#bottom{flex-wrap:nowrap}#bottom button{font-size:13px}#inspect{font-size:12px}header{padding:3px 0 7px}}
+#log{font-size:14px}
+#log .liu{color:#ff9c89}
+#log .cao{background:#080c0d;color:#f1dfbf}
+.liuText{color:#ff9985}
+.caoText{background:#080c0d;color:#f1dfbf;padding:1px 6px;border-radius:4px}
+@media(max-width:650px){
+ body{padding:6px}
+ #tools{gap:4px}
+ #tools button{padding:6px 9px;font-size:13px}
+ #scroll{max-height:63svh}
+ #bottom #hint{font-size:12px}
+ #bottom{flex-wrap:nowrap}
+ #bottom button{font-size:13px}
+ #inspect{font-size:12px}
+ header{padding:3px 0 7px}
+}
 html{background:#17201e}
 body{height:100vh;height:100dvh;max-width:none;display:flex;flex-direction:column;overflow:hidden;padding: max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 main,.board{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -38,189 +111,158 @@ main,.board{display:flex;flex-direction:column;flex:1;min-height:0}
 #scroll::-webkit-scrollbar{display:none}
 #map{flex:none;align-self:flex-start;margin:auto;height:auto;max-height:none}
 #bottom{background:#14201d;border-top:1px solid #4f5547;flex-wrap:nowrap}
-#bottom #end{margin-left:auto}#bottom button{min-height:40px}
+#bottom #end{margin-left:auto}
+#bottom button{min-height:40px}
 #sheet{position:fixed;inset:auto 0 0;margin:auto auto 0;width:min(100%,740px);max-width:100%;max-height:82dvh;border-radius:16px 16px 0 0;padding:16px max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-#sheet summary{min-height:32px}#sheet .row{position:sticky;top:-16px;background:#1a3439;padding:5px 0;z-index:2}
-#inspect{padding:4px 12px}#tools{padding:4px 8px}
+#sheet summary{min-height:32px}
+#sheet .row{position:sticky;top:-16px;background:#1a3439;padding:5px 0;z-index:2}
+#inspect{padding:4px 12px}
+#tools{padding:4px 8px}
 #tools button{min-width:40px;min-height:35px}
-#turn,#hold{white-space:nowrap}.top{margin:0;padding:6px 10px;border:0;background:#17201e}
+#turn,#hold{white-space:nowrap}
+.top{margin:0;padding:6px 10px;border:0;background:#17201e}
 body.immersive header{display:none}
-@media(max-width:680px){#bottom{gap:5px;padding:6px}#bottom button{padding:6px 8px;font-size:13px}
-#bottom #hint{position:absolute;left:0;bottom:100%;width:100%;padding:4px 8px;background:#14201d}#bottom{position:relative;margin-top:26px}
-.top>span{display:none}#inspect{font-size:12px}#tools button{min-width:34px}#unit{width:222px}
+@media(max-width:680px){
+ #bottom{gap:5px;padding:6px}
+ #bottom button{padding:6px 8px;font-size:13px}
+ #bottom #hint{position:absolute;left:0;bottom:100%;width:100%;padding:4px 8px;background:#14201d}
+ #bottom{position:relative;margin-top:26px}
+ .top>span{display:none}
+ #inspect{font-size:12px}
+ #tools button{min-width:34px}
 }
 @media(max-height:560px) and (orientation:landscape){
-header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
-#tools{position:absolute;top:3px;right:4px;z-index:1;padding:0;gap:3px}
-#tools button{font-size:12px;min-height:32px;min-width:32px;padding:4px 7px;background:#182420ed}
-.board{position:relative;border-radius:7px}#inspect{font-size:11px;padding:2px 7px}
-#bottom{padding:3px 5px;margin:0}#bottom button{font-size:13px;min-height:35px;padding:4px 10px}
-#bottom #hint{position:static;font-size:12px;width:auto;padding:0;line-height:1.3}
-#unit{width:228px;padding:7px;font-size:12px}#unit .row b{font-size:14px}#unit .meta,#plan{font-size:12px}#unit #modes button{min-height:32px;padding:4px 1px}
+ header{display:none}
+ .top{padding:2px 8px;font-size:12px}
+ .top>span{display:block}
+ #tools{position:absolute;top:3px;right:4px;z-index:1;padding:0;gap:3px}
+ #tools button{font-size:12px;min-height:32px;min-width:32px;padding:4px 7px;background:#182420ed}
+ .board{position:relative;border-radius:7px}
+ #inspect{font-size:11px;padding:2px 7px}
+ #bottom{padding:3px 5px;margin:0}
+ #bottom button{font-size:13px;min-height:35px;padding:4px 10px}
+ #bottom #hint{position:static;font-size:12px;width:auto;padding:0;line-height:1.3}
 }
-#unit{top:6px;left:6px;width:min(266px,96%);padding:8px}
-#face{float:left;width:54px;aspect-ratio:4/5;background:#554e3c top/cover;border:2px solid;border-radius:6px;margin:0 8px 4px 0}
-#unit .meta{font-size:12px}#unit .row b{font-size:15px}#unit .stats{clear:both;margin:0;font-size:13px}
-#unit .row button{font-size:18px;padding:0 8px}#plan:empty{display:none}
-@media(max-width:680px),(max-height:560px){#unit{width:222px;padding:6px;top:4px;left:4px}#face{width:40px;margin:0 6px 3px 0}#unit .meta{font-size:11px;line-height:1.3}#unit .row b{font-size:13px}#unit .stats{font-size:12px}#unit #modes button{min-height:32px}#plan{font-size:12px;line-height:1.35}#unit .bar{margin:1px 0 4px}}
-#unit #modes.sub button{padding:4px;min-height:29px}#unit{overscroll-behavior:contain}
-#supplyStatus{font-size:12px;margin-right:auto}#supplyStatus:empty,#bottom #hint:empty{display:none}#bottom:has(#hint:empty){margin-top:0}#tools{flex-wrap:wrap}
-@media(max-width:680px){.top>span{display:none}#supplyStatus{margin-right:auto;font-size:11px}}
-@media(max-height:560px) and (orientation:landscape){#supplyStatus{background:#17201ef2;padding:3px 6px;border-radius:4px}.top>span{display:block}}
-#ground{font-size:12px;color:#f6dba0;line-height:1.5;margin-bottom:5px;border-bottom:1px solid #766846;padding-bottom:4px}
-#skills:not(:empty){display:flex;gap:4px;margin-top:5px}#skills button{flex:1;font-size:13px;padding:5px 0}#unit #modes button{font-size:12px}#unit{width:min(250px,96%)}#plan{line-height:1.35} @media(max-height:440px){#unit{padding:5px}#unit #face{width:36px}#plan{font-size:11px}#unit #go{padding:4px}}
+#supplyStatus{font-size:12px;margin-right:auto}
+#supplyStatus:empty,#bottom #hint:empty{display:none}
+#bottom:has(#hint:empty){margin-top:0}
+#tools{flex-wrap:wrap}
+@media(max-width:680px){
+ .top>span{display:none}
+ #supplyStatus{margin-right:auto;font-size:11px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #supplyStatus{background:#17201ef2;padding:3px 6px;border-radius:4px}
+ .top>span{display:block}
+}
 #mini{position:absolute;bottom:5px;right:5px;width:min(24%,168px);border:1px solid #dac98f;cursor:crosshair}
-#layers{background:#253c38;color:#ffe5ab;padding:5px;border-radius:6px}#more{clear:both;font-size:12px;line-height:1.55;color:#e5d8b7}
-#unit #modes{gap:2px}#unit #modes button{padding:3px 0;font-size:11px}
+#layers{background:#253c38;color:#ffe5ab;padding:5px;border-radius:6px}
 #tools{max-width:100%;background:#102621;border-radius:6px}
-@media(max-width:600px){#tools #supplyStatus{display:none}}
-#unit,#officer{background:#132825;color:#f5efdb;border:1px solid #ac9062;box-shadow:0 6px 20px #0006;border-radius:10px}
-#unit{width:min(276px,96%);padding:10px}#unit #face{padding:0;opacity:1}#unit .row{touch-action:none;cursor:move}
-#more{display:flex;justify-content:space-between;background:#203c36;padding:6px;margin:5px 0;border-radius:5px;font-size:13px}
+@media(max-width:600px){
+ #tools #supplyStatus{display:none}
+}
+#officer{background:#132825;color:#f5efdb;border:1px solid #ac9062;box-shadow:0 6px 20px #0006;border-radius:10px}
 #officer{position:absolute;top:6px;left:288px;z-index:3;width:174px;padding:12px;max-height:95%;overflow:auto}
-#officer button{float:right;padding:1px 7px}#attributes div{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid #38524d}
-#attributes strong,#more b{color:#ffda91}#attributes img{display:block;width:78px;margin:5px auto;border-radius:6px}
-@media(max-width:470px){#officer{left:auto;right:4px;width:150px}#unit{left:4px}}
+#officer button{float:right;padding:1px 7px}
+#attributes div{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid #38524d}
+#attributes strong{color:#ffda91}
+#attributes img{display:block;width:78px;margin:5px auto;border-radius:6px}
+@media(max-width:470px){
+ #officer{left:auto;right:4px;width:150px}
+}
 #setup{width:370px;padding:22px;background:#132825;border-color:#ad925f}
 #setup label{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
-#setup select,#launch{width:65%;padding:10px;border-radius:6px}#launch{width:100%}
-#setup p{color:#dccda9;font-size:14px}#setup a{display:block;text-align:center;margin:12px 0 0;color:#bdded3}
+#setup select,#launch{width:65%;padding:10px;border-radius:6px}
+#launch{width:100%}
+#setup p{color:#dccda9;font-size:14px}
+#setup a{display:block;text-align:center;margin:12px 0 0;color:#bdded3}
 #scroll{touch-action:none}
 #bottom #end{margin-left:0}
 #balance{display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
 #balance i{width:90px;height:6px;border-radius:3px;background:linear-gradient(to right,var(--c0,#ef7559) var(--ratio),var(--c1,#9cb9db) var(--ratio))}
-#experience{font-size:12px;color:#ebd5ab}
-#warning{color:#ffac89;font-size:12px}
-#plan{white-space:pre-line}
 #map .geo{font:normal 15px KaiTi,serif;fill:#302718;stroke:#fff0bd;stroke-width:1.6;paint-order:stroke;opacity:.7}
-
-@media(max-width:740px){#balance{order:3;width:100%;font-size:11px}#balance i{flex:1;width:auto}.top{gap:2px;font-size:11px}#unit{width:min(243px,94%);padding:6px}#bottom button{padding:5px 6px}#bottom #hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:740px){
+ #balance{order:3;width:100%;font-size:11px}
+ #balance i{flex:1;width:auto}
+ .top{gap:2px;font-size:11px}
+ #bottom button{padding:5px 6px}
+ #bottom #hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
 #officer{width:198px}
 #attributes .boost{color:#85e0b6;font-weight:600}
 #attributes p{font-size:12px;color:#dfc18e;margin:5px 0}
 #attributes div{gap:4px;font-size:13px}
-#unit{left:6px;top:6px;right:auto;bottom:auto}
-@media(max-width:600px){#unit{max-height:46%;width:min(264px,95%)}}
-/* 方案二 · 底部指挥栏：选中部队的指令条停靠在地图下方（不压地图），行动队列叠在地图左上角。 */
-#unit{position:relative;flex:none;display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,340px);gap:12px;align-items:stretch;width:auto;max-width:none;height:150px;max-height:none;top:auto;left:auto;right:auto;bottom:auto;margin:0;padding:9px 12px;font-size:13px;line-height:1.4;overflow:hidden;border-radius:0;border-width:1px 0 0;box-shadow:inset 0 1px 0 #000a}
-#unit:before,#unit:after{display:none}
-#unit #face{float:none;width:100%;height:100%;margin:0;padding:0;border-width:2px;border-style:solid;border-radius:5px;background-size:cover;background-position:top center;background-repeat:no-repeat;opacity:1}
-#unit .uinfo{min-width:0;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:3px 16px;scrollbar-width:thin}
-#unit .uinfo>*{min-height:auto}
-#unit .row{grid-column:1/3;grid-row:1}
-#unit #meta{grid-column:1;grid-row:2}#unit #more{grid-column:2;grid-row:2}
-#unit .stats{grid-column:1;grid-row:3}#unit #ground{grid-column:2;grid-row:3}
-#unit #experience{grid-column:1;grid-row:4}#unit #warning{grid-column:2;grid-row:4}
-#unit #plan{grid-column:1/3;grid-row:5}
-#unit .row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:28px}
-#unit .row b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#unit .row button{font-size:15px;padding:0 8px;min-height:26px;line-height:1}
-#unit #ground{font-size:12px;color:#f6dba0;margin:0;padding:0;border:0;line-height:1.35}
-#unit .meta{font-size:12px;color:#dcc493}
-#unit .stats{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin:2px 0 0;font-size:12px}
-#unit .stats>div{min-width:0}
-#unit .bar{height:5px;margin:2px 0 0}
-#unit #more{display:flex;justify-content:space-between;gap:6px;margin:3px 0 0;padding:3px 8px;font-size:12px;background:#203c36;border-radius:4px;clear:none}
-#unit #experience{font-size:12px;color:#ebd5ab}
-#unit #warning{font-size:12px;color:#ffac89}
-#unit #plan{font-size:12px;line-height:1.4;padding:0;white-space:pre-line}
-#unit #plan:empty{display:none}
-#unit .ucmd{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 92px;grid-template-rows:auto auto;gap:5px;align-content:center}
-#unit #modes{grid-column:1;grid-row:1;display:grid;gap:4px;margin:0;min-width:0}
-#unit #modes button{min-height:38px;font-size:14px;padding:4px 1px;white-space:nowrap}
-#unit #skills{grid-column:1;grid-row:2;margin:0;min-width:0}
-#unit #skills:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-#unit #skills button{font-size:13px;padding:4px 2px}
-#unit #go{grid-column:2;grid-row:1/3;width:auto;height:100%;margin:0;padding:0;font-size:16px}
-#unit #go:disabled{display:block}
 #queue{position:absolute;left:8px;top:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 16px)}
 #queue button{width:34px;height:42px;padding:0;border-radius:3px;overflow:hidden;background:#0b1210;border:1px solid #fff6;box-shadow:0 2px 6px #000a}
 #queue button img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 #queue button.cur{border:2px solid #ffdf86}
-#queue button.done{filter:grayscale(1) brightness(.6)}
+/* Ready units: gold frame. Acted units keep their colours, get a dark bronze frame, a dimmed face and a small red 毕 seal. */
+#queue button{position:relative;border:1.5px solid #e2c182}
+#queue button.done{border-color:#5a4632;box-shadow:0 1px 3px #000a}
+#queue button.done img{filter:brightness(.62)}
+#queue button.done::after{content:"毕";position:absolute;right:1px;bottom:1px;width:13px;height:13px;background:#a8281e;color:#ffe9c9;font:700 9px/13px "Songti SC",STSong,serif;text-align:center;border-radius:2px;box-shadow:inset 0 0 0 1px #ffe9c955}
 @media(max-width:680px){
-#unit{grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;gap:6px 8px;height:auto;padding:6px 8px 7px;font-size:12px}
-#unit #face{grid-column:1;grid-row:1;width:58px;height:80px}
-#unit .uinfo{grid-column:2;grid-row:1;height:80px;display:flex;flex-direction:column;gap:1px}
-#unit .row b{font-size:14px}
-#unit .row button{font-size:14px;min-height:24px}
-#unit .meta{font-size:11px;line-height:1.3}
-#unit .stats{gap:1px 10px;font-size:11px}
-#unit #more{font-size:11px;padding:1px 5px;margin:0}
-#unit .ucmd{grid-column:1/3;grid-row:2;grid-template-columns:minmax(0,1fr) 84px;align-content:start}
-#unit #modes button{min-height:32px;font-size:13px}
-#unit #skills button{min-height:28px;font-size:12px}
-#unit #go{font-size:14px}
-#queue button{width:28px;height:35px}
-#next{display:none}
+ #queue button{width:28px;height:35px}
+ #next{display:none}
 }
 @media(max-height:560px) and (orientation:landscape){
-#unit{height:76px;grid-template-columns:52px minmax(0,1fr) minmax(0,360px);gap:8px;padding:6px 8px;font-size:12px}
-#unit #face{width:100%;height:100%}
-#unit .uinfo{gap:0 12px}
-#unit .row{min-height:20px}
-#unit .stats{grid-column:1;grid-row:2}#unit #more{grid-column:2;grid-row:2}
-#unit #meta{grid-row:3}#unit #ground{grid-row:3}#unit #experience{grid-row:4}#unit #warning{grid-row:4}
-#unit .row b{font-size:14px}
-#unit .row button{font-size:13px;min-height:22px}
-#unit .meta,#unit #more{font-size:11px;line-height:1.3}
-#unit .stats{font-size:11px;gap:0 10px;margin:0}
-#unit #plan{font-size:11px;line-height:1.3}
-#unit .ucmd{grid-template-columns:minmax(0,1fr) 78px;gap:4px;align-content:center}
-#unit #modes{gap:3px}
-#unit #modes button{min-height:30px;font-size:13px;padding:2px 1px}
-#unit #skills:not(:empty){gap:3px}
-#unit #skills button{min-height:26px;font-size:12px;padding:2px}
-#unit #go{font-size:14px}
-/* Landscape strip: every info line visible without scrolling (Charlie, 2026-12-23) */
-#unit{height:104px;grid-template-columns:52px minmax(0,1fr) minmax(0,300px)}
-#unit .uinfo{overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:auto;gap:1px 10px;align-content:start}
-#unit .uinfo .row{grid-column:1/3;grid-row:1;min-height:18px}
-#unit .stats{grid-column:1/3;grid-row:2;font-size:11px;line-height:1.15}#unit .stats .bar{height:3px;margin-top:1px}
-#unit #more{grid-column:1;grid-row:3;align-self:center;justify-content:flex-start;gap:8px}
-#unit #meta{grid-column:2;grid-row:3}#unit #ground{grid-column:1;grid-row:4}
-#unit #warning{grid-column:2;grid-row:4}
-#unit #experience,#unit #plan:empty{display:none}
-#unit #meta,#unit #ground,#unit #warning{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:15px;margin:0;padding:0;border:0}
-#unit .stats>div,#unit #more,#unit #more>*{white-space:nowrap}
-#unit.full{height:auto;max-height:70vh}#unit.full .uinfo{overflow:auto}#unit.full #meta,#unit.full #ground,#unit.full #warning{white-space:normal;height:auto}#unit #more{padding:2px 6px;font-size:11px;margin:0}#unit .stats{gap:0 10px}
-#unit #meta,#unit #ground,#unit #warning{height:15px}
-
-#queue{top:6px;left:6px;gap:3px}
-#queue button{width:28px;height:35px}
+ #queue{top:6px;left:6px;gap:3px}
+ #queue button{width:28px;height:35px}
 }
-/* Strip bars: lacquer tracks instead of teal (2026-12-23) */
-#unit .gui-track{background:#0a0503}#unit .bar{background:#1a0f0c}
-/* Desktop strip (>=681px wide, >=561px tall): compact, centred, no stretched bars (2026-12-23). Phone and landscape keep the rules above. */
-@media(min-width:681px) and (min-height:561px){
-#unit{position:relative;flex:none;display:grid;grid-template-columns:64px minmax(0,580px) auto;justify-content:center;align-items:start;gap:14px;width:auto;max-width:none;height:auto;max-height:none;top:auto;left:auto;right:auto;bottom:auto;margin:0;padding:7px 14px;font-size:13px;line-height:1.35;overflow:visible;border-radius:0;border-width:1px 0 0;box-shadow:inset 0 1px 0 #000a}
-#unit:before,#unit:after{display:none}
-#unit #face{float:none;width:64px;height:80px;margin:0;padding:0;border-width:2px;border-style:solid;border-radius:5px;background-size:cover;background-position:top center;background-repeat:no-repeat;opacity:1}
-#unit .uinfo{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;grid-template-areas:"who meta" "bars more" "bars xp" "land land" "warn warn" "plan plan";align-content:start;gap:1px 16px;overflow:visible}
-#unit .uinfo>*{min-height:auto;min-width:0}
-#unit .row{grid-area:who;display:flex;align-items:center;min-height:0;touch-action:none;cursor:move}
-#unit .row b{font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#unit #fold{position:absolute;top:6px;right:6px;min-height:24px;padding:0 7px;font-size:15px;line-height:1}
-#unit #meta{grid-area:meta;font-size:12px;line-height:20px;color:#dcc493;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#unit #stats{grid-area:bars;display:grid;grid-template-columns:140px 140px;gap:0 12px;align-self:center;margin:0;font-size:12px;line-height:15px}
-#unit .stats>div{min-width:0;white-space:nowrap}
-#unit .bar{height:4px;margin:3px 0 0;background:#1a0f0c;border-radius:3px;overflow:hidden}
-#unit #more{grid-area:more;display:inline-flex;align-items:center;gap:10px;justify-self:start;align-self:center;padding:1px 8px;margin:0;font-size:12px;line-height:16px;color:#e5d8b7;white-space:nowrap;border-radius:4px}
-#unit #more b{font-size:13px;color:#ffda91}
-#unit #experience{grid-area:xp;font-size:11px;line-height:14px;align-self:start;color:#ebd5ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#unit #ground{grid-area:land;font-size:12px;line-height:16px;color:#f6dba0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;padding:0;border:0}
-#unit #warning{grid-area:warn;font-size:12px;line-height:16px;color:#ffac89;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
-#unit #plan{grid-area:plan;font-size:12px;line-height:1.3;color:#f5efdb;white-space:pre-line;border-top:1px solid #6b5333;margin-top:2px;padding-top:3px}
+/* S3 侧立名牌（部队卡）：电脑端浮在地图左下角，可拖动并记住位置；手机竖屏是底部抽屉；手机横屏是左侧竖栏。 */
+#unit{position:absolute;z-index:4;left:12px;bottom:12px;width:290px;max-height:calc(100% - 24px);display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:#1d100c;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px;box-shadow:0 6px 20px #000a;font-size:13px;line-height:1.35}
+#unit[hidden]{display:none}
+#unit .ubanner{position:relative;flex:none;display:flex;align-items:flex-end;gap:10px;padding:10px 38px 9px 10px;background:linear-gradient(90deg,var(--fc,#5b1a12),var(--fd,#2a1712));cursor:move;touch-action:none}
+#unit #face{flex:none;width:76px;height:95px;padding:0;margin:0;border:2px solid #a8281e;border-radius:4px;background-color:#554e3c;background-size:cover;background-position:top center;background-repeat:no-repeat;box-shadow:0 2px 6px #0008;cursor:pointer}
+#unit .uname{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:2px}
+#unit #who{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:100%;min-width:0;overflow:hidden;overflow-wrap:anywhere;font:700 17px/1.25 "Songti SC",STSong,"Noto Serif SC",serif;color:#fff4dc;text-shadow:0 1px 3px #000a}
+#unit .lv{display:inline-flex;align-items:baseline;justify-content:center;min-width:34px;height:21px;padding:0 6px;box-sizing:border-box;background:linear-gradient(#e9cd8c,#a9803f);border:1px solid #5a3d1c;border-radius:11px;box-shadow:inset 0 1px #fff4d699,0 1px 2px #0008;color:#2a1508;font:800 13px/19px "Songti SC",STSong,serif}
+#unit .lv i{font:italic 700 9px/19px system-ui;margin-right:1px}
+#unit #fold{position:absolute;top:6px;right:6px;min-height:24px;padding:0 7px;font-size:15px;line-height:1;background:#0006;border:1px solid #6b5333;color:#f1e4c6}
+#unit .ubody{display:flex;flex-direction:column;gap:7px;padding:9px 10px 10px}
+#unit #stats,#unit #experience{display:flex;flex-direction:column;gap:5px}
+#unit .urow{display:flex;align-items:center;gap:8px;min-width:0}
+#unit .urow small{flex:none;min-width:112px;color:#cdb98f;font-size:12px;white-space:nowrap}
+#unit .ubar{flex:1;height:6px;background:#0009;border-radius:3px;overflow:hidden}
+#unit .ubar i{display:block;height:100%}
+#unit #more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:7px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px}
+#unit .uchip{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+#unit .uchip b{font:700 14px "Songti SC",STSong,serif;color:#ffda91}
+#unit .gui-chop{width:17px;height:17px;font-size:12px}
+#unit #ground,#unit #warning{margin:0;padding:3px 9px;border:1px solid;border-radius:11px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#unit #ground{color:#f0c071;border-color:#f0c07166;background:#f0c07118}
+#unit #warning{color:#f5efdb;border-color:#6b5333;background:#0003}
+#unit #warning.ok{color:#8fd19b;border-color:#8fd19b66;background:#8fd19b18}
+#unit #warning.warn{color:#f0c071;border-color:#f0c07166;background:#f0c07118}
+#unit #warning.bad{color:#ff9a8a;border-color:#ff9a8a77;background:#ff9a8a1c}
+#unit #ground:empty,#unit #warning:empty{display:none}
+#unit #plan{font-size:12px;line-height:1.45;white-space:pre-line;color:#f5efdb;border-top:1px solid #6b5333;padding-top:7px}
 #unit #plan:empty{display:none}
-#unit .ucmd{min-width:0;min-height:0;display:grid;grid-template-columns:auto 96px;grid-template-rows:auto auto;gap:6px;align-content:start}
-#unit #modes{grid-column:1;grid-row:1;display:grid;gap:4px;margin:0;min-width:240px}
-#unit #modes button{min-height:36px;font-size:13px;padding:4px 6px;white-space:nowrap}
-#unit #skills{grid-column:1;grid-row:2;margin:0;min-width:0}
+#unit .uact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#unit #modes,#unit #skills{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #unit #skills:empty{display:none}
-#unit #skills:not(:empty){display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px}
-#unit #skills button{font-size:13px;padding:4px 2px;min-height:30px}
-#unit #go{grid-column:2;grid-row:1/3;width:auto;height:100%;min-height:68px;margin:0;padding:0;font-size:16px}
-#unit #go:disabled{display:block}
+#unit #modes button,#unit #skills button{min-height:34px;padding:3px 2px;font-size:13px;white-space:nowrap}
+#unit #go{grid-column:1/-1;min-height:38px;margin:0;padding:0 8px;font-size:15px;font-weight:800}
+@media (max-width:680px) and (orientation:portrait){
+ #unit{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto;max-height:74%;border-width:1px 0 0;border-radius:10px 10px 0 0;box-shadow:0 -8px 24px #000a}
+ #unit .ubanner{cursor:default;padding:8px 36px 7px 8px}
+ #unit #face{width:56px;height:70px}
+ #unit .ubody{gap:5px;padding:7px 8px 8px}
+ #unit #plan{font-size:11.5px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ #unit{top:46px;bottom:auto;left:6px;width:250px;height:calc(100% - 52px);max-height:none;font-size:12px}
+ #unit .ubanner{padding:6px 32px 6px 7px;gap:7px}
+ #unit #face{width:46px;height:58px}
+ #unit #who{font-size:14px}
+ #unit .lv{height:18px;font-size:12px;line-height:17px}
+ #unit .ubody{gap:4px;padding:5px 7px 6px}
+ #unit #stats,#unit #experience{gap:3px}
+ #unit .urow small{min-width:92px;font-size:11px}
+ #unit #more{padding:4px 5px;gap:3px 5px}
+ #unit #ground,#unit #warning{font-size:11px;padding:2px 7px}
+ #unit #modes button,#unit #skills button{min-height:30px;font-size:12px}
+ #unit #go{min-height:32px;font-size:14px}
 }
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
@@ -229,11 +271,10 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <div id="tools"><small id="supplyStatus"></small><select id="layers" aria-label="战场图层"><option>控制区</option><option>敌方 ZOC</option><option>补给线</option><option>统帅光环</option><option>政治光环</option><option>地形</option></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
 <div id="field"><div id="scroll"><svg id="map" aria-label="汉中之战"></svg></div>
 <div id="queue" aria-label="行动队列"></div>
-<canvas id="mini" width="270" height="201" title="点击定位"></canvas></div>
-<div id="unit" hidden><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button>
-<div class="uinfo" title="点按展开全部信息" onclick="if(matchMedia('(max-height:560px) and (orientation:landscape)').matches&&!event.target.closest('button'))document.getElementById('unit').classList.toggle('full')"><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div><div id="ground"></div>
-<div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="plan"></div></div>
-<div class="ucmd"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div>
+<canvas id="mini" width="270" height="201" title="点击定位"></canvas>
+<div id="unit" hidden><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="lv" id="lv"></span></div><button aria-label="收起部队卡片" id="fold">×</button></div>
+<div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="ground"></div><div id="warning"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
+</div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
 <dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出压缩战报</button> <button id="traceJson">导出 JSON</button> <span id="observerControls"><label><input type="checkbox" id="showEnemyPlan" checked> 显示敌军计划</label> <button id="reviewEnemyPlan">重看敌军计划</button></span> <small id="saveStatus"></small></div><details open><summary>战报</summary><div class="row"><select id="logRound" aria-label="轮次"><option value="">全部轮次</option></select><select id="logSide" aria-label="阵营"><option value="">全部阵营</option><option value="0">刘军</option><option value="1">曹军</option></select><select id="logUnit" aria-label="部队"><option value="">全部部队</option></select></div><div id="log"></div></details>
@@ -251,7 +292,7 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <link rel="stylesheet" href="domestic.css?v=ui9"><script src="officers.js?v=ui8"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="factions.js?v=ui9"></script><script src="battle.js?v=ui9"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
-<link rel="stylesheet" href="game-ui.css?v=ui7"><link rel="stylesheet" href="policy.css?v=ui6"><link rel="stylesheet" href="theme-l3a.css?v=ui6">
+<link rel="stylesheet" href="game-ui.css?v=ui7"><link rel="stylesheet" href="policy.css?v=ui6"><link rel="stylesheet" href="theme-l3a.css?v=ui10">
 <script src="grain.js?v=ui2"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui2"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui3"></script><script src="siege.js?v=ui3"></script>
 <script src="game-ui.js?v=ui9"></script><script src="policy.js?v=ui8"></script><script src="court.js?v=ui9"></script>
@@ -434,7 +475,49 @@ async function execute(u,a,delegated=false){
  $('hint').textContent=tag(u)+' · '+(a.label||describe(u,a));
  if(side!==player&&!a.path)await follow([u.p,a.to]);
  try{await animateAction(u,a)}catch(e){console.warn(e)}
- act(u,a,delegated);check()
+ const before=new Map(army.map(v=>[v.id,level(v.xp)]));
+ act(u,a,delegated);
+ await levelUps(before);
+ check()
+}
+// A2 朱印落款：部队在地图上升级时，红印从上方落到部队牌右上角，红墨散开，再显示新等级（约 1.6 秒）。
+// 屏幕外的部队不播放，只在战报里记一条。点地图跳过。
+let levelSkip=false,levelEnd=null;
+$('map').addEventListener('pointerdown',()=>{levelSkip=true;levelEnd?.()});
+function onScreen(i){
+ const svg=$('map'),pt=svg.createSVGPoint();
+ pt.x=x(i);pt.y=y(i);
+ const p=pt.matrixTransform(svg.getScreenCTM()),r=$('scroll').getBoundingClientRect();
+ return p.x>r.left+24&&p.x<r.right-24&&p.y>r.top+24&&p.y<r.bottom-24
+}
+function levelFx(u,n){
+ return new Promise(resolve=>{
+  const svg=$('map'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const X=x(u.p)+40,Y=y(u.p)-46,g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.setAttribute('pointer-events','none');
+  const label=`<text class="lvText" x="${X}" y="${Y-18}" style="font:900 13px 'Songti SC',STSong,serif" fill="#fff1c5" stroke="#2a1508" stroke-width="3" paint-order="stroke" text-anchor="middle">Lv${n}</text>`;
+  g.innerHTML=reduce?label:`<g transform="translate(${X} ${Y})"><circle class="lvRing" r="15" fill="none" stroke="#a8281e" stroke-width="3" opacity="0"/><g class="lvSeal" opacity="0"><rect x="-12" y="-12" width="24" height="24" rx="3" fill="#a8281e"/><rect x="-9" y="-9" width="18" height="18" rx="2" fill="none" stroke="#ffe9c9" stroke-opacity=".55"/><text y="1" dominant-baseline="central" style="font:900 17px 'Songti SC',STSong,serif" fill="#ffe9c9" text-anchor="middle">晋</text></g></g>`+label;
+  svg.append(g);
+  let timer=0;
+  const end=()=>{clearTimeout(timer);levelEnd=null;g.remove();resolve()};
+  levelEnd=end;timer=setTimeout(end,reduce?900:1600);
+  const anim=(el,frames,opt)=>el?.animate(frames,{fill:'both',...opt});
+  anim(g.querySelector('.lvText'),[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none',offset:.3},{opacity:1,offset:.8},{opacity:0,transform:'translateY(-8px)'}],{duration:1000,delay:600});
+  if(reduce)return;
+  anim(g.querySelector('.lvSeal'),[{opacity:0,transform:'scale(3) rotate(-14deg)',offset:0,easing:'ease-in'},{opacity:1,transform:'scale(1) rotate(-6deg)',offset:.24},{opacity:1,offset:.75},{opacity:0,transform:'scale(1) rotate(-6deg)'}],{duration:1600});
+  anim(g.querySelector('.lvRing'),[{opacity:0,transform:'scale(.3)'},{opacity:.9,transform:'scale(1)',offset:.3},{opacity:0,transform:'scale(2.4)'}],{duration:620,delay:380});
+  svg.animate([{transform:'translate(0,0)'},{transform:'translate(3px,2px)'},{transform:'translate(-3px,-1px)'},{transform:'translate(2px,-2px)'},{transform:'translate(0,0)'}],{duration:260,delay:380});
+ })
+}
+async function levelUps(before){
+ const ups=army.filter(v=>v.hp>0&&before.has(v.id)&&level(v.xp)>before.get(v.id));
+ levelSkip=false;
+ for(const v of ups){
+  const n=level(v.xp);
+  if(v.home!=null||!onScreen(v.p)){historyLog.unshift(round+' · '+generals[v.id]+' 升至 Lv'+n);continue}
+  if(!levelSkip)await levelFx(v,n)
+ }
+ levelEnd=null
 }
 const legacy=new URLSearchParams(location.search).has('legacy');
 async function enemy(){
@@ -779,6 +862,42 @@ $('plus').onclick=()=>size((zoom||$('map').clientWidth/mapWidth)+.25);
 $('fit').onclick=()=>{showCard=false;proposal=null;mode=0;paint();size(0)};
 window.addEventListener('resize',()=>size(zoom));
 $('fold').onclick=()=>{if(!busy)deployment?cancelDeployment():clearSelection()};
+// 部队卡（S3）：电脑和手机横屏可拖动，位置记在 localStorage；手机竖屏是底部抽屉，不拖动。
+{
+ const card=$('unit'),handle=card.querySelector('.ubanner'),key='battle.unitPosition';
+ const docked=matchMedia('(max-width:680px) and (orientation:portrait)');
+ let drag=null;
+ function position(left,top){
+  const parent=card.offsetParent;
+  if(!parent)return;
+  card.style.left=Math.max(0,Math.min(parent.clientWidth-card.offsetWidth,left))+'px';
+  card.style.top=Math.max(0,Math.min(parent.clientHeight-card.offsetHeight,top))+'px';
+  card.style.bottom='auto'
+ }
+ function restore(){
+  card.style.left='';card.style.top='';card.style.bottom='';
+  if(docked.matches)return;
+  try{
+   const saved=JSON.parse(localStorage.getItem(key));
+   if(saved?.length===2&&saved.every(Number.isFinite)){card.style.left=saved[0]+'px';card.style.top=saved[1]+'px';card.style.bottom='auto'}
+  }catch{}
+ }
+ restore();
+ docked.addEventListener('change',restore);
+ const clamp=()=>{if(card.style.left&&card.offsetParent)position(card.offsetLeft,card.offsetTop)};
+ new ResizeObserver(clamp).observe(card);
+ addEventListener('resize',clamp);
+ handle.onpointerdown=e=>{
+  if(docked.matches||e.target.closest('button')||e.button!==0)return;
+  drag={x:e.clientX,y:e.clientY,left:card.offsetLeft,top:card.offsetTop};
+  handle.setPointerCapture(e.pointerId)
+ };
+ handle.onpointermove=e=>{if(drag)position(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)};
+ handle.onlostpointercapture=()=>{
+  if(!drag)return;drag=null;
+  if(!docked.matches)try{localStorage.setItem(key,JSON.stringify([card.offsetLeft,card.offsetTop]))}catch{}
+ }
+}
 viewport.oncontextmenu=e=>{e.preventDefault();$('fold').click()};
 $('next').onclick=()=>{
  if(busy||finished)return;
@@ -803,6 +922,9 @@ function terrainInfo(i,k){
  const attack=k==null?tile[2].map((v,j)=>'步骑弓'[j]+pct(v)).join(' '):'步骑弓'[k]+pct(tile[2][k]);
  return ' · 攻入 '+attack+' · 防守 '+pct(tile[1])
 }
+// 部队卡的横条（兵力、组织度、经验）和朱印数字（攻防力移射控）。
+const uRow=(label,v,max,color)=>`<div class="urow"><small>${label}</small><span class="ubar"><i style="width:${max>0?Math.max(0,Math.min(100,v/max*100)):0}%;background:${color}"></i></span></div>`;
+const uChip=(seal,label,v)=>`<span class="uchip">${chopSeal(seal,label)}<b>${v}</b></span>`;
 function paint(){
  rationPreview=[Grain.forecast(0),Grain.forecast(1)];
  const u=selected,f=area[focusCell];
@@ -843,20 +965,24 @@ function paint(){
  $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':(pass(i)?(locations[i]?locations[i]+' · ':'')+land[i]+' 行军 '+tile[0][u.k]+terrainInfo(i,u.k):place(i)+' · 不可通行');
  const st=fieldStats(info);
 
- $('experience').innerHTML=xpMeter(info);
+ const xpLevel=st.l,xpBase=xpLevel*(xpLevel-1)/2;
+ $('experience').innerHTML=uRow('经验 '+Number((info.xp-xpBase).toFixed(2))+'/'+xpLevel,info.xp-xpBase,xpLevel,'#9db7e8');
  const food=previewFood(info);
- $('warning').textContent=deployment?'':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):'')+' · 携粮 '+Math.round(info.carriedGrain||0)+'（约 '+((info.carriedGrain||0)/(info.hp*Grain.config.field||1)).toFixed(1)+' 轮）':'无粮草需求';
+ const supply=deployment||!food.demand?'':food.shortage<=1e-9?'ok':food.shortage>=1-1e-9?'bad':'warn';
+ $('warning').className=supply;
+ $('warning').textContent=deployment?'驻地出征':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):'')+' · 携粮 '+Math.round(info.carriedGrain||0)+'（约 '+((info.carriedGrain||0)/(info.hp*Grain.config.field||1)).toFixed(1)+' 轮）':'无粮草需求';
  const card=$('unit');
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
 
 
- $('more').innerHTML='<b>Lv.'+st.l+'</b><span>'+chopSeal('攻','攻击')+' '+st.atk.toFixed(2)+'</span><span>'+chopSeal('防','防御')+' '+st.def.toFixed(2)+'</span><span>军力 '+Math.round(strength(info))+'</span>';
+ $('lv').innerHTML='<i>Lv</i>'+st.l;
+ $('more').innerHTML=[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('力','军力',Math.round(strength(info))),uChip('移','移动',rules.move[info.k]),uChip('射','射程',info.k===2?2:1),uChip('控','控制圈',radius(info)+'圈')].join('');
+ card.style.setProperty('--fc',colors[info.s]);
+ card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
  $('face').style.borderColor=colors[info.s];
  $('who').innerHTML=tag(info)+'兵 · '+names[info.s]+(info.delegation?' <span style="color:#56aaff">委</span>':'');
- $('who').className=info.s?'caoText':'liuText';
- $('who').style.color=sideText(info.s);
- $('meta').textContent='移动 '+rules.move[info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(deployment?'驻地出征':food.shortage<=1e-9?'预计正常':food.shortage>=1-1e-9?'预计断粮':'预计缺粮 '+Math.round(food.shortage*100)+'%');
- $('stats').innerHTML=[['兵力',info.hp+'/'+rules.unitCap,info.hp/rules.unitCap*100,'#b8d3b6'],['组织度',Number(info.org.toFixed(2))+'/'+info.cap,info.org/info.cap*100,'#50d986']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
+ $('who').style.color=typeof Factions!=='undefined'?Factions.ink(names[info.s]):'#fff4e0';
+ $('stats').innerHTML=uRow('兵力 '+info.hp+'/'+rules.unitCap,info.hp,rules.unitCap,'#d9ae56')+uRow('组织度 '+Number(info.org.toFixed(2))+'/'+info.cap,info.org,info.cap,'#50d986');
  const choices=options(u);
  $('unit').scrollTop=0;
  const skills=tactics[u.k];
@@ -878,7 +1004,6 @@ function paint(){
   }
   paint()
  }
- $('modes').style.gridTemplateColumns='repeat('+Math.max(1,ids.length)+',1fr)';
  group('modes',active?ids.map(id=>({7:'战法',6:'收兵',3:'休整',8:'训练',9:'回城'})[id]):[],ids.indexOf(menu?7:mode),i=>selectMode(ids[i]));
  for(const [i,b] of [...$('modes').children].entries()){
   const id=ids[i];
