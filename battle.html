@@ -88,8 +88,7 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 #scroll{touch-action:none}
 #bottom #end{margin-left:0}
 #balance{display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap}
-#balance i{width:90px;height:6px;border-radius:3px;background:linear-gradient(to right,#ef7559 var(--ratio),#9cb9db var(--ratio))}
-#balance b:last-child{color:#bfd8ef}
+#balance i{width:90px;height:6px;border-radius:3px;background:linear-gradient(to right,var(--c0,#ef7559) var(--ratio),var(--c1,#9cb9db) var(--ratio))}
 #experience{font-size:12px;color:#ebd5ab}
 #warning{color:#ffac89;font-size:12px}
 #plan{white-space:pre-line}
@@ -249,13 +248,13 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=ui8"><script src="officers.js?v=ui8"></script>
+<link rel="stylesheet" href="domestic.css?v=ui9"><script src="officers.js?v=ui8"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="battle.js?v=ui3"></script><script src="battle-art.js?v=ui3"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui7"><link rel="stylesheet" href="policy.css?v=ui6"><link rel="stylesheet" href="theme-l3a.css?v=ui6">
 <script src="grain.js?v=ui2"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui2"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui3"></script><script src="siege.js?v=ui3"></script>
-<script src="game-ui.js?v=ui8"></script><script src="policy.js?v=ui8"></script><script src="court.js?v=ui8"></script>
+<script src="game-ui.js?v=ui9"></script><script src="policy.js?v=ui8"></script><script src="court.js?v=ui9"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -412,7 +411,7 @@ async function animateAction(u,a){
  <path fill="#e4d7b5" stroke="#4e3722" d="M-24 0L-27 -4 -17 -4 -12 0 -17 4 -27 4Z"/>
  <path stroke="#702f1b" d="M-26 0H-11M-11 -1H-7"/>`;
  const cavalry=`<ellipse cy="19" rx="25" ry="5" fill="#291c1266"/>
- <image transform="scale(${dx<0?-1:1} 1)" href="assets/field/${u.s?'wei':'shu'}1.png" x="-29" y="-35" width="58" height="60"/>`;
+ <image transform="scale(${dx<0?-1:1} 1)" href="${fieldSpriteHref('shu1',colors[u.s])}" x="-29" y="-35" width="58" height="60"/>`;
  $('overlays').insertAdjacentHTML('beforeend','<g pointer-events="none">'+[blade,cavalry,arrow][k]+'</g>');
  const icon=$('overlays').lastElementChild;
  const arc=k===2?Math.min(32,Math.hypot(dx,dy)*.24):0;
@@ -477,11 +476,11 @@ function mini(){
  c.setTransform(270/(W*6),0,0,201/((H+.5)*6),0,0);
  c.clearRect(0,0,W*6,(H+.5)*6);
  for(const i of cells){
-  c.fillStyle=land[i]==='城池'?(towns?.has(anchorAt.get(i))?(towns.get(anchorAt.get(i)).s?'#7bbaff':'#ff806c'):'#ffe581'):pass(i)?'#938857':land[i]==='水域'?'#6ca3ac':'#405248';
+  c.fillStyle=land[i]==='城池'?(towns?.has(anchorAt.get(i))?(towns.get(anchorAt.get(i)).s<0?'#ffe581':colors[towns.get(anchorAt.get(i)).s]):'#ffe581'):pass(i)?'#938857':land[i]==='水域'?'#6ca3ac':'#405248';
   c.fillRect(col(i)*6,gridRow(i)*6,6,6)
  }
  for(const u of army)if(u.hp&&u.home==null){
-  c.fillStyle=u.s?'#121721':'#ff6550';c.fillRect(col(u.p)*6,gridRow(u.p)*6,6,6)
+  c.fillStyle=colors[u.s];c.fillRect(col(u.p)*6,gridRow(u.p)*6,6,6)
  }
  if(selected&&$('layers').selectedIndex===2){
   const line=supplyRoute(selected);
@@ -499,6 +498,8 @@ $('mini').onclick=e=>{
  center(pos(c,Math.max(0,Math.min(H-1,r))))
 };
 $('scroll').onscroll=mini;$('layers').onchange=()=>paint();
+// A tinted field sprite is ready: repaint once (several sprites can finish together).
+let spriteRepaint=0;addEventListener('fieldsprite',()=>{if(!spriteRepaint)spriteRepaint=setTimeout(()=>{spriteRepaint=0;if(army)paint()},30)});
 let rationPreview=[];
 function previewFood(u){return rationPreview[u.s]?.units.get(u.id)||Grain.preview(u)}
 function portrait(u){
@@ -597,7 +598,7 @@ function scene(legal){
    const faction=owner<0?'无主':scenario?names[owner].replace(/军$/,''):['刘备','曹操'][owner];
    const governor=owner<0?null:isGate(i)&&town.gov===actingGovernor?'空缺':town.gov;
    const caption=governor?faction+'（'+governor+'）':faction;
-   const color=owner===1?'#b8dfff':owner===0?'#ffb3a3':'#ffe287';
+   const color=owner<0?'#ffe287':sideText(owner);
    if(isGate(i)){
     const count=cityStrength(town);
     art+='<g data-town="'+i+'">'+textAt(x(i),y(i)-17,name,12,color)+
@@ -808,7 +809,7 @@ function paint(){
  const sum=s=>army.filter(v=>v.s===s).reduce((n,v)=>n+v.hp,0);
  $('turn').textContent='第 '+round+' 轮 · '+(finished?'已结束':names[side]+'行动');
  const totals=[0,1].map(s=>{const food=living(s).map(previewFood);return '缺 '+food.filter(f=>f.shortage>1e-9&&f.shortage<1-1e-9).length+' · 断 '+food.filter(f=>f.shortage>=1-1e-9).length+'/'+food.length});
- $('balance').innerHTML='<b class="liuText">'+names[0]+' '+sum(0)+' · 预计 '+totals[0]+'</b><i style="--ratio:'+100*sum(0)/Math.max(1,sum(0)+sum(1))+'%"></i><b>'+names[1]+' '+sum(1)+' · 预计 '+totals[1]+'</b>';
+ $('balance').innerHTML='<b style="color:'+sideText(0)+'">'+names[0]+' '+sum(0)+' · 预计 '+totals[0]+'</b><i style="--ratio:'+100*sum(0)/Math.max(1,sum(0)+sum(1))+'%;--c0:'+colors[0]+';--c1:'+colors[1]+'"></i><b style="color:'+sideText(1)+'">'+names[1]+' '+sum(1)+' · 预计 '+totals[1]+'</b>';
  realmStatus();
  if(campaign){
   const goals=campaignGoals(player),done=achieved[player]||[];
@@ -853,6 +854,7 @@ function paint(){
  $('face').style.borderColor=colors[info.s];
  $('who').innerHTML=tag(info)+'兵 · '+names[info.s]+(info.delegation?' <span style="color:#56aaff">委</span>':'');
  $('who').className=info.s?'caoText':'liuText';
+ $('who').style.color=sideText(info.s);
  $('meta').textContent='移动 '+rules.move[info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(deployment?'驻地出征':food.shortage<=1e-9?'预计正常':food.shortage>=1-1e-9?'预计断粮':'预计缺粮 '+Math.round(food.shortage*100)+'%');
  $('stats').innerHTML=[['兵力',info.hp+'/'+rules.unitCap,info.hp/rules.unitCap*100,'#b8d3b6'],['组织度',Number(info.org.toFixed(2))+'/'+info.cap,info.org/info.cap*100,'#50d986']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
  const choices=options(u);

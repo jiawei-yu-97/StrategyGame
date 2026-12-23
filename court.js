@@ -38,7 +38,10 @@ function courtMapSvg(origins,dest,turnsOf,pick){
   const state=n?'me':!mine?'foe':turns==null?'far':t.p===dest?'pick':'ok';
   const g=svgEl('g',{class:'node '+state+(isGate(t.p)?' gate':''),transform:'translate('+x+' '+y+')','aria-label':place(t.p)});
   if(selectable){g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-pressed',String(t.p===dest))}
-  g.append(svgEl('circle',{r:isGate(t.p)?k*.32:k*.5}));
+  const disc=svgEl('circle',{r:isGate(t.p)?k*.32:k*.5});
+  // Foe towns take their owner's faction colour (Factions.color); neutral towns stay grey.
+  if(state==='foe'){const c=t.s>=0&&typeof Factions!=='undefined'?Factions.color(names[t.s]):'#6b6b6b';disc.style.fill=c;disc.style.stroke=typeof Factions!=='undefined'?Factions.mix(c,'#ffffff',.5):'#bdbdbd'}
+  g.append(disc);
   const sub=n?'出发 '+n+' 人':mine?(turns==null?'不可达':turns+' 轮'):'';
   const fs=k*.64,w=Math.max(place(t.p).length*fs,sub.length*fs*.6)+k*.2,h=fs*(sub?2.1:1.15);
   const spots=[[0,-k*.7-h/2,'middle'],[0,k*.7+h/2,'middle'],[k*.7+w/2,0,'start'],[-k*.7-w/2,0,'end']];

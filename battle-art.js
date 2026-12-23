@@ -70,10 +70,56 @@ function terrainTile(t,i,v){
 }
 // 部队牌：透明底，只有文字描边、势力色圆点（内写兵种）和一条组织度细条，几支部队挤在一起时遮挡最少。
 // 攻防数值不在牌上显示，见底部指挥栏。
+// Field sprites: the shu art has red flags and cloth. Every faction uses a copy with those red pixels moved to the
+// faction colour's hue and saturation (lightness kept). Tinted copies are cached per sprite and colour.
+// The original file is shown until the copy is ready, then window 'fieldsprite' asks the page to repaint once.
+const fieldTints=new Map(),clamp01=v=>Math.max(0,Math.min(1,v));
+const hexRgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);
+function rgbHsl([r,g,b]){
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+ if(!d)return [0,0,l];
+ const h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?(b-r)/d+2:(r-g)/d+4;
+ return [h*60,d/(1-Math.abs(2*l-1)),l];
+}
+function hslRgb(h,s,l){
+ const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};
+ return [f(0),f(8),f(4)];
+}
+function tintFieldPixels(data,colour){
+ const [th,ts]=rgbHsl(hexRgb(colour));
+ for(let i=0;i<data.length;i+=4){
+  if(!data[i+3])continue;
+  const [h,s,l]=rgbHsl([data[i]/255,data[i+1]/255,data[i+2]/255]);
+  // Weight 1 for strongly saturated pixels within about 12 degrees of red; skin and wood sit near 20 to 30 degrees and get 0.
+  const w=clamp01((18-Math.min(h,360-h))/6)*clamp01((s-.35)/.15)*clamp01((l-.08)/.05)*clamp01((.92-l)/.05);
+  if(!w)continue;
+  const [r,g,b]=hslRgb(th,ts,l);
+  data[i]+=(r*255-data[i])*w;data[i+1]+=(g*255-data[i+1])*w;data[i+2]+=(b*255-data[i+2])*w;
+ }
+}
+function fieldSpriteHref(name,colour){
+ const src=`assets/field/${name}.png`;
+ if(!colour||typeof document==='undefined')return src;
+ const key=name+'|'+colour,hit=fieldTints.get(key);
+ if(hit)return hit.href||src;
+ const entry={href:null};fieldTints.set(key,entry);
+ const img=new Image();
+ img.onload=()=>{
+  try{
+   const cv=document.createElement('canvas');cv.width=img.naturalWidth;cv.height=img.naturalHeight;
+   const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0);
+   const px=cx.getImageData(0,0,cv.width,cv.height);tintFieldPixels(px.data,colour);cx.putImageData(px,0,0);
+   entry.href=cv.toDataURL('image/png');
+   window.dispatchEvent(new Event('fieldsprite'));
+  }catch(err){entry.href=null}   // file:// pages block canvas reads, so the original sprite stays
+ };
+ img.src=src;
+ return src;
+}
 function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null){
-  const team=c==='#b3241d'?'shu':'wei',dot=team==='shu'?'#c8402e':'#3f72b8';
+  const dot=c;   // faction colour (Factions.color of the side name)
   const formationArt=v===3
-   ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
+   ? `<image href="${fieldSpriteHref('shu'+k,c)}" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
    : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
   // 左侧肖像 20x25（3:4 图顶部对齐），右侧文字：兵种圆点与名字、兵力 · Lv、组织度细条。
   const nameX=6, nameEnd=nameX+[...name].length*11;   // 名字 11px，按字数估算字宽

@@ -327,7 +327,11 @@ function deployColumns(){
  }
 }
 if(scenario)deployColumns();else fieldDeployment();
-const generals=roster.map(a=>a[0]),colors=['#b3241d','#151820','#72532c','#365568'],types=['步','骑','弓'];
+const generals=roster.map(a=>a[0]),types=['步','骑','弓'];
+// Colour follows the faction behind each side name, so 蜀 is red in every scenario. Old side colours are the fallback without factions.js.
+const colors=names.map((n,i)=>typeof Factions!=='undefined'?Factions.color(n):['#b3241d','#151820','#72532c','#365568'][i]);
+// Readable text colour for a side's name on the dark UI (Factions.text), with the old tones as fallback.
+const sideText=s=>typeof Factions!=='undefined'?Factions.text(names[s]):['#ff9985','#bfd8ef'][s]||'#f3ead7';
 let towns,caps,army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,

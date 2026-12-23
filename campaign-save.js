@@ -99,7 +99,7 @@
   const [r,s,u]=filters.map(x=>x.value);
   const shown=events.filter(e=>(!r||String(e.round)===r)&&(!s||String(e.side)===s)&&(!u||String(e.unit)===u));
   $('log').replaceChildren(...shown.slice().reverse().map(e=>{
-   const p=document.createElement('p');p.className=e.side===1?'cao':'liu';
+   const p=document.createElement('p');p.className=e.side===1?'cao':'liu';if(e.side!=null)p.style.color=sideText(e.side);
    const who=e.unit==null?'':(generals[e.unit]||army[e.unit]?.formerCommander||e.unit)+' · ';
    p.textContent='第 '+e.round+' 轮 · '+(names[e.side]||'')+' · '+(['action','regroup'].includes(e.type)?'':who)+actionTitle(e);
    if(e.type==='enemyPlan'&&observeAI){

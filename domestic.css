@@ -154,7 +154,7 @@
 #court .transferMap .node.pick circle{fill:#ffdf86;stroke:#fff4d6;stroke-width:.3}
 #court .transferMap .node.pick text{fill:#ffdf86}
 #court .transferMap .node.far,#court .transferMap .node.foe{opacity:.5}
-#court .transferMap .node.foe circle{fill:#2f5f9e;stroke:#8fb4e6}
+#court .transferMap .node.foe circle{stroke:#8fb4e6}
 #court .transferMap .node.far circle{fill:#4a4036}
 #court .transferMap .route{stroke:#ffdf86;stroke-width:.16;stroke-dasharray:.5 .3;fill:none}
 #court .transferMap .drop{fill:#ffdf86;stroke:#120a07;stroke-width:.2px;paint-order:stroke;font-weight:700}
