@@ -59,7 +59,7 @@ function game(opts,snapshot){
  begin(0);
  if(snapshot){
   if(snapshot.version!==2||snapshot.scenarioId!==scenarioId||snapshot.campaign!==campaign)throw Error('Snapshot scenario or mode mismatch');
-  ({player,round,side,held,secured,continuous,army,caps,policies,transfers,historyLog}=structuredClone(snapshot));
+  ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog}=structuredClone(snapshot));
   generals.splice(0,generals.length,...snapshot.generals);towns=new Map(structuredClone(snapshot.towns));Grain.settle.last=structuredClone(snapshot.settled);refresh();
   if(snapshot.phase==="initial")begin(side);
  }

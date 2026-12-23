@@ -27,7 +27,8 @@ const Grain=(()=>{
   // 各来源的运量只核定一次。调入只冲抵缺口，不能在同轮转手。
   const reports=[...results.values()];
   for(const r of reports){
-   r.transferBudget=r.remaining/2;
+   // 外调上限: the share of this city's surplus that friendly cities may draw this round (default 50%).
+   r.transferBudget=r.remaining*(r.city.grainShare??50)/100;
    r.imports=[];r.exports=[];r.blocked=false
   }
   for(const dest of reports){

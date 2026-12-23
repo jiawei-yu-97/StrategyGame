@@ -28,7 +28,7 @@ for(const i of frontier)toCity[i]=1;
 for(const i of frontier)for(const j of near[i])if(!toCity[j]){
  toCity[j]=toCity[i]+1;frontier.push(j)
 }
-let policies,transfers;
+let transfers;
 const stationed=c=>army.filter(u=>u.hp&&u.home===c.p);
 const localUnits=c=>living(c.s).filter(u=>perimeter(c.p).includes(u.p));
 const storage=c=>Grain.cap(c);
@@ -54,7 +54,8 @@ function assign(u,name){
 }
 function startRealm(player=0,difficulty=1){
  transfers=[];generals.length=roster.length;
- policies=names.map(()=>({tax:20,draft:5}));
+ // Each city sets its own tax, draft and grain sharing (Charlie, 2026-12-23). Old saves get these in campaign-save.js.
+ for(const c of towns.values()){c.tax??=20;c.draft??=5;c.grainShare??=50}
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
@@ -113,7 +114,7 @@ function settle(s){
    continue
   }
   const oldRes=c.res;
-  const {growth,n,income,made}=economyStep(c,policies[s],campaign);
+  const {growth,n,income,made}=economyStep(c,c,campaign);
   if(c.res)c.reserveOrg=(oldRes*c.reserveOrg+n*caps[s])/c.res;
   for(const u of stationed(c)){u.used=u.moved=false;trainUnit(c,u)}
   const work=campaign?policyWork(c):0;

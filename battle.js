@@ -355,10 +355,10 @@ function initField(player=0,difficulty=1){
   const poor=p===city&&!sources.includes(p);
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
    cash:poor?1200:7000,grain:0,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
-   budget:[300,300,300],build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
+   budget:[300,300,300],tax:20,draft:5,grainShare:50,build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
  }
  for(const p of cities.keys()){
-  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
+  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:20,draft:5,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
   const district=districts[key][name];

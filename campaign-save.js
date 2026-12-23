@@ -4,7 +4,7 @@
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
   return {version:2,achieved,legacy,scenarioId,campaign,player,round,side,held,secured,continuous,
-   towns:[...towns],army,generals,caps,policies,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}
+   towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}
  }
  BattleLog.configure(snapshot);
  function update(){
@@ -44,7 +44,7 @@
    data=saved==='indexed'?await archive():JSON.parse(saved)
   }catch{resume.textContent='无法读取存档';return}
   if(data?.version!==2||data.scenarioId!==scenarioId||data.campaign!==campaign)return;
-  ({player,round,side,held,secured,continuous,army,caps,policies,transfers,historyLog}=data);
+  ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog}=data);
   generals.splice(0,generals.length,...data.generals);
   lastEnemyPlan=null;
   if(data.ai.version!==AIPlan.CONFIG.version){
@@ -52,6 +52,8 @@
    for(const u of army)u.carriedGrain??=0
   }
   campaignSide=player;achieved=data.achieved||[];towns=new Map(data.towns);AIPlan.state=data.ai;Grain.settle.last=data.settled;
+  // Saves before per-city policy carry one tax and draft per side (policies[s]); copy them to each city once.
+  for(const c of towns.values()){const old=data.policies?.[c.s];c.tax??=old?.tax??20;c.draft??=old?.draft??5;c.grainShare??=50}
   BattleLog.restore(data.battleLog);courtForms.clear();finished=busy=false;deployment=null;
   $('faction').selectedIndex=player;$('difficulty').selectedIndex=data.ai.difficulty;$('aggression').selectedIndex=data.ai.aggression;
   refresh();$('setup').close();focusCell=rulerPosition(player)??capital(player)??city;

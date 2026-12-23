@@ -4,7 +4,7 @@ const files=['officers','battle','domestic','policy','siege','grain','ai-tactics
 const code=files.map(f=>f==='battle'?require('./battle_source.cjs')():fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert','location','globalThis',code+'\n('+test.toString()+')()')(assert,{search:''},{ });
 function test(){
- const snapshot=()=>({version:2,scenarioId,campaign,player:0,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,policies,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last});
+ const snapshot=()=>({version:2,scenarioId,campaign,player:0,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last});
  globalThis.BattleLog.configure(snapshot);AIPlan.init(1,1);init(0,1);
  let log=globalThis.BattleLog.export();
  assert.equal(log.snapshots[0].phase,'initial');
@@ -29,7 +29,7 @@ function test(){
 }
 const {run,parse}=require('./ai_compare.cjs');
 const snapshots=new Function('location','globalThis',code+`\n
-globalThis.BattleLog.configure(()=>({version:2,scenarioId,campaign,player:0,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,policies,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}));
+globalThis.BattleLog.configure(()=>({version:2,scenarioId,campaign,player:0,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}));
 AIPlan.init(0,1);init(0,1);return JSON.parse(JSON.stringify(globalThis.BattleLog.export())).snapshots`)({search:'?scenario=qishan'},{});
 const results=snapshots.map(snapshot=>{
  const game=run(parse(['--scenario','qishan','--difficulty','0','--maxRounds','1']),['current','v0.2'],1,snapshot);

@@ -1,18 +1,10 @@
 // AI local economy. Uses the same actions and per-round locks as the player.
 const AIEconomy=(()=>{
- const config={tax:20,lowProsTax:10,draft:5,emergencyDraft:10,lowProsperity:35,grainBuffer:2,reinforceFraction:.8};
+ const config={tax:20,lowProsTax:10,draft:5,emergencyDraft:10,lowProsperity:35,grainBuffer:2,reinforceFraction:.8,grainShare:50};
  function manage(s,sites){
   const events=[],owned=[...towns.values()].filter(c=>c.s===s);
   const views=new Map((sites||[]).map(v=>[v.p,v]));
   const forecast=Grain.forecast(s);
-  if(campaign&&policies[s].changedRound!==round){
-   const cities=owned.filter(c=>!isGate(c.p));
-   const average=cities.length?cities.reduce((n,c)=>n+c.pros,0)/cities.length:100;
-   const threat=owned.some(c=>(views.get(c.p)?.pressure||0)>c.res);
-   const tax=average<config.lowProsperity?config.lowProsTax:config.tax;
-   const draft=threat?config.emergencyDraft:config.draft;
-   if(tax!==policies[s].tax||draft!==policies[s].draft){policies[s].tax=tax;policies[s].draft=draft;policies[s].changedRound=round;events.push({type:'policy',tax,draft})}
-  }
   for(const c of owned){
    const view=views.get(c.p)||{},report=forecast.cities.get(c.p);
    if(report&&!report.besieged){
@@ -25,6 +17,14 @@ const AIEconomy=(()=>{
     let changed=false;
     const governor=[c.gov,...c.free].sort((a,b)=>(officers[b]?.politics||0)-(officers[a]?.politics||0))[0];
     if(governor&&governor!==c.gov){changeOffice(c,governor);changed=true;events.push({type:'governor',site:c.p,name:governor})}
+    // Tax, draft and 外调上限 per city (Charlie, 2026-12-23). A city short of grain next round keeps its stock.
+    const tax=c.pros<config.lowProsperity?config.lowProsTax:config.tax;
+    const draft=(view.pressure||0)>c.res?config.emergencyDraft:config.draft;
+    const short=!!report&&report.production-(report.local+report.field)<0;
+    const grainShare=short?0:config.grainShare;
+    if(tax!==c.tax||draft!==c.draft||grainShare!==(c.grainShare??50)){
+     c.tax=tax;c.draft=draft;c.grainShare=grainShare;changed=true;events.push({type:'policy',site:c.p,tax,draft,grainShare})
+    }
     const units=stationed(c),needs=[0,1,2].map(k=>units.filter(u=>u.k===k).reduce((n,u)=>n+Math.max(0,u.max-u.hp),0));
     const budget=needs.map((n,k)=>Math.min(economy.budgetMax,Math.ceil(Math.max(0,n-c.gear[k])*economy.cost[k])));
     if(budget.some((n,k)=>n!==c.budget[k])){c.budget=budget;changed=true;events.push({type:'production',site:c.p,budget:budget.slice()})}

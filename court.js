@@ -226,7 +226,7 @@ function openCity(p,tab=0,keep=false){
   const c=towns.get(p),box=$('court');if(!c)return;
   const bodyTop=keep?box.querySelector('.courtBody')?.scrollTop||0:0,scroll=keep?box.scrollTop:0,again=()=>{
    globalThis.BattleLog?.trace({type:'city',round,side,site:p,label:document.activeElement?.textContent?.trim().slice(0,20)||'内政调整',
-    city:towns.get(p),units:stationed(towns.get(p)),policy:policies[side],transfers});
+    city:towns.get(p),units:stationed(towns.get(p)),policy:{tax:c.tax,draft:c.draft,grainShare:c.grainShare},transfers});
    paint();openCity(p,tab,true)
   },view=()=>openCity(p,tab,true);
   if(!courtForms.has(p))courtForms.set(p,{kind:0,amount:'1000',counts:{}});

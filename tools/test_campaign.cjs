@@ -27,7 +27,7 @@ function test(){
  assert.equal(v.xp,7);assert.equal(c.build[4],1);assert(c.grain<=storage(c));
  init();
  const base=towns.get(sources[1]);
- policies[1]={tax:0,draft:0};base.cash=500;base.budget=[400,300,400];
+ base.tax=0;base.draft=0;base.cash=500;base.budget=[400,300,400];
  const stock=base.gear.slice();settle(1);
  assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[400,0,100]);assert.equal(base.cash,0);
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
