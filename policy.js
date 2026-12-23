@@ -35,52 +35,106 @@ function policyMetric(icon, label, current, delta) {
  const fmt = n => Number(n.toFixed(1)).toLocaleString();
  return '<div>' + resourceIcon(icon) + ' <span>' + label + ' <b>' + fmt(current) + '</b></span> <em class="' + (delta < 0 ? 'down' : 'up') + '">' + (delta > 0 ? '+' : '') + fmt(delta) + '</em></div>';
 }
+// Module state: which 政策 section is expanded. Kept across re-renders (confirm, city change, 还原).
+let policySection = 'tax';
+const policyNum = n => (Number((+n).toFixed(1)) || 0).toLocaleString();
+const policySigned = n => (n > 0 ? '+' : '') + policyNum(n);
+const policyChange = (now, next, unit = '') => now === next ? policyNum(now) + unit : policyNum(now) + unit + ' → <b class="chg">' + policyNum(next) + unit + '</b>';
 function renderPolicy(c, root, again, grainForecast) {
  const policy = policies[c.s];
  const draft = { tax: policy.tax, draft: policy.draft, gov: c.gov, budget: [...c.budget] };
  const wrap = document.createElement('section');
  wrap.className = 'policy-page';
  root.append(wrap);
- const preview = document.createElement('div');
- preview.className = 'policy-preview';
- wrap.append(preview);
+ const note = document.createElement('small');
+ note.className = 'policy-note';
+ wrap.append(note);
  const locked = c.policyRound === round, globalLocked = policy.changedRound === round;
- function section(title) {
-  const h = document.createElement('h3'); h.textContent = title; wrap.append(h);
-  const controls = document.createElement('div'); controls.className = 'policy-controls'; wrap.append(controls);
-  return controls;
+ const fields = [], sections = new Map();
+ function section(key, title) {
+  const box = document.createElement('div'); box.className = 'policy-sec';
+  const head = document.createElement('button'); head.type = 'button'; head.className = 'policy-head';
+  const name = document.createElement('b'); name.textContent = title;
+  const sum = document.createElement('span'); sum.className = 'policy-sum';
+  const caret = document.createElement('span'); caret.className = 'policy-caret'; caret.setAttribute('aria-hidden', 'true');
+  head.append(name, sum, caret);
+  const body = document.createElement('div'); body.className = 'policy-body';
+  head.onclick = () => { policySection = policySection === key ? '' : key; paint(); };
+  box.append(head, body); wrap.append(box);
+  sections.set(key, { box, head, body, sum, caret });
+  return body;
+ }
+ const setSum = (key, html) => { sections.get(key).sum.innerHTML = html; };
+ function paint() {
+  for (const [key, s] of sections) {
+   const open = key === policySection;
+   s.box.classList.toggle('open', open);
+   s.body.hidden = !open;
+   s.head.setAttribute('aria-expanded', String(open));
+   s.caret.textContent = open ? '▴' : '▾';
+  }
  }
  function select(parent, label, items, value, fn, disabled) {
   const el = gameSelect(label, items, value, v => { fn(v); update(); });
   el.disabled = disabled;
   parent.append(el);
  }
- const fields = [];
- function stepper(parent, label, value, max, fn, disabled = locked) {
-  const row = document.createElement('label'), input = document.createElement('input');
-  row.append(label, input); parent.append(row);
-  Object.assign(input, {type:'number', inputMode:'numeric', min:0, max, step:1, value, required:true, disabled});
+ // A number box, plus a slider when range is true. Both write the same draft value.
+ function field(parent, label, value, max, fn, disabled, range) {
+  const row = document.createElement('div'); row.className = 'policy-field';
+  const name = document.createElement('span'); name.textContent = label;
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'number', inputMode: 'numeric', min: 0, max, step: 1, value, required: true, disabled });
+  input.setAttribute('aria-label', label);
+  row.append(name, input);
   fields.push(input);
+  let slider = null;
+  if (range) {
+   slider = document.createElement('input');
+   Object.assign(slider, { type: 'range', min: 0, max, step: 1, value, disabled });
+   slider.setAttribute('aria-label', label + ' 滑块');
+   row.append(slider);
+  }
   input.oninput = () => {
-   if (input.validity.valid) fn(input.valueAsNumber);
+   if (input.validity.valid) { fn(input.valueAsNumber); if (slider) slider.value = input.value; }
    update();
   };
+  if (slider) slider.oninput = () => { input.value = slider.value; fn(slider.valueAsNumber); update(); };
+  parent.append(row);
  }
- const basic = section('基本政策');
- stepper(basic, '全境税率 %', draft.tax, economy.taxMax, v => draft.tax = v, locked || globalLocked);
- stepper(basic, '全境征兵 ‰', draft.draft, economy.draftMax, v => draft.draft = v, locked || globalLocked);
- select(basic, '本城太守', [...new Set([c.gov,...governorCandidates(c)])].map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => draft.gov = v, locked);
- const production = section('生产预算 · 钱');
- for (const k of [0, 2, 1]) {
-  stepper(production, ['步装', '战马', '弓装'][k], draft.budget[k], economy.budgetMax, v => draft.budget[k] = v);
- }
- const output = document.createElement('small');
- wrap.append(output);
- const button = document.createElement('button');
+
+ // 税收
+ const tax = section('tax', '税收');
+ field(tax, '全境税率 %', draft.tax, economy.taxMax, v => draft.tax = v, locked || globalLocked, true);
+ select(tax, '本城太守', [...new Set([c.gov,...governorCandidates(c)])].map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => draft.gov = v, locked);
+ const taxEffect = document.createElement('p'); taxEffect.className = 'policy-effect'; tax.append(taxEffect);
+
+ // 征兵
+ const drafting = section('draft', '征兵');
+ field(drafting, '全境征兵 ‰', draft.draft, economy.draftMax, v => draft.draft = v, locked || globalLocked, true);
+ const draftEffect = document.createElement('p'); draftEffect.className = 'policy-effect'; drafting.append(draftEffect);
+
+ // 生产
+ const production = section('prod', '生产');
+ ['步装', '战马', '弓装'].forEach((label, k) => field(production, label, draft.budget[k], economy.budgetMax, v => draft.budget[k] = v, locked));
+ const output = document.createElement('small'); production.append(output);
+
+ // 粮草: forecast and buy-grain control come from court.js
+ const grain = section('grain', '粮草');
+ if (typeof renderGrainPanel === 'function') renderGrainPanel(c, grain, again, grainForecast);
+ else { const missing = document.createElement('small'); missing.textContent = '粮草面板未加载。'; grain.append(missing); }
+ const grainRow = grainForecast?.cities.get(c.p);
+ setSum('grain', policyNum(Math.round(c.grain)) + ' / ' + policyNum(Math.floor(storage(c))) + (grainRow ? ' · 净 ' + policySigned(Math.round(grainRow.remaining - c.grain)) : ''));
+
+ // One fixed bar: status, 还原, 确认更改
+ const bar = document.createElement('div'); bar.className = 'policy-bar';
  const status = document.createElement('small');
- status.setAttribute('role','status');
+ status.setAttribute('role', 'status');
+ const restore = document.createElement('button'); restore.type = 'button'; restore.textContent = '还原';
+ restore.onclick = () => again();
+ const button = document.createElement('button');
  button.className = 'gold'; button.textContent = '确认更改';
- wrap.append(status,button);
+ bar.append(status, restore, button); wrap.append(bar);
  const globalChanged = () => draft.tax !== policy.tax || draft.draft !== policy.draft;
  const hasChanges = () => globalChanged() || draft.gov !== c.gov || draft.budget.some((v,k) => v !== c.budget[k]);
  button.onclick = () => {
@@ -94,22 +148,25 @@ function renderPolicy(c, root, again, grainForecast) {
  function update() {
   const invalid = fields.find(el => !el.validity.valid);
   const pending = !locked && (invalid || hasChanges());
+  restore.hidden = !pending;
   button.hidden = !pending;
   button.disabled = !pending || !!invalid;
   status.textContent = pending ? '未确认 · 仍按原政策执行' : locked ? '已生效 · 本轮已调整' : '现行政策 · 每轮自动执行';
-  if (invalid) {
-   output.textContent = '';
-   preview.textContent = '请输入 0–' + invalid.max + ' 的整数';
-   return;
-  }
-  const copy = policyClone(c); copy.gov = draft.gov; copy.budget = [...draft.budget];
-  const result = economyStep(copy, draft);
-  const [arms,horses] = productionCapacity(c);
-  const [a,h,b] = result.made;
+  note.textContent = invalid ? '请输入 0–' + invalid.max + ' 的整数' : '';
+  const before = policyClone(c), after = policyClone(c);
+  after.gov = draft.gov; after.budget = [...draft.budget];
+  const cur = economyStep(before, policy), nxt = economyStep(after, draft);
+  const [arms, horses] = productionCapacity(c);
+  const [a, h, b] = nxt.made;
+  const budgetNow = c.budget.reduce((s, v) => s + v, 0), budgetNext = draft.budget.reduce((s, v) => s + v, 0);
+  setSum('tax', '税率 ' + policyChange(policy.tax, draft.tax, '%') + ' · 税金 ' + policySigned(nxt.income - cur.income));
+  taxEffect.innerHTML = '下轮 税金 ' + policyNum(cur.income) + ' → ' + policyNum(nxt.income) + ' · 繁荣 ' + policySigned(before.pros - c.pros) + ' → ' + policySigned(after.pros - c.pros);
+  setSum('draft', '征兵 ' + policyChange(policy.draft, draft.draft, '‰') + ' · 预备役 ' + policySigned(nxt.n));
+  draftEffect.innerHTML = '下轮 预备役 ' + policySigned(cur.n) + ' → ' + policySigned(nxt.n) + ' · 人口 ' + policySigned(cur.growth - cur.n) + ' → ' + policySigned(nxt.growth - nxt.n);
+  setSum('prod', '预算 ' + policyChange(budgetNow, budgetNext) + ' · 步装 ' + policySigned(a) + ' 战马 ' + policySigned(h) + ' 弓装 ' + policySigned(b));
   output.textContent = '当前产能　步弓共 '+arms+' · 战马 '+horses+'　｜　预计产出　步 '+a+' · 弓 '+b+' · 马 '+h;
-  const metrics = [['pop', '人口', c.pop, copy.pop], ['pros', '繁荣', c.pros, copy.pros], ['cash', '钱', c.cash, copy.cash], ['grain', '粮', c.grain, grainForecast?.cities.get(c.p)?.remaining ?? c.grain], ['res', '预备役', c.res, copy.res], ...[0, 1, 2].map(k => [k, ['步装', '战马', '弓装'][k], c.gear[k], copy.gear[k]])];
-  preview.innerHTML = '<h3>当前库存 · 下轮预计变化</h3><div class="policy-metrics">' + metrics.map(([icon, label, current, next]) => policyMetric(icon, label, current, next - current)).join('') + '</div><small>人口自增 ' + result.growth + ' · 征兵 ' + result.n + ' · 税金 ' + result.income + '</small><small>施工速度 ' + policyWork(c) + ' → ' + policyWork(copy) + ' 工/轮</small>';
  }
+ paint();
  update();
 }
 function renderBuilding(c, root, again) {

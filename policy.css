@@ -1,11 +1,49 @@
-.policy-page{padding:1rem;border:1px solid #826b3c;border-radius:12px;background:#0006;color:#e6dfc8}.policy-page h3,.policy-page h4{color:#e2c67b;margin:.2rem 0 .8rem}.policy-controls,.policy-metrics,.building-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}.policy-controls label,.building-card,.policy-metrics>div{padding:.7rem;background:#2a1712;border:1px solid #6b5333;border-radius:8px}.policy-controls select{display:block;width:100%;margin-top:.4rem}.policy-preview{margin:1rem 0}.policy-metrics>div{display:flex;align-items:center;gap:.4rem}.policy-metrics svg{width:1.2rem;height:1.2rem}.policy-metrics em{margin-left:auto;font-style:normal}.policy-metrics .up{color:#89d8a5}.policy-metrics .down{color:#ef9486}.building-card p{min-height:3em;color:#cdb98f}.policy-page small{display:block;margin-top:.7rem;color:#cdb98f}@media(max-width:600px){.policy-controls,.policy-metrics,.building-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.policy-page{padding:.7rem}}
-.building-card{display:flex;flex-direction:column;text-align:left;gap:.5rem;color:inherit;cursor:pointer}.building-card.on{border-color:#e2c67b;background:#4d3418}.building-card span{font-size:.85em;color:#cdb98f}.building-details{margin:1rem 0}.policy-page>h3{margin-top:1rem}
+.policy-page{--pad:1rem;padding:var(--pad);border:1px solid #6b5333;border-radius:6px;background:#1d100ccc;color:#f1e4c6}
+.policy-page h3,.policy-page h4{color:#e2c182;margin:.2rem 0 .8rem}
+.policy-page .chg{color:#e2c182;font-weight:700}
+.policy-note{display:block;margin:0 0 6px;color:#e6a07a}
+.policy-note:empty{display:none}
 
-#court .policy-controls label{padding:.55rem;justify-content:space-between}
-#court .policy-controls input{width:100%;box-sizing:border-box;background:#1d100c;font-variant-numeric:tabular-nums}
-#court .policy-controls input::-webkit-inner-spin-button{opacity:1}
-#court .policy-controls input:invalid{border-color:#ef9486}
-#court .policy-controls input:disabled{opacity:.6}
-.policy-page>small{line-height:1.7;margin-bottom:1rem}
+/* 政策 sections: collapsible, one open at a time */
+.policy-sec{margin:0 0 6px;background:#2a1712;border:1px solid #6b5333;border-radius:6px;overflow:hidden}
+.policy-sec.open{border-color:#b8914f}
+#court .policy-page .policy-head{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin:0;padding:8px 12px;background:none;border:0;border-radius:0;text-align:left;color:#f1e4c6;font-size:13px;line-height:1.4;cursor:pointer}
+.policy-head:focus-visible{outline:2px solid #e2c182;outline-offset:-2px}
+.policy-head b{flex:none;font:700 15px "Songti SC",STKaiti,serif;color:#e2c182}
+.policy-sum{flex:1 1 auto;min-width:0;color:#cdb98f;font-variant-numeric:tabular-nums}
+.policy-caret{flex:none;color:#b8914f}
+.policy-body{padding:2px 12px 12px;border-top:1px solid #6b5333}
+.policy-body[hidden]{display:none}
+.policy-body>small{display:block;margin-top:8px;color:#cdb98f;line-height:1.6}
+.policy-body .gui-select{margin-top:10px}
+.policy-effect{margin:10px 0 0;color:#cdb98f;font-size:12px;line-height:1.6}
+.policy-field{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0}
+.policy-field>span{flex:1 1 8em}
+#court .policy-field input[type=number]{flex:none;width:96px;box-sizing:border-box;padding:6px 8px;text-align:right;background:#1d100c;font-variant-numeric:tabular-nums}
+#court .policy-field input[type=range]{flex:1 1 160px;width:auto;min-width:0;margin:0;padding:0;background:none;border:0;accent-color:#e2c182}
+#court .policy-field input:invalid{border-color:#e6a07a}
+#court .policy-field input:disabled{opacity:.6}
 
+/* fixed bottom bar inside the scrolling court body */
+.policy-bar{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px calc(-1 * var(--pad)) calc(-1 * var(--pad));padding:8px var(--pad);background:#2a1712;border-top:1px solid #b8914f;border-radius:0 0 6px 6px;box-shadow:0 -6px 14px #0008}
+.policy-bar small{flex:1 1 180px;margin:0;color:#cdb98f;line-height:1.5}
+#court .policy-bar button{min-height:40px}
+.policy-bar button[hidden]{display:none}
+
+/* 营建 (renderBuilding) */
+.policy-metrics,.building-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.policy-metrics>div,.building-card{padding:.7rem;background:#2a1712;border:1px solid #6b5333;border-radius:8px}
+.policy-metrics>div{display:flex;align-items:center;gap:.4rem}
+.policy-metrics svg{width:1.2rem;height:1.2rem}
+.policy-metrics em{margin-left:auto;font-style:normal}
+.policy-metrics .up{color:#8fd19b}
+.policy-metrics .down{color:#e6a07a}
+.building-card{display:flex;flex-direction:column;text-align:left;gap:.5rem;color:inherit;cursor:pointer}
+.building-card.on{border-color:#e2c182;background:#4d3418}
+.building-card span{font-size:.85em;color:#cdb98f}
+.building-card p{min-height:3em;color:#cdb98f}
 .building-card img{width:100%;height:clamp(54px,8vw,86px);object-fit:contain}
+.building-details{margin:1rem 0}
+.policy-page>h3{margin-top:1rem}
+
+@media(max-width:600px){.policy-page{--pad:.7rem}.policy-metrics,.building-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
