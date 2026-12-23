@@ -63,7 +63,7 @@ function openCity(p,tab=0,keep=false){
  for(const u of field)button(root,tag(u)+' 入城',()=>{delete u.delegation;if(!isGate(p)){c.grain+=u.carriedGrain||0;u.carriedGrain=0}u.home=u.p=p;u.used=true;refresh();clearSelection();again()},u.used||u.moved);
  if(!isGate(p)){const form=add(root,'div','','panel');select(form,'兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>formState.kind=v);
  const amount=add(form,'input');amount.type='number';amount.min=1;amount.value=formState.amount;amount.oninput=()=>formState.amount=amount.value;amount.setAttribute('aria-label','组建人数');
- const msg=add(form,'small','每人消耗一份装备');button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备。'});}
+ const msg=add(form,'small','每人消耗一份装备 · 每队上限 '+rules.unitCap);button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备（每队上限 '+rules.unitCap+'）。'});}
  const sort=add(root,'div','','strip');
  const own=army.filter(u=>u.hp&&u.s===player);
  const mode=policies[player].training;
@@ -136,20 +136,20 @@ function openCity(p,tab=0,keep=false){
  add(d,'p','兵力 '+u.hp+' · Lv.'+level(u.xp)+xpMeter(u)+orgMeter(u));add(d,'p','预备役 '+c.res+' · 装备 '+c.gear.map((v,k)=>resourceNames[k]+' '+v).join(' · '));
  const ops=add(d,'div','','strip');
  select(ops,'方针 · 每轮预计',choices,u.train,v=>u.train=v);
- if(!isGate(p)){const limit=Math.min(c.res,c.gear[u.k]);
+ if(!isGate(p)){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
  add(ops,'small','预备役 '+c.res+' · '+resourceNames[u.k]+' '+c.gear[u.k]);
- const count=add(ops,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,c.res,c.gear[u.k]);count.setAttribute('aria-label','补兵人数');
+ const count=add(ops,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,limit);count.setAttribute('aria-label','补兵人数');
  count.max=limit;
  const preview=add(ops,'strong','','reinforcement');
  const updatePreview=()=>{
   const amount=count.valueAsNumber,valid=amount>=1&&amount<=limit&&Number.isInteger(amount);
-  preview.textContent=valid?u.hp+' + '+amount+' → '+(u.hp+amount)+' 人':'可补 '+limit+' 人';
+  preview.textContent=valid?u.hp+' + '+amount+' → '+(u.hp+amount)+' 人':'可补 '+limit+' 人（每队上限 '+rules.unitCap+'）';
   fill.disabled=!valid
  };
  const fill=button(ops,'补兵',()=>{if(recruit(c,u.k,+count.value,u))again();else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});count.oninput=()=>{formState.counts[u.id]=count.value;count.setCustomValidity('');updatePreview()};
  updatePreview();}
  const describe=v=>(generals[v.id]||'无主将')+' · '+types[v.k]+'兵 '+v.hp+' 人';
- const others=g.filter(v=>v!==u&&v.k===u.k);
+ const others=g.filter(v=>v!==u&&v.k===u.k&&u.hp+v.hp<=rules.unitCap);
  if(others.length)select(ops,'合并',[['','选择同兵种'],...others.map(v=>[v.id,describe(v)])],'',id=>{
   const source=others.find(v=>v.id===id);
   if(!source)return;

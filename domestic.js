@@ -128,7 +128,7 @@ function buildHouse(c,k){
 }
 const occupied=c=>c.build.reduce((a,b)=>a+b,0)+c.queue.length;
 function recruit(c,k,n,u){
- if(isGate(c.p)||!Number.isInteger(k)||k<0||k>=types.length||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||u&&(!stationed(c).includes(u)||u.k!==k))return false;
+ if(isGate(c.p)||!Number.isInteger(k)||k<0||k>=types.length||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||(u?u.hp:0)+n>rules.unitCap||u&&(!stationed(c).includes(u)||u.k!==k))return false;
  c.res-=n;c.gear[k]-=n;
  if(u){u.org=(u.hp*u.org+n*c.reserveOrg)/(u.hp+n);reinforce(u,n);}
  else{
@@ -177,7 +177,7 @@ function trainingForecast(c,u){
 }
 function combine(c,target,source){
  const units=stationed(c);
- if(!source||!target||target===source||source.k!==target.k||!units.includes(target)||!units.includes(source))return false;
+ if(!source||!target||target===source||source.k!==target.k||target.hp+source.hp>rules.unitCap||!units.includes(target)||!units.includes(source))return false;
  target.org=(target.hp*target.org+source.hp*source.org)/(target.hp+source.hp);
  target.used||=source.used;
  changeOffice(c,'',source);
@@ -188,7 +188,7 @@ function musterAI(s){
   if(!c.queue.length)buildHouse(c,c.build[0]?2:0);
   if(!army.some(u=>u.hp&&u.s===s)&&c.res&&c.free.length){
    const k=c.gear.indexOf(Math.max(...c.gear));
-   if(recruit(c,k,Math.min(c.res,c.gear[k])))changeOffice(c,c.free[0],army.at(-1))
+   if(recruit(c,k,Math.min(c.res,c.gear[k],rules.unitCap)))changeOffice(c,c.free[0],army.at(-1))
   }
   for(const u of stationed(c)){
    recruit(c,u.k,Math.min(c.res,c.gear[u.k],Math.max(0,8000-u.hp)),u);

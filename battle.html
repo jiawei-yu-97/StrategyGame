@@ -746,7 +746,7 @@ function paint(){
  $('who').innerHTML=tag(info)+'兵 · '+names[info.s]+(info.delegation?' <span style="color:#56aaff">委</span>':'');
  $('who').className=info.s?'caoText':'liuText';
  $('meta').textContent='移动 '+rules.move[info.k]+' 射程'+(info.k===2?2:1)+' 控'+radius(info)+'圈 · '+(deployment?'驻地出征':food.shortage<=1e-9?'预计正常':food.shortage>=1-1e-9?'预计断粮':'预计缺粮 '+Math.round(food.shortage*100)+'%');
- $('stats').innerHTML=[['兵力',info.hp,info.hp/info.max*100,'#b8d3b6'],['组织度',Number(info.org.toFixed(2))+'/'+info.cap,info.org/info.cap*100,'#50d986']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
+ $('stats').innerHTML=[['兵力',info.hp+'/'+rules.unitCap,info.hp/rules.unitCap*100,'#b8d3b6'],['组织度',Number(info.org.toFixed(2))+'/'+info.cap,info.org/info.cap*100,'#50d986']].map(([n,v,w,c])=>'<div>'+n+' '+v+'<div class="bar"><div style="width:'+w+'%;background:'+c+'"></div></div></div>').join('');
  const choices=options(u);
  $('unit').scrollTop=0;
  const skills=tactics[u.k];

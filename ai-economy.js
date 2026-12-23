@@ -38,7 +38,7 @@ const AIEconomy=(()=>{
    // Consolidate depleted detachments without taking a second action.
    for(const u of stationed(c)){
     if(!u.hp||u.used||u.hp>=u.max*.25)continue;
-    const target=stationed(c).find(v=>v!==u&&!v.used&&v.k===u.k&&generals[v.id]&&v.hp+u.hp<=v.max);
+    const target=stationed(c).find(v=>v!==u&&!v.used&&v.k===u.k&&generals[v.id]&&v.hp+u.hp<=Math.min(v.max,rules.unitCap));
     if(target&&combine(c,target,u))events.push({type:'combine',from:u.id,to:target.id})
    }
    for(const u of stationed(c))u.train=u.org<55?4:2;
@@ -46,7 +46,7 @@ const AIEconomy=(()=>{
    const reserve=Math.max(0,Math.ceil((view.pressure||0)*.7-stationed(c).reduce((n,u)=>n+u.hp*u.org/100,0)));
    for(const u of stationed(c).filter(u=>generals[u.id]&&!u.used)){
     const missing=Math.max(0,Math.ceil(u.max*config.reinforceFraction-u.hp));
-    const amount=Math.floor(Math.min(missing,Math.max(0,c.res-reserve),c.gear[u.k]));
+    const amount=Math.floor(Math.min(missing,Math.max(0,c.res-reserve),c.gear[u.k],rules.unitCap-u.hp));
     if(amount>0&&recruit(c,u.k,amount,u))events.push({type:'reinforce',site:c.p,unitId:u.id,amount});
    }
   }

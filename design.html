@@ -96,7 +96,7 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 <link rel="stylesheet" href="game-ui.css"><script src="game-ui.js"></script>
 <script>
 const rules={
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5],
+ hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
  match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
@@ -148,7 +148,7 @@ const fieldLab=(function(location){
 'use strict';
 // 汉中试玩参数
 const rules={
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5],
+ hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
  match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
@@ -696,7 +696,7 @@ function domestic(){
  ['draft','征兵','征兵将民间人口转入预备役，自然增长补充人口。','预备役参与城防，也可用于组建和补员。'],
  ['food','粮草','城市每轮生产和消费粮草，库存有上限。城外围有敌军即遭封锁，停止生产且不能购粮。','每人每轮 · 平民产 2 耗 0.5，驻军、预备役和关隘守军耗 1，野战军耗 2。<br>1 钱购 50 粮，每轮限购平民数的一半。<a href="#march/food">配给顺序 →</a>'],
  ['build','建设与生产','太守政治影响内政效率；施工受容量限制，粮仓提高储粮上限。装备与战马生产受产能、预算和资金限制。','完工建筑从下回合参与经济结算。'],
- ['army','部队整编','补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
+ ['army','部队整编','每支部队最多 20000 人，组建、补员与合并都不能超过。补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
  ['defense','城关防御','驻军和预备役共同参加城防。关隘初始守军编为步兵部队，可直接出关或整编。','战斗版保留驻军管理，关闭政策、营建、征兵和装备生产。']
  ])+'<div class="notes"><article id="ledger" tabindex="-1" style="grid-column:1/-1"><h3>粮草试算</h3><div class="row">'+
  pick('城防 ','blockade',['正常','封锁'])+pick('野战军 ','fieldCount',['0','25,000','50,000','75,000'],2)+'</div><p>平民 120,000 · 驻军及预备役 10,000 · 初始库存 300,000 / 600,000</p><div id="grainResult" aria-live="polite"></div></article></div>';
