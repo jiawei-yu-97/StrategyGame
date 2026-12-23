@@ -231,7 +231,8 @@ function openCity(p,tab=0,keep=false){
   if(tab===1)renderPolicy(c,body,again,grainForecast);
   else if(tab===2){if(enemyCity)add(body,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,body,again);}
   else if(tab===0){
-    const sorted=[...g].sort((a,b)=>(courtSort==='level'?b.xp-a.xp:b[courtSort]-a[courtSort])*(courtAscending?-1:1));
+    // 兵种: 步, 骑, 弓 in that order, then by 兵力 within a type.
+    const sorted=[...g].sort((a,b)=>(courtSort==='kind'?(a.k-b.k||b.hp-a.hp):courtSort==='level'?b.xp-a.xp:b[courtSort]-a[courtSort])*(courtAscending?-1:1));
     // Highlighted portrait. Portrait click sets formState.pop, which opens the popup; the first unit is highlighted by default.
     const pick=g.find(u=>u.id===formState.sel)??sorted[0];
     formState.sel=pick?.id;
@@ -362,7 +363,7 @@ function openCity(p,tab=0,keep=false){
     if(!gate)button(toolbar,'组建部队',recruitDialog,false,'recruitOpen');
     select(toolbar,'本城方针',trainingNames.map((t,i)=>[i,t]),mode,v=>setCityTraining(c,v));
     add(toolbar,'small',g.length+' 队 · '+g.reduce((n,u)=>n+u.hp,0).toLocaleString()+' 人'+(overrides?' · '+overrides+' 队单独设置':''),'troopSum');
-    toolbar.append(gameSelect('排序',[['level','等级'],['hp','兵力'],['org','组织度'],['train','方针']],courtSort,v=>{courtSort=v;courtAscending=false;again()}));
+    toolbar.append(gameSelect('排序',[['level','等级'],['kind','兵种'],['hp','兵力'],['org','组织度'],['train','方针']],courtSort,v=>{courtSort=v;courtAscending=false;again()}));
     if(!g.length)add(body,'small','城内无驻军。');
     // Portrait lineup (U4): one large portrait per unit, wrapping on desktop and scrolling sideways on a phone.
     // Name, 兵种 · 兵力, and two thin bars (兵力 out of rules.unitCap, 组织度). A click opens the unit popup.

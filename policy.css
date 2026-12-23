@@ -47,3 +47,15 @@
 .policy-page>h3{margin-top:1rem}
 
 @media(max-width:600px){.policy-page{--pad:.7rem}.policy-metrics,.building-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Icon chips in 政策 (2026-12-23) */
+.policy-page .pchip{display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;white-space:nowrap}
+.policy-page .pchip small{color:#cdb98f;font-size:12px}
+.policy-page .pchip b{font:700 15px "Songti SC",STSong,serif;color:#f1e4c6}
+.policy-page .pchip b.up{color:#8fd19b}.policy-page .pchip b.down{color:#e6a07a}
+.policy-page .pchip i{font-style:normal;color:#cdb98f}
+.policy-page .policy-sum{display:flex;flex-wrap:wrap;align-items:center}
+.policy-page .policy-sum .pchip b{font-size:13px}
+.policy-page .policy-effect{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:8px 0 0}
+.policy-page .policy-effect .mut{color:#cdb98f;font-size:12px;margin-right:4px}
+.policy-page .policy-gov{display:flex;align-items:center;gap:8px;margin-top:6px}
+.policy-page .policy-gov img{width:34px;height:42px;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px}
