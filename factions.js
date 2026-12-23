@@ -1,6 +1,6 @@
 // Persistent faction colours. A faction keeps the same colour in every scenario, whichever side it plays.
 // Scenario side names (刘备军, 蜀军, 曹军, 魏军 ...) map to a faction through `aliases`.
-// Colours come from the 32-colour PALETTE. Player choices from factions.html are stored in localStorage
+// Colours come from the 32-colour PALETTE. Player choices from the game editor (editor.html, 势力颜色 tab) are stored in localStorage
 // and override the defaults below.
 (function(){
 const PALETTE=[
