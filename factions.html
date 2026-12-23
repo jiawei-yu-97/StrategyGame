@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山河志 · 势力颜色</title>
+<style>
+body{margin:0;background:#120c09 url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;font:14px/1.5 system-ui,"PingFang SC",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:18px}
+h1{margin:0 0 4px;font:700 24px "Songti SC",STSong,serif;color:#e2c182}
+.mut{color:#cdb98f;font-size:12px}
+a{color:#e2c182}
+.fac{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:center;padding:14px;margin:12px 0;background:linear-gradient(#2a1712f2,#1d100cf2);border:1px solid #b8914f;border-radius:6px}
+.fac h2{margin:0;font:700 20px "Songti SC",STSong,serif}
+.prev{display:flex;align-items:center;gap:10px;margin-top:8px}
+.flag{width:34px;height:44px;clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%);display:grid;place-items:center;font:900 18px "Songti SC",serif;padding-right:6px;box-sizing:border-box}
+.dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 13px "Songti SC",serif;box-shadow:0 0 0 1.5px #fff8}
+.face{width:34px;height:42px;object-fit:cover;object-position:top;border:2px solid;border-radius:3px;box-sizing:border-box}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.sw{position:relative;height:38px;border:2px solid transparent;border-radius:5px;cursor:pointer;padding:0;font:600 11px "Songti SC",serif;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
+.sw.on{border-color:#fff4d6;box-shadow:0 0 0 2px #e2c182,0 0 10px #ffdf86aa}
+.sw.used::after{content:attr(data-by);position:absolute;top:1px;right:3px;font:700 10px "Songti SC",serif;opacity:.9}
+.bar{display:flex;align-items:center;gap:8px;margin:14px 0;padding:10px 14px;background:#0005;border:1px solid #6b5333;border-radius:6px;flex-wrap:wrap}
+.bar b{font:700 15px "Songti SC",serif}.bal{flex:1;min-width:120px;height:8px;border-radius:4px}
+.others{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.other{display:flex;align-items:center;gap:8px;padding:8px;background:#0005;border:1px solid #6b5333;border-radius:5px}
+.other i{width:22px;height:22px;border-radius:4px;flex:none}
+button.act{min-height:34px;padding:0 14px;background:#2b1a12;border:1px solid #b8914f;border-radius:4px;color:#f1e4c6;font:600 14px system-ui;cursor:pointer}
+button.gold{background:linear-gradient(#c9a35a,#8a6630);color:#2a1508;border-color:#e2c182}
+code{display:block;white-space:pre-wrap;word-break:break-all;background:#0007;border:1px solid #6b5333;border-radius:4px;padding:8px;font-size:12px;color:#e9dcc0}
+@media(max-width:700px){.fac{grid-template-columns:1fr}.pal{grid-template-columns:repeat(8,1fr);gap:4px}.sw{height:32px;font-size:0}}
+</style></head><body><main>
+<h1>势力颜色</h1>
+<p class="mut">每个势力在所有剧本里用同一种颜色（旗帜、部队牌、城池归属、小地图、兵力对比条）。先选下面四个主要势力；其他势力自动分配，会避开你选过的颜色。选择会保存在本浏览器里，游戏立即生效（刷新游戏页）。<a href="index.html">返回剧本选择</a></p>
+<div id="main"></div>
+<div class="bar" id="bal"></div>
+<h1 style="font-size:18px;margin-top:18px">其他势力 · 自动分配</h1>
+<div class="others" id="others"></div>
+<p style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px"><button class="act gold" id="save">保存</button><button class="act" id="undo">放弃修改</button><button class="act" id="reset">全部恢复默认</button><button class="act" id="copy">复制当前设置</button><span id="state" class="mut"></span></p>
+<code id="out"></code>
+</main>
+<script src="factions.js"></script>
+<script>
+const F=window.Factions,FACES={shu:'刘备',wei:'曹操',wu:'孙权',yuan:'袁绍'};
+const short={shu:'刘',wei:'曹',wu:'孙',yuan:'袁'};
+const $=id=>document.getElementById(id);
+// Clicks edit a draft; 保存 writes it to this browser (localStorage), which every game page reads.
+const realSaved=F.saved;let draft=realSaved();const same=()=>JSON.stringify(draft)===JSON.stringify(realSaved());
+F.saved=()=>draft;
+const realSet=F.set;F.set=(id,c)=>{draft={...draft};if(c)draft[id]=c;else delete draft[id]};
+let render=function(){
+ const saved=F.saved(),mains=F.FACTIONS.filter(f=>f.main);
+ const owner=new Map(mains.map(f=>[F.colorOf(f.id),f]));
+ $('main').innerHTML='';
+ for(const f of mains){
+  const c=F.colorOf(f.id),ink=F.ink(f.name),txt=F.text(f.name);
+  const box=document.createElement('div');box.className='fac';
+  box.innerHTML=`<div><h2 style="color:${txt}">${f.name}</h2><div class="mut">${f.note||''}${saved[f.id]?'':' · 默认'}</div>
+   <div class="prev"><span class="flag" style="background:${c};color:${ink}">${short[f.id]}</span><img class="face" src="assets/portraits/${FACES[f.id]}.jpg" alt="" style="border-color:${c}" onerror="this.style.visibility='hidden'"><span class="dot" style="background:${c};color:${ink}">骑</span><b style="color:${txt};font:700 16px 'Songti SC',serif">${f.aliases[0]}</b></div></div>
+   <div class="pal">${F.PALETTE.map(([n,h])=>{const o=owner.get(h);return `<button class="sw${h===c?' on':''}${o&&o!==f?' used':''}" data-by="${o&&o!==f?short[o.id]:''}" title="${n} ${h}" style="background:${h};color:${F.lum(h)>.6?'#1d100c':'#fff4e0'}" data-id="${f.id}" data-c="${h}">${n}</button>`}).join('')}</div>`;
+  $('main').append(box);
+ }
+ const a=F.FACTIONS[0],b=F.FACTIONS[1];
+ $('bal').innerHTML=`<b style="color:${F.text(a.name)}">刘备军 51000</b><i class="bal" style="background:linear-gradient(to right,${F.colorOf(a.id)} 49%,${F.colorOf(b.id)} 49%)"></i><b style="color:${F.text(b.name)}">曹军 53000</b><span class="mut">兵力对比条预览</span>`;
+ $('others').innerHTML=F.FACTIONS.filter(f=>!f.main).map(f=>`<div class="other"><i style="background:${F.colorOf(f.id)}"></i><div><b style="color:${F.text(f.name)}">${f.name}</b><div class="mut">${f.note||f.aliases[0]}</div></div></div>`).join('');
+ $('out').textContent=JSON.stringify(Object.fromEntries(mains.map(f=>[f.name,F.colorOf(f.id)])));
+};
+document.addEventListener('click',e=>{
+ const s=e.target.closest('.sw');if(!s)return;
+ const mains=F.FACTIONS.filter(f=>f.main),other=mains.find(f=>f.id!==s.dataset.id&&F.colorOf(f.id)===s.dataset.c);
+ // Picking a colour another main faction holds swaps the two.
+ if(other)F.set(other.id,F.colorOf(s.dataset.id));
+ F.set(s.dataset.id,s.dataset.c);render();
+});
+$('reset').onclick=()=>{draft={};render()};
+$('undo').onclick=()=>{draft=realSaved();render()};
+$('save').onclick=()=>{localStorage.setItem(F.KEY,JSON.stringify(draft));render();$('state').textContent='已保存 · 回到游戏页刷新即可生效'};
+const _render=render;render=()=>{_render();$('state').textContent=same()?'已保存':'● 未保存';$('state').style.color=same()?'#8fd19b':'#f0c071'};
+$('copy').onclick=()=>navigator.clipboard?.writeText($('out').textContent);
+render();
+</script></body></html>
