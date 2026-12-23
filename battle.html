@@ -726,11 +726,11 @@ function paint(){
  $('hint').textContent=deployment?generals[deployment.u.id]+' · 从城关出发，点选目的地':finished?historyLog[0]:busy?'行动中…':!living(player).length?'点内政出征':'';
  if(!u){
   $('unit').classList.add('landOnly');
-  $('ground').textContent=place(focusCell)+' · '+land[focusCell]+terrainInfo(focusCell);
+  $('ground').textContent=(locations[focusCell]?locations[focusCell]+' · ':'')+land[focusCell]+terrainInfo(focusCell);
   return
  }
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];
- $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':place(i)+' · '+(pass(i)?land[i]+' 行军 '+tile[0][u.k]+terrainInfo(i,u.k):'不可通行');
+ $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':(pass(i)?(locations[i]?locations[i]+' · ':'')+land[i]+' 行军 '+tile[0][u.k]+terrainInfo(i,u.k):place(i)+' · 不可通行');
  $('unit').classList.toggle('landOnly',!deployment&&!at(i)&&!proposal);
  const st=fieldStats(info);
 
