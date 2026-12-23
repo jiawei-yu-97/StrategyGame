@@ -180,7 +180,7 @@
   #court .lineup{gap:10px 8px;justify-content:flex-start}
   #court{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
   #court .court2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr)}
-  #court .cityList{grid-column:1;grid-row:1;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;padding:8px 8px 6px;border-right:0;border-bottom:1px solid #6b5333;gap:6px}
+  #court .cityList{grid-column:1;grid-row:1;flex-direction:row;align-items:center;flex-wrap:wrap;overflow:visible;padding:8px 8px 6px;border-right:0;border-bottom:1px solid #6b5333;gap:6px}
   #court .cityTitle{display:none}
   #court .cityList .city{flex:none;flex-direction:row;align-items:center;gap:4px;padding:5px 10px;border-radius:14px;white-space:nowrap}
   #court .cityList .city small{font-size:11px}
