@@ -49,6 +49,16 @@ const AIEconomy=(()=>{
     const amount=Math.floor(Math.min(missing,Math.max(0,c.res-reserve),c.gear[u.k],rules.unitCap-u.hp));
     if(amount>0&&recruit(c,u.k,amount,u))events.push({type:'reinforce',site:c.p,unitId:u.id,amount});
    }
+   // 城里只剩预备役时也要编成部队，才能出城防守或反击：有闲置武将和装备就编，留 1000 预备役守城。
+   while(c.free.length){
+    const k=[0,1,2].sort((a,b)=>c.gear[b]-c.gear[a])[0];
+    const amount=Math.floor(Math.min(c.res-1000,c.gear[k],8000));
+    if(amount<1000)break;
+    const name=c.free.slice().sort((a,b)=>(officers[b]?.command||0)-(officers[a]?.command||0))[0];
+    if(!recruit(c,k,amount))break;
+    const u=army.at(-1);changeOffice(c,name,u);
+    events.push({type:'form',site:c.p,unitId:u.id,amount});
+   }
   }
   return events;
  }

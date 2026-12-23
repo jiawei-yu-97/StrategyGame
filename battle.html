@@ -306,7 +306,7 @@ body.immersive header{display:none}
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="factions.js?v=ui9"></script><script src="battle.js?v=ui14"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
-<script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui3"></script><script src="ai-plan.js?v=ui2"></script>
+<script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui13"></script>
 <script src="game-ui.js?v=ui15"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui15"></script>
 <script>
@@ -941,7 +941,8 @@ const uChip=(seal,label,v)=>`<span class="uchip">${chopSeal(seal,label)}<b>${v}<
 function paint(){
  rationPreview=[Grain.forecast(0),Grain.forecast(1)];
  const u=selected,f=area[focusCell];
- const sum=s=>army.filter(v=>v.s===s).reduce((n,v)=>n+v.hp,0);
+ // 兵力 = 部队 + 各城预备役（城上显示的守军也包括预备役）。
+ const sum=s=>army.filter(v=>v.s===s).reduce((n,v)=>n+v.hp,0)+[...towns.values()].filter(c=>c.s===s).reduce((n,c)=>n+(c.res||0),0);
  $('turn').textContent='第 '+round+' 轮 · '+(finished?'已结束':names[side]+'行动');
  const totals=[0,1].map(s=>{const food=living(s).map(previewFood);return '缺 '+food.filter(f=>f.shortage>1e-9&&f.shortage<1-1e-9).length+' · 断 '+food.filter(f=>f.shortage>=1-1e-9).length+'/'+food.length});
  $('balance').innerHTML='<b style="color:'+sideText(0)+'">'+names[0]+' '+sum(0)+' · 预计 '+totals[0]+'</b><i style="--ratio:'+100*sum(0)/Math.max(1,sum(0)+sum(1))+'%;--c0:'+colors[0]+';--c1:'+colors[1]+'"></i><b style="color:'+sideText(1)+'">'+names[1]+' '+sum(1)+' · 预计 '+totals[1]+'</b>';
