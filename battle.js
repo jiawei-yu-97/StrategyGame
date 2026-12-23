@@ -401,7 +401,8 @@ function auraEffect(u,key){
  for(const v of living(u.s)){
   const d=dist(u.p,v.p);
   if(v.id===u.id||d>reach(v,key))continue;
-  const candidate=u[key]+(v[key]-u[key])*v.org/100/2**d;
+  // 光环加成取整（四舍五入）。
+  const candidate=u[key]+Math.round((v[key]-u[key])*v.org/100/2**d);
   if(candidate>value){value=candidate;source=v}
  }
  return {value,source}

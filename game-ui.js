@@ -31,13 +31,13 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
  const text=document.createElement('div');text.className='gui-card-text';
  const title=document.createElement('h2');title.textContent=name;text.append(title);
  if(unit){const type=typeof types!=='undefined'&&types[unit.k];const sub=document.createElement('p');sub.className='gui-sub';sub.textContent=[typeof level==='function'?'Lv'+level(unit.xp):'',type?type+'兵':''].join(' ').trim();if(sub.textContent)text.append(sub)}
- const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');cell.innerHTML='<span class="gui-stat-label">'+label+'</span>'+rating(o[key]);stats.append(cell)}text.append(stats);
+ const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');const field={command:'t',politics:'poli'}[key],bonus=unit&&field&&typeof auraEffect==='function'?Math.round(auraEffect(unit,field).value-unit[field]):0;cell.innerHTML='<span class="gui-stat-label">'+label+'</span>'+rating(o[key])+(bonus>0?'<small class="gui-aura-bonus">(+'+bonus+')</small>':'');stats.append(cell)}text.append(stats);
  for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');p.className='gui-skill-line';const badge=document.createElement('span');badge.className='gui-skill gui-skill-'+s.level;badge.textContent=`${s.skill_id}${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`;p.append(badge,document.createTextNode(` · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`));text.append(p)}
  if(unit){
   const aura=document.createElement('p');aura.className='gui-skill-line gui-aura';
   aura.textContent=['t','poli'].map((key,i)=>{
    const effect=auraEffect(unit,key);
-   return ['统帅','政治'][i]+'光环 '+reach(unit,key)+' 格'+(effect.source?' · '+generals[effect.source.id]+' 加成 +'+(effect.value-unit[key]).toFixed(1):'')
+   return ['统帅','政治'][i]+'光环 '+reach(unit,key)+' 格'+(effect.source?' · '+generals[effect.source.id]+' 加成 +'+Math.round(effect.value-unit[key]):'')
   }).join('　');
   text.append(aura)
  }

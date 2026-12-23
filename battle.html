@@ -295,7 +295,7 @@ body.immersive header{display:none}
 <p>城市由城心和六面城墙组成。选中部队后点击射程内的黄色城墙，确认攻城。消灭驻军和预备役后占领城市，空城也需下令占领。占领当轮不计入连续守城轮次。两版均可进城、入关整编驻军。</p>
 <p>点小地图定位。地图上双指或滚轮缩放。城市先供本地，再按可达距离供应野战军和关隘。敌军临城停产、停购。地图实时预计下轮配给，黄「缺」为部分供给，红「断」为无粮。本方回合开始按缺口结算损失。</p></details>
 <details><summary>行军与交战</summary><p>点关隘入关驻守，入关后结束行动。下回合点关隘选择驻军。点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
-<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断路时虚线表示受阻路线。普通交战各得 1 XP，击破敌军或夺城得 2 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
+<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断路时虚线表示受阻路线。普通交战各得 1 XP，击破敌军（含反击）得 2 XP，夺城得 3 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
 </dialog><dialog id="enemyPlan" style="width:min(32rem,90vw);max-height:85vh;overflow:auto"><h2></h2><div></div><button class="gold" style="position:sticky;bottom:0;width:100%" onclick="this.parentNode.close()">关闭</button></dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="downloadBattleLog" hidden>下载战报</button><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战（战斗版）</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
@@ -304,11 +304,11 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui14"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui13"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
-<link rel="stylesheet" href="game-ui.css?v=ui11"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui14"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui3"></script><script src="ai-plan.js?v=ui2"></script>
-<script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui12"></script>
-<script src="game-ui.js?v=ui14"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui15"></script>
+<script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui13"></script>
+<script src="game-ui.js?v=ui15"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui15"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);

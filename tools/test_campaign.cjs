@@ -82,8 +82,8 @@ function test(){
  fort.res=50;army[generals.indexOf('杜袭')].hp=30;
  const siegeXP=attacker.xp;
  act(attacker,options(attacker).find(x=>x.siege===city));
- assert.equal(attacker.xp,siegeXP+2);
- assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),0);
+ assert.equal(attacker.xp,siegeXP+3);assert.equal(attacker.p,city);assert.equal(attacker.home,city);
+ assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),attacker.hp);
  assert(!result(true));assert.equal(held,0);
  for(let i=1;i<=3;i++){round++;begin(0);const r=result(true);assert(!r);if(i===3)assert(achieved[0].includes("稳守南郑3轮"))}
  assert.equal(result(true),undefined);assert.equal(held,3);

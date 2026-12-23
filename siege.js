@@ -65,7 +65,7 @@ function resolveSiege(u,a){
   for(const {u:guard} of g.parts)if(guard)releaseCommander(guard);
   return
  }
- u.xp+=2;
+ u.xp+=3;
  const former=c.s;
  c.s=u.s;c.pros*=.6+u.poli*.0025;c.reserveOrg=caps[u.s];
  // Resolve ownership first so the fallen city cannot receive the defenders.
@@ -74,5 +74,11 @@ function resolveSiege(u,a){
  c.free=[];c.gov=actingGovernor;c.policyRound=c.buildRound=0;
  resumeRegroup(u.s);
  historyLog.unshift(tag(u)+' 攻占'+place(c.p));
+ // 攻占后若部队就在城下（城的出入口格），直接进城驻守。
+ if(u.hp>0&&u.home==null&&exits.get(c.p)?.includes(u.p)){
+  u.previousCell=u.p;u.p=u.home=c.p;
+  if(c.training!=null)u.train=c.training;
+  if(!isGate(c.p)){c.grain=(c.grain||0)+(u.carriedGrain||0);u.carriedGrain=0}
+ }
  releaseCommander(u)
 }
