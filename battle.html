@@ -68,9 +68,6 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 @media(max-width:680px){.top>span{display:none}#supplyStatus{margin-right:auto;font-size:11px}}
 @media(max-height:560px) and (orientation:landscape){#supplyStatus{background:#17201ef2;padding:3px 6px;border-radius:4px}.top>span{display:block}}
 #ground{font-size:12px;color:#f6dba0;line-height:1.5;margin-bottom:5px;border-bottom:1px solid #766846;padding-bottom:4px}
-#unit.landOnly>*:not(#ground):not(.row),#unit.landOnly #who{display:none}
-#unit.landOnly .row{position:absolute;right:5px;top:5px}
-#unit.landOnly #ground{margin:0;padding:2px 32px 2px 0;min-height:28px;border:0}
 #skills:not(:empty){display:flex;gap:4px;margin-top:5px}#skills button{flex:1;font-size:13px;padding:5px 0}#unit #modes button{font-size:12px}#unit{width:min(250px,96%)}#plan{line-height:1.35} @media(max-height:440px){#unit{padding:5px}#unit #face{width:36px}#plan{font-size:11px}#unit #go{padding:4px}}
 #mini{position:absolute;bottom:5px;right:5px;width:min(24%,168px);border:1px solid #dac98f;cursor:crosshair}
 #layers{background:#253c38;color:#ffe5ab;padding:5px;border-radius:6px}#more{clear:both;font-size:12px;line-height:1.55;color:#e5d8b7}
@@ -105,14 +102,92 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 #attributes div{gap:4px;font-size:13px}
 #unit{left:6px;top:6px;right:auto;bottom:auto}
 @media(max-width:600px){#unit{max-height:46%;width:min(264px,95%)}}
+/* 方案二 · 底部指挥栏：选中部队的指令条停靠在地图下方（不压地图），行动队列叠在地图左上角。 */
+#unit{position:relative;flex:none;display:grid;grid-template-columns:104px minmax(0,1fr) minmax(0,340px);gap:12px;align-items:stretch;width:auto;max-width:none;height:150px;max-height:none;top:auto;left:auto;right:auto;bottom:auto;margin:0;padding:9px 12px;font-size:13px;line-height:1.4;overflow:hidden;border-radius:0;border-width:1px 0 0;box-shadow:inset 0 1px 0 #000a}
+#unit:before,#unit:after{display:none}
+#unit #face{float:none;width:100%;height:100%;margin:0;padding:0;border-width:2px;border-style:solid;border-radius:5px;background-size:cover;background-position:top center;background-repeat:no-repeat;opacity:1}
+#unit .uinfo{min-width:0;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:3px 16px;scrollbar-width:thin}
+#unit .uinfo>*{min-height:auto}
+#unit .row{grid-column:1/3;grid-row:1}
+#unit #meta{grid-column:1;grid-row:2}#unit #more{grid-column:2;grid-row:2}
+#unit .stats{grid-column:1;grid-row:3}#unit #ground{grid-column:2;grid-row:3}
+#unit #experience{grid-column:1;grid-row:4}#unit #warning{grid-column:2;grid-row:4}
+#unit #plan{grid-column:1/3;grid-row:5}
+#unit .row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:28px}
+#unit .row b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#unit .row button{font-size:15px;padding:0 8px;min-height:26px;line-height:1}
+#unit #ground{font-size:12px;color:#f6dba0;margin:0;padding:0;border:0;line-height:1.35}
+#unit .meta{font-size:12px;color:#dcc493}
+#unit .stats{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin:2px 0 0;font-size:12px}
+#unit .stats>div{min-width:0}
+#unit .bar{height:5px;margin:2px 0 0}
+#unit #more{display:flex;justify-content:space-between;gap:6px;margin:3px 0 0;padding:3px 8px;font-size:12px;background:#203c36;border-radius:4px;clear:none}
+#unit #experience{font-size:12px;color:#ebd5ab}
+#unit #warning{font-size:12px;color:#ffac89}
+#unit #plan{font-size:12px;line-height:1.4;padding:0;white-space:pre-line}
+#unit #plan:empty{display:none}
+#unit .ucmd{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 92px;grid-template-rows:auto auto;gap:5px;align-content:center}
+#unit #modes{grid-column:1;grid-row:1;display:grid;gap:4px;margin:0;min-width:0}
+#unit #modes button{min-height:38px;font-size:14px;padding:4px 1px;white-space:nowrap}
+#unit #skills{grid-column:1;grid-row:2;margin:0;min-width:0}
+#unit #skills:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#unit #skills button{font-size:13px;padding:4px 2px}
+#unit #go{grid-column:2;grid-row:1/3;width:auto;height:100%;margin:0;padding:0;font-size:16px}
+#unit #go:disabled{display:block}
+#queue{position:absolute;left:8px;top:8px;z-index:1;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 16px)}
+#queue button{width:34px;height:42px;padding:0;border-radius:3px;overflow:hidden;background:#0b1210;border:1px solid #fff6;box-shadow:0 2px 6px #000a}
+#queue button img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+#queue button.cur{border:2px solid #ffdf86}
+#queue button.done{filter:grayscale(1) brightness(.6)}
+@media(max-width:680px){
+#unit{grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;gap:6px 8px;height:auto;padding:6px 8px 7px;font-size:12px}
+#unit #face{grid-column:1;grid-row:1;width:58px;height:80px}
+#unit .uinfo{grid-column:2;grid-row:1;height:80px;display:flex;flex-direction:column;gap:1px}
+#unit .row b{font-size:14px}
+#unit .row button{font-size:14px;min-height:24px}
+#unit .meta{font-size:11px;line-height:1.3}
+#unit .stats{gap:1px 10px;font-size:11px}
+#unit #more{font-size:11px;padding:1px 5px;margin:0}
+#unit .ucmd{grid-column:1/3;grid-row:2;grid-template-columns:minmax(0,1fr) 84px;align-content:start}
+#unit #modes button{min-height:32px;font-size:13px}
+#unit #skills button{min-height:28px;font-size:12px}
+#unit #go{font-size:14px}
+#queue button{width:28px;height:35px}
+#next{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+#unit{height:76px;grid-template-columns:52px minmax(0,1fr) minmax(0,360px);gap:8px;padding:6px 8px;font-size:12px}
+#unit #face{width:100%;height:100%}
+#unit .uinfo{gap:0 12px}
+#unit .row{min-height:20px}
+#unit .stats{grid-column:1;grid-row:2}#unit #more{grid-column:2;grid-row:2}
+#unit #meta{grid-row:3}#unit #ground{grid-row:3}#unit #experience{grid-row:4}#unit #warning{grid-row:4}
+#unit .row b{font-size:14px}
+#unit .row button{font-size:13px;min-height:22px}
+#unit .meta,#unit #more{font-size:11px;line-height:1.3}
+#unit .stats{font-size:11px;gap:0 10px;margin:0}
+#unit #plan{font-size:11px;line-height:1.3}
+#unit .ucmd{grid-template-columns:minmax(0,1fr) 78px;gap:4px;align-content:center}
+#unit #modes{gap:3px}
+#unit #modes button{min-height:30px;font-size:13px;padding:2px 1px}
+#unit #skills:not(:empty){gap:3px}
+#unit #skills button{min-height:26px;font-size:12px;padding:2px}
+#unit #go{font-size:14px}
+#queue{top:6px;left:6px;gap:3px}
+#queue button{width:28px;height:35px}
+}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
 <main><div class="board">
 <div id="tools"><small id="supplyStatus"></small><select id="layers" aria-label="战场图层"><option>控制区</option><option>敌方 ZOC</option><option>补给线</option><option>统帅光环</option><option>政治光环</option><option>地形</option></select><button id="minus" aria-label="缩小">−</button><button id="plus" aria-label="放大">＋</button><button id="fit">全图</button></div>
 <div id="field"><div id="scroll"><svg id="map" aria-label="汉中之战"></svg></div>
-<canvas id="mini" width="270" height="201" title="点击定位"></canvas><div id="unit" hidden><div id="ground"></div><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div>
-<div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="modes"></div><div id="skills"></div><div id="plan"></div><button id="go">确认行动</button></div></div>
+<div id="queue" aria-label="行动队列"></div>
+<canvas id="mini" width="270" height="201" title="点击定位"></canvas></div>
+<div id="unit" hidden><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button>
+<div class="uinfo"><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div><div id="ground"></div>
+<div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="plan"></div></div>
+<div class="ucmd"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
 <dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出压缩战报</button> <button id="traceJson">导出 JSON</button> <span id="observerControls"><label><input type="checkbox" id="showEnemyPlan" checked> 显示敌军计划</label> <button id="reviewEnemyPlan">重看敌军计划</button></span> <small id="saveStatus"></small></div><details open><summary>战报</summary><div class="row"><select id="logRound" aria-label="轮次"><option value="">全部轮次</option></select><select id="logSide" aria-label="阵营"><option value="">全部阵营</option><option value="0">刘军</option><option value="1">曹军</option></select><select id="logUnit" aria-label="部队"><option value="">全部部队</option></select></div><div id="log"></div></details>
@@ -565,6 +640,20 @@ function tap(i){
  else if(showCard&&i===focusCell){clearSelection();return}
  focusCell=i;showCard=true;paint()
 }
+// 左上角行动队列：己方存活部队的小头像，已行动的变灰，当前选中的加金框。
+function queue(){
+ $('queue').replaceChildren(...living(player).map(u=>{
+  const b=document.createElement('button'),img=document.createElement('img');
+  b.className=(u.used?'done':'')+(u===selected?' cur':'');
+  b.title=generals[u.id]+(u.used?'（本轮已行动）':'');
+  b.setAttribute('aria-label',b.title);
+  b.disabled=busy||finished||!!deployment;
+  img.src='assets/portraits/'+generals[u.id]+'.jpg';img.alt='';
+  b.append(img);
+  b.onclick=()=>{choose(u.id);showCard=true;paint();center(selected.p)};
+  return b
+ }))
+}
 function group(id,items,index,fn){
  const el=$(id);el.replaceChildren();
  items.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.className=i===index?'on':'';b.disabled=busy||finished;b.onclick=()=>fn(i);el.append(b)})
@@ -651,37 +740,6 @@ $('face').onclick=()=>{
  const info=proposal?selected:at(focusCell)||selected;if(!info)return;
  showOfficer(generals[info.id],info)
 };
-{
- const card=$('unit'),handle=card.querySelector('.row');
- let drag=null;
- const key='battle.unitPosition';
- function position(left,top){
-  const parent=card.offsetParent;
-  if(!parent)return;
-  card.style.left=Math.max(0,Math.min(parent.clientWidth-card.offsetWidth,left))+'px';
-  card.style.top=Math.max(0,Math.min(parent.clientHeight-card.offsetHeight,top))+'px'
- }
- try{
-  const saved=JSON.parse(localStorage.getItem(key));
-  if(saved?.length===2&&saved.every(Number.isFinite)){
-   card.style.left=saved[0]+'px';card.style.top=saved[1]+'px'
-  }
- }catch{}
- new ResizeObserver(()=>{if(card.style.left)position(card.offsetLeft,card.offsetTop)}).observe(card);
- handle.onpointerdown=e=>{
-  if(e.target.closest('button')||e.button!==0)return;
-  drag={x:e.clientX,y:e.clientY,left:card.offsetLeft,top:card.offsetTop};
-  handle.setPointerCapture(e.pointerId)
- };
- handle.onpointermove=e=>{
-  if(!drag)return;
-  position(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)
- };
- handle.onlostpointercapture=()=>{
-  drag=null;
-  try{localStorage.setItem(key,JSON.stringify([card.offsetLeft,card.offsetTop]))}catch{}
- }
-}
 function comparison(u,v){
  const row=(a,b)=>{
   const t=fieldStats(a,b);
@@ -721,17 +779,19 @@ function paint(){
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished||!!deployment;$('reset').disabled=busy&&!finished;
  for(const id of ['fit','plus','minus','layers'])$(id).disabled=busy;
  $('next').disabled=busy||finished||!!deployment||!living(player).some(a=>!a.used);
+ queue();
  if($('sheet').open)globalThis.paintBattleLog?.();
 
  $('hint').textContent=deployment?generals[deployment.u.id]+' · 从城关出发，点选目的地':finished?historyLog[0]:busy?'行动中…':!living(player).length?'点内政出征':'';
  if(!u){
-  $('unit').classList.add('landOnly');
-  $('ground').textContent=(locations[focusCell]?locations[focusCell]+' · ':'')+land[focusCell]+terrainInfo(focusCell);
+  // 无选中部队时，地形信息并入底部一行（#inspect），不再弹出卡片。
+  const terrain=(locations[focusCell]?locations[focusCell]+' · ':'')+land[focusCell]+terrainInfo(focusCell);
+  $('unit').hidden=true;
+  $('inspect').textContent=terrain+(pass(focusCell)?'　'+(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1]):'');
   return
  }
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];
  $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':(pass(i)?(locations[i]?locations[i]+' · ':'')+land[i]+' 行军 '+tile[0][u.k]+terrainInfo(i,u.k):place(i)+' · 不可通行');
- $('unit').classList.toggle('landOnly',!deployment&&!at(i)&&!proposal);
  const st=fieldStats(info);
 
  $('experience').innerHTML=xpMeter(info);

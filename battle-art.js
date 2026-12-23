@@ -68,29 +68,31 @@ function terrainTile(t,i,v){
  if(v===2&&[1,3].includes(n))icon+=use('pine',-17,-7,.7)+use('pine',16,10,.8);
  return tileShape(c,'#fffae321')+icon
 }
+// 部队牌：透明底，只有文字描边、势力色圆点（内写兵种）和一条组织度细条，几支部队挤在一起时遮挡最少。
+// 攻防数值不在牌上显示，见底部指挥栏。
 function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null){
- const team=c==='#b3241d'?'shu':'wei',flag=team==='shu'?'#912f24':'#243f61';
- const formationArt=v===3
-  ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
-  : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
- return `<g text-anchor="middle" font-weight="bold">
-  ${formationArt}
-  ${unit?.delegation?textAt(-23,21,'委',11,'#56aaff'):''}
-  ${hungry?textAt(7,22,hungry==='缺'?'缺':'断',11,hungry==='缺'?'#ffe076':'#ff8066'):''}
-  <g transform="translate(${rightEdge?-29:-17} -41) scale(.9 1)" class="plaque">
-   <rect width="75" height="44" fill="url(#plaque)" rx="2" stroke="${typeof selected!=='undefined'&&unit===selected?'#ffdf86':'none'}" stroke-width="2"/>
-   <path d="M0 0H75V12H0Z" fill="${flag}" opacity=".72"/>
-   ${ready?'<rect width="12" height="12" fill="#16733e"/><text x="6" y="10" font-size="10" fill="#fff">未</text>':''}
-   ${textAt(28,10,name,10)}${textAt(52,10,'Lv'+lv,8,'#ffdf95')}${textAt(69,10,['步','骑','弓'][k],9)}
-   <image href="assets/portraits/${name}.jpg" x="1" y="13" width="23" height="29" preserveAspectRatio="xMidYMin slice"/>
-   <rect x="1" y="13" width="23" height="29" fill="none" stroke="#e4d4b1"/>
-   ${textAt(49,22,hp,8)}
-   ${unit?`<rect x="27" y="27" width="46" height="3" fill="#14382f"/><rect x="27" y="27" width="${46*Math.max(0,Math.min(1,org/unit.cap||0))}" height="3" fill="#4fe38e"/><rect x="48" y="11" width="26" height="2" fill="#352b1d"/><rect x="48" y="11" width="${26*(unit.xp-lv*(lv-1)/2)/lv}" height="2" fill="#fadc81"/>`:''}
-   <path fill="#ffae86" d="M33 35l2-2-1-1 1-1 1 1 3-3h2v2l-4 3 1 1-1 1-1-1-2 1z"/>
-   <path fill="#aee2ff" d="M34 37l3-1 3 1v2q0 2-3 4-3-2-3-4z"/>
-   ${textAt(54,35,stats.atk.toFixed(2),7,'#ffae86')}${textAt(54,42,stats.def.toFixed(2),7,'#aee2ff')}
-  </g>
- </g>`
+  const team=c==='#b3241d'?'shu':'wei',dot=team==='shu'?'#c8402e':'#3f72b8';
+  const formationArt=v===3
+   ? `<image href="assets/field/${team}${k}.png" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
+   : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
+  const half=[...name].length*5.5;   // 11px 字宽，名字居中，半宽按字数估算
+  const selectedUnit=typeof selected!=='undefined'&&unit&&unit===selected;
+  const tag=(x,label,fill,ink)=>`<rect x="${x}" y="-42" width="10" height="10" rx="2" fill="${fill}" stroke="#1d130c" stroke-width=".8"/><text x="${x+5}" y="-34" font-size="8" font-weight="bold" fill="${ink}" text-anchor="middle">${label}</text>`;
+  const tags=(ready?tag(half+3,'未','#16733e','#fff'):'')+(hungry?tag(half+3+(ready?12:0),hungry,hungry==='缺'?'#7a5a10':'#6d1b13',hungry==='缺'?'#ffe076':'#ffb0a0'):'');
+  const bar=unit?`<rect x="-22" y="-13" width="44" height="3" fill="#0009" stroke="#1d130c" stroke-width=".6"/><rect x="-22" y="-13" width="${44*Math.max(0,Math.min(1,org/(unit.cap||1)))}" height="3" fill="#50d986"/>`:'';
+  return `<g text-anchor="middle" font-weight="bold">
+   ${formationArt}
+   ${unit?.delegation?textAt(-23,21,'委',11,'#56aaff'):''}
+   <g class="plaque">
+    ${selectedUnit?'<rect x="-33" y="-45" width="66" height="36" rx="4" fill="none" stroke="#ffdf86" stroke-width="1.6"/>':''}
+    <circle cx="${-half-8}" cy="-37" r="5.5" fill="${dot}" stroke="#1d130c" stroke-width=".9"/>
+    <text x="${-half-8}" y="-34" font-size="7.5" fill="#fff" text-anchor="middle">${['步','骑','弓'][k]}</text>
+    ${textAt(0,-34,name,11)}
+    ${textAt(0,-21,hp+' · Lv'+lv,10,'#fff2cb')}
+    ${bar}
+   </g>
+   ${tags}
+  </g>`
 }
 function soldiers(k,c,v){
  const horse=k===1?'M-8 0L5 -1 7 -8 12 -5 12 -2 9 -3 7 4 9 10 6 10 3 5 -4 5 -6 10 -9 10 -7 4 -11 6Z':'M-3 2H3L5 9H2L0 5 -2 9H-5Z';
