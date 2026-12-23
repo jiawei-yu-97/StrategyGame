@@ -124,7 +124,8 @@ function openCity(p,tab=0,keep=false){
  if(enemyCity){add(tabs,'strong',c.s<0?'无主 · 可派兵占领':'敌方 · 仅供查看');button(tabs,'武将',()=>openCity(p,3),false,tab===3?'on':'');if(!gate)button(tabs,'建筑',()=>openCity(p,2),false,tab===2?'on':'')}
  else (campaign&&!gate?[['驻军',0],['政策',1],['营建',2],['武将',3]]:[['驻军',0],['武将',3]]).forEach(([s,i])=>button(tabs,s,()=>openCity(p,i),false,i===tab?'on':''));
  const body=add(main,'div','','courtBody');
- if(grainForecast){
+ // The grain block belongs to 政策 when that tab exists; otherwise (battle mode) to 驻军.
+ if(grainForecast&&(tab===1||!(campaign&&!gate)&&tab===0)){
   const r=grainForecast.cities.get(c.p), actual=c.grainReport;
   const fmt=n=>Math.round(n).toLocaleString();
   const panel=add(body,'div','','grainPanel');

@@ -24,3 +24,6 @@ dialog::backdrop{background:#0d0705b8}
 #setup select{background:#f1e6cc;color:#2a1712;border:1px solid var(--brass)}
 #launch{background:linear-gradient(#e8c985,#b08a45);color:#24130c;border:1px solid #f3dca2;font-weight:700}
 .gold{background:linear-gradient(#e8c985,#b08a45);color:#24130c;border:1px solid #f3dca2;font-weight:700}
+/* Remaining teal on the battle toolbar (2026-12-23) */
+#tools{background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px!important;border-bottom:1px solid var(--brass)}
+#layers,#court select{background:#1d100c!important;color:var(--ink);border:1px solid var(--brass)}
