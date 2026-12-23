@@ -189,7 +189,7 @@ def center_crop_34(img):
 
 def gen_image(asset, prompt, ref=None):
     """One gen.py call. Returns the output path, or None when gen.py reports FAILED."""
-    cmd = [sys.executable, GEN, asset, prompt, "--aspect", "3:4"]
+    cmd = [sys.executable, GEN, asset, prompt, "--aspect", "3:4", "--res", "1K"]
     if ref:
         cmd += ["--ref", ref]
     r = subprocess.run(cmd, capture_output=True, text=True)
