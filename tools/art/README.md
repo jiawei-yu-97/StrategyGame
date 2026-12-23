@@ -70,6 +70,10 @@ Cost. A full render is 20 image calls, about $2.02. An edit that touches 2 tiles
 
 Production files. `maps/qinchuan-10km-v2.webp` and `.js` are the game's copies; test renders go to a temp path with `--out`. The previous files are in `ArtAssets/production-v0.4/`.
 
+### Regional terrain proposals (2026-12-22, built by the main session)
+
+`python3 tools/art/region_terrain.py <outdir> [region ids]` draws the six land types from geographic features only, without the existing painting. A synthetic layout puts 水域, 平原, 林地, 丘陵, 山地 and 险峰 next to each other with a river from the peaks to the lake. Each type gets its own synthetic relief (flat plain with field patches, flat forest with crowns, small rounded hills, branching ridged mountains from multi-octave ridged noise, higher and sharper peaks with snow). The shaded base is the only reference for one edit call per region (`gen.py`, gemini-3.1-flash-image, $0.101), with the region text from `regions.json`; the labels are drawn at the layout's zone centres, so they match the painting. Output and overview: `ArtAssets/L3A-dev/region-v2/` (9 regions, 11 calls). The first attempt by a worker (`region_sheet.py`, `region-proposals/`) used the L3 keyframe as a reference; the model copied its composition, buildings and interface, so it is superseded.
+
 ## Sprites and textures
 
 `python3 tools/art/sprites.py gen` generates every item in `ITEMS` that has no raw file yet; `python3 tools/art/sprites.py install` writes them into `assets/`. Each sprite prompt uses two references: the old sprite (subject, camera angle, framing) and the L3 keyframe (style). Sprites are drawn on flat magenta, keyed to alpha, and fitted into the old file's canvas and content box, bottom-centre aligned, so the drawing offsets in `battle-art.js` stay valid.
