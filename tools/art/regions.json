@@ -1,229 +1,299 @@
 {
-  "classes": {
-    "plain": {
-      "zh": "平原",
-      "en": "flat plain",
-      "colour_name": "yellow",
-      "rgb": [240, 226, 110],
-      "description": "no relief at all; field patchwork or grassland; almost no shadow; light ochre and yellow-green."
-    },
-    "forest": {
-      "zh": "林地",
-      "en": "forest",
-      "colour_name": "dark green",
-      "rgb": [20, 96, 40],
-      "description": "flat or gently rolling land fully covered by a continuous tree canopy; individual tree crowns visible and clustered; dark green; region-specific trees."
-    },
-    "hills": {
-      "zh": "丘陵",
-      "en": "hills",
-      "colour_name": "olive",
-      "rgb": [170, 196, 70],
-      "description": "low, small, rounded hills close together; soft short shadows; mostly grass, scrub or terraced fields; lighter colours, yellow-green and tan."
-    },
-    "mountains": {
-      "zh": "山地",
-      "en": "mountains",
-      "colour_name": "brown",
-      "rgb": [120, 72, 40],
-      "description": "large massifs with long continuous ridges and deep valleys; forested slopes; strong shadows; dark."
-    },
-    "peaks": {
-      "zh": "险峰",
-      "en": "sheer peaks",
-      "colour_name": "grey",
-      "rgb": [150, 150, 160],
-      "description": "bare rock, vertical cliffs, sharp spires and knife-edge ridges; grey to pale stone; snow on the highest tops; the strongest shadows; almost no vegetation."
-    },
-    "water": {
-      "zh": "水域",
-      "en": "water (lake and river)",
-      "colour_name": "blue",
-      "rgb": [46, 126, 200],
-      "description": "calm lake and river water with natural irregular shorelines; blue-green to grey-teal with soft reflections."
-    }
+ "classes": {
+  "plain": {
+   "zh": "平原",
+   "en": "flat plain",
+   "colour_name": "yellow",
+   "rgb": [
+    240,
+    226,
+    110
+   ],
+   "description": "no relief at all; field patchwork or grassland; almost no shadow; light ochre and yellow-green."
   },
-  "layout_key_order": ["plain", "forest", "hills", "mountains", "peaks", "water"],
-  "layout_positions": "Where each zone sits in the layout: grey peaks fill the top-left and most of the top edge; brown mountains fill the west edge and the top-right corner; olive hills sit in the upper centre and the lower-left; dark green forest sits in the centre, the right edge and the lower-left corner; yellow plain fills the lower centre and the centre-right; the blue lake sits in the lower right; one river runs from the top-left peaks south-east through the valleys into the lake.",
-  "no_ui_rule": "This is a painting of terrain only, not a game screenshot: no user interface, no HUD, no top bar, no portrait, no panels, no cards, no minimap, no frame, no unit tokens, no buildings, no roads, no numbers and no characters of any language. Reference image 3 is for painting style only: do not copy its interface, sprites or icons.",
-  "regions": [
-    {
-      "id": "guanzhong",
-      "zh": "关中·渭河平原",
-      "en": "Guanzhong basin, Wei River plain (Shaanxi)",
-      "summary": "Loess-covered Wei River plain: yellow-brown dry soil, river terraces 50 to 100 m above the channel, loess tablelands and gullies at the edges, Qinling mountains to the south.",
-      "classes": {
-        "plain": "flat river terraces and irrigated fields: a patchwork of wheat and maize plots in pale yellow-brown and ochre, almost no shadow, a few poplar windbreak lines.",
-        "forest": "dense tree canopy on flat ground: poplar and locust windbreak groves and orchards, dark green clustered crowns, individual crowns visible; little natural forest here.",
-        "hills": "loess hills and gullies: low rounded loess hills (yuan and mao) close together, pale yellow-brown, short soft shadows, scrub and terraced fields on the slopes.",
-        "mountains": "Qinling foothill massif: dark forested slopes of pine and deciduous oak, long ridges, deep valleys, strong shadows.",
-        "peaks": "bare grey granite and rock spires on the Qinling crest, sheer cliffs and sharp ridges, snow only on the highest tops, almost no vegetation, the deepest shadows.",
-        "water": "Wei River: wide, muddy yellow-brown channel with low loess banks and sandbars, calm and silty."
-      },
-      "sources": [
-        "https://www.britannica.com/place/Loess-Plateau (loess cover, plateau relief)",
-        "https://www.mdpi.com/2073-445X/11/8/1269 (Guanzhong plain terraces, Wei River, Qinling boundary)",
-        "https://www.nature.com/articles/s41597-024-04027-z (loess hills, gullies and tablelands)"
-      ]
-    },
-    {
-      "id": "qinba",
-      "zh": "秦巴山地",
-      "en": "Qinling and Daba mountains",
-      "summary": "Qinling and Daba mountains: deep gorges and long forested ridges, deciduous broadleaf and pine forest on the north side, evergreen broadleaf and mixed forest on the south side, Han River valley and Hanzhong basin.",
-      "classes": {
-        "plain": "narrow valley floors and the Hanzhong basin: small flat paddy and dry-field patchwork, yellow-green, almost no shadow.",
-        "forest": "continuous canopy of deciduous oak, birch and pine on the north slopes, and evergreen broadleaf chestnut and Cyclobalanopsis on the south slopes: dark mixed green, clustered crowns, individual crowns visible.",
-        "hills": "low forested-to-scrub hills at the basin edge: small rounded hills close together, lighter green and tan scrub and terraced fields, short shadows.",
-        "mountains": "Qinling-Daba massifs with deep gorges: long continuous ridges, steep slopes of dark green conifer and deciduous forest, V-shaped valleys, strong shadows.",
-        "peaks": "Qinling high crest: bare grey granite spires and knife-edge ridges, sheer cliffs, snow on the highest tops, almost no vegetation, the strongest shadows.",
-        "water": "Han River in narrow gorges: clear green-blue water with rapids, and a calm lake with a natural shoreline."
-      },
-      "sources": [
-        "https://www.geogsci.com/EN/10.1007/s11442-020-1747-2 (north to south belt change: deciduous broadleaf to evergreen broadleaf; dominant belts)",
-        "https://www.mdpi.com/2073-445X/10/11/1124 (north slope deciduous broadleaved forest, south slope evergreen-deciduous mixed forest, Daba evergreen broadleaf)",
-        "https://www.oneearth.org/ecoregions/qin-ling-mountains-deciduous-forests (Quercus, Abies fargesii, Larix, rhododendron scrub, Pinus armandii)",
-        "https://www.britannica.com/place/Han-River-Shaanxi-and-Hubei-provinces-China (Han River cuts deep gorges below Ankang)"
-      ]
-    },
-    {
-      "id": "sichuan",
-      "zh": "四川盆地",
-      "en": "Sichuan Basin",
-      "summary": "Sichuan Basin: humid and misty, red and purple sandstone with purple soil, paddy terraces, square hills and ridge-and-valley country, evergreen broadleaf forest and bamboo groves, mountains around the rim.",
-      "classes": {
-        "plain": "Chengdu plain: flat paddy fields in bright green and yellow-green, divided by dikes and canals, almost no shadow.",
-        "forest": "subtropical evergreen broadleaf forest and bamboo groves: dense dark glossy green canopy, clustered crowns, bamboo clumps visible.",
-        "hills": "red basin hills: low rounded red-purple sandstone hills close together, terraced paddy and citrus slopes, lighter colours, soft short shadows.",
-        "mountains": "basin-rim mountains: dark forested massifs with long ridges and deep valleys, evergreen broadleaf forest and conifers, strong shadows.",
-        "peaks": "western Sichuan high peaks: bare grey rock spires and cliffs, snow on the highest tops, almost no vegetation, the strongest shadows.",
-        "water": "Yangtze tributary: wide muddy-green river with sandbars and a calm reservoir with natural shorelines."
-      },
-      "sources": [
-        "https://igsnrr.cas.cn/cbkx/kpyd/dlzs/land/202009/t20200910_5692556.html (red sandstone, purple soil, humid climate, fog)",
-        "https://www.oneearth.org/ecoregions/sichuan-basin-evergreen-broadleaf-forests (evergreen broadleaf forest, bamboo, ridges in the east)",
-        "https://en.wikipedia.org/wiki/Sichuan_Basin (red basin, remnant forest on hills)",
-        "https://www.cnpc.com.cn/en/xhtml/pdf/21-Sichuan%20Basin.pdf (purple soils, paddy and terraces)"
-      ]
-    },
-    {
-      "id": "zhongyuan",
-      "zh": "中原·华北平原",
-      "en": "North China Plain and the Yellow River",
-      "summary": "North China Plain: very flat wheat and cotton land, braided sandy Yellow River channels above the plain, windbreak poplars, Taihang foothills to the west.",
-      "classes": {
-        "plain": "flat wheat and cotton fields: a grid of large plots in pale yellow-green and ochre, dirt roads, almost no shadow; the flattest class.",
-        "forest": "windbreak poplar and locust groves: dense rows and clusters of dark green poplar crowns over flat land, individual crowns visible.",
-        "hills": "low hills at the plain edge (Taihang and Shandong foothills): rounded hills close together, grass, orchards and terraced fields, pale green-tan, short shadows.",
-        "mountains": "Taihang massif: dark forested ridges and deep valleys of oak and pine, strong shadows.",
-        "peaks": "Taihang crest: bare grey rock cliffs and spires, sharp ridges, snow on the highest tops, almost no vegetation, the strongest shadows.",
-        "water": "Yellow River: wide braided channels with pale sandy bars and muddy yellow water; a shallow lake with a reed-fringed shore."
-      },
-      "sources": [
-        "https://www.britannica.com/place/North-China-Plain (flat alluvial plain; wheat, cotton; flooding)",
-        "https://www.britannica.com/place/How-did-the-Huang-He-and-other-rivers-form-the-North-China-Plain (elevated river beds, below 50 m)",
-        "https://kids.britannica.com/students/article/Huang-He/110535 (braided distributary channels in the lower basin)",
-        "https://www.britannica.com/place/Yellow-River (silt-laden lower reaches)"
-      ]
-    },
-    {
-      "id": "jiangnan",
-      "zh": "江南·长江中下游",
-      "en": "Jiangnan, middle and lower Yangtze",
-      "summary": "Middle and lower Yangtze and Jiangnan: many lakes (Poyang, Dongting, Taihu), dense waterways, rice paddies, red-earth low hills, bamboo groves, mountain massifs in Jiangxi and Anhui.",
-      "classes": {
-        "plain": "paddy field plain: bright green paddy patchwork with dikes, canals and farm villages, almost no shadow.",
-        "forest": "bamboo and camphor groves: dense dark green clustered canopy on hill slopes, individual crowns visible.",
-        "hills": "low red-earth hills: small rounded hills close together, tea gardens, terraced paddies and scrub, light yellow-green and red-tan, soft short shadows.",
-        "mountains": "Jiangxi and Anhui mountain massifs: long continuous forested ridges, deep valleys, dark green, strong shadows.",
-        "peaks": "granite peaks of the Huangshan type: bare grey stone pillars and sheer cliffs, sharp spires, almost no vegetation, the strongest shadows.",
-        "water": "broad lake (Poyang or Taihu type) and dense river network: calm blue-green water with reflections and natural shorelines."
-      },
-      "sources": [
-        "https://igsnrr.cas.cn/cbkx/kpyd/zgdl/cndm/202009/t20200910_5692359.html (middle and lower Yangtze plain; paddy, dense waterways, freshwater lake group)",
-        "https://www.britannica.com/place/Yangtze-Plain (lakes Dongting, Poyang, Hong; rivers, canals and lakes; hillside terraces)",
-        "https://unesdoc.unesco.org/ark:/48223/pf0000382789 (Dongting and Poyang as lakes of the middle reaches)"
-      ]
-    },
-    {
-      "id": "jingxiang",
-      "zh": "荆襄·汉水",
-      "en": "Jingxiang and the Han River valley (Hubei)",
-      "summary": "Han River valley and Jianghan lowland: flat land with shallow lakes and meandering Han River channels, low hills in the northwest, Wudang and Shennongjia massifs on the rim.",
-      "classes": {
-        "plain": "Jianghan lowland fields: flat paddy, cotton and rapeseed plots with dense ditches, pale green and ochre, almost no shadow.",
-        "forest": "woodlots and bamboo clumps: dark green clustered canopy on the valley edge and hill slopes, individual crowns visible.",
-        "hills": "low hills of the northwest: small rounded hills close together, grass and terraced scrub, light tan and olive, soft short shadows.",
-        "mountains": "Wudang and Shennongjia massifs: dark forested massif with long ridges and deep valleys, strong shadows.",
-        "peaks": "Shennongjia crest: bare grey rock spires and cliffs, snow only on the highest tops, almost no vegetation, strong shadows.",
-        "water": "Han River and Jianghan lakes: wide calm river with sandbars, many shallow lakes with irregular shorelines."
-      },
-      "sources": [
-        "https://www.mdpi.com/2073-4441/15/16/2952 (Jianghan Plain: low hills in the northwest, lowland centre 20 to 30 m, 'big flat but small uneven')",
-        "https://www.britannica.com/place/Hubei (shallow lakes along the Yangtze and Han; mountains on three sides)",
-        "https://en.chinanetz.info/provinces/hubei (Shennongjia forested massif; Wudang; Jianghan Plain lakes)",
-        "https://www.britannica.com/place/Han-River-Shaanxi-and-Hubei-provinces-China (Han meanders and lake dispersal in the lower course)"
-      ]
-    },
-    {
-      "id": "xibei",
-      "zh": "西北·陇右河西",
-      "en": "Hexi Corridor and Longyou (Gansu, Qilian)",
-      "summary": "Hexi Corridor and Longyou: dry gobi and steppe, oasis poplars and willows along irrigation ditches, Qilian snow ranges with glaciers and spruce forest on the slopes, bare desert ranges.",
-      "classes": {
-        "plain": "gobi and oasis flat: pale yellow gravel gobi with sparse steppe grass, and irrigated oasis fields in green and ochre; almost no shadow.",
-        "forest": "oasis poplar stands and Qinghai spruce belts: dense dark green clustered crowns along ditches and on shaded slopes, individual crowns visible.",
-        "hills": "steppe knolls and grassland hills: rounded tan hills close together, steppe grass and scrub, light ochre, soft short shadows.",
-        "mountains": "Qilian massif: dark grey-green spruce-forested and alpine meadow slopes, long ridges and deep valleys, strong shadows.",
-        "peaks": "Qilian and Altun crest: bare grey and dark rock spires and cliffs, snow and glaciers on the highest tops, almost no vegetation, the strongest shadows.",
-        "water": "glacier-fed river in a pale gravel bed: turquoise water, and a small lake with bare shores."
-      },
-      "sources": [
-        "https://www.britannica.com/place/Qilian-Mountains (glaciers, peaks above 4000 m, snow tops, Hexi Corridor boundary)",
-        "https://www.britannica.com/place/What-landforms-are-found-in-the-Hexi-Corridor-of-Gansu (flat barren corridor floor; willows and poplars along roads and ditches)",
-        "https://fdi.mofcom.gov.cn/resource/pdf/2020/03/01/a8c8d5d801f54b648440f359dc119e7d.pdf (Gansu overview: Hexi gobi oasis; Qilian forest, meadow and snow zones)",
-        "https://en.chinanetz.info/provinces/gansu/nature/qilian-mountains (Qilian ranges, glaciers feeding Heihe, Shiyang and Shule)"
-      ]
-    },
-    {
-      "id": "nanzhong",
-      "zh": "南中·云贵",
-      "en": "Yunnan-Guizhou plateau (karst)",
-      "summary": "Yunnan-Guizhou plateau: karst fenglin tower peaks, fengcong cone hills, shilin stone forest, red plateau, subtropical evergreen forest and monsoon jungle in deep valleys.",
-      "classes": {
-        "plain": "karst valley floors and paddy basins: flat yellow-green paddy and maize patches between limestone, almost no shadow.",
-        "forest": "subtropical evergreen forest and jungle valleys: dense dark green canopy with clustered crowns, individual crowns visible; bamboo and banana in the valleys.",
-        "hills": "fengcong cone hills: small round cone-shaped karst hills close together, grass and scrub, light yellow-green, soft short shadows.",
-        "mountains": "plateau massifs with deep gorges: dark evergreen forest on long ridges and steep valleys, strong shadows.",
-        "peaks": "fenglin tower karst and shilin stone forest: bare grey limestone towers and knife-edge ridges, sharp spires, almost no vegetation, the strongest shadows.",
-        "water": "plateau lake and river gorge: calm lake with natural shorelines and green river water in a canyon."
-      },
-      "sources": [
-        "https://whc.unesco.org/en/list/1248 (South China Karst: tower, pinnacle and cone karst; plateau averaging 2100 m)",
-        "https://www.wanfenglin.cn/ (Wanfenglin: conical peaks, valley peak forest, knife-shaped stone peaks)",
-        "http://whc.unesco.org/uploads/nominations/1248bis.pdf (fengcong and fenglin landform definitions)",
-        "https://www.britannica.com/place/Yunnan-Guizhou-Plateau (rolling uplands, folded ranges, gorges; bare limestone on slopes)",
-        "https://iugs-geoheritage.org/geoheritage_sites/shilin-karst (Shilin pinnacle karst, red Paleogene sandstone cover)"
-      ]
-    },
-    {
-      "id": "youyan",
-      "zh": "幽燕·辽东",
-      "en": "Yanshan and Liaodong (northern China)",
-      "summary": "Yanshan and Liaodong: cold mixed forest of oak and pine, rounded grassy hills of the Bashang plateau at the steppe edge, rocky mountains with the Great Wall on the crests, Liao River plain.",
-      "classes": {
-        "plain": "Hebei and Liao River plain: flat maize and wheat fields in tan and yellow-green, almost no shadow; steppe grassland to the north.",
-        "forest": "mixed conifer and oak forest: dense dark green canopy of Mongolian oak and pine, clustered crowns visible, cold-climate forest.",
-        "hills": "Bashang plateau and low Yanshan hills: rounded grassland knolls close together, steppe grass and scrub, light green-tan, soft short shadows.",
-        "mountains": "Yanshan massifs: long dark forested ridges of oak and pine, deep valleys, strong shadows; rocky outcrops along the crests.",
-        "peaks": "rocky peaks of the Yanshan crest: bare grey rock spires and cliffs, snow on the highest tops in winter, almost no vegetation, the strongest shadows.",
-        "water": "reservoir and river in a rocky valley: calm blue water with natural shorelines, and a coastal-lagoon style lake."
-      },
-      "sources": [
-        "https://www.britannica.com/place/How-do-the-Yan-Mountains-shape-northern-Hebei (rounded hills, peaks near 1500 m, Great Wall on the crests)",
-        "http://www.igsnrr.ac.cn/cbkx/kpyd/zgdl/cndm/202009/t20200910_5692377.html (Yanshan 500 to 1500 m, Mongolian oak forest, pine, mixed forest bands)",
-        "https://www.dili360.com/cng/article/p54dc6bd429cbf86.htm (Bashang plateau: low undulating slopes, broken woods and meadow)"
-      ]
-    }
+  "forest": {
+   "zh": "林地",
+   "en": "forest",
+   "colour_name": "dark green",
+   "rgb": [
+    20,
+    96,
+    40
+   ],
+   "description": "flat or gently rolling land fully covered by a continuous tree canopy; individual tree crowns visible and clustered; dark green; region-specific trees."
+  },
+  "hills": {
+   "zh": "丘陵",
+   "en": "hills",
+   "colour_name": "olive",
+   "rgb": [
+    170,
+    196,
+    70
+   ],
+   "description": "low, small, rounded hills close together; soft short shadows; mostly grass, scrub or terraced fields; lighter colours, yellow-green and tan."
+  },
+  "mountains": {
+   "zh": "山地",
+   "en": "mountains",
+   "colour_name": "brown",
+   "rgb": [
+    120,
+    72,
+    40
+   ],
+   "description": "large massifs with long continuous ridges and deep valleys; forested slopes; strong shadows; dark."
+  },
+  "peaks": {
+   "zh": "险峰",
+   "en": "sheer peaks",
+   "colour_name": "grey",
+   "rgb": [
+    150,
+    150,
+    160
+   ],
+   "description": "bare rock, vertical cliffs, sharp spires and knife-edge ridges; grey to pale stone; snow on the highest tops; the strongest shadows; almost no vegetation."
+  },
+  "water": {
+   "zh": "水域",
+   "en": "water (lake and river)",
+   "colour_name": "blue",
+   "rgb": [
+    46,
+    126,
+    200
+   ],
+   "description": "calm lake and river water with natural irregular shorelines; blue-green to grey-teal with soft reflections."
+  }
+ },
+ "layout_key_order": [
+  "plain",
+  "forest",
+  "hills",
+  "mountains",
+  "peaks",
+  "water"
+ ],
+ "layout_positions": "Where each zone sits in the layout: grey peaks fill the top-left and most of the top edge; brown mountains fill the west edge and the top-right corner; olive hills sit in the upper centre and the lower-left; dark green forest sits in the centre, the right edge and the lower-left corner; yellow plain fills the lower centre and the centre-right; the blue lake sits in the lower right; one river runs from the top-left peaks south-east through the valleys into the lake.",
+ "no_ui_rule": "This is a painting of terrain only, not a game screenshot: no user interface, no HUD, no top bar, no portrait, no panels, no cards, no minimap, no frame, no unit tokens, no buildings, no roads, no numbers and no characters of any language. Reference image 3 is for painting style only: do not copy its interface, sprites or icons.",
+ "regions": [
+  {
+   "id": "guanzhong",
+   "zh": "关中·渭河平原",
+   "en": "Guanzhong basin, Wei River plain (Shaanxi)",
+   "summary": "Loess-covered Wei River plain: yellow-brown dry soil, river terraces 50 to 100 m above the channel, loess tablelands and gullies at the edges, Qinling mountains to the south.",
+   "classes": {
+    "plain": "flat river terraces and irrigated fields: a patchwork of wheat and maize plots in pale yellow-brown and ochre, almost no shadow, a few poplar windbreak lines.",
+    "forest": "dense tree canopy on flat ground: poplar and locust windbreak groves and orchards, dark green clustered crowns, individual crowns visible; little natural forest here.",
+    "hills": "loess hills and gullies: low rounded loess hills (yuan and mao) close together, pale yellow-brown, short soft shadows, scrub and terraced fields on the slopes.",
+    "mountains": "Qinling foothill massif: dark forested slopes of pine and deciduous oak, long ridges, deep valleys, strong shadows.",
+    "peaks": "bare grey granite and rock spires on the Qinling crest, sheer cliffs and sharp ridges, snow only on the highest tops, almost no vegetation, the deepest shadows.",
+    "water": "Wei River: wide, muddy yellow-brown channel with low loess banks and sandbars, calm and silty."
+   },
+   "sources": [
+    "https://www.britannica.com/place/Loess-Plateau (loess cover, plateau relief)",
+    "https://www.mdpi.com/2073-445X/11/8/1269 (Guanzhong plain terraces, Wei River, Qinling boundary)",
+    "https://www.nature.com/articles/s41597-024-04027-z (loess hills, gullies and tablelands)"
+   ]
+  },
+  {
+   "id": "qinba",
+   "zh": "秦巴山地",
+   "en": "Qinling and Daba mountains",
+   "summary": "Qinling and Daba mountains: deep gorges and long forested ridges, deciduous broadleaf and pine forest on the north side, evergreen broadleaf and mixed forest on the south side, Han River valley and Hanzhong basin.",
+   "classes": {
+    "plain": "narrow valley floors and the Hanzhong basin: small flat paddy and dry-field patchwork, yellow-green, almost no shadow.",
+    "forest": "continuous canopy of deciduous oak, birch and pine on the north slopes, and evergreen broadleaf chestnut and Cyclobalanopsis on the south slopes: dark mixed green, clustered crowns, individual crowns visible.",
+    "hills": "low forested-to-scrub hills at the basin edge: small rounded hills close together, lighter green and tan scrub and terraced fields, short shadows.",
+    "mountains": "Qinling-Daba massifs with deep gorges: long continuous ridges, steep slopes of dark green conifer and deciduous forest, V-shaped valleys, strong shadows.",
+    "peaks": "Qinling high crest: bare grey granite spires and knife-edge ridges, sheer cliffs, snow on the highest tops, almost no vegetation, the strongest shadows.",
+    "water": "Han River in narrow gorges: clear green-blue water with rapids, and a calm lake with a natural shoreline."
+   },
+   "sources": [
+    "https://www.geogsci.com/EN/10.1007/s11442-020-1747-2 (north to south belt change: deciduous broadleaf to evergreen broadleaf; dominant belts)",
+    "https://www.mdpi.com/2073-445X/10/11/1124 (north slope deciduous broadleaved forest, south slope evergreen-deciduous mixed forest, Daba evergreen broadleaf)",
+    "https://www.oneearth.org/ecoregions/qin-ling-mountains-deciduous-forests (Quercus, Abies fargesii, Larix, rhododendron scrub, Pinus armandii)",
+    "https://www.britannica.com/place/Han-River-Shaanxi-and-Hubei-provinces-China (Han River cuts deep gorges below Ankang)"
+   ]
+  },
+  {
+   "id": "sichuan",
+   "zh": "四川盆地",
+   "en": "Sichuan Basin",
+   "summary": "Sichuan Basin: humid and misty, red and purple sandstone with purple soil, paddy terraces, square hills and ridge-and-valley country, evergreen broadleaf forest and bamboo groves, mountains around the rim.",
+   "classes": {
+    "plain": "Chengdu plain: flat paddy fields in bright green and yellow-green, divided by dikes and canals, almost no shadow.",
+    "forest": "subtropical evergreen broadleaf forest and bamboo groves: dense dark glossy green canopy, clustered crowns, bamboo clumps visible.",
+    "hills": "red basin hills: low rounded red-purple sandstone hills close together, terraced paddy and citrus slopes, lighter colours, soft short shadows.",
+    "mountains": "basin-rim mountains: dark forested massifs with long ridges and deep valleys, evergreen broadleaf forest and conifers, strong shadows.",
+    "peaks": "western Sichuan high peaks: bare grey rock spires and cliffs, snow on the highest tops, almost no vegetation, the strongest shadows.",
+    "water": "Yangtze tributary: wide muddy-green river with sandbars and a calm reservoir with natural shorelines."
+   },
+   "sources": [
+    "https://igsnrr.cas.cn/cbkx/kpyd/dlzs/land/202009/t20200910_5692556.html (red sandstone, purple soil, humid climate, fog)",
+    "https://www.oneearth.org/ecoregions/sichuan-basin-evergreen-broadleaf-forests (evergreen broadleaf forest, bamboo, ridges in the east)",
+    "https://en.wikipedia.org/wiki/Sichuan_Basin (red basin, remnant forest on hills)",
+    "https://www.cnpc.com.cn/en/xhtml/pdf/21-Sichuan%20Basin.pdf (purple soils, paddy and terraces)"
+   ]
+  },
+  {
+   "id": "zhongyuan",
+   "zh": "中原·华北平原",
+   "en": "North China Plain and the Yellow River",
+   "summary": "North China Plain: very flat wheat and cotton land, braided sandy Yellow River channels above the plain, windbreak poplars, Taihang foothills to the west.",
+   "classes": {
+    "plain": "flat wheat and cotton fields: a grid of large plots in pale yellow-green and ochre, dirt roads, almost no shadow; the flattest class.",
+    "forest": "windbreak poplar and locust groves: dense rows and clusters of dark green poplar crowns over flat land, individual crowns visible.",
+    "hills": "low hills at the plain edge (Taihang and Shandong foothills): rounded hills close together, grass, orchards and terraced fields, pale green-tan, short shadows.",
+    "mountains": "Taihang massif: dark forested ridges and deep valleys of oak and pine, strong shadows.",
+    "peaks": "Taihang crest: bare grey rock cliffs and spires, sharp ridges, snow on the highest tops, almost no vegetation, the strongest shadows.",
+    "water": "Yellow River: wide braided channels with pale sandy bars and muddy yellow water; a shallow lake with a reed-fringed shore."
+   },
+   "sources": [
+    "https://www.britannica.com/place/North-China-Plain (flat alluvial plain; wheat, cotton; flooding)",
+    "https://www.britannica.com/place/How-did-the-Huang-He-and-other-rivers-form-the-North-China-Plain (elevated river beds, below 50 m)",
+    "https://kids.britannica.com/students/article/Huang-He/110535 (braided distributary channels in the lower basin)",
+    "https://www.britannica.com/place/Yellow-River (silt-laden lower reaches)"
+   ]
+  },
+  {
+   "id": "jiangnan",
+   "zh": "江南·长江中下游",
+   "en": "Jiangnan, middle and lower Yangtze",
+   "summary": "Middle and lower Yangtze and Jiangnan: many lakes (Poyang, Dongting, Taihu), dense waterways, rice paddies, red-earth low hills, bamboo groves, mountain massifs in Jiangxi and Anhui.",
+   "classes": {
+    "plain": "paddy field plain: bright green paddy patchwork with dikes, canals and farm villages, almost no shadow.",
+    "forest": "bamboo and camphor groves: dense dark green clustered canopy on hill slopes, individual crowns visible.",
+    "hills": "low red-earth hills: small rounded hills close together, tea gardens, terraced paddies and scrub, light yellow-green and red-tan, soft short shadows.",
+    "mountains": "Jiangxi and Anhui mountain massifs: long continuous forested ridges, deep valleys, dark green, strong shadows.",
+    "peaks": "granite peaks of the Huangshan type: bare grey stone pillars and sheer cliffs, sharp spires, almost no vegetation, the strongest shadows.",
+    "water": "broad lake (Poyang or Taihu type) and dense river network: calm blue-green water with reflections and natural shorelines."
+   },
+   "sources": [
+    "https://igsnrr.cas.cn/cbkx/kpyd/zgdl/cndm/202009/t20200910_5692359.html (middle and lower Yangtze plain; paddy, dense waterways, freshwater lake group)",
+    "https://www.britannica.com/place/Yangtze-Plain (lakes Dongting, Poyang, Hong; rivers, canals and lakes; hillside terraces)",
+    "https://unesdoc.unesco.org/ark:/48223/pf0000382789 (Dongting and Poyang as lakes of the middle reaches)"
+   ]
+  },
+  {
+   "id": "jingxiang",
+   "zh": "荆襄·汉水",
+   "en": "Jingxiang and the Han River valley (Hubei)",
+   "summary": "Han River valley and Jianghan lowland: flat land with shallow lakes and meandering Han River channels, low hills in the northwest, Wudang and Shennongjia massifs on the rim.",
+   "classes": {
+    "plain": "Jianghan lowland fields: flat paddy, cotton and rapeseed plots with dense ditches, pale green and ochre, almost no shadow.",
+    "forest": "woodlots and bamboo clumps: dark green clustered canopy on the valley edge and hill slopes, individual crowns visible.",
+    "hills": "low hills of the northwest: small rounded hills close together, grass and terraced scrub, light tan and olive, soft short shadows.",
+    "mountains": "Wudang and Shennongjia massifs: dark forested massif with long ridges and deep valleys, strong shadows.",
+    "peaks": "Shennongjia crest: bare grey rock spires and cliffs, snow only on the highest tops, almost no vegetation, strong shadows.",
+    "water": "Han River and Jianghan lakes: wide calm river with sandbars, many shallow lakes with irregular shorelines."
+   },
+   "sources": [
+    "https://www.mdpi.com/2073-4441/15/16/2952 (Jianghan Plain: low hills in the northwest, lowland centre 20 to 30 m, 'big flat but small uneven')",
+    "https://www.britannica.com/place/Hubei (shallow lakes along the Yangtze and Han; mountains on three sides)",
+    "https://en.chinanetz.info/provinces/hubei (Shennongjia forested massif; Wudang; Jianghan Plain lakes)",
+    "https://www.britannica.com/place/Han-River-Shaanxi-and-Hubei-provinces-China (Han meanders and lake dispersal in the lower course)"
+   ]
+  },
+  {
+   "id": "xibei",
+   "zh": "西北·陇右河西",
+   "en": "Hexi Corridor and Longyou (Gansu, Qilian)",
+   "summary": "Hexi Corridor and Longyou: dry gobi and steppe, oasis poplars and willows along irrigation ditches, Qilian snow ranges with glaciers and spruce forest on the slopes, bare desert ranges.",
+   "classes": {
+    "plain": "gobi and oasis flat: pale yellow gravel gobi with sparse steppe grass, and irrigated oasis fields in green and ochre; almost no shadow.",
+    "forest": "oasis poplar stands and Qinghai spruce belts: dense dark green clustered crowns along ditches and on shaded slopes, individual crowns visible.",
+    "hills": "steppe knolls and grassland hills: rounded tan hills close together, steppe grass and scrub, light ochre, soft short shadows.",
+    "mountains": "Qilian massif: dark grey-green spruce-forested and alpine meadow slopes, long ridges and deep valleys, strong shadows.",
+    "peaks": "Qilian and Altun crest: bare grey and dark rock spires and cliffs, snow and glaciers on the highest tops, almost no vegetation, the strongest shadows.",
+    "water": "glacier-fed river in a pale gravel bed: turquoise water, and a small lake with bare shores."
+   },
+   "sources": [
+    "https://www.britannica.com/place/Qilian-Mountains (glaciers, peaks above 4000 m, snow tops, Hexi Corridor boundary)",
+    "https://www.britannica.com/place/What-landforms-are-found-in-the-Hexi-Corridor-of-Gansu (flat barren corridor floor; willows and poplars along roads and ditches)",
+    "https://fdi.mofcom.gov.cn/resource/pdf/2020/03/01/a8c8d5d801f54b648440f359dc119e7d.pdf (Gansu overview: Hexi gobi oasis; Qilian forest, meadow and snow zones)",
+    "https://en.chinanetz.info/provinces/gansu/nature/qilian-mountains (Qilian ranges, glaciers feeding Heihe, Shiyang and Shule)"
+   ]
+  },
+  {
+   "id": "nanzhong",
+   "zh": "南中·云贵",
+   "en": "Yunnan-Guizhou plateau (karst)",
+   "summary": "Yunnan-Guizhou plateau: karst fenglin tower peaks, fengcong cone hills, shilin stone forest, red plateau, subtropical evergreen forest and monsoon jungle in deep valleys.",
+   "classes": {
+    "plain": "karst valley floors and paddy basins: flat yellow-green paddy and maize patches between limestone, almost no shadow.",
+    "forest": "subtropical evergreen forest and jungle valleys: dense dark green canopy with clustered crowns, individual crowns visible; bamboo and banana in the valleys.",
+    "hills": "fengcong cone hills: small round cone-shaped karst hills close together, grass and scrub, light yellow-green, soft short shadows.",
+    "mountains": "plateau massifs with deep gorges: dark evergreen forest on long ridges and steep valleys, strong shadows.",
+    "peaks": "fenglin tower karst and shilin stone forest: bare grey limestone towers and knife-edge ridges, sharp spires, almost no vegetation, the strongest shadows.",
+    "water": "plateau lake and river gorge: calm lake with natural shorelines and green river water in a canyon."
+   },
+   "sources": [
+    "https://whc.unesco.org/en/list/1248 (South China Karst: tower, pinnacle and cone karst; plateau averaging 2100 m)",
+    "https://www.wanfenglin.cn/ (Wanfenglin: conical peaks, valley peak forest, knife-shaped stone peaks)",
+    "http://whc.unesco.org/uploads/nominations/1248bis.pdf (fengcong and fenglin landform definitions)",
+    "https://www.britannica.com/place/Yunnan-Guizhou-Plateau (rolling uplands, folded ranges, gorges; bare limestone on slopes)",
+    "https://iugs-geoheritage.org/geoheritage_sites/shilin-karst (Shilin pinnacle karst, red Paleogene sandstone cover)"
+   ]
+  },
+  {
+   "id": "youyan",
+   "zh": "幽燕·辽东",
+   "en": "Yanshan and Liaodong (northern China)",
+   "summary": "Yanshan and Liaodong: cold mixed forest of oak and pine, rounded grassy hills of the Bashang plateau at the steppe edge, rocky mountains with the Great Wall on the crests, Liao River plain.",
+   "classes": {
+    "plain": "Hebei and Liao River plain: flat maize and wheat fields in tan and yellow-green, almost no shadow; steppe grassland to the north.",
+    "forest": "mixed conifer and oak forest: dense dark green canopy of Mongolian oak and pine, clustered crowns visible, cold-climate forest.",
+    "hills": "Bashang plateau and low Yanshan hills: rounded grassland knolls close together, steppe grass and scrub, light green-tan, soft short shadows.",
+    "mountains": "Yanshan massifs: long dark forested ridges of oak and pine, deep valleys, strong shadows; rocky outcrops along the crests.",
+    "peaks": "rocky peaks of the Yanshan crest: bare grey rock spires and cliffs, snow on the highest tops in winter, almost no vegetation, the strongest shadows.",
+    "water": "reservoir and river in a rocky valley: calm blue water with natural shorelines, and a coastal-lagoon style lake."
+   },
+   "sources": [
+    "https://www.britannica.com/place/How-do-the-Yan-Mountains-shape-northern-Hebei (rounded hills, peaks near 1500 m, Great Wall on the crests)",
+    "http://www.igsnrr.ac.cn/cbkx/kpyd/zgdl/cndm/202009/t20200910_5692377.html (Yanshan 500 to 1500 m, Mongolian oak forest, pine, mixed forest bands)",
+    "https://www.dili360.com/cng/article/p54dc6bd429cbf86.htm (Bashang plateau: low undulating slopes, broken woods and meadow)"
+   ]
+  }
+ ],
+ "assign": {
+  "note": "qinchuan-10km-v2 frame (lon 103-109.8, lat 29-35): ordered lon/lat boxes [lon0, lat0, lon1, lat1], first match wins; for a new map, add rules for its area.",
+  "default": "qinba",
+  "rules": [
+   {
+    "region": "xibei",
+    "boxes": [
+     [
+      103,
+      33.9,
+      106.2,
+      35.1
+     ]
+    ]
+   },
+   {
+    "region": "guanzhong",
+    "boxes": [
+     [
+      106.2,
+      34.15,
+      110,
+      35.1
+     ]
+    ]
+   },
+   {
+    "region": "sichuan",
+    "boxes": [
+     [
+      103.8,
+      28.9,
+      108.3,
+      31.9
+     ]
+    ]
+   }
   ]
+ }
 }

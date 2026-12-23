@@ -39,8 +39,8 @@ WHERE = {"water": "the blue-grey lake and river", "plain": "the flat tan area", 
          "hills": "the olive bumpy area", "mountains": "the dark ridged area", "peaks": "the grey high area with white tops"}
 
 
-def noise(rng, sigma, shape=(H, W)):
-    n = ndimage.gaussian_filter(rng.standard_normal(shape), sigma)
+def noise(rng, sigma, shape=None):
+    n = ndimage.gaussian_filter(rng.standard_normal(shape or (H, W)), sigma)
     return (n - n.mean()) / (n.std() + 1e-9)
 
 
