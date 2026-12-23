@@ -1,7 +1,7 @@
 'use strict';
-const resourceNames={cash:"钱",grain:"粮",res:"预备役",pop:"人口",pros:"繁荣",0:"步装",1:"战马",2:"弓装"};
+const resourceNames={tax:"税",cash:"钱",grain:"粮",res:"预备役",pop:"人口",pros:"繁荣",0:"步装",1:"战马",2:"弓装"};
 // 朱印字章（I2）：每项一个红底小方印，写一个字。
-const sealChars={pop:'民',pros:'繁',cash:'钱',grain:'粮',res:'备',0:'甲',1:'马',2:'弓'};
+const sealChars={tax:'税',pop:'民',pros:'繁',cash:'钱',grain:'粮',res:'备',0:'甲',1:'马',2:'弓'};
 function chopSeal(ch,label){return `<span class="gui-chop" role="img" aria-label="${label}" title="${label}">${ch}</span>`}
 function resourceIcon(key){return chopSeal(sealChars[key]||'钱',resourceNames[key]||'钱')}
 function gameSelect(label,items,value,onChange){

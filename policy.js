@@ -108,7 +108,7 @@ function renderPolicy(c, root, again, grainForecast) {
  }
 
  // 税收
- const tax = section('tax', '税收', 'cash');
+ const tax = section('tax', '税收', 'tax');
  field(tax, '全境税率 %', draft.tax, economy.taxMax, v => draft.tax = v, locked || globalLocked, true);
  const govRow = document.createElement('div'); govRow.className = 'policy-gov'; tax.append(govRow);
  const govFace = document.createElement('img'); govFace.alt = ''; govRow.append(govFace);
@@ -168,12 +168,14 @@ function renderPolicy(c, root, again, grainForecast) {
   const [a, h, b] = nxt.made;
   const budgetNow = c.budget.reduce((s, v) => s + v, 0), budgetNext = draft.budget.reduce((s, v) => s + v, 0);
   const pros0 = before.pros - c.pros, pros1 = after.pros - c.pros;
-  setSum('tax', policyChip('cash', '税率', policy.tax, draft.tax, policyNum, '%') + policyChip('cash', '税金', cur.income, nxt.income) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
-  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('cash', '税金', cur.income, nxt.income) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
+  // 净收入: tax income minus what next round's production spends, so it also moves with the budgets.
+  const net0 = before.cash - c.cash, net1 = after.cash - c.cash;
+  setSum('tax', policyChip('tax', '税率', policy.tax, draft.tax, policyNum, '%') + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
+  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
   setSum('draft', policyChip('res', '征兵', policy.draft, draft.draft, policyNum, '‰') + policyChip('res', '预备役', cur.n, nxt.n, policySigned));
   draftEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('res', '预备役', cur.n, nxt.n, policySigned) + policyChip('pop', '人口', cur.growth - cur.n, nxt.growth - nxt.n, policySigned);
   setSum('prod', policyChip('cash', '预算', budgetNow, budgetNext) + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned));
-  output.innerHTML = '<span class="mut">产能</span>' + policyChip(0, '步弓', arms) + policyChip(1, '战马', horses) + '<span class="mut">下轮产出</span>' + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned);
+  output.innerHTML = '<span class="mut">产能</span>' + policyChip(0, '步弓', arms) + policyChip(1, '战马', horses) + '<span class="mut">下轮产出</span>' + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip('tax', '净收入', net0, net1, policySigned);
  }
  paint();
  update();
