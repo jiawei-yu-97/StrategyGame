@@ -1,113 +1,195 @@
-.splitDialog{width:min(380px,92vw);box-sizing:border-box}
+/* 内政 · 方案二 账簿（L3-A：漆器底色 + 黄铜线）
+   Layout: desktop three columns (cities | city | governor); phone portrait: chips, header, tabs, one advice line, body;
+   phone landscape: narrow city column, header with tabs, one advice line, body. */
+.splitDialog{width:min(380px,92vw);box-sizing:border-box;background:linear-gradient(#2a1712f2,#1d100cf2),url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px}
 .splitDialog label{display:flex;align-items:center;justify-content:space-between}
-.splitDialog input[type=number]{width:7em;color:#ffe8ad;background:#102b2d;padding:8px;font:inherit;border:1px solid #52716a;border-radius:5px}
-.splitDialog input[type=range]{width:100%;margin:18px 0 0;accent-color:#e0c277}
+.splitDialog input[type=number]{width:7em;color:#ffe8ad;background:#1d100c;padding:8px;font:inherit;border:1px solid #b8914f;border-radius:4px}
+.splitDialog input[type=range]{width:100%;margin:18px 0 0;accent-color:#e2c182}
 .splitDialog .splitPreview{color:#f3d288}
 .splitDialog .row{justify-content:flex-end}
-#court{position:fixed;inset:0 auto auto 0;margin:0;width:min(960px,100vw);max-width:none;height:min(94vh,900px);max-height:94vh;overflow:auto;box-sizing:border-box;background:linear-gradient(145deg,#102c30,#071b20 70%);color:#e9e2cb;border:1px solid #ad945b;border-radius:0 0 14px 0;box-shadow:0 18px 70px #000b;padding:18px;font-family:inherit}#court::backdrop{background:#0009}#court button,#court select,#court input{font:inherit;color:#e9e2cb;background:#173e40;border:1px solid #52716a;border-radius:5px;padding:7px}#court button{cursor:pointer}#court button:hover,#court .on,#court .gold{border-color:#e1c77d;color:#ffe5a0;background:#365048}#court button:disabled{opacity:.45;cursor:default}#court h2{color:#f2d88d;margin:18px 0 10px}#court h2 small{font-size:.55em;color:#aebfb2}#court .courtHead,#court .courtTabs,#court .strip,#court .panel,#court .ledger{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#court .courtHead button:last-child{margin-left:auto}#court .ledger{padding:12px;background:#071b1e;border:1px solid #365653;border-radius:6px}#court .ledger span{display:inline-flex;align-items:center;gap:4px}#court svg{width:20px;height:20px}#court .courtTabs{margin:16px 0;border-bottom:1px solid #6d785c;padding-bottom:8px}#court .panel{padding:12px;margin:8px 0;background:#173438;border:1px solid #385a55;border-radius:7px}#court .unitCard{align-items:center}#court .identity{min-width:160px;cursor:pointer}#court .identity img,#court .officerTable img{width:44px;height:55px;object-fit:cover;object-position:top;float:left;margin-right:8px;border:1px solid #bc9f60;border-radius:4px}#court label{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}#court input{width:90px}#court .officerTable{width:100%;border-collapse:collapse}#court th,#court td{padding:8px;border-bottom:1px solid #355451;text-align:left}#court th button{white-space:nowrap}#court td:first-child{cursor:pointer;white-space:nowrap}@media(max-width:650px){#court{width:100vw;height:100dvh;max-height:100dvh;padding:12px;border-radius:0}#court .courtBody{overflow-x:auto}#court .courtTabs{flex-wrap:nowrap;overflow-x:auto}#court .courtTabs button{white-space:nowrap}#court .officerTable{min-width:640px}#court .unitCard{align-items:stretch}#court .identity{width:100%}}
-.cityHit,.mapFace{cursor:pointer}.mapFace:hover{stroke:#fff3b4;stroke-width:2}
-[data-town].hover .townGlow{stroke:#ffe998;fill:#ffda6d38;filter:drop-shadow(0 0 5px #ffe98b)}
-#court svg.gui-icon,.policy-page svg.gui-icon{display:inline-block;background:none}
-#court .unitCard input{width:75px}
-#court .identity img,#court td img{cursor:pointer}
-#court .gui-select-button{padding:8px 26px 8px 10px;background:linear-gradient(#204549,#102f34);border-color:#5b786e;min-width:72px}
-#court .gui-select-button:after{right:8px;top:50%;transform:translateY(-50%);color:#f3d288}
-#court .gui-options{background:#0f292c;padding:5px;box-shadow:0 10px 28px #071011bf}
-#court .gui-option{padding:9px 12px;background:none;border:none;color:#d5e6df}
-#court .gui-option:hover,#court .gui-option:focus{background:#285755;color:white}
-#court .gui-option[aria-selected=true]{color:#ffdb8f;background:#384d42}
-#court .gui-option[aria-selected=true]:before{content:"✓ ";color:#ffd784}
-#court .gui-select{max-width:100%;flex-wrap:wrap}
-#court .policy-controls .gui-select{display:grid;gap:5px}
-#court .policy-page>.gold{margin-top:14px;padding:10px 22px}
-#court .policy-page>.gold:enabled,#court .unitCard .gold:enabled{background:linear-gradient(120deg,#ffe2a2,#cea763);color:#182d2a;font-weight:bold}
-#court .unitCard .identity{flex:1 0 210px}
-#court .unitCard{gap:12px;align-items:center}
-#court .unitCard .gui-select{flex-direction:column;align-items:flex-start;font-size:13px}
-#court .unitCard .gui-select-button{font-size:14px}
-#court .unitCard .identity img{height:62px;width:56px}
-#court .gui-meter{margin-right:5px}
-#court .courtHead{position:sticky;top:-18px;background:#102a2e;z-index:5;padding:8px 0}
-#court .courtTabs button.on{background:#81693940;box-shadow:inset 0 -2px #d6b873}
-#court .courtTabs{padding:0 0 8px;justify-content:flex-start}
-#court .officerTable th:first-child,#court .officerTable td:first-child{position:sticky;left:0;background:#102b2e;min-width:112px}
-#court .courtBody{overflow-x:auto}
-#court .unitCard .identity .gui-meter{font-size:12px}
-#court .building-details .down{color:#f58e82}
-#court .building-details .up{color:#87e0a1}
-#court .ledger span{font-variant-numeric:tabular-nums}
-#court .courtBody .panel small{font-size:12px}
-#court .unitCard .gui-select-button{max-width:245px}
-#court .unitCard .gui-select:nth-child(3){flex:1 0 205px}
-#court .unitCard .gui-select:nth-child(3) button{width:100%}
-#court .unitCard input{width:82px}
-#court .unitCard .gold{margin-left:auto}
-#experience .gui-meter{display:flex;font-size:12px}
-#court .policy-page small{line-height:1.5}
-@media(max-width:600px){
- #court .courtHead{top:-12px;gap:4px}
- #court .courtHead button{font-size:12px;padding:8px 5px}
- #court .courtTabs{gap:4px}
- #court .courtTabs button{padding:7px 4px;flex:1}
- #court h2{margin-top:6px}
- #court .unitCard{gap:8px;padding:10px}
- #court .unitCard .identity{flex-basis:100%}
- #court .unitCard .gui-select:nth-child(3){flex-basis:190px}
- #court .unitCard .gui-select:nth-child(3) button{font-size:12px}
- #court .unitCard .gui-select:nth-child(6){order:8}
- #court .ledger{padding:8px}
- #court .policy-metrics>div{padding:7px;font-size:13px}
- #court .policy-controls .gui-select button{font-size:13px}
+
+#court{position:fixed;inset:0 auto auto 0;margin:0;width:min(1180px,100vw);max-width:none;height:min(94vh,900px);max-height:94vh;overflow:hidden;box-sizing:border-box;background:#1a0f0c url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px;box-shadow:inset 0 0 0 1px #000a,0 18px 70px #000b;padding:0;font-family:inherit}
+#court::backdrop{background:#0009}
+#court button,#court select,#court input{font:inherit;color:#f1e4c6;background:#1d100c;border:1px solid #b8914f;border-radius:4px;padding:6px 10px}
+#court button{cursor:pointer;background:linear-gradient(#4a2a1f,#2c1913);font-size:13px;white-space:nowrap}
+#court button:hover:not(:disabled),#court button.on{border-color:#e2c182;color:#fff4d6}
+#court button.on{background:linear-gradient(#7a5528,#4d3418)}
+#court button.gold{background:linear-gradient(#e8c985,#b08a45);color:#24130c;border:1px solid #f3dca2;font-weight:700}
+#court button.gold:hover:not(:disabled){color:#24130c;border-color:#fff1c4}
+#court button:disabled{opacity:.4;cursor:default}
+#court button.close{padding:5px 10px}
+#court h2{color:#e2c182;font-family:"Songti SC",STKaiti,KaiTi,serif;font-size:19px;margin:0;line-height:1.35}
+#court h2 small{font-size:.62em;color:#cdb98f;font-family:inherit}
+#court label{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+#court input{width:90px}
+#court input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:#e2c182}
+#court small{color:#cdb98f}
+#court p{margin:6px 0}
+
+/* grid shell */
+#court .court2{display:grid;grid-template-columns:172px minmax(0,1fr) 236px;grid-template-rows:auto auto auto minmax(0,1fr);height:100%;min-height:0;background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px}
+#court .courtMain{display:contents}
+#court .courtHead{grid-column:2;grid-row:1;display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+#court .courtHead h2{flex:1;min-width:0}
+#court .courtStats{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:6px 10px;margin:0 16px;padding:8px 10px;background:#0006;border:1px solid #6b5333;border-radius:4px;font-size:13px;font-variant-numeric:tabular-nums}
+#court .courtStats span{display:inline-flex;align-items:center;gap:4px}
+#court .courtTabs{grid-column:2;grid-row:3;display:flex;gap:6px;margin:10px 16px 0;border-bottom:1px solid #b8914f;padding-bottom:0}
+#court .courtTabs button{font:600 14px "Songti SC",STKaiti,serif;padding:7px 0;flex:1;border-radius:4px 4px 0 0;border-bottom:0}
+#court .courtTabs button.on{background:linear-gradient(#e2c182,#a9803f);color:#2a1712;border-color:#e2c182}
+#court .courtTabs strong{align-self:center;color:#e6a07a;font-weight:600;margin-right:4px;white-space:nowrap}
+#court .courtBody{grid-column:2;grid-row:4;min-height:0;overflow:auto;padding:10px 16px 16px}
+#court .courtBody>.strip,#court .courtBody>.panel{margin-top:8px}
+#court .courtBody>p:first-child{color:#cdb98f;font-size:12px;margin-top:4px}
+#court svg{width:20px;height:20px}
+#court .courtStats svg{width:16px;height:16px}
+
+/* left: city list */
+#court .cityList{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:6px;padding:12px 10px;background:#0005;border-right:1px solid #b8914f;overflow-y:auto;min-height:0}
+#court .cityTitle{color:#e2c182;font:700 15px "Songti SC",STKaiti,serif;margin-bottom:4px}
+#court .cityList .city{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:7px 9px;background:#0004;border:1px solid #6b5333;border-radius:3px;font-size:13px;line-height:1.35}
+#court .cityList .city b{font:700 15px "Songti SC",STKaiti,serif;color:#e2c182}
+#court .cityList .city.on{border-color:#e2c182;background:#e2c18222}
+#court .cityList .city small{font-size:11px}
+#court .warn{color:#e6a07a;font-size:12px}
+#court .cityList .city .warn{display:inline-block}
+
+/* right: governor */
+#court .courtAdvisor{grid-column:3;grid-row:1/-1;display:flex;flex-direction:column;gap:8px;padding:12px;border-left:1px solid #b8914f;background:#0005;min-height:0;overflow:auto}
+#court .courtAdvisor .portrait{width:100%;aspect-ratio:3/4;border:1px solid #b8914f;border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0006}
+#court .courtAdvisor .portrait img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;cursor:zoom-in}
+#court .courtAdvisor .portrait.none{color:#cdb98f;font-family:"Songti SC",STKaiti,serif;font-size:16px;text-align:center}
+#court .advName{font:700 17px "Songti SC",STKaiti,serif;color:#e2c182;line-height:1.4}
+#court .advName small{display:block;font:12px system-ui,sans-serif;color:#cdb98f}
+#court .advice{background:#efe3c8;color:#2b2018;border-radius:4px;padding:8px 10px;font:14px/1.6 "Kaiti SC",STKaiti,serif;position:relative;margin:0}
+#court .advisor-none{color:#cdb98f}
+
+/* panels and action bars */
+#court .panel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;margin:8px 0;background:#0004;border:1px solid #6b5333;border-radius:4px}
+#court .panel>b{flex-basis:100%;font:700 14px "Songti SC",STKaiti,serif;color:#e2c182}
+#court .strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+#court .strip .gui-select{flex-direction:row;align-items:center}
+#court .strip>small{flex-basis:100%}
+#court .unitPanel{align-items:flex-start}
+#court .unitInfo{display:flex;gap:10px;align-items:flex-start;flex:1 0 100%;font-size:13px}
+#court .unitInfo img{width:46px;height:57px;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px;flex:none}
+#court .unitInfo>div{min-width:0}
+#court .actBar{flex:1 0 100%;padding-top:8px;border-top:1px solid #6b5333;margin-top:2px}
+#court .actBar .gui-select-button{min-width:0}
+#court .actBar>button.gold{margin-left:auto}
+#court .actBar input{width:88px}
+#court .reinforcement{color:#86e5ae;flex-basis:100%;margin:0}
+#court .pickList{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 100%}
+#court .pickList button{font-size:13px}
+#court .pickList button.on{border-color:#e2c182;background:linear-gradient(#7a5528,#4d3418);color:#fff4d6}
+
+/* troop table */
+#court .troopTable{width:100%;border-collapse:collapse;margin-top:8px}
+#court .troopTable th,#court .troopTable td{padding:7px 8px;border-bottom:1px solid #6b533366;text-align:left;vertical-align:middle}
+#court .troopTable th{color:#e2c182;background:#1a0f0c;font-weight:600}
+#court .troopTable th button{background:none;border:0;color:inherit;padding:0;font-weight:600}
+#court .troopTable [aria-sort] button{color:#ffe397}
+#court .troopTable tr.unitRow{cursor:pointer}
+#court .troopTable tr.unitRow:hover td{background:#e2c18211}
+#court .troopTable tr.unitRow.on td{background:#e2c18222;box-shadow:inset 0 1px #e2c182,inset 0 -1px #e2c182}
+#court .troopTable tr.unitRow td:first-child{box-shadow:inset 3px 0 #e2c182}
+#court .troopTable tr.unitRow.on td:first-child{box-shadow:inset 3px 0 #e2c182,inset 0 1px #e2c182,inset 0 -1px #e2c182}
+#court .identity{min-width:150px}
+#court .identity img,#court .officerTable img{width:40px;height:50px;object-fit:cover;object-position:top;float:left;margin-right:8px;border:1px solid #b8914f;border-radius:3px}
+#court .identity img{cursor:zoom-in}
+#court .identity small{color:#cdb98f}
+#court .officerTable{width:100%;border-collapse:collapse;margin-top:8px}
+#court .officerTable th,#court .officerTable td{padding:7px 8px;border-bottom:1px solid #6b533366;text-align:left}
+#court .officerTable th{color:#e2c182;background:#1a0f0c;font-weight:600}
+#court .officerTable th button{background:none;border:0;color:inherit;padding:0;font-weight:600;white-space:nowrap}
+#court .officerTable td:not(:first-child){font-variant-numeric:tabular-nums}
+#court .officerTable td:nth-child(2){cursor:pointer;white-space:nowrap}
+#court .officerTable td:first-child{width:28px;text-align:center}
+#court .officerTable th:first-child{white-space:nowrap}
+#court .officerTable td img+*{vertical-align:middle}
+#court .officerTable .gui-rating{font-weight:700}
+
+/* transfer map (batch officer move) */
+#court .transfer .transferMap{display:block;width:100%;max-height:340px;height:auto;margin:6px 0;background:radial-gradient(ellipse at 50% 45%,#4a3320 0,#2a1a12 60%,#120a07 100%);border:1px solid #b8914f;border-radius:4px}
+#court .transferMap .node{font-family:"Songti SC",STKaiti,serif}
+#court .transferMap .node circle{fill:#5a3a22;stroke:#cdb98f;stroke-width:.14}
+#court .transferMap .node text{fill:#f1e4c6;stroke:#120a07;stroke-width:.22px;paint-order:stroke;font-weight:700}
+#court .transferMap .node.gate circle{fill:#3a3a3a;stroke:#cdb98f}
+#court .transferMap .node.me circle{fill:#e2c182;stroke:#fff4d6;stroke-width:.22}
+#court .transferMap .node.me text{fill:#ffe9b0}
+#court .transferMap .node.ok{cursor:pointer}
+#court .transferMap .node.ok circle{fill:#8a6a3a;stroke:#e2c182}
+#court .transferMap .node.ok:hover circle,#court .transferMap .node.ok:focus circle{fill:#b08a45;stroke:#fff4d6;stroke-width:.26}
+#court .transferMap .node.ok:focus{outline:none}
+#court .transferMap .node.pick circle{fill:#ffdf86;stroke:#fff4d6;stroke-width:.3}
+#court .transferMap .node.pick text{fill:#ffdf86}
+#court .transferMap .node.far,#court .transferMap .node.foe{opacity:.5}
+#court .transferMap .node.foe circle{fill:#2f5f9e;stroke:#8fb4e6}
+#court .transferMap .node.far circle{fill:#4a4036}
+#court .transferMap .drop{fill:#ffdf86;stroke:#120a07;stroke-width:.2px;paint-order:stroke;font-weight:700}
+#court .transferSummary{flex-basis:100%;color:#ffe397;margin:0}
+#court .mapLegend{flex-basis:100%;margin:0;font-size:12px}
+#court .transitList{flex-basis:100%;margin:4px 0 0;padding-left:18px;color:#cdb98f;font-size:12px}
+#court .transfer>.strip{flex-basis:100%;justify-content:flex-end}
+#court .transfer>.strip>button:first-child{margin-right:auto}
+
+/* grain forecast panel */
+.grainPanel{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.7rem;margin:.5rem 0;background:#0004;border:1px solid #6b5333;border-radius:4px}
+.grainPanel p{flex-basis:100%;margin:.2rem 0}
+.grainPanel input{width:8rem;max-width:40%}
+.grainPanel small{color:#cdb98f}
+#court .grainPanel{margin-top:0}
+
+/* phone portrait (up to 680px wide): chips, header, tabs, one advice line, body */
+@media(max-width:680px){
+ #court{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
+ #court .court2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr)}
+ #court .cityList{grid-column:1;grid-row:1;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;padding:8px 8px 6px;border-right:0;border-bottom:1px solid #6b5333;gap:6px}
+ #court .cityTitle{display:none}
+ #court .cityList .city{flex:none;flex-direction:row;align-items:center;gap:4px;padding:5px 10px;border-radius:14px;white-space:nowrap}
+ #court .cityList .city small{font-size:11px}
+ #court .courtHead{grid-column:1;grid-row:2;padding:8px 10px 0}
+ #court .courtHead h2{font-size:16px}
+ #court .courtStats{grid-column:1;grid-row:3;margin:6px 10px 0;padding:6px 8px;font-size:12px;gap:4px 8px}
+ #court .courtTabs{grid-column:1;grid-row:4;margin:8px 10px 0}
+ #court .courtTabs button{font-size:13px;padding:6px 0}
+ #court .courtAdvisor{grid-column:1;grid-row:5;flex-direction:row;align-items:center;padding:6px 10px;border-left:0;gap:6px;overflow:visible}
+ #court .courtAdvisor .portrait,#court .advName{display:none}
+ #court .advice{margin:6px 0 0;font-size:13px;padding:6px 8px;flex:1}
+ #court .courtBody{grid-column:1;grid-row:6;padding:6px 10px 14px}
+ #court .troopTable .extra,#court .officerTable .extra{display:none}
+ #court .troopTable th,#court .troopTable td,#court .officerTable th,#court .officerTable td{padding:5px 4px;font-size:12px}
+ #court .identity{min-width:0}
+ #court .identity img,#court .officerTable img{width:32px;height:40px}
+ #court .identity small{display:none}
+ #court .actBar>button.gold{margin-left:0}
+ #court .transfer .transferMap{max-height:220px}
 }
 
-#court .troopTable{width:100%;border-spacing:0;margin-top:10px;text-align:left}
-#court .troopTable th{color:#e1c77d;background:#10292a}
-#court .troopTable th button{background:none;border:0;color:inherit}
-#court .troopTable [aria-sort] button{color:#ffe397;background:#365048}
-#court .troopTable tbody{background:#183639}
-#court .troopTable tbody:nth-child(odd){background:#143033}
-#court .troopTable td{padding:8px;border:0}
-#court .troopTable .strip{padding-top:6px;border-top:1px solid #335451;gap:6px;font-size:14px}
-#court .troopTable .strip .gui-select{flex-direction:row;align-items:center}
-#court .troopTable .strip .gold{margin-left:auto}
-#court .troopTable .gui-select-button{font-size:14px}
-@media(max-width:650px){
- #court .troopTable,#court .troopTable thead,#court .troopTable tbody{display:block}
- #court .troopTable tr{display:grid;grid-template-columns:.75fr 1fr 1fr 1.15fr;align-items:center}
- #court .troopTable th button{font-size:12px;padding:6px 2px}
- #court .troopTable .gui-meter{min-width:0;width:100%}
- #court .troopTable th:first-child{display:none}
- #court .troopTable .identity,#court .troopTable td[colspan]{grid-column:1/-1}
- #court .troopTable td{min-width:0;font-size:13px;padding:5px}
- #court .troopTable .identity img{width:34px;height:38px}
- #court .troopTable .gui-select-button{font-size:12px;white-space:normal}
- #court .troopTable .strip{font-size:12px}
+/* phone landscape (short screens): narrow city column, header with tabs, one advice line, body */
+@media(max-height:560px) and (orientation:landscape){
+ #court{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0}
+ #court .court2{grid-template-columns:104px auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+ #court .cityList{grid-column:1;grid-row:1/-1;padding:8px 6px;gap:5px;border-right:1px solid #b8914f}
+ #court .cityTitle{font-size:13px;margin-bottom:2px}
+ #court .cityList .city{padding:4px 6px;font-size:12px}
+ #court .cityList .city b{font-size:13px}
+ #court .cityList .city .warn{font-size:11px}
+ #court .courtHead{grid-column:2;grid-row:1;padding:6px 8px 0;gap:6px}
+ #court .courtHead h2{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #court .courtHead h2 small{display:none}
+ #court .courtTabs{grid-column:3;grid-row:1;margin:6px 8px 0;padding:0;border:0;gap:4px;align-self:start}
+ #court .courtTabs button{font-size:13px;padding:4px 10px;flex:none;border-radius:4px}
+ #court .courtTabs strong{display:none}
+ #court .courtStats{grid-column:2/4;grid-row:2;margin:4px 8px 0;padding:3px 6px;font-size:11px;gap:2px 8px}
+ #court .courtStats svg{width:12px;height:12px}
+ #court .courtAdvisor{grid-column:2/4;grid-row:3;flex-direction:row;align-items:center;padding:3px 8px;border-left:0;overflow:visible}
+ #court .courtAdvisor .portrait,#court .advName{display:none}
+ #court .advice{margin:0;font-size:12px;line-height:1.4;padding:4px 8px;flex:1}
+ #court .courtBody{grid-column:2/4;grid-row:4;padding:4px 8px 10px}
+ #court .courtBody .grainPanel{padding:.4rem}
+ #court .troopTable .extra,#court .officerTable .extra{display:none}
+ #court .troopTable th,#court .troopTable td,#court .officerTable th,#court .officerTable td{padding:4px 4px;font-size:12px}
+ #court .identity img,#court .officerTable img{width:28px;height:35px}
+ #court .identity small{display:none}
+ #court .transfer .transferMap{max-height:180px}
 }
-
-#court .orders{flex-wrap:nowrap;gap:6px}
-#court .orders>button{flex:none;white-space:nowrap}
-#court .orders .reorganize{background:#285e68;border-color:#6eafb1;color:#d6ffff}
-#court .reform .strip>*:is(small,strong,.gui-select){width:100%}
-#court .reform .gui-select{flex-wrap:wrap}
-#court .reinforcement{color:#86e5ae}
-#court .reform p{margin:10px 0}
-#court .reform .gui-meter{margin:4px 0}
-#court .troopTable .identity small{white-space:nowrap}
-@media(max-width:950px){
- #court .troopTable td{padding:4px;font-size:12px;line-height:1.35}
- #court .troopTable .identity img{width:36px;height:42px}
- #court .troopTable .orders{font-size:12px;gap:4px}
- #court .orders .gui-select{min-width:0;gap:3px}
- #court .orders .gui-select>span:first-child{display:none}
- #court .troopTable .orders button{font-size:12px;padding:6px;white-space:nowrap}
- #court .orders .gui-select-button{overflow:hidden;text-overflow:ellipsis}
-}
-@media(max-width:600px){
- #court .troopTable .identity br{display:none}
- #court .troopTable .identity b{margin-right:6px}
- #court .troopTable .identity small{display:block}
- #court .orders .gui-select{flex:1}
- #court .orders .gui-select-button{width:100%}
-}
-
-.grainPanel{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.7rem;margin:.5rem 0;background:#202e2a;border:1px solid #6f805b;border-radius:.4rem}.grainPanel p{flex-basis:100%;margin:.2rem 0}.grainPanel input{width:8rem;max-width:40%}.grainPanel small{color:#c9d1bc}
