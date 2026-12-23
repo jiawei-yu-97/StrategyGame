@@ -2,38 +2,38 @@
 let courtAscending=false,courtSort='level',courtOfficerSort='name',courtDesc=true;
 const courtForms=new Map();
 let courtUnitDialog=null; // popup for one selected unit (驻军 tab); null when closed
+// Roster state shared by every city, so ticks and the destination survive a city change.
+// ticks: ticked officer names; dest: friendly city p or null; filter: city p or null (全部城);
+// map: 地图选择 popup open; notice: result of the last confirm.
+const courtRoster={ticks:new Set(),dest:null,filter:null,map:false,notice:''};
 const SVG_NS='http://www.w3.org/2000/svg';
 const svgEl=(tag,attrs={})=>{const e=document.createElementNS(SVG_NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e};
-// Transfer panel for idle officers: tick officers, pick one friendly city on the map, confirm once.
-function courtTransfer(c,root,formState,again,view){
- const p=c.p,ticks=formState.ticks??=new Set();
- for(const n of [...ticks])if(!c.free.includes(n))ticks.delete(n);
- const turnsTo=new Map();
- for(const t of towns.values())if(t.s===player&&t.p!==p)turnsTo.set(t.p,transferTurns(p,t.p,player));
- if(formState.dest!=null&&turnsTo.get(formState.dest)==null)formState.dest=null;
- const dest=formState.dest;
- const panel=add(root,'section','','panel transfer');
- add(panel,'b','调动 · 批量');
- add(panel,'small','闲置武将可跨城调动，每轮行程为步兵普通移动力的三倍。勾选待命武将，点地图上的友方城池，再确认。');
- const inTransit=transfers.filter(t=>t.s===player);
- const summary=add(panel,'p','','transferSummary');
- const names=[...ticks];
- summary.textContent='已勾选 '+names.length+' 人'+(names.length?'：'+names.join('、'):'')+' · 目的地 '+(dest!=null?place(dest)+'（'+turnsTo.get(dest)+' 轮）':'未选');
+// Transfer map (SVG). origins: city p of each ticked officer (gold, with a count); route lines run from each origin to dest.
+// turnsOf(p) gives turns to a friendly city or null; pick(p) runs when a selectable friendly city is clicked.
+// Labels try four spots and keep the first one that hits no node or earlier label.
+function courtMapSvg(origins,dest,turnsOf,pick){
  const xs=[...towns.values()].map(t=>col(t.p)),ys=[...towns.values()].map(t=>gridRow(t.p));
- const minX=Math.min(...xs)-1,minY=Math.min(...ys)-1,width=Math.max(...xs)-minX+1.5,height=Math.max(...ys)-minY+1.5,k=Math.max(width,height)/16;
+ // Margin scales with the node size so city names at the edge stay inside the viewBox.
+ const pad=Math.max(Math.max(...xs)-Math.min(...xs)+2,Math.max(...ys)-Math.min(...ys)+2)/16*2.2;
+ const minX=Math.min(...xs)-pad,minY=Math.min(...ys)-pad,width=Math.max(...xs)-minX+pad,height=Math.max(...ys)-minY+pad,k=Math.max(width,height)/16;
  const svg=svgEl('svg',{viewBox:[0,0,width,height].join(' '),class:'transferMap',role:'group','aria-label':'调动地图'});
+ const count=new Map();
+ for(const o of origins)count.set(o,(count.get(o)||0)+1);
  const drops=new Map();
  for(const t of transfers)if(t.s===player&&!t.regroup)drops.set(t.dest,(drops.get(t.dest)||0)+1);
- // Labels: try above, below, right, left of each city and keep the first spot that hits no node or earlier label.
+ if(dest!=null)for(const o of count.keys()){
+  if(o===dest)continue;
+  svg.append(svgEl('line',{class:'route',x1:col(o)-minX,y1:gridRow(o)-minY,x2:col(dest)-minX,y2:gridRow(dest)-minY}));
+ }
  const boxes=[...towns.values()].map(t=>{const x=col(t.p)-minX,y=gridRow(t.p)-minY,r=k*.55;return [x-r,y-r,x+r,y+r]});
  const hit=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
  for(const t of [...towns.values()].sort((a,b)=>a.p-b.p)){
-  const x=col(t.p)-minX,y=gridRow(t.p)-minY,mine=t.s===player,me=t.p===p,turns=turnsTo.get(t.p),selectable=mine&&!me&&turns!=null;
-  const state=me?'me':!mine?'foe':turns==null?'far':t.p===dest?'pick':'ok';
+  const x=col(t.p)-minX,y=gridRow(t.p)-minY,mine=t.s===player,n=count.get(t.p)??0,turns=mine?turnsOf(t.p):null,selectable=mine&&turns!=null;
+  const state=n?'me':!mine?'foe':turns==null?'far':t.p===dest?'pick':'ok';
   const g=svgEl('g',{class:'node '+state+(isGate(t.p)?' gate':''),transform:'translate('+x+' '+y+')','aria-label':place(t.p)});
   if(selectable){g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-pressed',String(t.p===dest))}
   g.append(svgEl('circle',{r:isGate(t.p)?k*.32:k*.5}));
-  const sub=me?'出发':mine?(turns==null?'不可达':turns+' 轮'):'';
+  const sub=n?'出发 '+n+' 人':mine?(turns==null?'不可达':turns+' 轮'):'';
   const fs=k*.64,w=Math.max(place(t.p).length*fs,sub.length*fs*.6)+k*.2,h=fs*(sub?2.1:1.15);
   const spots=[[0,-k*.7-h/2,'middle'],[0,k*.7+h/2,'middle'],[k*.7+w/2,0,'start'],[-k*.7-w/2,0,'end']];
   let spot=spots[0];
@@ -44,88 +44,114 @@ function courtTransfer(c,root,formState,again,view){
   if(sub){const tip=svgEl('text',{x:lx,y:ly+fs*1.05,'font-size':k*.56,'text-anchor':spot[2]});tip.textContent=sub;g.append(tip)}
   if(drops.has(t.p)){const badge=svgEl('text',{x:k*.7,y:-k*.1,'font-size':k*.62,class:'drop'});badge.textContent='↗'+drops.get(t.p);g.append(badge)}
   if(selectable){
-   const choose=()=>{formState.dest=t.p;view()};
+   const choose=()=>pick(t.p);
    g.onclick=choose;
    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}};
   }
   svg.append(g);
  }
- panel.append(svg);
- add(panel,'small','金：可选友城，数字为轮数 · 灰：友城不可达 · 蓝：敌城或无主（不可选） · ↗数字：在途武将数','mapLegend');
- const actions=add(panel,'div','','strip');
- const clear=button(actions,'清空',()=>{ticks.clear();formState.dest=null;view()},!ticks.size&&dest==null);
- clear.setAttribute('aria-label','清空调动选择');
+ return svg;
+}
+// 全境名册 (T3): every idle officer of the player's cities in one table, with a city filter, a destination
+// (select, or the 地图选择 popup) and one 确认调动 button. Officers in transit are greyed rows without a checkbox.
+function courtRosterPanel(c,root,again,view){
+ const R=courtRoster,ticks=R.ticks;
+ const mine=[...towns.values()].filter(t=>t.s===player);
+ if(R.filter!=null&&!mine.some(t=>t.p===R.filter))R.filter=null;
+ const idle=mine.flatMap(t=>t.free.map(name=>({name,city:t.p}))).sort((a,b)=>a.city-b.city||officers[b.name].command-officers[a.name].command);
+ const idleNames=new Set(idle.map(x=>x.name));
+ for(const n of [...ticks])if(!idleNames.has(n))ticks.delete(n);
+ const ticked=idle.filter(x=>ticks.has(x.name));
+ // Turns are the longest route over the ticked officers' cities; with no ticks they are measured from the city on screen.
+ const refs=ticked.length?[...new Set(ticked.map(x=>x.city))]:[c.p];
+ const reach=new Map();
+ for(const t of mine){
+  let best=null;
+  for(const o of refs){if(o===t.p)continue;const turns=transferTurns(o,t.p,player);if(turns!=null)best=best==null?turns:Math.max(best,turns)}
+  reach.set(t.p,best);
+ }
+ const choosable=mine.filter(t=>reach.get(t.p)!=null);
+ if(R.dest!=null&&!choosable.some(t=>t.p===R.dest))R.dest=null;
+ const dest=R.dest;
+ const skip=dest==null?0:ticked.filter(x=>x.city===dest||transferTurns(x.city,dest,player)==null).length;
+ const panel=add(root,'section','','panel rosterPanel');
+ add(panel,'b','调动 · 全境名册');
+ add(panel,'small','闲置武将可跨城调动，每轮行程为步兵普通移动力的三倍。勾选待命武将（可跨城），选目的地，再确认。');
+ const bar=add(panel,'div','','strip rosterBar');
+ bar.append(gameSelect('所在城',[[null,'全部城'],...mine.map(t=>[t.p,place(t.p)+' · '+idle.filter(x=>x.city===t.p).length+' 人'])],R.filter,v=>{R.filter=v;R.notice='';view()}));
+ bar.append(gameSelect('目的地',[[null,'未选'],...choosable.map(t=>[t.p,place(t.p)+' · '+reach.get(t.p)+' 轮'])],dest,v=>{R.dest=v;R.notice='';view()}));
+ button(bar,'地图选择',()=>{R.map=true;view()});
+ const shown=idle.filter(x=>R.filter==null||x.city===R.filter);
+ const transit=R.filter==null?transfers.filter(t=>t.s===player):[];
+ const scroll=add(panel,'div','','rosterScroll');
+ const table=add(scroll,'table','','officerTable rosterTable'),thead=add(table,'thead'),hr=add(thead,'tr');
+ add(hr,'th','');
+ add(hr,'th','武将');
+ add(hr,'th','所在城');
+ add(hr,'th','统');
+ add(hr,'th','智').className='extra';
+ add(hr,'th','政');
+ add(hr,'th',dest==null?'路程':'到 '+place(dest));
+ const tbody=add(table,'tbody');
+ for(const x of shown){
+  const o=officers[x.name],r=add(tbody,'tr','',ticks.has(x.name)?'on':'');
+  const cell=add(r,'td'),cb=add(cell,'input');
+  cb.type='checkbox';cb.checked=ticks.has(x.name);cb.setAttribute('aria-label','调动 '+x.name);
+  cb.onchange=()=>{cb.checked?ticks.add(x.name):ticks.delete(x.name);R.notice='';view()};
+  const face=add(r,'td','<img src="assets/portraits/'+x.name+'.jpg" alt=""> '+x.name);face.onclick=()=>showOfficer(x.name);
+  add(r,'td',place(x.city));
+  add(r,'td',rating(o.command));
+  add(r,'td',rating(o.intelligence),'extra');
+  add(r,'td',rating(o.politics));
+  const tt=dest==null||x.city===dest?null:transferTurns(x.city,dest,player);
+  add(r,'td',dest==null?'-':x.city===dest?'本城':tt==null?'不可达':tt+' 轮');
+ }
+ for(const t of transit){
+  const r=add(tbody,'tr','','transit');
+  add(r,'td');
+  add(r,'td','<span>'+t.name+'</span>');
+  add(r,'td',t.regroup?'等待归队':'在途 → '+place(t.dest)+' · 余 '+t.left+' 轮').colSpan=5;
+ }
+ if(!shown.length&&!transit.length)add(panel,'small','没有待命武将。');
+ const info=add(panel,'p','','transferSummary');
+ info.textContent='已勾选 '+ticked.length+' 人'+(ticked.length?'：'+ticked.map(x=>x.name).join('、'):'')+' · 目的地 '+(dest!=null?place(dest)+'（最长 '+reach.get(dest)+' 轮）'+(skip?' · 将跳过 '+skip+' 人':''):'未选')+(ticked.length?'':' · 未勾选时路程按当前城 '+place(c.p)+' 计算');
+ if(R.notice)add(panel,'small',R.notice,'rosterNotice');
+ const actions=add(panel,'div','','strip rosterActs');
+ button(actions,'清空',()=>{ticks.clear();R.dest=null;R.notice='';view()},!ticks.size&&dest==null).setAttribute('aria-label','清空调动选择');
  button(actions,'确认调动',()=>{
-  const turns=dest!=null?transferTurns(p,dest,player):null;
-  if(turns==null)return;
-  for(const n of [...ticks]){
-   if(!c.free.includes(n))continue;
-   c.free.splice(c.free.indexOf(n),1);transfers.push({s:player,name:n,dest,left:turns})
+  if(dest==null)return;
+  let moved=0,left=0;
+  for(const x of ticked){
+   const owner=towns.get(x.city);
+   if(!owner.free.includes(x.name))continue;
+   const turns=x.city===dest?null:transferTurns(x.city,dest,player);
+   if(turns==null){left++;continue}
+   owner.free.splice(owner.free.indexOf(x.name),1);
+   transfers.push({s:player,name:x.name,dest,left:turns});
+   ticks.delete(x.name);moved++
   }
-  ticks.clear();formState.dest=null;again()
- },!(ticks.size&&dest!=null),'gold');
- if(inTransit.length){
-  add(panel,'b','在途武将');
-  const list=add(panel,'ul','','transitList');
-  for(const t of inTransit)add(list,'li',t.regroup?t.name+' · 等待归队':t.name+' → '+place(t.dest)+' · 余 '+t.left+' 轮');
+  R.dest=left?dest:null;
+  R.notice='已调动 '+moved+' 人'+(left?'；跳过 '+left+' 人（目的地即其所在城，或不可达）':'');
+  again()
+ },!ticked.length||dest==null||skip===ticked.length,'gold');
+ if(R.map){
+  const d=add($('court'),'dialog','','mapDialog');
+  d.setAttribute('aria-label','地图选择目的地');
+  add(d,'h2','选择目的地');
+  add(d,'small','点一座城设为目的地。金色：可选友城（数字为轮数）· 亮金：出发城（有勾选武将）· 灰：不可达 · 蓝：敌城或无主（不可选）· ↗数字：在途武将数');
+  d.append(courtMapSvg(ticked.map(x=>x.city),dest,p=>reach.get(p)??null,p=>{R.dest=p;R.map=false;R.notice='';view()}));
+  const acts=add(d,'div','','strip');
+  button(acts,'关闭',()=>d.close());
+  d.onclose=()=>{R.map=false;d.remove()};
  }
 }
 function button(parent,label,fn,disabled=false,cls=''){const e=document.createElement('button');e.className=cls;e.innerHTML=label;e.disabled=disabled;e.onclick=fn;parent.append(e);return e}
 function add(parent,type,html='',cls=''){const e=document.createElement(type);e.className=cls;e.innerHTML=html;parent.append(e);return e}
-function openCity(p,tab=0,keep=false){
- if(busy||finished||side!==player)return;
- const c=towns.get(p),box=$('court');if(!c)return;
- const bodyTop=keep?box.querySelector('.courtBody')?.scrollTop||0:0,scroll=keep?box.scrollTop:0,again=()=>{
-  globalThis.BattleLog?.trace({type:'city',round,side,site:p,label:document.activeElement?.textContent?.trim().slice(0,20)||'内政调整',
-   city:towns.get(p),units:stationed(towns.get(p)),policy:policies[side],transfers});
-  paint();openCity(p,tab,true)
- },view=()=>openCity(p,tab,true);
- if(!courtForms.has(p))courtForms.set(p,{kind:0,amount:'1000',counts:{}});
- const formState=courtForms.get(p);
- if(!keep)formState.pop=undefined; // a fresh open (city, tab or map) starts without the unit popup
- const enemyCity=c.s!==player,gate=isGate(p);
- const allowed=enemyCity?(gate?[3]:[2,3]):(campaign&&!gate?[0,1,2,3]:[0,3]);
- if(!allowed.includes(tab))tab=enemyCity?3:0;
- if(courtUnitDialog){courtUnitDialog.onclose=null;courtUnitDialog=null}
- box.replaceChildren();
- const select=(parent,label,items,value,fn)=>{parent.append(gameSelect(label,items,value,v=>{fn(v);again()}))};
- const choose=(parent,label,items,value,fn)=>{parent.append(gameSelect(label,items,value,v=>{fn(v);view()}))};
- const offices=n=>{
-  const names=[n,...c.free].filter(Boolean).sort((a,b)=>officers[b].command-officers[a].command);
-  return [...names.map(x=>{
-   const o=officers[x];
-   return [x,x+' · 统'+o.command+' 政'+o.politics+' 武'+o.strength]
-  }),[n?'':n,n?'卸任':'空缺']]
- };
- const shell=add(box,'div','','court2');
- const cityList=add(shell,'aside','','cityList');
- const main=add(shell,'div','','courtMain');
- const forecast=Grain.forecast(player);
- const grainForecast=c.s===player&&!gate?forecast:null;
- // City list: selecting a city keeps the current tab. Warnings are real state: grain shortage next round, no governor.
- add(cityList,'div','本方城池 '+[...towns.values()].filter(t=>t.s===player).length,'cityTitle');
- for(const t of [...towns.values()].filter(t=>t.s===player)){
-  const r=forecast.cities.get(t.p),warn=[];
-  if(!isGate(t.p)){
-   if(t.grainHunger>0||(r&&r.localSupplied+1e-9<r.local))warn.push('缺粮');
-   if(t.gov===actingGovernor)warn.push('无太守');
-  }
-  button(cityList,'<b>'+place(t.p)+'</b>'+(isGate(t.p)?' <small>关隘</small>':'')+warn.map(w=>'<span class="warn">'+w+'</span>').join(''),()=>openCity(t.p,tab),false,t.p===p?'city on':'city');
- }
- const head=add(main,'div','','courtHead');
- const field=localUnits(c),g=stationed(c);
- add(head,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(gate?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 守军 '+cityStrength(c)+'（含预备役 '+c.res+'）')+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
- button(head,'返回地图',()=>{courtUnitDialog?.close();box.close();focusCell=p;clearSelection();center(p)},false,'backMap');
- if(!gate)add(main,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',+c.cash.toFixed(2)],['grain',Math.round(c.grain)+'/'+Math.floor(storage(c))],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'courtStats');
- const tabs=add(main,'nav','','courtTabs');
- if(enemyCity){add(tabs,'strong',c.s<0?'无主 · 可派兵占领':'敌方 · 仅供查看');button(tabs,'武将',()=>openCity(p,3),false,tab===3?'on':'');if(!gate)button(tabs,'建筑',()=>openCity(p,2),false,tab===2?'on':'')}
- else (campaign&&!gate?[['驻军',0],['政策',1],['营建',2],['武将',3]]:[['驻军',0],['武将',3]]).forEach(([s,i])=>button(tabs,s,()=>openCity(p,i),false,i===tab?'on':''));
- const body=add(main,'div','','courtBody');
- // The grain block belongs to 政策 when that tab exists; otherwise (battle mode) to 驻军.
- if(grainForecast&&(tab===1||!(campaign&&!gate)&&tab===0)){
+// Grain forecast panel (粮草): forecast lines and 购买粮草. 政策 calls it inside its 粮草 section; 驻军 calls it in battle mode.
+function renderGrainPanel(c,root,again,grainForecast){
   const r=grainForecast.cities.get(c.p), actual=c.grainReport;
   const fmt=n=>Math.round(n).toLocaleString();
-  const panel=add(body,'div','','grainPanel');
+  const panel=add(root,'div','','grainPanel');
   const all=[...grainForecast.cities.values()];
   add(panel,'strong','粮草 · '+(r.besieged?'封锁中':'未封锁'));
   const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0), suppliedTroops=army.filter(u=>u.hp&&u.s===c.s&&u.home==null).reduce((n,u)=>n+u.hp,0);
@@ -144,181 +170,232 @@ function openCity(p,tab=0,keep=false){
   const message=add(panel,'small');
   button(panel,'购买粮草',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='请检查数量、资金、容量和本轮限额。'},r.besieged);
   add(panel,'small','1 钱购 '+Grain.config.price+' 粮 · 本轮已购 '+fmt(c.grainBuyRound===round?c.grainBought:0)+' / '+fmt(c.pop*Grain.config.buyLimit));
- }
- if(tab===1)renderPolicy(c,body,again,grainForecast);
- else if(tab===2){if(enemyCity)add(body,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,body,again);}
- else if(tab===0){
-   const sorted=[...g].sort((a,b)=>(courtSort==='level'?b.xp-a.xp:b[courtSort]-a[courtSort])*(courtAscending?-1:1));
-   // Highlighted row. Row click sets formState.pop, which opens the popup; the first row is highlighted by default.
-   const pick=g.find(u=>u.id===formState.sel)??sorted[0];
-   formState.sel=pick?.id;
-   function splitDialog(u){
-    const d=add(document.body,'dialog','','splitDialog');
-    d.setAttribute('aria-label','拆分部队');
-    add(d,'h2','拆分部队');
-    add(d,'p',(generals[u.id]||'未任命')+' · '+types[u.k]+'兵 '+u.hp+' 人');
-    const label=add(d,'label','拆出人数'),amount=add(label,'input'),slider=add(d,'input');
-    const max=u.hp-1;
-    for(const input of [amount,slider]){
-     Object.assign(input,{type:input===amount?'number':'range',min:1,max,step:1,value:Math.floor(u.hp/2)});
-    }
-    amount.inputMode='numeric';amount.required=true;
-    slider.setAttribute('aria-label','调整拆出人数');
-    const preview=add(d,'p','','splitPreview');
-    const actions=add(d,'div','','row');
-    button(actions,'取消',()=>d.close());
-    const ok=button(actions,'确认拆分',()=>{
-     const part=splitUnit(c,u,amount.valueAsNumber);
-     if(!part)return;
-     formState.pop=undefined;
-     d.close();again();
-     box.querySelector('[data-troop="'+part.id+'"]')?.scrollIntoView({block:'nearest'})
-    },false,'gold');
-    function update(){
-     ok.disabled=!amount.validity.valid;
-     if(ok.disabled){preview.textContent='请输入 1 至 '+max+' 的整数';return}
-     slider.value=amount.value;
-     preview.textContent='原队 '+(u.hp-amount.valueAsNumber)+' 人 · 新队 '+amount.value+' 人（无主将）';
-    }
-    amount.oninput=update;
-    slider.oninput=()=>{amount.value=slider.value;update()};
-    d.onclose=()=>d.remove();
-    update();d.showModal();amount.focus();amount.select()
+}
+function openCity(p,tab=0,keep=false){
+  if(busy||finished||side!==player)return;
+  const c=towns.get(p),box=$('court');if(!c)return;
+  const bodyTop=keep?box.querySelector('.courtBody')?.scrollTop||0:0,scroll=keep?box.scrollTop:0,again=()=>{
+   globalThis.BattleLog?.trace({type:'city',round,side,site:p,label:document.activeElement?.textContent?.trim().slice(0,20)||'内政调整',
+    city:towns.get(p),units:stationed(towns.get(p)),policy:policies[side],transfers});
+   paint();openCity(p,tab,true)
+  },view=()=>openCity(p,tab,true);
+  if(!courtForms.has(p))courtForms.set(p,{kind:0,amount:'1000',counts:{}});
+  const formState=courtForms.get(p);
+  if(!keep){formState.pop=undefined;courtRoster.map=false} // a fresh open (city, tab or map) starts without the unit popup or the map popup
+  const enemyCity=c.s!==player,gate=isGate(p);
+  const allowed=enemyCity?(gate?[3]:[2,3]):(campaign&&!gate?[0,1,2,3]:[0,3]);
+  if(!allowed.includes(tab))tab=enemyCity?3:0;
+  if(courtUnitDialog){courtUnitDialog.onclose=null;courtUnitDialog=null}
+  box.replaceChildren();
+  const select=(parent,label,items,value,fn)=>{parent.append(gameSelect(label,items,value,v=>{fn(v);again()}))};
+  const choose=(parent,label,items,value,fn)=>{parent.append(gameSelect(label,items,value,v=>{fn(v);view()}))};
+  const offices=n=>{
+   const names=[n,...c.free].filter(Boolean).sort((a,b)=>officers[b].command-officers[a].command);
+   return [...names.map(x=>{
+    const o=officers[x];
+    return [x,x+' · 统'+o.command+' 政'+o.politics+' 武'+o.strength]
+   }),[n?'':n,n?'卸任':'空缺']]
+  };
+  const shell=add(box,'div','','court2');
+  const cityList=add(shell,'aside','','cityList');
+  const main=add(shell,'div','','courtMain');
+  const forecast=Grain.forecast(player);
+  const grainForecast=c.s===player&&!gate?forecast:null;
+  // City list: selecting a city keeps the current tab. Warnings are real state: grain shortage next round, no governor.
+  add(cityList,'div','本方城池 '+[...towns.values()].filter(t=>t.s===player).length,'cityTitle');
+  for(const t of [...towns.values()].filter(t=>t.s===player)){
+   const r=forecast.cities.get(t.p),warn=[];
+   if(!isGate(t.p)){
+    if(t.grainHunger>0||(r&&r.localSupplied+1e-9<r.local))warn.push('缺粮');
+    if(t.gov===actingGovernor)warn.push('无太守');
    }
-   // Small popup to raise a new unit: kind select, head count, stock of the matching equipment.
-   function recruitDialog(){
-    const d=add(box,'dialog','','recruitDialog');
-    d.setAttribute('aria-label','组建部队');
-    add(d,'h2','组建部队');
-    const form=add(d,'div','','recruitForm');
-    const stock=add(form,'small','','recruitStock');
-    const updateStock=()=>{stock.textContent='预备役 '+c.res+' · '+resourceNames[formState.kind]+' '+c.gear[formState.kind]};
-    form.append(gameSelect('兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>{formState.kind=v;updateStock()}));
-    const label=add(form,'label','人数'),amount=add(label,'input');
-    amount.type='number';amount.min=1;amount.step=1;amount.inputMode='numeric';amount.value=formState.amount;
-    amount.title='每人消耗一份装备 · 每队上限 '+rules.unitCap;amount.setAttribute('aria-label','组建人数');
-    amount.oninput=()=>formState.amount=amount.value;
-    const msg=add(d,'small','','recruitMsg');
-    const actions=add(d,'div','','row');
-    button(actions,'取消',()=>d.close());
-    button(actions,'组建',()=>{if(recruit(c,formState.kind,+amount.value)){d.close();again()}else msg.textContent='请检查人数、预备役及装备（每队上限 '+rules.unitCap+'）。'},false,'gold');
-    d.onclose=()=>d.remove();
-    updateStock();d.showModal();amount.focus();
-   }
-   // Popup for one unit: portrait, stats and the fixed action set. Confirmed actions clear formState.pop, so the popup closes.
-   function unitPopup(u){
-    const n=generals[u.id],st=stats(u),d=add(box,'dialog','','unitDialog');
-    courtUnitDialog=d;
-    d.setAttribute('aria-label','部队详情');
-    d.onclose=()=>{if(courtUnitDialog===d)courtUnitDialog=null;if(formState.pop===u.id)formState.pop=undefined;d.remove()};
-    const head=add(d,'div','','unitHead');
-    const portrait=add(head,'div',n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'未任命','unitPortrait'+(n?'':' none'));
-    if(n)portrait.querySelector('img').onclick=()=>showOfficer(n);
-    const facts=add(head,'div','','unitFacts');
-    add(facts,'h2',n||'未任命');
-    const grid=add(facts,'dl','','unitStats');
-    for(const [k,v] of [['兵种',types[u.k]+'兵'],['兵力',u.hp+' / '+rules.unitCap],['等级','Lv.'+level(u.xp)],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(grid,'dt',k);add(grid,'dd',v)}
-    const food=Grain.preview(u),fraction=1-food.shortage,base=20*(1+u.t/250+c.build[5]*.15),loss=food.shortage>1e-9?rules.hunger[Math.min(u.hungry||0,rules.hunger.length-1)][0]*food.shortage:0,afterLoss=Math.max(0,u.org-loss),gain=Math.min(u.cap-afterLoss,Math.round(base*fraction));
-    const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
-    add(facts,'small','预计休整 · 基础 +'+Math.round(base)+' · 配粮 '+Math.round(fraction*100)+'% · 缺粮组织 -'+loss.toFixed(1)+' · 净 '+(gain+afterLoss-u.org>=0?'+':'')+(gain+afterLoss-u.org).toFixed(1));
-    const bar=add(d,'div','','unitActs');
-    select(bar,'主将',offices(n),n,v=>changeOffice(c,v,u));
-    select(bar,'方针',choices,u.train,v=>u.train=v);
-    if(!gate){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
-     const count=add(bar,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,limit);count.setAttribute('aria-label','补兵人数');
-     count.max=limit;
-     const preview=add(bar,'small','','reinforcement');
-     const updatePreview=()=>{
-      const amount=count.valueAsNumber,valid=amount>=1&&amount<=limit&&Number.isInteger(amount);
-      preview.textContent=valid?u.hp+' + '+amount+' → '+(u.hp+amount)+' 人':'可补 '+limit+' 人（每队上限 '+rules.unitCap+'）';
-      fill.disabled=!valid
-     };
-     const fill=button(bar,'补兵',()=>{if(recruit(c,u.k,+count.value,u)){formState.pop=undefined;again()}else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});
-     count.oninput=()=>{formState.counts[u.id]=count.value;count.setCustomValidity('');updatePreview()};
-     updatePreview();
-    }
-    button(bar,'拆分',()=>splitDialog(u),u.hp<2);
-    const describe=v=>(generals[v.id]||'无主将')+' · '+types[v.k]+'兵 '+v.hp+' 人';
-    const others=g.filter(v=>v!==u&&v.k===u.k&&u.hp+v.hp<=rules.unitCap);
-    const mergeTarget=others.find(v=>v.id===formState.merge);
-    choose(bar,'合并',[['','选择同兵种'],...others.map(v=>[v.id,describe(v)])],mergeTarget?mergeTarget.id:'',id=>formState.merge=id);
-    button(bar,'合并',()=>{
-     const source=others.find(v=>v.id===formState.merge);
-     if(!source)return;
-     const officer=generals[source.id];
-     ask('合并部队','将「'+describe(source)+'」并入「'+describe(u)+'」？合并后共 '+(u.hp+source.hp)+' 人。'+(officer?officer+' 将转为待命。':''),'确认合并',()=>{
-      formState.pop=undefined;combine(c,u,source);again()
-     })
-    },!mergeTarget);
-    button(bar,'解散',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
-     formState.pop=undefined;disband(c,u);again()
-    }));
-    if(u.delegation)button(bar,'解除委托',()=>{formState.pop=undefined;delete u.delegation;again()});
-    const ready=canDeploy(c,u);
-    const march=button(bar,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
-    if(u.delegation)march.style.color='#85c7ff';
-    const foot=add(d,'div','','unitFoot');
-    button(foot,'关闭',()=>d.close());
-   }
-   const popUnit=g.find(u=>u.id===formState.pop);
-   if(popUnit)unitPopup(popUnit);
-   else formState.pop=undefined;
-   // City-outside units: shown only when there is at least one. Pick one row, then the fixed 入城 button acts on it.
-   if(field.length){
-    const fieldBox=add(body,'div','','panel');
-    add(fieldBox,'b','城外部队 · '+field.length+' 队');
-    const list=add(fieldBox,'div','','pickList');
-    for(const u of field)button(list,tag(u)+' · '+u.hp+' 人'+(u.used||u.moved?' · 已行动':''),()=>{formState.field=u.id;view()},false,formState.field===u.id?'on':'');
-    const fu=field.find(u=>u.id===formState.field);
-    button(fieldBox,'入城',()=>{delete fu.delegation;if(!isGate(p)){c.grain+=fu.carriedGrain||0;fu.carriedGrain=0}fu.home=fu.p=p;fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
-   }
-   // Toolbar: one compact row. 组建部队 opens a popup; the rest sets city policy and sort.
-   const mode=c.training??2;
-   const overrides=g.filter(u=>u.train!==mode).length;
-   const toolbar=add(body,'div','','strip troopBar');
-   if(!gate)button(toolbar,'组建部队',recruitDialog,false,'recruitOpen');
-   select(toolbar,'本城方针',trainingNames.map((t,i)=>[i,t]),mode,v=>setCityTraining(c,v));
-   add(toolbar,'small',g.length+' 队 · '+g.reduce((n,u)=>n+u.hp,0).toLocaleString()+' 人'+(overrides?' · '+overrides+' 队单独设置':''),'troopSum');
-   toolbar.append(gameSelect('排序',[['level','等级'],['hp','兵力'],['org','组织度'],['train','方针']],courtSort,v=>{courtSort=v;courtAscending=false;again()}));
-   if(!g.length)add(body,'small','城内无驻军。');
-   // One line per unit: seal (兵种), portrait, name, 兵力 bar, Lv, 组织度 bar, 方针. Attack, defence and 经验 are in the popup.
-   const table=add(body,'table','','troopTable'),tbody=add(table,'tbody');
-   for(const u of sorted){
-    const n=generals[u.id],row=add(tbody,'tr',"",u===pick?'unitRow on':'unitRow');
-    row.dataset.troop=u.id;
-    row.onclick=()=>{formState.sel=u.id;formState.pop=u.id;formState.merge=undefined;view()};
-    const identity=add(row,'td','','identity');
-    identity.innerHTML='<div class="idWrap"><span class="rowSeal">'+types[u.k]+'</span>'+(n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'<span class="rowPortrait none">无</span>')+'<span class="rowName">'+(n||'未任命')+'</span></div>';
-    const portrait=identity.querySelector('img');
-    if(portrait)portrait.onclick=e=>{e.stopPropagation();showOfficer(n)};
-    add(row,'td','<b>'+u.hp+'</b><span class="thinBar" title="兵力 '+u.hp+' / '+rules.unitCap+'"><i style="width:'+Math.min(100,u.hp/rules.unitCap*100)+'%"></i></span>','hpCell');
-    add(row,'td','Lv.'+level(u.xp),'extra');
-    add(row,'td','<span class="thinBar org" title="组织度 '+Math.round(u.org)+' / '+Math.round(u.cap)+'"><i style="width:'+Math.min(100,u.org/Math.max(1,u.cap)*100)+'%"></i></span><small>'+Math.round(u.org)+'</small>','orgCell');
-    add(row,'td',trainingNames[u.train],'extra');
-   }
- }else if(tab===3){
-  add(body,'p','点击头像查看详情。特技为候选，尚未生效。');
-  const ticks=formState.ticks??=new Set();
-  if(!enemyCity)select(body,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
-  if(c.s>=0&&c.gov===actingGovernor)add(body,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
-  const table=add(body,'table','','officerTable'),thead=add(table,'thead'),tr=add(thead,'tr');
-  if(!enemyCity)add(tr,'th','调动');
-  const cols=[['name','武将'],['role','职务'],['command','统帅'],['strength','武力'],['intelligence','智力'],['politics','政治'],['skill','特技']];
-  cols.forEach(([key,label])=>{const th=add(tr,'th');if(key==='intelligence'||key==='skill')th.className='extra';button(th,label+(key===courtOfficerSort?(courtDesc?' ↓':' ↑'):''),()=>{courtDesc=courtOfficerSort===key?!courtDesc:true;courtOfficerSort=key;again()})});
-  const rows=[c.gov===actingGovernor?null:c.gov,...g.map(u=>generals[u.id]),...c.free].filter(Boolean).map(n=>({name:n,role:c.free.includes(n)?'待命':n===c.gov?'太守':'主将',...officers[n],skill:traits(n)}));
-  rows.sort((a,b)=>{const x=a[courtOfficerSort],y=b[courtOfficerSort];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(courtDesc?-1:1)});
-  const body2=add(table,'tbody');
-  for(const v of rows){
-   const r=add(body2,'tr');
-   if(!enemyCity){
-    const cell=add(r,'td');
-    if(v.role==='待命'){const cb=add(cell,'input');cb.type='checkbox';cb.checked=ticks.has(v.name);cb.setAttribute('aria-label','调动 '+v.name);cb.onchange=()=>{cb.checked?ticks.add(v.name):ticks.delete(v.name);view()}}
-   }
-   const face=add(r,'td','<img src="assets/portraits/'+v.name+'.jpg" alt=""> '+v.name);face.onclick=()=>showOfficer(v.name);add(r,'td',v.role);
-   for(const k of ['command','strength']){add(r,'td',rating(v[k]))}
-   add(r,'td',rating(v.intelligence),'extra');add(r,'td',rating(v.politics));add(r,'td',traits(v.name,true),'extra');
+   button(cityList,'<b>'+place(t.p)+'</b>'+(isGate(t.p)?' <small>关隘</small>':'')+warn.map(w=>'<span class="warn">'+w+'</span>').join(''),()=>openCity(t.p,tab),false,t.p===p?'city on':'city');
   }
-  if(!enemyCity)courtTransfer(c,body,formState,again,view);
- }
- if(!box.open)box.showModal();if(courtUnitDialog&&!courtUnitDialog.open)courtUnitDialog.showModal();box.scrollTop=scroll;const scrollBody=box.querySelector('.courtBody');if(scrollBody)scrollBody.scrollTop=bodyTop;
+  const head=add(main,'div','','courtHead');
+  const field=localUnits(c),g=stationed(c);
+  add(head,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(gate?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 守军 '+cityStrength(c)+'（含预备役 '+c.res+'）')+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
+  button(head,'返回地图',()=>{courtUnitDialog?.close();box.close();focusCell=p;clearSelection();center(p)},false,'backMap');
+  if(!gate)add(main,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',+c.cash.toFixed(2)],['grain',Math.round(c.grain)+'/'+Math.floor(storage(c))],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'courtStats');
+  const tabs=add(main,'nav','','courtTabs');
+  if(enemyCity){add(tabs,'strong',c.s<0?'无主 · 可派兵占领':'敌方 · 仅供查看');button(tabs,'武将',()=>openCity(p,3),false,tab===3?'on':'');if(!gate)button(tabs,'建筑',()=>openCity(p,2),false,tab===2?'on':'')}
+  else (campaign&&!gate?[['驻军',0],['政策',1],['营建',2],['武将',3]]:[['驻军',0],['武将',3]]).forEach(([s,i])=>button(tabs,s,()=>openCity(p,i),false,i===tab?'on':''));
+  const body=add(main,'div','','courtBody');
+  // Battle mode has no 政策 tab, so 驻军 shows the grain block. In campaign mode 政策 calls renderGrainPanel itself.
+  if(grainForecast&&tab===0&&!campaign)renderGrainPanel(c,body,again,grainForecast);
+  if(tab===1)renderPolicy(c,body,again,grainForecast);
+  else if(tab===2){if(enemyCity)add(body,'p','建筑 '+occupied(c)+' / '+economy.slots+' · '+economy.buildings.map((n,i)=>n+' '+c.build[i]).join(' · '));else renderBuilding(c,body,again);}
+  else if(tab===0){
+    const sorted=[...g].sort((a,b)=>(courtSort==='level'?b.xp-a.xp:b[courtSort]-a[courtSort])*(courtAscending?-1:1));
+    // Highlighted portrait. Portrait click sets formState.pop, which opens the popup; the first unit is highlighted by default.
+    const pick=g.find(u=>u.id===formState.sel)??sorted[0];
+    formState.sel=pick?.id;
+    function splitDialog(u){
+     const d=add(document.body,'dialog','','splitDialog');
+     d.setAttribute('aria-label','拆分部队');
+     add(d,'h2','拆分部队');
+     add(d,'p',(generals[u.id]||'未任命')+' · '+types[u.k]+'兵 '+u.hp+' 人');
+     const label=add(d,'label','拆出人数'),amount=add(label,'input'),slider=add(d,'input');
+     const max=u.hp-1;
+     for(const input of [amount,slider]){
+      Object.assign(input,{type:input===amount?'number':'range',min:1,max,step:1,value:Math.floor(u.hp/2)});
+     }
+     amount.inputMode='numeric';amount.required=true;
+     slider.setAttribute('aria-label','调整拆出人数');
+     const preview=add(d,'p','','splitPreview');
+     const actions=add(d,'div','','row');
+     button(actions,'取消',()=>d.close());
+     const ok=button(actions,'确认拆分',()=>{
+      const part=splitUnit(c,u,amount.valueAsNumber);
+      if(!part)return;
+      formState.pop=undefined;
+      d.close();again();
+      box.querySelector('[data-troop="'+part.id+'"]')?.scrollIntoView({block:'nearest'})
+     },false,'gold');
+     function update(){
+      ok.disabled=!amount.validity.valid;
+      if(ok.disabled){preview.textContent='请输入 1 至 '+max+' 的整数';return}
+      slider.value=amount.value;
+      preview.textContent='原队 '+(u.hp-amount.valueAsNumber)+' 人 · 新队 '+amount.value+' 人（无主将）';
+     }
+     amount.oninput=update;
+     slider.oninput=()=>{amount.value=slider.value;update()};
+     d.onclose=()=>d.remove();
+     update();d.showModal();amount.focus();amount.select()
+    }
+    // Small popup to raise a new unit: kind select, head count, stock of the matching equipment.
+    function recruitDialog(){
+     const d=add(box,'dialog','','recruitDialog');
+     d.setAttribute('aria-label','组建部队');
+     add(d,'h2','组建部队');
+     const form=add(d,'div','','recruitForm');
+     const stock=add(form,'small','','recruitStock');
+     const updateStock=()=>{stock.textContent='预备役 '+c.res+' · '+resourceNames[formState.kind]+' '+c.gear[formState.kind]};
+     form.append(gameSelect('兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>{formState.kind=v;updateStock()}));
+     const label=add(form,'label','人数'),amount=add(label,'input');
+     amount.type='number';amount.min=1;amount.step=1;amount.inputMode='numeric';amount.value=formState.amount;
+     amount.title='每人消耗一份装备 · 每队上限 '+rules.unitCap;amount.setAttribute('aria-label','组建人数');
+     amount.oninput=()=>formState.amount=amount.value;
+     const msg=add(d,'small','','recruitMsg');
+     const actions=add(d,'div','','row');
+     button(actions,'取消',()=>d.close());
+     button(actions,'组建',()=>{if(recruit(c,formState.kind,+amount.value)){d.close();again()}else msg.textContent='请检查人数、预备役及装备（每队上限 '+rules.unitCap+'）。'},false,'gold');
+     d.onclose=()=>d.remove();
+     updateStock();d.showModal();amount.focus();
+    }
+    // Popup for one unit: portrait, stats and the fixed action set. Confirmed actions clear formState.pop, so the popup closes.
+    function unitPopup(u){
+     const n=generals[u.id],st=stats(u),d=add(box,'dialog','','unitDialog');
+     courtUnitDialog=d;
+     d.setAttribute('aria-label','部队详情');
+     d.onclose=()=>{if(courtUnitDialog===d)courtUnitDialog=null;if(formState.pop===u.id)formState.pop=undefined;d.remove()};
+     const head=add(d,'div','','unitHead');
+     const portrait=add(head,'div',n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'未任命','unitPortrait'+(n?'':' none'));
+     if(n)portrait.querySelector('img').onclick=()=>showOfficer(n);
+     const facts=add(head,'div','','unitFacts');
+     add(facts,'h2',n||'未任命');
+     const grid=add(facts,'dl','','unitStats');
+     for(const [k,v] of [['兵种',types[u.k]+'兵'],['兵力',u.hp+' / '+rules.unitCap],['等级','Lv.'+level(u.xp)],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(grid,'dt',k);add(grid,'dd',v)}
+     const food=Grain.preview(u),fraction=1-food.shortage,base=20*(1+u.t/250+c.build[5]*.15),loss=food.shortage>1e-9?rules.hunger[Math.min(u.hungry||0,rules.hunger.length-1)][0]*food.shortage:0,afterLoss=Math.max(0,u.org-loss),gain=Math.min(u.cap-afterLoss,Math.round(base*fraction));
+     const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
+     add(facts,'small','预计休整 · 基础 +'+Math.round(base)+' · 配粮 '+Math.round(fraction*100)+'% · 缺粮组织 -'+loss.toFixed(1)+' · 净 '+(gain+afterLoss-u.org>=0?'+':'')+(gain+afterLoss-u.org).toFixed(1));
+     const bar=add(d,'div','','unitActs');
+     select(bar,'主将',offices(n),n,v=>changeOffice(c,v,u));
+     select(bar,'方针',choices,u.train,v=>u.train=v);
+     if(!gate){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
+      const count=add(bar,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,limit);count.setAttribute('aria-label','补兵人数');
+      count.max=limit;
+      const preview=add(bar,'small','','reinforcement');
+      const updatePreview=()=>{
+       const amount=count.valueAsNumber,valid=amount>=1&&amount<=limit&&Number.isInteger(amount);
+       preview.textContent=valid?u.hp+' + '+amount+' → '+(u.hp+amount)+' 人':'可补 '+limit+' 人（每队上限 '+rules.unitCap+'）';
+       fill.disabled=!valid
+      };
+      const fill=button(bar,'补兵',()=>{if(recruit(c,u.k,+count.value,u)){formState.pop=undefined;again()}else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});
+      count.oninput=()=>{formState.counts[u.id]=count.value;count.setCustomValidity('');updatePreview()};
+      updatePreview();
+     }
+     button(bar,'拆分',()=>splitDialog(u),u.hp<2);
+     const describe=v=>(generals[v.id]||'无主将')+' · '+types[v.k]+'兵 '+v.hp+' 人';
+     const others=g.filter(v=>v!==u&&v.k===u.k&&u.hp+v.hp<=rules.unitCap);
+     const mergeTarget=others.find(v=>v.id===formState.merge);
+     choose(bar,'合并',[['','选择同兵种'],...others.map(v=>[v.id,describe(v)])],mergeTarget?mergeTarget.id:'',id=>formState.merge=id);
+     button(bar,'合并',()=>{
+      const source=others.find(v=>v.id===formState.merge);
+      if(!source)return;
+      const officer=generals[source.id];
+      ask('合并部队','将「'+describe(source)+'」并入「'+describe(u)+'」？合并后共 '+(u.hp+source.hp)+' 人。'+(officer?officer+' 将转为待命。':''),'确认合并',()=>{
+       formState.pop=undefined;combine(c,u,source);again()
+      })
+     },!mergeTarget);
+     button(bar,'解散',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
+      formState.pop=undefined;disband(c,u);again()
+     }));
+     if(u.delegation)button(bar,'解除委托',()=>{formState.pop=undefined;delete u.delegation;again()});
+     const ready=canDeploy(c,u);
+     const march=button(bar,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
+     if(u.delegation)march.style.color='#85c7ff';
+     const foot=add(d,'div','','unitFoot');
+     button(foot,'关闭',()=>d.close());
+    }
+    const popUnit=g.find(u=>u.id===formState.pop);
+    if(popUnit)unitPopup(popUnit);
+    else formState.pop=undefined;
+    // City-outside units: shown only when there is at least one. Pick one row, then the fixed 入城 button acts on it.
+    if(field.length){
+     const fieldBox=add(body,'div','','panel');
+     add(fieldBox,'b','城外部队 · '+field.length+' 队');
+     const list=add(fieldBox,'div','','pickList');
+     for(const u of field)button(list,tag(u)+' · '+u.hp+' 人'+(u.used||u.moved?' · 已行动':''),()=>{formState.field=u.id;view()},false,formState.field===u.id?'on':'');
+     const fu=field.find(u=>u.id===formState.field);
+     button(fieldBox,'入城',()=>{delete fu.delegation;if(!isGate(p)){c.grain+=fu.carriedGrain||0;fu.carriedGrain=0}fu.home=fu.p=p;fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
+    }
+    // Toolbar: one compact row. 组建部队 opens a popup; the rest sets city policy and sort.
+    const mode=c.training??2;
+    const overrides=g.filter(u=>u.train!==mode).length;
+    const toolbar=add(body,'div','','strip troopBar');
+    if(!gate)button(toolbar,'组建部队',recruitDialog,false,'recruitOpen');
+    select(toolbar,'本城方针',trainingNames.map((t,i)=>[i,t]),mode,v=>setCityTraining(c,v));
+    add(toolbar,'small',g.length+' 队 · '+g.reduce((n,u)=>n+u.hp,0).toLocaleString()+' 人'+(overrides?' · '+overrides+' 队单独设置':''),'troopSum');
+    toolbar.append(gameSelect('排序',[['level','等级'],['hp','兵力'],['org','组织度'],['train','方针']],courtSort,v=>{courtSort=v;courtAscending=false;again()}));
+    if(!g.length)add(body,'small','城内无驻军。');
+    // Portrait lineup (U4): one large portrait per unit, wrapping on desktop and scrolling sideways on a phone.
+    // Name, 兵种 · 兵力, and two thin bars (兵力 out of rules.unitCap, 组织度). A click opens the unit popup.
+    const lineup=add(body,'div','','lineup');
+    for(const u of sorted){
+     const n=generals[u.id];
+     const tile=button(lineup,'',()=>{formState.sel=u.id;formState.pop=u.id;formState.merge=undefined;view()},false,'lineupTile'+(u===pick?' on':''));
+     tile.dataset.troop=u.id;
+     tile.innerHTML=(n?'<img src="assets/portraits/'+n+'.jpg" alt="">':'<span class="tileNone">未任命</span>')
+      +'<b class="tileName">'+(n||'无主将')+'</b>'
+      +'<small class="tileMeta">'+types[u.k]+' · '+u.hp+'</small>'
+      +'<span class="thinBar" title="兵力 '+u.hp+' / '+rules.unitCap+'"><i style="width:'+Math.min(100,u.hp/rules.unitCap*100)+'%"></i></span>'
+      +'<span class="thinBar org" title="组织度 '+Math.round(u.org)+' / '+Math.round(u.cap)+'"><i style="width:'+Math.min(100,u.org/Math.max(1,u.cap)*100)+'%"></i></span>';
+    }
+  }else if(tab===3){
+   add(body,'p','点击头像查看详情。特技为候选，尚未生效。');
+   const ticks=courtRoster.ticks;
+   if(!enemyCity)select(body,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
+   if(c.s>=0&&c.gov===actingGovernor)add(body,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
+   const table=add(body,'table','','officerTable'),thead=add(table,'thead'),tr=add(thead,'tr');
+   if(!enemyCity)add(tr,'th','调动');
+   const cols=[['name','武将'],['role','职务'],['command','统帅'],['strength','武力'],['intelligence','智力'],['politics','政治'],['skill','特技']];
+   cols.forEach(([key,label])=>{const th=add(tr,'th');if(key==='intelligence'||key==='skill')th.className='extra';button(th,label+(key===courtOfficerSort?(courtDesc?' ↓':' ↑'):''),()=>{courtDesc=courtOfficerSort===key?!courtDesc:true;courtOfficerSort=key;again()})});
+   const rows=[c.gov===actingGovernor?null:c.gov,...g.map(u=>generals[u.id]),...c.free].filter(Boolean).map(n=>({name:n,role:c.free.includes(n)?'待命':n===c.gov?'太守':'主将',...officers[n],skill:traits(n)}));
+   rows.sort((a,b)=>{const x=a[courtOfficerSort],y=b[courtOfficerSort];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(courtDesc?-1:1)});
+   const body2=add(table,'tbody');
+   for(const v of rows){
+    const r=add(body2,'tr');
+    if(!enemyCity){
+     const cell=add(r,'td');
+     if(v.role==='待命'){const cb=add(cell,'input');cb.type='checkbox';cb.checked=ticks.has(v.name);cb.setAttribute('aria-label','调动 '+v.name);cb.onchange=()=>{cb.checked?ticks.add(v.name):ticks.delete(v.name);view()}}
+    }
+    const face=add(r,'td','<img src="assets/portraits/'+v.name+'.jpg" alt=""> '+v.name);face.onclick=()=>showOfficer(v.name);add(r,'td',v.role);
+    for(const k of ['command','strength']){add(r,'td',rating(v[k]))}
+    add(r,'td',rating(v.intelligence),'extra');add(r,'td',rating(v.politics));add(r,'td',traits(v.name,true),'extra');
+   }
+   if(!enemyCity)courtRosterPanel(c,body,again,view);
+  }
+  if(!box.open)box.showModal();if(courtUnitDialog&&!courtUnitDialog.open)courtUnitDialog.showModal();
+  const mapDialog=box.querySelector('dialog.mapDialog');if(mapDialog&&!mapDialog.open)mapDialog.showModal();
+  box.scrollTop=scroll;const scrollBody=box.querySelector('.courtBody');if(scrollBody)scrollBody.scrollTop=bodyTop;
 }
