@@ -401,7 +401,7 @@ function openCity(p,tab=0,keep=false){
    const ticks=courtRoster.ticks;
    const govRow=add(body,'div','','govRow');
    if(c.gov&&officers[c.gov]){const f=add(govRow,'img');f.src='assets/portraits/'+c.gov+'.jpg';f.alt=c.gov;f.onclick=()=>showOfficer(c.gov)}
-   if(!enemyCity)select(govRow,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
+   if(!enemyCity)select(govRow,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).sort((a,b)=>officers[b].politics-officers[a].politics).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
    if(c.s>=0&&c.gov===actingGovernor)add(body,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
    const table=add(body,'table','','officerTable'),thead=add(table,'thead'),tr=add(thead,'tr');
    if(!enemyCity)add(tr,'th','调动');

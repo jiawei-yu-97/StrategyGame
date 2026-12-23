@@ -113,7 +113,7 @@ function renderPolicy(c, root, again, grainForecast) {
  const govRow = document.createElement('div'); govRow.className = 'policy-gov'; tax.append(govRow);
  const govFace = document.createElement('img'); govFace.alt = ''; govRow.append(govFace);
  const showGov = () => { const ok = officers[draft.gov]; govFace.hidden = !ok; if (ok) govFace.src = 'assets/portraits/' + draft.gov + '.jpg'; };
- select(govRow, '本城太守', [...new Set([c.gov,...governorCandidates(c)])].map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => { draft.gov = v; showGov(); }, locked);
+ select(govRow, '本城太守', [...new Set([c.gov,...governorCandidates(c)])].sort((a, b) => politicsOf({gov:b}) - politicsOf({gov:a})).map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => { draft.gov = v; showGov(); }, locked);
  showGov();
  const taxEffect = document.createElement('p'); taxEffect.className = 'policy-effect'; tax.append(taxEffect);
 
