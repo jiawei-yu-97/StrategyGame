@@ -8,8 +8,8 @@ const rules={
  // 移动消耗、守方防御、攻方攻击
  terrain:{
  平原:[[1,1,1],1,[1,1.14,1]],古道:[[1,1,1],1,[1,1,1]],
- 林地:[[1,2,2],1.2,[1.05,.8,1]],丘陵:[[1,2,2],1.1,[1,.9,1.1]],
- 山地:[[2,3,2],1.25,[1.1,.7,1.2]],渡口:[[2,2,2],.9,[1,1,1]],
+ 林地:[[2,2,2],1.2,[1.05,.8,1]],丘陵:[[2,2,2],1.1,[1,.9,1.1]],
+ 山地:[[3,3,3],1.25,[1.1,.7,1.2]],渡口:[[2,2,2],.9,[1,1,1]],
  关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
 };
 const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
@@ -536,9 +536,10 @@ function act(u,a,delegated=false){
  if(a.path){
   const origin=u.home==null?null:towns.get(u.home);
   if(origin&&!isGate(origin.p)&&a.enter==null){const amount=Math.min(Math.max(0,origin.grain-origin.pop*Grain.config.civilian-(cityStrength(origin)-u.hp)*Grain.config.garrison),Math.max(0,u.hp*Grain.config.field*(u.k===1?2:3)-(u.carriedGrain||0)));origin.grain-=amount;u.carriedGrain=(u.carriedGrain||0)+amount}
+  if(origin&&a.enter!==origin.p)leaveCity(origin,u);
   u.previousCell=u.p;u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
-   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot&&!isGate(a.enter)){depot.grain+=u.carriedGrain||0;u.carriedGrain=0}
+   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot&&depot.training!=null)u.train=depot.training;if(depot&&!isGate(a.enter)){depot.grain+=u.carriedGrain||0;u.carriedGrain=0}
   }else{
    u.p=a.to;u.used=false;
    u.used=!options(u).some(b=>b.label)

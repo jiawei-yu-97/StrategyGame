@@ -15,11 +15,12 @@ function test(){
  assert.equal(policyWork(neutral),100);assert.deepEqual(productionCapacity(neutral),[700,300]);
  assert.equal(policyWork(c),Math.floor(100+(officers[c.gov].politics-50)*1.5));
  changeOffice(c,'');assert.equal(c.gov,actingGovernor);changeOffice(c,'诸葛亮');
- setArmyTraining(0,4);assert(army.every(a=>a.train===(a.s?2:4)));setArmyTraining(0,2);
+ setCityTraining(c,4);assert(army.every(a=>a.train===(a.hp&&a.home===c.p?4:2)));setCityTraining(c,2);
  assert(!recruit(c,0,c.res+1,u));
  u.org=53;c.reserveOrg=77;
  assert(recruit(c,0,1000,u));assert.equal(u.org,(old*53+77000)/(old+1000));assert(canDeploy(c,u));assert.equal(u.xp,old*exp/(old+1000));
- changeOffice(c,'法正',u);changeOffice(c,'法正');assert.equal(c.gov,'诸葛亮');
+ changeOffice(c,'法正',u);changeOffice(c,'法正');assert.equal(c.gov,'法正');assert(c.free.includes('诸葛亮')&&!c.free.includes('法正'));
+ leaveCity(c,u);assert.equal(c.gov,actingGovernor);changeOffice(c,'法正');changeOffice(c,'诸葛亮');assert.equal(c.gov,'诸葛亮');assert(!c.free.includes('法正'));
  const pop=c.pop;disband(c,u);assert.equal(c.pop,pop+old+1000);assert(c.free.includes('法正'));
  const v=army[1];v.xp=7;v.train=0;assert(buildHouse(c,4));assert(!buildHouse(c,2));
  for(let i=0;i<5;i++)settle(0);
@@ -32,7 +33,7 @@ function test(){
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
  init();
  const start=towns.get(sources[0]),lord=army[0];
- setArmyTraining(0,3);lord.train=0;
+ setCityTraining(start,3);lord.train=0;
  assert(recruit(start,0,100));assert.equal(army.at(-1).train,3);
  assert(canDeploy(start,lord));
  const preview=sortiePreview(lord),order=options(preview).find(a=>a.path?.length===3&&!a.enter&&!a.kind);

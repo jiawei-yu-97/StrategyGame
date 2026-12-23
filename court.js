@@ -66,9 +66,9 @@ function openCity(p,tab=0,keep=false){
  const msg=add(form,'small','每人消耗一份装备 · 每队上限 '+rules.unitCap);button(form,'组建',()=>{if(recruit(c,formState.kind,+amount.value))again();else msg.textContent='请检查人数、预备役及装备（每队上限 '+rules.unitCap+'）。'});}
  const sort=add(root,'div','','strip');
  const own=army.filter(u=>u.hp&&u.s===player);
- const mode=policies[player].training;
- select(sort,'全军方针 · '+own.length+' 队',trainingNames.map((t,i)=>[i,t]),mode,v=>setArmyTraining(player,v));
- const overrides=own.filter(u=>u.train!==mode).length;
+ const mode=c.training??2;
+ select(sort,'本城方针 · '+g.length+' 队',trainingNames.map((t,i)=>[i,t]),mode,v=>setCityTraining(c,v));
+ const overrides=g.filter(u=>u.train!==mode).length;
  if(overrides)add(sort,'small',overrides+' 队单独设置');
  const table=add(root,'table','','troopTable'),tr=add(add(table,'thead'),'tr');
  add(tr,'th','部队');
@@ -175,7 +175,7 @@ function openCity(p,tab=0,keep=false){
  add(root,'p','点击头像查看详情。特技为候选，尚未生效。');const table=add(root,'table','','officerTable'),thead=add(table,'thead'),tr=add(thead,'tr');
  const cols=[['name','武将'],['role','职务'],['command','统帅'],['strength','武力'],['intelligence','智力'],['politics','政治'],['skill','特技']];
  cols.forEach(([key,label])=>button(add(tr,'th'),label+(key===courtOfficerSort?(courtDesc?' ↓':' ↑'):''),()=>{courtDesc=courtOfficerSort===key?!courtDesc:true;courtOfficerSort=key;again()}));
- if(!enemyCity)select(root,'太守',offices(c.gov===actingGovernor?'':c.gov),c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
+ if(!enemyCity)select(root,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
  if(c.s>=0&&c.gov===actingGovernor)add(root,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
  const rows=[c.gov===actingGovernor?null:c.gov,...g.map(u=>generals[u.id]),...c.free].filter(Boolean).map(n=>({name:n,role:c.free.includes(n)?'待命':n===c.gov?'太守':'主将',...officers[n],skill:traits(n)}));
  rows.sort((a,b)=>{const x=a[courtOfficerSort],y=b[courtOfficerSort];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'zh'))*(courtDesc?-1:1)});

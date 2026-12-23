@@ -17,9 +17,11 @@ function rulerPosition(s){
  for(const c of towns.values())if(c.s===s&&(c.gov===name||c.free.includes(name)))return c.p;
  return capital(s)??living(s)[0]?.p
 }
-function setArmyTraining(s,mode){
- policies[s].training=mode;
- for(const u of army)if(u.hp&&u.s===s)u.train=mode
+// Training policy belongs to each city (Charlie, 2026-12-23): it sets the units stationed there,
+// new units raised there, and units that enter the city. A unit can still be set on its own.
+function setCityTraining(c,mode){
+ c.training=mode;
+ for(const u of stationed(c))u.train=mode
 }
 const toCity=[],frontier=[...outskirts];
 for(const i of frontier)toCity[i]=1;
@@ -52,7 +54,7 @@ function assign(u,name){
 }
 function startRealm(player=0,difficulty=1){
  transfers=[];generals.length=roster.length;
- policies=names.map(()=>({tax:20,draft:5,training:2}));
+ policies=names.map(()=>({tax:20,draft:5}));
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
@@ -132,18 +134,24 @@ function recruit(c,k,n,u){
  c.res-=n;c.gear[k]-=n;
  if(u){u.org=(u.hp*u.org+n*c.reserveOrg)/(u.hp+n);reinforce(u,n);}
  else{
-  u={id:army.length,s:c.s,k,hp:n,max:n,xp:0,org:c.reserveOrg,cap:caps[c.s],p:c.p,home:c.p,train:policies[c.s].training??2,credit:0,hungry:0,used:false,moved:false};
+  u={id:army.length,s:c.s,k,hp:n,max:n,xp:0,org:c.reserveOrg,cap:caps[c.s],p:c.p,home:c.p,train:c.training??2,credit:0,hungry:0,used:false,moved:false};
   army.push(u);assign(u,'')
  }
  return true
 }
+// A governor is an idle officer or the commander of a unit stationed in the city (Charlie, 2026-12-23).
+// A commander who is also governor keeps both posts until the unit leaves the city.
+const commandersIn=c=>stationed(c).map(u=>generals[u.id]).filter(Boolean);
+const governorCandidates=c=>[...c.free,...commandersIn(c)];
 function changeOffice(c,name,u){
- if(name&&!c.free.includes(name))return;
+ const commanding=n=>commandersIn(c).includes(n);
+ if(name&&!c.free.includes(name)&&(u||!commanding(name)))return;
  const old=u?generals[u.id]:c.gov;
- if(name)c.free.splice(c.free.indexOf(name),1);
- if(old&&old!==actingGovernor)c.free.push(old);
+ if(name&&c.free.includes(name))c.free.splice(c.free.indexOf(name),1);
+ if(old&&old!==actingGovernor&&(u?old!==c.gov:!commanding(old)))c.free.push(old);
  if(u){assign(u,name);if(!name)delete u.delegation;}else c.gov=name||actingGovernor
 }
+function leaveCity(c,u){if(c&&generals[u.id]&&c.gov===generals[u.id])c.gov=actingGovernor}
 function splitUnit(c,u,n){
  if(!Number.isInteger(n)||n<1||n>=u.hp||u.s!==c.s||!stationed(c).includes(u))return false;
  const part={...u,id:army.length,hp:n,max:n};part.carriedGrain=(u.carriedGrain||0)*n/u.hp;u.carriedGrain=(u.carriedGrain||0)-part.carriedGrain;delete part.delegation;

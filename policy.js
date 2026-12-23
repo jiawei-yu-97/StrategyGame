@@ -69,7 +69,7 @@ function renderPolicy(c, root, again, grainForecast) {
  const basic = section('基本政策');
  stepper(basic, '全境税率 %', draft.tax, economy.taxMax, v => draft.tax = v, locked || globalLocked);
  stepper(basic, '全境征兵 ‰', draft.draft, economy.draftMax, v => draft.draft = v, locked || globalLocked);
- select(basic, '本城太守', [c.gov,...c.free].map(n => [n,n+' · 政'+politicsOf({gov:n})]), draft.gov, v => draft.gov = v, locked);
+ select(basic, '本城太守', [...new Set([c.gov,...governorCandidates(c)])].map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => draft.gov = v, locked);
  const production = section('生产预算 · 钱');
  for (const k of [0, 2, 1]) {
   stepper(production, ['步装', '战马', '弓装'][k], draft.budget[k], economy.budgetMax, v => draft.budget[k] = v);
