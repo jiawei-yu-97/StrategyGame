@@ -173,8 +173,55 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 #unit #skills:not(:empty){gap:3px}
 #unit #skills button{min-height:26px;font-size:12px;padding:2px}
 #unit #go{font-size:14px}
+/* Landscape strip: every info line visible without scrolling (Charlie, 2026-12-23) */
+#unit{height:104px;grid-template-columns:52px minmax(0,1fr) minmax(0,300px)}
+#unit .uinfo{overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:auto;gap:1px 10px;align-content:start}
+#unit .uinfo .row{grid-column:1/3;grid-row:1;min-height:18px}
+#unit .stats{grid-column:1/3;grid-row:2;font-size:11px;line-height:1.15}#unit .stats .bar{height:3px;margin-top:1px}
+#unit #more{grid-column:1;grid-row:3;align-self:center;justify-content:flex-start;gap:8px}
+#unit #meta{grid-column:2;grid-row:3}#unit #ground{grid-column:1;grid-row:4}
+#unit #warning{grid-column:2;grid-row:4}
+#unit #experience,#unit #plan:empty{display:none}
+#unit #meta,#unit #ground,#unit #warning{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:15px;margin:0;padding:0;border:0}
+#unit .stats>div,#unit #more,#unit #more>*{white-space:nowrap}
+#unit.full{height:auto;max-height:70vh}#unit.full .uinfo{overflow:auto}#unit.full #meta,#unit.full #ground,#unit.full #warning{white-space:normal;height:auto}#unit #more{padding:2px 6px;font-size:11px;margin:0}#unit .stats{gap:0 10px}
+#unit #meta,#unit #ground,#unit #warning{height:15px}
+
 #queue{top:6px;left:6px;gap:3px}
 #queue button{width:28px;height:35px}
+}
+/* Strip bars: lacquer tracks instead of teal (2026-12-23) */
+#unit .gui-track{background:#0a0503}#unit .bar{background:#1a0f0c}
+/* Desktop strip (>=681px wide, >=561px tall): compact, centred, no stretched bars (2026-12-23). Phone and landscape keep the rules above. */
+@media(min-width:681px) and (min-height:561px){
+#unit{position:relative;flex:none;display:grid;grid-template-columns:64px minmax(0,580px) auto;justify-content:center;align-items:start;gap:14px;width:auto;max-width:none;height:auto;max-height:none;top:auto;left:auto;right:auto;bottom:auto;margin:0;padding:7px 14px;font-size:13px;line-height:1.35;overflow:visible;border-radius:0;border-width:1px 0 0;box-shadow:inset 0 1px 0 #000a}
+#unit:before,#unit:after{display:none}
+#unit #face{float:none;width:64px;height:80px;margin:0;padding:0;border-width:2px;border-style:solid;border-radius:5px;background-size:cover;background-position:top center;background-repeat:no-repeat;opacity:1}
+#unit .uinfo{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto;grid-template-areas:"who meta" "bars more" "bars xp" "land land" "warn warn" "plan plan";align-content:start;gap:1px 16px;overflow:visible}
+#unit .uinfo>*{min-height:auto;min-width:0}
+#unit .row{grid-area:who;display:flex;align-items:center;min-height:0;touch-action:none;cursor:move}
+#unit .row b{font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#unit #fold{position:absolute;top:6px;right:6px;min-height:24px;padding:0 7px;font-size:15px;line-height:1}
+#unit #meta{grid-area:meta;font-size:12px;line-height:20px;color:#dcc493;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#unit #stats{grid-area:bars;display:grid;grid-template-columns:140px 140px;gap:0 12px;align-self:center;margin:0;font-size:12px;line-height:15px}
+#unit .stats>div{min-width:0;white-space:nowrap}
+#unit .bar{height:4px;margin:3px 0 0;background:#1a0f0c;border-radius:3px;overflow:hidden}
+#unit #more{grid-area:more;display:inline-flex;align-items:center;gap:10px;justify-self:start;align-self:center;padding:1px 8px;margin:0;font-size:12px;line-height:16px;color:#e5d8b7;white-space:nowrap;border-radius:4px}
+#unit #more b{font-size:13px;color:#ffda91}
+#unit #experience{grid-area:xp;font-size:11px;line-height:14px;align-self:start;color:#ebd5ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unit #ground{grid-area:land;font-size:12px;line-height:16px;color:#f6dba0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;padding:0;border:0}
+#unit #warning{grid-area:warn;font-size:12px;line-height:16px;color:#ffac89;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+#unit #plan{grid-area:plan;font-size:12px;line-height:1.3;color:#f5efdb;white-space:pre-line;border-top:1px solid #6b5333;margin-top:2px;padding-top:3px}
+#unit #plan:empty{display:none}
+#unit .ucmd{min-width:0;min-height:0;display:grid;grid-template-columns:auto 96px;grid-template-rows:auto auto;gap:6px;align-content:start}
+#unit #modes{grid-column:1;grid-row:1;display:grid;gap:4px;margin:0;min-width:240px}
+#unit #modes button{min-height:36px;font-size:13px;padding:4px 6px;white-space:nowrap}
+#unit #skills{grid-column:1;grid-row:2;margin:0;min-width:0}
+#unit #skills:empty{display:none}
+#unit #skills:not(:empty){display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px}
+#unit #skills button{font-size:13px;padding:4px 2px;min-height:30px}
+#unit #go{grid-column:2;grid-row:1/3;width:auto;height:100%;min-height:68px;margin:0;padding:0;font-size:16px}
+#unit #go:disabled{display:block}
 }
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
@@ -185,7 +232,7 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <div id="queue" aria-label="行动队列"></div>
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas></div>
 <div id="unit" hidden><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button>
-<div class="uinfo"><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div><div id="ground"></div>
+<div class="uinfo" title="点按展开全部信息" onclick="if(matchMedia('(max-height:560px) and (orientation:landscape)').matches&&!event.target.closest('button'))document.getElementById('unit').classList.toggle('full')"><div class="row"><b id="who"></b><button aria-label="收起部队卡片" id="fold">×</button></div><div id="ground"></div>
 <div class="meta" id="meta"></div><div class="stats" id="stats"></div><div id="more"></div><div id="experience"></div><div id="warning"></div><div id="plan"></div></div>
 <div class="ucmd"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div>
 <div id="inspect"></div>
