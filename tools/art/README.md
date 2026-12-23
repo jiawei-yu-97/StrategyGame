@@ -132,3 +132,16 @@ The run folder is `~/Documents/Personal/ArtAssets/portraits-v1`. The orchestrato
 6. Framing fix: `tools/art/zoom_portraits.py [--mode stills|direct|all] [--apply]` finds candidates whose face is under 0.31 of the image height (median 0.36), crops a 3:4 window that brings the face to 0.36, and records each box in `<run>/zoom.json` (originals in `<run>/replaced/zoom/`). Run on the 162 still-based candidates on 2026-12-23: 47 zoomed. New candidates get a close-framing line in the prompts (`FRAMING` in `portrait_candidates.py`, the fixed opening in `direct.py` and `meta_prompt.md`).
 
 Cost (gemini-3.1-flash-image at $0.101 per image): 1,111 image calls, counted with `grep -c '"portrait-v1-' tools/art/prompts.jsonl`, which is about $112. That is above the $100 guide. The agent cost was not measured.
+
+### Portrait editor (武将头像编辑器, 2026-12-23)
+
+Charlie uses this page to replace one officer's portrait at a time. It runs on a local server, because it calls the image script through the server.
+
+- Start: `python3 tools/art/portrait_editor.py [--port 8791]`, then open http://127.0.0.1:8791/portrait-editor.html. The 武将头像 tab in `editor.html` opens the same page. Opened as a file or on GitHub Pages, the page shows only the server message.
+- 剧照模式 (still mode): upload a still with the file picker, drag and drop, or Ctrl/Cmd+V. 「AI 处理」 runs the two still-pipeline calls from `portrait_candidates.py`: C (repaints the still and keeps the face), then FREE (三国志11 look). Two image calls, about $0.20.
+- AI模式 (AI mode): the textarea holds the officer's prompt. 「恢复原 prompt」 restores the logged prompt. 「生成」 makes one image, about $0.10, and saves the prompt to `ArtAssets/portrait-editor/prompts.json`. The original prompt is the newest `portrait-v1` record with no references, for the installed pick, or a default prompt (`direct.FRAME` plus `direct.BEARD`).
+- 接受 backs up the current `assets/portraits/<name>.jpg`, `full/<name>.jpg` and `<run>/final/<name>.png` to `ArtAssets/portrait-editor/replaced/`, then writes the three files as `install_portraits.py` does. The result is center-cropped to 3:4 when needed. 拒绝 changes no portrait. Each decision is appended to `ArtAssets/portrait-editor/history.jsonl`. Accepted portraits are not committed to git.
+- Every image call goes through `gen.py`, so it is logged in `prompts.jsonl`.
+- Caveat: `install_portraits.py` rewrites the portraits from `choices.json` and the manifest, so running it after an accept undoes that accept. Use the backup in `replaced/` to restore.
+- Options: `--assets` (portrait folder, default `assets/portraits`), `--final` (default `<run>/final`), `--work` (uploads, backups, `prompts.json`, `history.jsonl`; default `ArtAssets/portrait-editor`).
+- Test without spending money: `PORTRAIT_EDITOR_FAKE=1 python3 tools/art/portrait_editor.py --assets <tmp>/portraits --final <tmp>/final --work <tmp>/work`. Every job returns candidate 2 after a 2 s wait per step, and no image call or `prompts.jsonl` line is written.

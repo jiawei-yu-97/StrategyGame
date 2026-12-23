@@ -35,7 +35,7 @@ aside{width:340px;scrollbar-gutter:stable}
 </style></head>
 <body>
 <header><b>游戏编辑器</b><small id="mapSub">地图编辑器 · 0.7</small>
-<div id="gameTabs" role="tablist" aria-label="编辑器页签"><button type="button" role="tab" data-game-tab="map">地图</button><button type="button" role="tab" data-game-tab="colors">势力颜色</button></div>
+<div id="gameTabs" role="tablist" aria-label="编辑器页签"><button type="button" role="tab" data-game-tab="map">地图</button><button type="button" role="tab" data-game-tab="colors">势力颜色</button><button type="button" id="portraitTab" title="武将头像编辑器，需要本地服务器 python3 tools/art/portrait_editor.py" onclick="location.href='portrait-editor.html'">武将头像</button></div>
 <span class="grow"></span>
 <span id="mapActions"><button id="help">指南</button><button id="fresh">新建</button><button id="openMap">打开</button><input type="file" id="file" hidden accept=".map,.json">
 <button id="save" class="gold" title="保存增量文件">保存</button><button id="full">完整导出</button></span></header>

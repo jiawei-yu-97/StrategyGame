@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>武将头像编辑器 · 山河志</title>
+<style>
+:root{--lac:#1d100c;--lac2:#2a1712;--lac3:#170d09;--brass:#b8914f;--brass2:#e2c182;--ink:#f1e4c6;--seal:#a8281e;--muted:#cdbb92;--line:#4a2f22}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--lac) url(assets/field/ui/lacquer.jpg) center/512px;color:var(--ink);font:14px/1.55 "PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{background:#3a2118;border:1px solid var(--brass);border-radius:4px;padding:7px 12px;cursor:pointer;line-height:1.3}
+button:hover:not(:disabled){border-color:var(--brass2)}
+button:disabled{opacity:.42;cursor:default}
+button.gold{background:linear-gradient(#ecd49a,#b8914f);color:#2a1712;font-weight:700;border-color:#e2c182}
+button.seal{background:#4a1a14;border-color:var(--seal);color:#f3d2c4}
+h1,h2{font-family:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;font-weight:700;color:var(--brass2);margin:0}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 16px;border-bottom:1px solid var(--brass);background:rgba(0,0,0,.2)}
+h1{font-size:22px;letter-spacing:4px}
+header small{color:var(--muted);font-size:13px}
+header a{margin-left:auto;color:var(--brass2);font-size:13px}
+.fake{background:var(--seal);color:#fff;padding:4px 16px;font-size:13px}
+.offline{margin:auto;max-width:560px;padding:22px 24px;border:1px solid var(--seal);border-left:4px solid var(--seal);background:var(--lac2);line-height:1.8;font-size:15px}
+.layout{flex:1;min-height:0;display:flex}
+.list{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--lac2)}
+.chip[aria-pressed=true]{background:var(--brass2);color:var(--lac);border-color:var(--brass2);font-weight:700}
+#search{flex:1 1 150px;min-width:0;background:var(--lac3);border:1px solid var(--brass);border-radius:4px;padding:6px 9px}
+#count{font-size:12px;color:var(--muted);white-space:nowrap}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;padding:10px;align-content:start}
+.tile{display:block;width:100%;min-width:0;background:var(--lac2);border:1px solid var(--line);padding:4px;text-align:center}
+.tile img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:2px;background:var(--lac3)}
+.tile span{display:block;margin-top:3px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile[aria-pressed=true]{border-color:var(--brass2);box-shadow:0 0 0 1px var(--brass2) inset;background:#3a2118}
+.detail{flex:0 0 clamp(300px,38%,440px);min-width:0;overflow:auto;padding:14px 16px 26px}
+.placeholder{color:var(--muted);margin-top:30px}
+.dhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+#dname{font-size:24px}
+#dmeta{color:var(--muted);font-size:13px}
+.cur{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.cur img{width:clamp(120px,40%,190px);aspect-ratio:3/4;object-fit:cover;border:1px solid var(--brass);border-radius:3px;background:var(--lac3);flex:none}
+.cur p{margin:0;color:var(--muted);font-size:13px}
+.tabs{display:flex;margin:16px 0 10px;border-bottom:1px solid var(--brass)}
+.tab{flex:1;border-radius:4px 4px 0 0;border-bottom:0;background:transparent;font-weight:700}
+.tab[aria-selected=true]{background:var(--brass2);color:var(--lac);border-color:var(--brass2)}
+.drop{border:1px dashed var(--brass);border-radius:6px;padding:16px 12px;text-align:center;color:var(--muted);background:rgba(0,0,0,.2);cursor:pointer}
+.drop.over{border-style:solid;border-color:var(--brass2);color:var(--ink)}
+.drop:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row>button{flex:1 1 auto}
+.still{display:block;max-width:100%;max-height:260px;margin:12px auto 0;border:1px solid var(--brass);border-radius:3px}
+textarea{display:block;width:100%;min-height:200px;resize:vertical;background:var(--lac3);border:1px solid var(--brass);border-radius:4px;padding:9px;line-height:1.6}
+details{margin-top:12px;font-size:13px;color:var(--muted)}
+summary{cursor:pointer;color:var(--brass2)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--lac3);padding:8px;border-radius:4px;max-height:190px;overflow:auto;font:12px/1.6 ui-monospace,Menlo,monospace;color:var(--ink)}
+.progress{margin-top:14px;padding:9px 11px;border-left:3px solid var(--brass2);background:rgba(0,0,0,.25)}
+.progress.err{border-color:var(--seal);color:#f3c7b8}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pair figure{margin:0;min-width:0}
+.pair img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--brass);border-radius:3px;background:var(--lac3)}
+figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
+.msg{min-height:1.6em;margin-top:12px;color:var(--brass2);font-size:13px}
+.msg.err{color:#f3c7b8}
+[hidden]{display:none!important}
+@media (max-width:760px){
+  .layout{flex-direction:column}
+  .list{flex:0 0 44%;min-height:0;border-right:0;border-bottom:1px solid var(--line)}
+  .detail{flex:1 1 0;min-height:0;width:100%}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;padding:8px}
+  header a{margin-left:0}
+  h1{font-size:18px;letter-spacing:2px}
+}
+</style></head>
+<body>
+<header><h1>武将头像编辑器</h1><small>一次处理一个武将：剧照或提示词生成新头像，看过再接受或拒绝</small><a href="editor.html">返回游戏编辑器</a></header>
+<div id="fake" class="fake" hidden>测试模式：不调用图片生成，结果是候选 2</div>
+<div id="offline" class="offline" hidden>需要本地服务器：在项目目录运行 python3 tools/art/portrait_editor.py，然后打开 http://127.0.0.1:8791/portrait-editor.html</div>
+<div id="app" class="layout" hidden>
+  <section class="list" aria-label="武将列表">
+    <div class="tools">
+      <div class="chips" id="chips" role="group" aria-label="阵营筛选"></div>
+      <input id="search" type="search" placeholder="搜索武将或阵营" aria-label="搜索武将">
+      <span id="count"></span>
+    </div>
+    <div class="grid" id="grid" aria-label="武将头像"></div>
+  </section>
+  <section class="detail" id="detail">
+    <p class="placeholder" id="placeholder">选择左边的一个武将。</p>
+    <div id="panel" hidden>
+      <div class="dhead"><h2 id="dname"></h2><span id="dmeta"></span></div>
+      <div class="cur"><img id="curImg" alt=""><p>现在的头像。点「接受」后会替换它，原图会先备份。</p></div>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" class="tab" id="tabStill" aria-selected="true">剧照模式</button>
+        <button type="button" role="tab" class="tab" id="tabAi" aria-selected="false">AI模式</button>
+      </div>
+      <div id="panelStill" role="tabpanel">
+        <div class="drop" id="drop" role="button" tabindex="0">把剧照拖到这里，或点「选择图片」，或按 Ctrl/Cmd+V 粘贴</div>
+        <input type="file" id="file" accept="image/*" hidden>
+        <div class="row"><button type="button" id="pick">选择图片</button></div>
+        <img id="stillImg" class="still" alt="剧照" hidden>
+        <div class="row"><button type="button" class="gold" id="runStill" disabled>AI 处理 · 约 $0.20</button></div>
+        <details>
+          <summary>两步提示词（只读）</summary>
+          <p>第 1 步（重绘，保留剧照的脸）</p>
+          <pre id="cPrompt"></pre>
+          <p>第 2 步（三国志11 画风，表情沉稳）</p>
+          <pre id="freePrompt"></pre>
+        </details>
+      </div>
+      <div id="panelAi" role="tabpanel" hidden>
+        <textarea id="prompt" aria-label="提示词"></textarea>
+        <div class="row">
+          <button type="button" id="restore">恢复原 prompt</button>
+          <button type="button" class="gold" id="genAi">生成 · 约 $0.10</button>
+        </div>
+      </div>
+      <div class="progress" id="progress" role="status" hidden></div>
+      <div id="result" hidden>
+        <div class="pair">
+          <figure><img id="resNow" alt="现在"><figcaption>现在</figcaption></figure>
+          <figure><img id="resNew" alt="新头像"><figcaption>新头像</figcaption></figure>
+        </div>
+        <div class="row">
+          <button type="button" class="gold" id="accept">接受</button>
+          <button type="button" class="seal" id="reject">拒绝</button>
+        </div>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+    </div>
+  </section>
+</div>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const S = { officers: [], cfg: null, faction: '全部', query: '', sel: null, stills: {}, pending: {}, timers: {} };
+
+async function api(path, body){
+  const opt = body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || j === null) throw new Error((j && j.error) || ('服务器返回 ' + r.status));
+  return j;
+}
+
+function msg(text, isErr){
+  const m = $('msg');
+  m.textContent = text;
+  m.classList.toggle('err', !!isErr);
+}
+
+function officer(name){ return S.officers.find(o => o.name === name); }
+
+function visible(o){
+  const q = S.query.trim();
+  const factionOk = S.faction === '全部' || o.faction === S.faction;
+  const queryOk = !q || o.name.includes(q) || o.faction.includes(q);
+  return factionOk && queryOk;
+}
+
+function renderChips(){
+  const counts = new Map();
+  for (const o of S.officers) counts.set(o.faction, (counts.get(o.faction) || 0) + 1);
+  const box = $('chips');
+  box.textContent = '';
+  const add = (label, n) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.faction = label;
+    b.setAttribute('aria-pressed', String(label === S.faction));
+    b.textContent = label + ' ' + n;
+    box.appendChild(b);
+  };
+  add('全部', S.officers.length);
+  [...counts].sort((a, b) => b[1] - a[1]).forEach(([f, n]) => add(f, n));
+}
+
+function renderGrid(){
+  const g = $('grid');
+  g.textContent = '';
+  const list = S.officers.filter(visible);
+  $('count').textContent = list.length + ' / ' + S.officers.length + ' 人';
+  for (const o of list){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile';
+    b.dataset.name = o.name;
+    b.setAttribute('aria-pressed', String(!!S.sel && S.sel.name === o.name));
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.alt = o.name;
+    img.src = o.portrait;
+    const s = document.createElement('span');
+    s.textContent = o.name;
+    b.append(img, s);
+    g.appendChild(b);
+  }
+}
+
+function setTab(tab){
+  $('tabStill').setAttribute('aria-selected', String(tab === 'still'));
+  $('tabAi').setAttribute('aria-selected', String(tab === 'ai'));
+  $('panelStill').hidden = tab !== 'still';
+  $('panelAi').hidden = tab !== 'ai';
+}
+
+function select(name){
+  const o = officer(name);
+  if (!o) return;
+  S.sel = o;
+  for (const t of document.querySelectorAll('.tile')) t.setAttribute('aria-pressed', String(t.dataset.name === name));
+  $('placeholder').hidden = true;
+  $('panel').hidden = false;
+  $('dname').textContent = o.name;
+  $('dmeta').textContent = o.faction + '，原图：' + (o.mode === 'stills' ? '剧照' : '提示词');
+  $('curImg').src = o.portrait;
+  $('curImg').alt = o.name + '，现在的头像';
+  $('prompt').value = o.prompt;
+  msg('');
+  renderStill();
+  $('detail').scrollTop = 0;
+}
+
+function renderStill(){
+  if (!S.sel) return;
+  const url = S.stills[S.sel.name];
+  $('stillImg').hidden = !url;
+  if (url) $('stillImg').src = url;
+  renderJob(S.pending[S.sel.name]);
+}
+
+function renderJob(j){
+  if (!S.sel) return;
+  const running = !!j && j.state === 'running';
+  const hasStill = !!S.stills[S.sel.name];
+  $('runStill').disabled = running || !hasStill;
+  $('genAi').disabled = running;
+  $('restore').disabled = running;
+  $('prompt').disabled = running;
+  $('pick').disabled = running;
+  const p = $('progress');
+  p.classList.toggle('err', !!j && j.state === 'failed');
+  p.hidden = !(running || (!!j && j.state === 'failed'));
+  if (running) p.textContent = (j.step || '排队中') + '（每步约 30 到 90 秒，请不要关闭页面）';
+  if (j && j.state === 'failed') p.textContent = '失败：' + (j.error || '未知错误');
+  const showResult = !!j && j.state === 'done' && !j.decision;
+  $('result').hidden = !showResult;
+  if (showResult){
+    $('resNow').src = S.sel.portrait;
+    $('resNew').src = j.result;
+  }
+}
+
+function renderIfSel(name){
+  if (S.sel && S.sel.name === name) renderJob(S.pending[name]);
+}
+
+function poll(name){
+  const p = S.pending[name];
+  if (!p) return;
+  clearTimeout(S.timers[name]);
+  S.timers[name] = setTimeout(async () => {
+    try {
+      const j = await api('/api/job/' + p.id);
+      S.pending[name] = Object.assign({}, j, {name: name, mode: p.mode, prompt: p.prompt});
+      if (j.state === 'running') poll(name);
+    } catch (e) {
+      S.pending[name] = Object.assign({}, p, {state: 'failed', error: e.message});
+    }
+    renderIfSel(name);
+  }, 1500);
+}
+
+async function run(body, prompt){
+  const o = S.sel;
+  if (!o) return;
+  const name = o.name;
+  try {
+    const r = await api('/api/generate', Object.assign({name: name}, body));
+    S.pending[name] = {id: r.job, name: name, mode: body.mode, state: 'running', step: '排队中', prompt: prompt || null};
+    if (body.mode === 'ai'){
+      o.prompt = prompt;
+      o.edited = prompt !== o.originalPrompt;
+    }
+    msg('');
+    renderIfSel(name);
+    poll(name);
+  } catch (e) {
+    msg(e.message, true);
+  }
+}
+
+async function accept(){
+  const o = S.sel;
+  const j = o && S.pending[o.name];
+  if (!j || j.state !== 'done') return;
+  try {
+    const r = await api('/api/accept', {name: o.name, job: j.id});
+    o.portrait = r.portrait + '&v=' + Date.now();
+    $('curImg').src = o.portrait;
+    const tile = document.querySelector('.tile[data-name="' + CSS.escape(o.name) + '"] img');
+    if (tile) tile.src = o.portrait;
+    delete S.pending[o.name];
+    msg('已接受：' + o.name + '。原头像已备份到 ArtAssets/portrait-editor/replaced。');
+    renderJob(null);
+  } catch (e) {
+    msg('接受失败：' + e.message, true);
+  }
+}
+
+async function reject(){
+  const o = S.sel;
+  const j = o && S.pending[o.name];
+  if (!j || j.state !== 'done') return;
+  try {
+    await api('/api/reject', {name: o.name, job: j.id});
+    delete S.pending[o.name];
+    msg('已拒绝，' + o.name + ' 的头像没有改动。');
+    renderJob(null);
+  } catch (e) {
+    msg('拒绝失败：' + e.message, true);
+  }
+}
+
+function loadFile(file){
+  if (!S.sel) { msg('先选一个武将，再放入剧照。', true); return; }
+  if (!file || !/^image\//.test(file.type)) { msg('这不是图片文件。', true); return; }
+  const name = S.sel.name;
+  const reader = new FileReader();
+  reader.onload = () => {
+    S.stills[name] = reader.result;
+    if (S.sel && S.sel.name === name) { renderStill(); msg('剧照已放入，可以点「AI 处理」。'); }
+  };
+  reader.readAsDataURL(file);
+}
+
+function bind(){
+  $('chips').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    S.faction = b.dataset.faction;
+    for (const c of $('chips').querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c === b));
+    renderGrid();
+  });
+  $('search').addEventListener('input', e => { S.query = e.target.value; renderGrid(); });
+  $('grid').addEventListener('click', e => {
+    const t = e.target.closest('.tile');
+    if (t) select(t.dataset.name);
+  });
+  $('tabStill').addEventListener('click', () => setTab('still'));
+  $('tabAi').addEventListener('click', () => setTab('ai'));
+  $('pick').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+  const drop = $('drop');
+  drop.addEventListener('click', () => $('file').click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    loadFile(e.dataTransfer.files[0]);
+  });
+  document.addEventListener('paste', e => {
+    const items = [...((e.clipboardData && e.clipboardData.items) || [])];
+    const item = items.find(i => i.kind === 'file' && i.type.startsWith('image/'));
+    if (!item) return;
+    e.preventDefault();
+    if (!S.sel) { msg('先选一个武将，再粘贴剧照。', true); return; }
+    setTab('still');
+    loadFile(item.getAsFile());
+  });
+  $('runStill').addEventListener('click', () => {
+    if (!S.sel || !S.stills[S.sel.name]) return;
+    run({mode: 'still', image: S.stills[S.sel.name]});
+  });
+  $('genAi').addEventListener('click', () => {
+    const p = $('prompt').value.trim();
+    if (!p) { msg('提示词是空的，请先写一段提示词，或点「恢复原 prompt」。', true); return; }
+    run({mode: 'ai', prompt: p}, p);
+  });
+  $('restore').addEventListener('click', () => {
+    if (S.sel) { $('prompt').value = S.sel.originalPrompt; msg('已恢复原 prompt，还没有保存；点「生成」才会保存。'); }
+  });
+  $('tabAi').addEventListener('click', () => $('prompt').focus({preventScroll: true}));
+  $('accept').addEventListener('click', accept);
+  $('reject').addEventListener('click', reject);
+}
+
+async function init(){
+  if (location.protocol === 'file:') { $('offline').hidden = false; return; }
+  try {
+    const [officers, cfg] = await Promise.all([api('/api/officers'), api('/api/config')]);
+    S.officers = officers;
+    S.cfg = cfg;
+  } catch (e) {
+    $('offline').hidden = false;
+    return;
+  }
+  $('app').hidden = false;
+  if (S.cfg.fake) $('fake').hidden = false;
+  $('cPrompt').textContent = S.cfg.stillPrompts.c;
+  $('freePrompt').textContent = S.cfg.stillPrompts.free;
+  renderChips();
+  renderGrid();
+  bind();
+}
+
+init();
+})();
+</script>
+</body></html>
