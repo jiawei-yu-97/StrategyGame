@@ -38,8 +38,10 @@ def logged(asset):
 # Facial hair rule (Charlie, 2026-12-22): the model added beards to clean-shaven stills.
 BEARD = (" Facial hair must match the reference exactly: if he has no beard or moustache in the reference, keep him "
          "clean-shaven; never add, lengthen or thicken a beard or moustache.")
-C = logged("portrait-S8c-zhuge") + BEARD
-FREE = logged("portrait-S10-free-combined") + BEARD
+ETHNIC = (" He is a Han Chinese man of the late Eastern Han: keep the East Asian face of the actor in the reference and a natural"
+          " East Asian skin tone (warm yellow-beige, sunburnt bronze at most); never darken the skin. Painted portrait, not a photo.")
+C = logged("portrait-S8c-zhuge") + BEARD + ETHNIC
+FREE = logged("portrait-S10-free-combined") + BEARD + ETHNIC
 
 
 def gen(asset, prompt, ref=None):
