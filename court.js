@@ -162,7 +162,12 @@ function renderGrainPanel(c,root,again,grainForecast){
   add(panel,'strong','粮草 · '+(r.besieged?'封锁中':'未封锁'));
   const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0), suppliedTroops=army.filter(u=>u.hp&&u.s===c.s&&u.home==null).reduce((n,u)=>n+u.hp,0);
   add(panel,'small','全势力库存 '+fmt(all.reduce((n,x)=>n+x.city.grain,0))+' · 野战军 '+fmt(suppliedTroops)+' 人 · 预计缺口 '+fmt(shortage));
-  add(panel,'p','下轮预测：产 '+fmt(r.production)+' · 平民 '+fmt(r.civilian)+' · 驻军及预备役 '+fmt(r.garrison)+' · 外供 '+fmt(r.fieldSupplied)+' · 净 '+fmt(r.remaining-c.grain));
+  // 下轮预测: income, expenses and net on separate lines, coloured by meaning.
+  const netGrain=r.remaining-c.grain,out=n=>Math.round(n)?'−'+fmt(n):'0',item=(k,n,cls)=>'<span class="'+cls+'"><small>'+k+'</small> '+n+'</span>';
+  add(panel,'div','<small class="gfHead">下轮预测</small>'
+   +'<div class="gfRow"><small class="gfTag">收入</small>'+item('产粮','+'+fmt(r.production),'gfIn')+'</div>'
+   +'<div class="gfRow"><small class="gfTag">支出</small><div class="gfItems">'+item('平民',out(r.civilian),'gfOut')+item('驻军及预备役',out(r.garrison),'gfOut')+item('外供',out(r.fieldSupplied),'gfOut')+'</div></div>'
+   +'<div class="gfRow"><small class="gfTag">净</small>'+item('',(netGrain>=0?'+':'−')+fmt(Math.abs(netGrain)),netGrain>=0?'gfIn gfNet':'gfOut gfNet')+'</div>','grainForecast');
   const net=r.production-r.local-r.field;
   const deficits=all.filter(x=>x.local-x.localSupplied+x.field-x.fieldSupplied>1e-8);
   if(deficits.length)add(panel,'small','粮源缺口 · '+deficits.map(x=>place(x.city.p)+' '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join(' · '));
@@ -361,6 +366,7 @@ function openCity(p,tab=0,keep=false){
     const overrides=g.filter(u=>u.train!==mode).length;
     const toolbar=add(body,'div','','strip troopBar');
     if(!gate)button(toolbar,'组建部队',recruitDialog,false,'recruitOpen');
+    button(toolbar,'卸任所有主将',()=>{for(const u of g)if(generals[u.id])changeOffice(c,'',u);again()},!g.some(u=>generals[u.id]));
     select(toolbar,'本城方针',trainingNames.map((t,i)=>[i,t]),mode,v=>setCityTraining(c,v));
     add(toolbar,'small',g.length+' 队 · '+g.reduce((n,u)=>n+u.hp,0).toLocaleString()+' 人'+(overrides?' · '+overrides+' 队单独设置':''),'troopSum');
     toolbar.append(gameSelect('排序',[['level','等级'],['kind','兵种'],['hp','兵力'],['org','组织度'],['train','方针']],courtSort,v=>{courtSort=v;courtAscending=false;again()}));
@@ -372,7 +378,7 @@ function openCity(p,tab=0,keep=false){
      const n=generals[u.id];
      const tile=button(lineup,'',()=>{formState.sel=u.id;formState.pop=u.id;formState.merge=undefined;view()},false,'lineupTile'+(u===pick?' on':''));
      tile.dataset.troop=u.id;
-     tile.innerHTML=(n?'<img src="assets/portraits/'+n+'.jpg" alt="">':'<span class="tileNone">未任命</span>')
+     tile.innerHTML='<span class="tileLv">Lv'+level(u.xp)+'</span>'+(n?'<img src="assets/portraits/'+n+'.jpg" alt="">':'<span class="tileNone">未任命</span>')
       +'<b class="tileName">'+(n||'无主将')+'</b>'
       +'<small class="tileMeta">'+types[u.k]+' · '+u.hp+'</small>'
       +'<span class="thinBar" title="兵力 '+u.hp+' / '+rules.unitCap+'"><i style="width:'+Math.min(100,u.hp/rules.unitCap*100)+'%"></i></span>'
@@ -381,7 +387,9 @@ function openCity(p,tab=0,keep=false){
   }else if(tab===3){
    add(body,'p','点击头像查看详情。特技为候选，尚未生效。');
    const ticks=courtRoster.ticks;
-   if(!enemyCity)select(body,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
+   const govRow=add(body,'div','','govRow');
+   if(c.gov&&officers[c.gov]){const f=add(govRow,'img');f.src='assets/portraits/'+c.gov+'.jpg';f.alt=c.gov;f.onclick=()=>showOfficer(c.gov)}
+   if(!enemyCity)select(govRow,'太守',[['','代理太守'],...[...new Set([c.gov===actingGovernor?'':c.gov,...governorCandidates(c)])].filter(Boolean).map(n=>[n,n+' · 政'+officers[n].politics+(commandersIn(c).includes(n)?' · 驻军主将':'')])],c.gov===actingGovernor?'':c.gov,v=>changeOffice(c,v));
    if(c.s>=0&&c.gov===actingGovernor)add(body,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
    const table=add(body,'table','','officerTable'),thead=add(table,'thead'),tr=add(thead,'tr');
    if(!enemyCity)add(tr,'th','调动');

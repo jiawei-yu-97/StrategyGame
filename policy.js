@@ -36,7 +36,8 @@ function policyMetric(icon, label, current, delta) {
  return '<div>' + resourceIcon(icon) + ' <span>' + label + ' <b>' + fmt(current) + '</b></span> <em class="' + (delta < 0 ? 'down' : 'up') + '">' + (delta > 0 ? '+' : '') + fmt(delta) + '</em></div>';
 }
 // Module state: which 政策 section is expanded. Kept across re-renders (confirm, city change, 还原).
-let policySection = 'tax';
+// Sections the player collapsed; every section starts expanded.
+const policyClosed = new Set();
 const policyNum = n => (Number((+n).toFixed(1)) || 0).toLocaleString();
 const policySigned = n => (n > 0 ? '+' : '') + policyNum(n);
 // A stat chip: seal icon, small label, value, and "→ new value" (green up / red down) when it changes.
@@ -62,7 +63,7 @@ function renderPolicy(c, root, again, grainForecast) {
   const caret = document.createElement('span'); caret.className = 'policy-caret'; caret.setAttribute('aria-hidden', 'true');
   head.append(name, sum, caret);
   const body = document.createElement('div'); body.className = 'policy-body';
-  head.onclick = () => { policySection = policySection === key ? '' : key; paint(); };
+  head.onclick = () => { policyClosed.has(key) ? policyClosed.delete(key) : policyClosed.add(key); paint(); };
   box.append(head, body); wrap.append(box);
   sections.set(key, { box, head, body, sum, caret });
   return body;
@@ -70,7 +71,7 @@ function renderPolicy(c, root, again, grainForecast) {
  const setSum = (key, html) => { sections.get(key).sum.innerHTML = html; };
  function paint() {
   for (const [key, s] of sections) {
-   const open = key === policySection;
+   const open = !policyClosed.has(key);
    s.box.classList.toggle('open', open);
    s.body.hidden = !open;
    s.head.setAttribute('aria-expanded', String(open));

@@ -232,3 +232,20 @@
   #court .unitActs{padding:8px 12px}
   #court .unitFoot{padding:0 12px 10px}
 }
+/* Unit level badge on the lineup portrait */
+#court button.lineupTile{position:relative}
+#court .lineupTile .tileLv{position:absolute;top:6px;left:6px;z-index:1;padding:0 4px;background:#1d100ce6;border:1px solid #b8914f;border-radius:3px;color:#ffdf86;font:700 11px/16px "Songti SC",STSong,serif}
+/* 下轮预测: income green, expenses red, one line each */
+#court .grainForecast{margin:6px 0;display:grid;gap:3px}
+#court .grainForecast .gfHead{color:#e2c182;font-weight:700}
+#court .grainForecast .gfRow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+#court .grainForecast .gfTag{width:2.6em;flex:none;color:#cdb98f}
+#court .grainForecast span{font:700 15px "Songti SC",STSong,serif;white-space:nowrap}
+#court .grainForecast span small{font:400 12px system-ui,sans-serif;color:#cdb98f}
+#court .grainForecast .gfIn{color:#8fd19b}#court .grainForecast .gfOut{color:#e6a07a}
+#court .grainForecast .gfNet{font-size:17px}
+/* 武将 tab: governor portrait next to the select */
+#court .govRow{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+#court .govRow img{width:40px;height:50px;object-fit:cover;object-position:top;border:1px solid #b8914f;border-radius:3px;cursor:pointer}
+#court .grainForecast .gfRow{flex-wrap:nowrap}
+#court .grainForecast .gfItems{display:flex;flex-wrap:wrap;gap:2px 14px}
