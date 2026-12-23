@@ -81,6 +81,11 @@ Production files. `maps/qinchuan-10km-v2.webp` and `.js` are the game's copies; 
 
 `python3 tools/art/sprites.py gen` generates every item in `ITEMS` that has no raw file yet; `python3 tools/art/sprites.py install` writes them into `assets/`. Each sprite prompt uses two references: the old sprite (subject, camera angle, framing) and the L3 keyframe (style). Sprites are drawn on flat magenta, keyed to alpha, and fitted into the old file's canvas and content box, bottom-centre aligned, so the drawing offsets in `battle-art.js` stay valid.
 
+## Interface icons
+
+- In use: red seal squares with one character (民 繁 钱 粮 备 甲 马 弓, and 攻 防), drawn in CSS by `resourceIcon` in `game-ui.js` (class `gui-chop`). Charlie chose these on 2026-12-23 as the current set.
+- Reserve: the painted-object set J1 (Koei 三国志11 item-icon style), kept for a later switch. 128 px PNGs per key in `~/Documents/Personal/ArtAssets/ui-icons/J1/`, source sheet `ArtAssets/L3A-dev/raw/ui-icons-J1.png`, prompt `ui-icons-J1` in `prompts.jsonl`. The other proposals (J2 to J4) are in the same folder, compared on `ArtAssets/ui-icons/index.html`.
+
 ## Officer portraits
 
 Agreed with Charlie on 2026-12-22. Every officer gets up to 3 candidate portraits; Charlie picks one. Style: Koei 三国志11 officer portraits. Faces come from the 1994 CCTV series 《三国演义》 where usable stills exist.
