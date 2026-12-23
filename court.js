@@ -335,7 +335,7 @@ function openCity(p,tab=0,keep=false){
     }
     // Popup for one unit: portrait, stats and the fixed action set. Confirmed actions clear formState.pop, so the popup closes.
     function unitPopup(u){
-     const n=generals[u.id],st=stats(u),d=add(box,'dialog','','unitDialog');
+     const n=generals[u.id],st=stats(u),d=add(box,'dialog','','unitDialog d1');
      courtUnitDialog=d;
      d.setAttribute('aria-label','部队详情');
      d.onclose=()=>{if(courtUnitDialog===d)courtUnitDialog=null;if(formState.pop===u.id)formState.pop=undefined;d.remove()};
@@ -351,36 +351,46 @@ function openCity(p,tab=0,keep=false){
       portrait.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openOffices()}};
      }
      const facts=add(head,'div','','unitFacts');
-     add(facts,'h2',n||'未任命');
-     const grid=add(facts,'dl','','unitStats');
-     for(const [k,v] of [['兵种',types[u.k]+'兵'],['兵力',u.hp+' / '+rules.unitCap],['等级','Lv.'+level(u.xp)],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(grid,'dt',k);add(grid,'dd',v)}
+     // Name with the level medallion beside it (the 等级 row moved there).
+     add(facts,'h2','<span class="unitName">'+(n||'未任命')+'</span><span class="lvBadge" title="等级 '+level(u.xp)+'"><i>Lv</i>'+level(u.xp)+'</span>');
+     const statGrid=add(facts,'dl','','unitStats');
+     for(const [k,v] of [['兵种',types[u.k]+'兵'],['兵力',u.hp+' / '+rules.unitCap],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(statGrid,'dt',k);add(statGrid,'dd',v)}
      const food=Grain.preview(u),fraction=1-food.shortage,base=20*(1+u.t/250+c.build[5]*.15),loss=food.shortage>1e-9?rules.hunger[Math.min(u.hungry||0,rules.hunger.length-1)][0]*food.shortage:0,afterLoss=Math.max(0,u.org-loss),gain=Math.min(u.cap-afterLoss,Math.round(base*fraction));
      const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
      add(facts,'small','预计休整 · 基础 +'+Math.round(base)+' · 配粮 '+Math.round(fraction*100)+'% · 缺粮组织 -'+loss.toFixed(1)+' · 净 '+(gain+afterLoss-u.org>=0?'+':'')+(gain+afterLoss-u.org).toFixed(1));
-     const bar=add(d,'div','','unitActs');
+     // Close (×) in the header; three cards (人事 · 主将, 训练 · 方针, 兵员) and a footer with 关闭 and 出征.
+     button(head,'×',()=>d.close(),false,'unitX').setAttribute('aria-label','关闭部队详情');
+     const inner=add(d,'div','','d1Body'),cards=add(inner,'div','','d1Grid');
+     const grp=(title,cls='')=>{const g=add(cards,'div','','grp'+cls);add(g,'small',title,'grpLabel');return g};
+     const gOffice=grp('人事 · 主将'),gPlan=grp('训练 · 方针'),gTroop=grp('兵员',' wide');
      const officeSelect=gameSelect('主将',offices(n),n,v=>{changeOffice(c,v,u);again()});
-     bar.append(officeSelect);
-     select(bar,'方针',choices,u.train,v=>u.train=v);
+     gOffice.append(officeSelect);
+     select(gPlan,'方针',choices,u.train,v=>u.train=v);
+     const eff=trainingForecast(c,{...u,train:u.train});
+     add(gPlan,'small','经验 +'+eff.xp.toFixed(2)+' · 组织 '+(eff.org>0?'+':'')+eff.org.toFixed(1)+' / 轮','planEffect');
      if(!gate){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
-      const count=add(bar,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,limit);count.setAttribute('aria-label','补兵人数');
+      // Row 1 (补兵): label, amount, button, preview.
+      const row1=add(gTroop,'div','','row');
+      add(row1,'small','补兵','rowLabel');
+      const count=add(row1,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,limit);count.setAttribute('aria-label','补兵人数');
       count.max=limit;
-      const preview=add(bar,'small','','reinforcement');
+      const fill=button(row1,'补兵',()=>{if(recruit(c,u.k,+count.value,u)){formState.pop=undefined;again()}else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});
+      const preview=add(row1,'small','','reinforcement');
       const updatePreview=()=>{
        const amount=count.valueAsNumber,valid=amount>=1&&amount<=limit&&Number.isInteger(amount);
        preview.textContent=valid?u.hp+' + '+amount+' → '+(u.hp+amount)+' 人':'可补 '+limit+' 人（每队上限 '+rules.unitCap+'）';
        fill.disabled=!valid
       };
-      const fill=button(bar,'补兵',()=>{if(recruit(c,u.k,+count.value,u)){formState.pop=undefined;again()}else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});
       count.oninput=()=>{formState.counts[u.id]=count.value;count.setCustomValidity('');updatePreview()};
       updatePreview();
      }
-     button(bar,'拆分',()=>splitDialog(u),u.hp<2);
+     // Row 2 (合并): same-kind target select, button, preview.
      const describe=v=>(generals[v.id]||'无主将')+' · '+types[v.k]+'兵 '+v.hp+' 人';
      const others=g.filter(v=>v!==u&&v.k===u.k&&u.hp+v.hp<=rules.unitCap);
      const mergeTarget=others.find(v=>v.id===formState.merge);
-     choose(bar,'合并',[['','选择同兵种'],...others.map(v=>[v.id,describe(v)])],mergeTarget?mergeTarget.id:'',id=>formState.merge=id);
-     const mergePreview=add(bar,'small',mergeTarget?u.hp+' + '+mergeTarget.hp+' → '+(u.hp+mergeTarget.hp)+' 人':'','mergePreview');
-     button(bar,'合并',()=>{
+     const row2=add(gTroop,'div','','row');
+     choose(row2,'合并',[['','选择同兵种'],...others.map(v=>[v.id,describe(v)])],mergeTarget?mergeTarget.id:'',id=>formState.merge=id);
+     button(row2,'合并',()=>{
       const source=others.find(v=>v.id===formState.merge);
       if(!source)return;
       const officer=generals[source.id];
@@ -388,15 +398,20 @@ function openCity(p,tab=0,keep=false){
        formState.pop=undefined;combine(c,u,source);again()
       })
      },!mergeTarget,mergeTarget?'gold':'');
-     button(bar,'解散',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
+     add(row2,'small',mergeTarget?u.hp+' + '+mergeTarget.hp+' → '+(u.hp+mergeTarget.hp)+' 人':'','mergePreview');
+     // Row 3, left-aligned: 拆分… 解散… and 解除委托 when delegated.
+     const row3=add(gTroop,'div','','row');
+     button(row3,'拆分…',()=>splitDialog(u),u.hp<2);
+     button(row3,'解散…',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
       formState.pop=undefined;disband(c,u);again()
-     }));
-     if(u.delegation)button(bar,'解除委托',()=>{formState.pop=undefined;delete u.delegation;again()});
+     }),false,'danger');
+     if(u.delegation)button(row3,'解除委托',()=>{formState.pop=undefined;delete u.delegation;again()});
+     // Footer: 关闭, then 出征 (gold).
      const ready=canDeploy(c,u);
-     const march=button(bar,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
-     if(u.delegation)march.style.color='#85c7ff';
      const foot=add(d,'div','','unitFoot');
      button(foot,'关闭',()=>d.close());
+     const march=button(foot,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
+     if(u.delegation)march.style.color='#85c7ff';
     }
     const popUnit=g.find(u=>u.id===formState.pop);
     if(popUnit)unitPopup(popUnit);

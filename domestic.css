@@ -77,13 +77,27 @@
 #court .unitStats dt{color:#cdb98f}
 #court .unitStats dd{margin:0}
 #court .unitFacts>small{display:block;margin-top:8px;line-height:1.5}
-#court .unitActs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #6b5333;font-size:13px}
-#court .unitActs .gui-select-button{min-width:0}
-#court .unitActs input{width:88px}
-#court .unitActs .reinforcement,#court .unitActs .mergePreview{flex-basis:100%;margin:0}
-#court .unitActs .mergePreview{color:#86e5ae}
-#court .unitActs>button.gold{margin-left:auto}
-#court .unitFoot{display:flex;justify-content:flex-end;padding:0 16px 16px}
+/* D1 grouped cards (Charlie chose D1 · 分组卡片): header, three cards, footer bar. Desktop: 人事 and 训练 side by side, 兵员 full width. */
+#court .unitDialog.d1{width:min(640px,92vw)}
+#court .unitX{flex:none;align-self:flex-start;width:30px;height:30px;padding:0;font-size:15px;font-weight:700;line-height:1}
+#court .unitName{margin-right:4px}
+#court .lvBadge{display:inline-flex;align-items:baseline;justify-content:center;vertical-align:4px;min-width:28px;height:19px;padding:0 4px;box-sizing:border-box;background:linear-gradient(#e9cd8c,#a9803f);border:1px solid #5a3d1c;border-radius:10px;box-shadow:inset 0 1px #fff4d699,0 1px 2px #0008;color:#2a1508;font:800 13px/17px "Songti SC",STSong,serif}
+#court .lvBadge i{font:italic 700 9px/17px system-ui,sans-serif;margin-right:1px}
+#court .d1Body{padding:0 14px 12px}
+#court .d1Grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#court .d1Grid .grp{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:8px 10px;border:1px solid #6b533388;border-radius:6px;background:#0003}
+#court .d1Grid .grp.wide{grid-column:1/-1}
+#court .grpLabel{color:#e2c182;font:700 12px "Songti SC",STKaiti,serif;letter-spacing:.08em}
+#court .d1Grid .grp .row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+#court .d1Grid .gui-select{display:flex;flex-direction:row;align-items:center;gap:6px;min-width:0;max-width:100%}
+#court .d1Grid .gui-select-button{min-width:0;max-width:100%;min-height:34px}
+#court .rowLabel{min-width:2.6em;color:#cdb98f;font-size:12px}
+#court .planEffect{margin:0;color:#cdb98f;font-size:12px}
+#court .d1Grid .reinforcement,#court .d1Grid .mergePreview{flex:1 1 150px;margin:0;color:#86e5ae;font-size:12px}
+#court .d1Grid button.gold:not(:disabled){min-width:0}
+#court .d1Grid button.danger{border-color:#a8281e88;color:#f0a090}
+#court .unitFoot{position:sticky;bottom:0;z-index:1;display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid #6b533388;background:#120a07}
+#court .unitFoot .gold{min-width:120px}
 
 /* 驻军 toolbar (one row), recruit popup, portrait lineup */
 #court .troopBar{flex-wrap:nowrap;align-items:center;gap:8px;margin-top:8px}
@@ -231,7 +245,6 @@
   #court .unitDialog{max-height:94dvh}
   #court .unitPortrait{width:84px;height:112px;font-size:13px}
   #court .unitHead{padding:10px 12px 6px;gap:10px}
-  #court .unitActs{padding:8px 12px}
   #court .unitFoot{padding:0 12px 10px}
 }
 /* Status row under the name: level medallion bottom-left, 兵力 and 组织度 bars beside it */
@@ -269,3 +282,17 @@
 #court .grainPanel .gpNotes p.ok{color:#8fd19b}#court .grainPanel .gpNotes p.bad{color:#e6a07a}
 #court .grainPanel .gpBuy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;padding-top:8px;border-top:1px solid #6b533366}
 #court .grainPanel .gpBuy strong{color:#e2c182}
+
+/* D1 unit popup: phone portrait stacks the cards; phone landscape puts the header left and the cards right, footer always visible */
+@media(max-width:680px){
+  #court .unitDialog.d1{width:min(640px,92vw)}
+  #court .d1Grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:560px) and (orientation:landscape){
+  #court .unitDialog.d1{width:min(760px,94vw);height:94dvh;max-height:94dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+  #court .unitDialog.d1 .unitHead{grid-column:1;grid-row:1;min-height:0;overflow:auto;padding:8px 10px 6px}
+  #court .unitDialog.d1 .unitStats{grid-template-columns:auto minmax(0,1fr)}
+  #court .unitDialog.d1 .d1Body{grid-column:2;grid-row:1;min-height:0;overflow:auto;padding:8px 10px 6px}
+  #court .unitDialog.d1 .d1Grid{grid-template-columns:minmax(0,1fr);gap:6px}
+  #court .unitDialog.d1 .unitFoot{grid-column:1/-1;grid-row:2;padding:8px 12px}
+}
