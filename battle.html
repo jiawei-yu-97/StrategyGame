@@ -648,6 +648,8 @@ function blockedRoute(u){
 function scene(legal){
  const viewer=selected;
  let art='';
+ // 控制区底色 = 势力颜色，透明度约 20%。
+ const controlTint=o=>/^#[0-9a-f]{6}$/i.test(colors[o]||'')?colors[o]+'33':'#ffffff22';
  const view=$('layers').selectedIndex;
  const targets=new Map(legal.map(a=>[a.to,a]));
  for(const i of cells){
@@ -659,7 +661,7 @@ function scene(legal){
    continue;
   }
   const o=area[i].owner,a=targets.get(i);
-  let layer=view||o<0?'':tileShape(o?'#10182130':'#ce261929','none');
+  let layer=view||o<0?'':tileShape(controlTint(o),'none');
   if(view===1){
    const threat=zoc({s:player},i);
    if(threat)layer+=tileShape(selected?.s===player&&strength(selected)<2*threat?'#9f193388':'#ffbc4f80')+textAt(0,-12,Math.round(threat),11)
