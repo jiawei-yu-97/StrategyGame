@@ -12,7 +12,13 @@ const svgEl=(tag,attrs={})=>{const e=document.createElementNS(SVG_NS,tag);for(co
 // turnsOf(p) gives turns to a friendly city or null; pick(p) runs when a selectable friendly city is clicked.
 // Labels try four spots and keep the first one that hits no node or earlier label.
 function courtMapSvg(origins,dest,turnsOf,pick){
- const xs=[...towns.values()].map(t=>col(t.p)),ys=[...towns.values()].map(t=>gridRow(t.p));
+ // Cities a few hexes apart would overlap at node size, so spread them apart (keeping rough geography)
+ // until every pair is at least `gap` apart, then lay the map out from the spread positions.
+ const list=[...towns.values()],span=Math.max(...list.map(t=>col(t.p)))-Math.min(...list.map(t=>col(t.p)))+Math.max(...list.map(t=>gridRow(t.p)))-Math.min(...list.map(t=>gridRow(t.p))),gap=Math.max(2,span/7);
+ const spot=new Map(list.map(t=>[t.p,[col(t.p),gridRow(t.p)]]));
+ for(let it=0;it<200;it++){let moved=false;for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=spot.get(list[i].p),b=spot.get(list[j].p);let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);if(d>=gap)continue;if(d<1e-6){dx=1;dy=0;d=1}const push=(gap-d)/2/d;a[0]-=dx*push;a[1]-=dy*push;b[0]+=dx*push;b[1]+=dy*push;moved=true}if(!moved)break}
+ const px=p=>spot.get(p)[0],py=p=>spot.get(p)[1];
+ const xs=list.map(t=>px(t.p)),ys=list.map(t=>py(t.p));
  // Margin scales with the node size so city names at the edge stay inside the viewBox.
  const pad=Math.max(Math.max(...xs)-Math.min(...xs)+2,Math.max(...ys)-Math.min(...ys)+2)/16*2.2;
  const minX=Math.min(...xs)-pad,minY=Math.min(...ys)-pad,width=Math.max(...xs)-minX+pad,height=Math.max(...ys)-minY+pad,k=Math.max(width,height)/16;
@@ -23,12 +29,12 @@ function courtMapSvg(origins,dest,turnsOf,pick){
  for(const t of transfers)if(t.s===player&&!t.regroup)drops.set(t.dest,(drops.get(t.dest)||0)+1);
  if(dest!=null)for(const o of count.keys()){
   if(o===dest)continue;
-  svg.append(svgEl('line',{class:'route',x1:col(o)-minX,y1:gridRow(o)-minY,x2:col(dest)-minX,y2:gridRow(dest)-minY}));
+  svg.append(svgEl('line',{class:'route',x1:px(o)-minX,y1:py(o)-minY,x2:px(dest)-minX,y2:py(dest)-minY}));
  }
- const boxes=[...towns.values()].map(t=>{const x=col(t.p)-minX,y=gridRow(t.p)-minY,r=k*.55;return [x-r,y-r,x+r,y+r]});
+ const boxes=[...towns.values()].map(t=>{const x=px(t.p)-minX,y=py(t.p)-minY,r=k*.55;return [x-r,y-r,x+r,y+r]});
  const hit=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
  for(const t of [...towns.values()].sort((a,b)=>a.p-b.p)){
-  const x=col(t.p)-minX,y=gridRow(t.p)-minY,mine=t.s===player,n=count.get(t.p)??0,turns=mine?turnsOf(t.p):null,selectable=mine&&turns!=null;
+  const x=px(t.p)-minX,y=py(t.p)-minY,mine=t.s===player,n=count.get(t.p)??0,turns=mine?turnsOf(t.p):null,selectable=mine&&turns!=null;
   const state=n?'me':!mine?'foe':turns==null?'far':t.p===dest?'pick':'ok';
   const g=svgEl('g',{class:'node '+state+(isGate(t.p)?' gate':''),transform:'translate('+x+' '+y+')','aria-label':place(t.p)});
   if(selectable){g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-pressed',String(t.p===dest))}
