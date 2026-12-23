@@ -4,7 +4,10 @@
 Reads <run>/manifest.json (written after the batch run: {name: {"faction", "mode", "files": [3 paths],
 "sources": [...]}}), shows each officer's 3 candidates side by side, grouped by faction (蜀 魏 吴 群 汉,
 then the others). Click a candidate to select it (brass border). 保存 writes <run>/choices.json
-{name: 1|2|3}. Earlier choices are shown again on reload.
+{name: 1|2|3} with real picks only. Earlier choices are shown again on reload.
+An officer with no real pick shows candidate 1 as the default (dimmer border, 默认 mark); it is not saved.
+Each row carries a tag: 剧照 (mode stills) or prompt (mode direct). Each image shows its own source:
+剧照 NN for a still, or prompt for a generated candidate (also for prompt top-ups on stills officers).
 
 Usage: python3 tools/art/pick_ui.py [run_dir]    then open http://127.0.0.1:8742/
 Default run_dir: ~/Documents/Personal/ArtAssets/portraits-v1
@@ -33,6 +36,14 @@ def ordered_names(manifest):
     return seen
 
 
+def source_label(s):
+    """'still 05' -> '剧照 05'; 'direct' and 'direct top-up' -> 'prompt'."""
+    parts = s.split()
+    if len(parts) == 2 and parts[0] == "still":
+        return "剧照 " + parts[1]
+    return "prompt"
+
+
 def page(run):
     manifest = load(os.path.join(run, "manifest.json"), {})
     choices = load(os.path.join(run, "choices.json"), {})
@@ -46,7 +57,10 @@ def page(run):
          '.cand{width:220px;cursor:pointer;text-align:center}'
          '.cand img{width:220px;display:block;border:3px solid transparent;background:#000}'
          '.cand.on img{border-color:#b8913f;box-shadow:0 0 0 2px #e2c182}'
+         '.cand.def img{border-color:#4a3a26;opacity:.7}'
          '.cand small{color:#a8977a;font-size:12px}'
+         '.dtag{display:none;color:#8c7a58;font-weight:600}.cand.def .dtag{display:inline}'
+         '.tag{display:inline-block;margin-top:4px;padding:0 6px;border:1px solid #b8913f;color:#e2c182;font:12px/1.6 "PingFang SC",sans-serif;font-weight:400}'
          '</style>'
          '<header><h1>每个武将选一张头像</h1><button onclick=save()>保存</button>'
          f'<span id=cnt></span><span id=msg></span></header>']
@@ -58,20 +72,27 @@ def page(run):
             last = f
             h.append(f'<div class=grp>{html.escape(f)}</div>')
         sel = choices.get(n)
-        h.append(f'<div class=row data-n="{html.escape(n)}"><div class=nm>{html.escape(n)}</div>')
+        mode_tag = "剧照" if manifest[n].get("mode") == "stills" else "prompt"
+        h.append(f'<div class=row data-n="{html.escape(n)}"><div class=nm>{html.escape(n)}'
+                 f'<br><span class=tag>{mode_tag}</span></div>')
         for k in (1, 2, 3):
             src = manifest[n].get("sources", [])
-            label = src[k - 1] if k - 1 < len(src) else ""
+            label = source_label(src[k - 1]) if k - 1 < len(src) else ""
             url = "/img?n=" + urllib.parse.quote(n) + f"&k={k}"
-            on = " on" if sel == k else ""
-            h.append(f'<div class="cand{on}" data-k="{k}" onclick="pick(this)"><img src="{url}" loading=lazy>'
-                     f'<small>{k} · {html.escape(label)}</small></div>')
+            if sel == k:
+                cls = " on"
+            elif sel is None and k == 1:
+                cls = " def"
+            else:
+                cls = ""
+            dflt = '<span class=dtag> · 默认</span>' if cls == " def" else ""
+            h.append(f'<div class="cand{cls}" data-k="{k}" onclick="pick(this)"><img src="{url}" loading=lazy>'
+                     f'<small>{k} · {html.escape(label)}{dflt}</small></div>')
         h.append('</div>')
     h.append('<script>'
-             f'const TOTAL={len(names)};'
-             'function refresh(){let c=0;document.querySelectorAll(".row").forEach(r=>{if(r.querySelector(".on"))c++});'
-             'cnt.textContent="已选 "+c+" / "+TOTAL}'
-             'function pick(el){const row=el.parentElement;row.querySelectorAll(".cand").forEach(x=>x.classList.remove("on"));el.classList.add("on");refresh()}'
+             'function refresh(){let p=0,d=0;document.querySelectorAll(".row").forEach(r=>{if(r.querySelector(".on"))p++;else d++});'
+             'cnt.textContent="已选 "+p+" · 默认 "+d}'
+             'function pick(el){const row=el.parentElement;row.querySelectorAll(".cand").forEach(x=>x.classList.remove("on","def"));el.classList.add("on");refresh()}'
              'function save(){const o={};document.querySelectorAll(".row").forEach(r=>{const on=r.querySelector(".on");'
              'if(on)o[r.dataset.n]=+on.dataset.k});'
              'fetch("/save",{method:"POST",body:JSON.stringify(o)}).then(r=>r.text()).then(x=>msg.textContent=x)}'
