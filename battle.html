@@ -848,7 +848,7 @@ function paint(){
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
 
 
- $('more').innerHTML='<b>Lv.'+st.l+'</b><span>攻 '+st.atk.toFixed(2)+'</span><span>防 '+st.def.toFixed(2)+'</span><span>军力 '+Math.round(strength(info))+'</span>';
+ $('more').innerHTML='<b>Lv.'+st.l+'</b><span>'+chopSeal('攻','攻击')+' '+st.atk.toFixed(2)+'</span><span>'+chopSeal('防','防御')+' '+st.def.toFixed(2)+'</span><span>军力 '+Math.round(strength(info))+'</span>';
  $('face').style.borderColor=colors[info.s];
  $('who').innerHTML=tag(info)+'兵 · '+names[info.s]+(info.delegation?' <span style="color:#56aaff">委</span>':'');
  $('who').className=info.s?'caoText':'liuText';
