@@ -113,17 +113,17 @@ function fieldSpriteHref(name,colour){
    window.dispatchEvent(new Event('fieldsprite'));
   }catch(err){entry.href=null}   // file:// pages block canvas reads, so the original sprite stays
  };
- img.src=src;
+ img.src=globalThis.FIELD_SPRITES?.[name]||src;
  return src;
 }
 function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null){
   const dot=c;   // faction colour (Factions.color of the side name)
   const formationArt=v===3
-   ? `<image href="${fieldSpriteHref('shu'+k,c)}" x="-30" y="-6" width="46" height="34" preserveAspectRatio="none"/>`
+   ? `<image href="${fieldSpriteHref('shu'+k,c)}" x="-38" y="-12" width="64" height="47" preserveAspectRatio="none"/>`
    : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
   // 左侧肖像 20x25（3:4 图顶部对齐），右侧文字：兵种圆点与名字、兵力 · Lv、组织度细条。
   const nameX=6, nameEnd=nameX+[...name].length*11;   // 名字 11px，按字数估算字宽
-  const selectedUnit=typeof selected!=='undefined'&&unit&&unit===selected;
+  const selectedUnit=typeof selected!=='undefined'&&unit&&selected&&unit.id===selected.id;
   const tag=(x,label,fill,ink)=>`<rect x="${x}" y="-42" width="10" height="10" rx="2" fill="${fill}" stroke="#1d130c" stroke-width=".8"/><text x="${x+5}" y="-34" font-size="8" font-weight="bold" fill="${ink}" text-anchor="middle">${label}</text>`;
   const tags=(ready?tag(nameEnd+2,'未','#16733e','#fff'):'')+(hungry?tag(nameEnd+2+(ready?12:0),hungry,hungry==='缺'?'#7a5a10':'#6d1b13',hungry==='缺'?'#ffe076':'#ffb0a0'):'');
   const bar=unit?`<rect x="-8" y="-13" width="40" height="3" fill="#0009" stroke="#1d130c" stroke-width=".6"/><rect x="-8" y="-13" width="${40*Math.max(0,Math.min(1,org/(unit.cap||1)))}" height="3" fill="#50d986"/>`:'';

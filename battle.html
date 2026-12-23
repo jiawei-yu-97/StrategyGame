@@ -250,7 +250,7 @@ header{display:none}.top{padding:2px 8px;font-size:12px}.top>span{display:block}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui9"><script src="officers.js?v=ui8"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui9"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui7"><link rel="stylesheet" href="policy.css?v=ui6"><link rel="stylesheet" href="theme-l3a.css?v=ui6">
 <script src="grain.js?v=ui2"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui2"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui3"></script><script src="siege.js?v=ui3"></script>
@@ -911,6 +911,8 @@ function liftPlaques(){
   const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform',node.getAttribute('transform'));g.dataset.plaqueOf=node.dataset.army;
   g.append(p.cloneNode(true));layer.append(g);p.style.visibility='hidden'
  }
+ // The selected unit's plaque goes last, so it is drawn above its neighbours.
+ if(typeof selected!=='undefined'&&selected){const g=layer.querySelector('[data-plaque-of="'+selected.id+'"]');if(g)layer.append(g)}
  units.after(layer)
 }
 function dropPlaque(u){$('plaques')?.querySelector('[data-plaque-of="'+u.id+'"]')?.remove();const p=$('units')?.querySelector('[data-army="'+u.id+'"] .plaque');if(p)p.style.visibility=''}
