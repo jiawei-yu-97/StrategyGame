@@ -1040,15 +1040,18 @@ function liftPlaques(){
  const units=$('units');if(!units)return;
  const layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='plaques';layer.setAttribute('pointer-events','none');
  for(const node of units.querySelectorAll('[data-army]')){
+  if(typeof selected!=='undefined'&&selected&&node.dataset.army==String(selected.id))continue;
   const p=node.querySelector('.plaque');if(!p)continue;
   const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('transform',node.getAttribute('transform'));g.dataset.plaqueOf=node.dataset.army;
   g.append(p.cloneNode(true));layer.append(g);p.style.visibility='hidden'
  }
- // The selected unit's plaque goes last, so it is drawn above its neighbours.
- if(typeof selected!=='undefined'&&selected){const g=layer.querySelector('[data-plaque-of="'+selected.id+'"]');if(g)layer.append(g)}
- units.after(layer)
+ units.after(layer);
+ // The selected unit (troops and plaque) is drawn above every other unit and plaque: a copy goes on top,
+ // the original stays in place, hidden, so moves and animations still find it.
+ const sel=typeof selected!=='undefined'&&selected&&units.querySelector('[data-army="'+selected.id+'"]');
+ if(sel){const top=sel.cloneNode(true);top.removeAttribute('data-army');top.dataset.topOf=selected.id;top.setAttribute('pointer-events','none');layer.after(top);sel.style.visibility='hidden'}
 }
-function dropPlaque(u){$('plaques')?.querySelector('[data-plaque-of="'+u.id+'"]')?.remove();const p=$('units')?.querySelector('[data-army="'+u.id+'"] .plaque');if(p)p.style.visibility=''}
+function dropPlaque(u){$('plaques')?.querySelector('[data-plaque-of="'+u.id+'"]')?.remove();$('map').querySelector('[data-top-of="'+u.id+'"]')?.remove();const n=$('units')?.querySelector('[data-army="'+u.id+'"]');if(n)n.style.visibility='';const p=$('units')?.querySelector('[data-army="'+u.id+'"] .plaque');if(p)p.style.visibility=''}
 function raiseUnit(u){
  const node=u&&$('units')?.querySelector('[data-army="'+u.id+'"]');
  if(node)node.parentNode.append(node)
