@@ -152,6 +152,22 @@ function changeOffice(c,name,u){
  if(u){assign(u,name);if(!name)delete u.delegation;}else c.gov=name||actingGovernor
 }
 function leaveCity(c,u){if(c&&generals[u.id]&&c.gov===generals[u.id])c.gov=actingGovernor}
+// Transfer one officer from city c to friendly city dest (Charlie, 2026-12-23). The officer leaves every post in c:
+// an idle officer leaves c.free, a commander is unassigned like an empty unit (assign(u,'')) and the unit stays in c,
+// a governor hands c.gov to actingGovernor. The transfers entry records the turns to dest.
+// Returns {unit, gov} (which posts were lost) or null when the officer holds no post in c or dest cannot be reached.
+function transferOfficer(c,name,dest){
+ const target=towns.get(dest);
+ if(!c||!name||!target||target.s!==c.s||dest===c.p)return null;
+ const turns=transferTurns(c.p,dest,c.s);
+ const free=c.free.includes(name),u=stationed(c).find(x=>generals[x.id]===name),gov=c.gov===name;
+ if(turns==null||(!free&&!u&&!gov))return null;
+ if(free)c.free.splice(c.free.indexOf(name),1);
+ if(u){leaveCity(c,u);assign(u,'');delete u.delegation}
+ if(gov)c.gov=actingGovernor;
+ transfers.push({s:c.s,name,dest,left:turns});
+ return {unit:!!u,gov}
+}
 function splitUnit(c,u,n){
  if(!Number.isInteger(n)||n<1||n>=u.hp||u.s!==c.s||!stationed(c).includes(u))return false;
  const part={...u,id:army.length,hp:n,max:n};part.carriedGrain=(u.carriedGrain||0)*n/u.hp;u.carriedGrain=(u.carriedGrain||0)-part.carriedGrain;delete part.delegation;

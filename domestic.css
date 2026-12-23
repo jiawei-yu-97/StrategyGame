@@ -67,6 +67,8 @@
 #court .unitDialog::backdrop{background:#0009}
 #court .unitDialog,#court .recruitDialog,#court .mapDialog{max-width:none} /* battle.html sets a global dialog max-width of 430px */
 #court .unitHead{display:flex;gap:14px;align-items:flex-start;padding:16px 16px 10px}
+#court .unitPortrait.none{cursor:pointer}
+#court .unitPortrait.none:focus-visible{outline:2px solid #ffdf86;outline-offset:2px}
 #court .unitPortrait{flex:none;width:112px;height:150px;border:1px solid #b8914f;border-radius:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0006;color:#cdb98f;font-family:"Songti SC",STKaiti,serif;font-size:15px}
 #court .unitPortrait img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;cursor:zoom-in}
 #court .unitFacts{flex:1;min-width:0}
@@ -78,7 +80,8 @@
 #court .unitActs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid #6b5333;font-size:13px}
 #court .unitActs .gui-select-button{min-width:0}
 #court .unitActs input{width:88px}
-#court .unitActs .reinforcement{flex-basis:100%;margin:0}
+#court .unitActs .reinforcement,#court .unitActs .mergePreview{flex-basis:100%;margin:0}
+#court .unitActs .mergePreview{color:#86e5ae}
 #court .unitActs>button.gold{margin-left:auto}
 #court .unitFoot{display:flex;justify-content:flex-end;padding:0 16px 16px}
 
@@ -123,23 +126,22 @@
 #court .officerTable th{color:#e2c182;background:#1a0f0c;font-weight:600}
 #court .officerTable th button{background:none;border:0;color:inherit;padding:0;font-weight:600;white-space:nowrap}
 #court .officerTable td:not(:first-child){font-variant-numeric:tabular-nums}
-#court .officerTable td:nth-child(2){cursor:pointer;white-space:nowrap}
-#court .officerTable td:first-child{width:28px;text-align:center}
+#court .officerTable .nameCell{cursor:pointer;white-space:nowrap}
+#court .officerTable .pickCell,#court .officerTable .pickHead{width:28px;text-align:center}
 #court .officerTable th:first-child{white-space:nowrap}
 #court .officerTable td img+*{vertical-align:middle}
 #court .officerTable .gui-rating{font-weight:700}
 #court .officerTable tr.on td{background:#e2c18218}
 #court .officerTable tr.transit td{color:#a89878;opacity:.7}
-#court .officerTable tr.transit td:nth-child(2){cursor:default}
-#court .rosterScroll{flex-basis:100%;min-width:0;overflow-x:auto}
-#court .rosterPanel>.rosterScroll .officerTable{margin-top:4px}
+#court .officerScroll{flex-basis:100%;min-width:0;overflow-x:auto}
+#court .officerPanel>.officerScroll .officerTable{margin-top:4px}
 
-/* 全境名册 (T3): destination, summary, confirm; the transfer map sits in a popup */
-#court .rosterPanel>.transferSummary{flex-basis:100%;color:#ffe397;margin:0}
-#court .rosterPanel>.rosterNotice{flex-basis:100%;color:#f3d288;margin:0}
-#court .rosterPanel>.strip.rosterActs{flex-basis:100%;justify-content:flex-end}
-#court .rosterPanel>.rosterActs>button:first-child{margin-right:auto}
-#court .rosterBar{flex-basis:100%}
+/* 武将 table: destination, summary, confirm; the transfer map sits in a popup */
+#court .officerPanel>.transferSummary{flex-basis:100%;color:#ffe397;margin:0}
+#court .officerPanel>.officerNotice{flex-basis:100%;color:#f3d288;margin:0}
+#court .officerPanel>.strip.officerActs{flex-basis:100%;justify-content:flex-end}
+#court .officerPanel>.officerActs>button:first-child{margin-right:auto}
+#court .officerBar{flex-basis:100%}
 #court .transferMap{display:block;width:100%;max-height:56dvh;height:auto;margin:8px 0;background:radial-gradient(ellipse at 50% 45%,#4a3320 0,#2a1a12 60%,#120a07 100%);border:1px solid #b8914f;border-radius:4px}
 #court .transferMap .node{font-family:"Songti SC",STKaiti,serif}
 #court .transferMap .node circle{fill:#5a3a22;stroke:#cdb98f;stroke-width:.14}
