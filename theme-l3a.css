@@ -27,3 +27,4 @@ dialog::backdrop{background:#0d0705b8}
 /* Remaining teal on the battle toolbar (2026-12-23) */
 #tools{background:linear-gradient(#2a1712e6,#1d100ce6),url(assets/field/ui/lacquer.jpg) center/512px!important;border-bottom:1px solid var(--brass)}
 #layers,#court select{background:#1d100c!important;color:var(--ink);border:1px solid var(--brass)}
+#more,#unit #more{background:#0005!important;border:1px solid #6b5333}
