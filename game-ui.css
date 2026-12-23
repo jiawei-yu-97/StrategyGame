@@ -10,10 +10,10 @@
 
 /* Officer card: full-portrait splash layout (方案三) */
 .gui-officer{width:min(340px,92vw);max-width:92vw;max-height:92vh;padding:0;border:1px solid #b8914f;border-radius:6px;background:#000;color:#f1e4c6;overflow:hidden;box-shadow:0 12px 50px #0009}
-.gui-officer .gui-card{position:relative;display:flex;flex-direction:column;height:min(500px,92vh);overflow-y:auto}
-.gui-officer .gui-card-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;border:0;border-radius:0;margin:0;cursor:zoom-in}
+.gui-officer .gui-card{position:relative;display:flex;flex-direction:column;max-height:92vh;overflow-y:auto}
+.gui-officer .gui-card-bg{position:absolute;left:0;top:0;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:top;border:0;border-radius:0;margin:0;cursor:zoom-in}
 .gui-officer .gui-seal{position:absolute;left:14px;top:14px;width:34px;height:34px;background:#a8281e;color:#ffe9c9;font:700 18px/34px "Songti SC",STSong,"Noto Serif SC",serif;text-align:center;border-radius:3px;box-shadow:0 2px 6px #0009}
-.gui-officer .gui-card-text{position:relative;margin-top:auto;padding:70px 14px 14px;background:linear-gradient(#0000,#000c 30%,#000e)}
+.gui-officer .gui-card-text{position:relative;margin-top:calc(min(340px,92vw)*.78);padding:60px 14px 14px;background:linear-gradient(#0000,#000c 30%,#000e)}
 .gui-officer .gui-card-text h2{margin:0 0 4px;font:700 34px/1.15 "Songti SC",STSong,"Noto Serif SC",serif;letter-spacing:.2em;color:#fff;text-shadow:0 2px 8px #000}
 .gui-officer .gui-sub{margin:0 0 6px;color:#cdb98f;font-size:13px;line-height:1.4;text-shadow:0 1px 4px #000}
 .gui-officer .gui-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:8px 0;background:none}
@@ -22,12 +22,12 @@
 .gui-officer .gui-stats strong{display:block;font:300 28px/1.1 "Avenir Next",system-ui,sans-serif;text-shadow:0 1px 6px #000}
 .gui-officer .gui-skill-line{margin:6px 0 0;padding-top:6px;border-top:1px solid #fff3;color:#ddd0b2;font-size:12.5px;line-height:1.55;text-shadow:0 1px 4px #000}
 .gui-officer .gui-aura{color:#cdb98f}
-.gui-officer .gui-card-text>button{display:block;width:100%;margin-top:12px;padding:.5rem 0;background:#315b53cc;color:#f4e3ba;border:1px solid #ae965e;border-radius:4px}
+.gui-officer .gui-card-text>button{display:block;width:100%;margin-top:12px;padding:.5rem 0;background:linear-gradient(#4a2a1f,#2c1913);color:#f1e4c6;border:1px solid #b8914f;border-radius:4px}
 @media (orientation:landscape) and (max-height:560px){
  .gui-officer{width:min(640px,92vw)}
  .gui-officer .gui-card{height:92vh;flex-direction:row}
- .gui-officer .gui-card-bg{left:0;right:auto;width:42%}
- .gui-officer .gui-card-text{margin:0 0 0 auto;width:58%;height:100%;box-sizing:border-box;padding:22px 16px 14px;background:linear-gradient(90deg,#0000,#000c 12%,#000e)}
+ .gui-officer .gui-card-bg{left:0;right:auto;width:42%;height:100%;aspect-ratio:auto}
+ .gui-officer .gui-card-text{margin:0 0 0 auto!important;width:58%;height:100%;box-sizing:border-box;padding:22px 16px 14px;background:linear-gradient(90deg,#0000,#000c 12%,#000e)}
  .gui-officer .gui-card-text h2{font-size:28px}
  .gui-officer .gui-stats strong{font-size:22px}
  .gui-officer .gui-skill-line{font-size:12px;line-height:1.45}
