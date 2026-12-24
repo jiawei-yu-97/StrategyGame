@@ -34,10 +34,10 @@ function forecastWith(share){
  const none=forecastWith(0);
  assert.equal(none.f.cities.get(0).exports.length,0);
  assert.equal(none.f.cities.get(2).imports.length,0);
- assert.equal(none.f.cities.get(2).localSupplied,2000);
+ assert.equal(none.f.cities.get(2).localSupplied,500);
  const quarter=forecastWith(25).f.cities.get(0).exports[0];
- assert(quarter.sent<=2500*.25+1e-9&&quarter.sent>0,`sent ${quarter.sent}`);
+ assert(quarter.sent<=1250*.25+1e-9&&quarter.sent>0,`sent ${quarter.sent}`);
  const def=forecastWith(undefined).f.cities.get(0).exports[0],half=forecastWith(50).f.cities.get(0).exports[0];
- assert(Math.abs(def.sent-1250)<1e-9&&Math.abs(half.sent-1250)<1e-9,`default ${def.sent} 50% ${half.sent}`);
+ assert(Math.abs(def.sent-625)<1e-9&&Math.abs(half.sent-625)<1e-9,`default ${def.sent} 50% ${half.sent}`);
 }
 console.log('Per-city tax, draft and grain sharing passed');

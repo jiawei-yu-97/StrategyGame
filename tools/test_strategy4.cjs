@@ -15,7 +15,9 @@ function test(){
  const gain=20*(1+u.t/250+city0.build[5]*.15);
  round++;begin(0);assert.equal(u.org,40+Math.round(gain));
  for(const c of towns.values())if(c.s===0&&!isGate(c.p)){c.pop=0;c.grain=0}
- city0.grain=cityStrength(city0)*.5;u.org=40;
+ // Half of the local ration: civilians are 0 here, cavalry eat double in garrison.
+ const ration=(stationed(city0).reduce((n,v)=>n+v.hp*(v.k===1?2:1),0)+city0.res)*Grain.config.garrison;
+ city0.grain=ration*.5;u.org=40;
  round++;begin(0);assert.equal(u.grainInfo.shortage,.5);
  assert.equal(u.org,35+Math.round(gain*.5));
  const org=u.org;begin(0);assert.equal(u.org,org);
