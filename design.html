@@ -102,7 +102,7 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 <link rel="stylesheet" href="game-ui.css"><script src="game-ui.js"></script>
 <script>
 const rules={
- // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
+ // 暴击：普攻和战法掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
  crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
  hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
@@ -682,13 +682,13 @@ function combat(){
    '<text x="6" y="12">暴击率</text><text x="326" y="262" text-anchor="end">武力</text></svg>'
  }
  const bands=[['inf','步兵'],['cav','骑兵'],['arc','弓兵']].map(([k,t])=>'<figure><img src="assets/field/crit/'+k+'.webp" alt="'+t+'暴击切入画面" loading="lazy"><figcaption>'+t+'</figcaption></figure>').join('');
- add('crit','暴击','<p>暴击是普攻的随机加成：命中时伤害乘以 1.3。普攻指攻方直接选择的一般攻击，不含战法。几率只看攻方主将的武力，取武将原始武力，不含光环。</p>'+
- eq('暴击率 P = min(30%, 5% + 20% × ((武力 − 50) ÷ 50)<sup>3</sup>)<br>武力不超过 50 或无主将时 P = 5%　·　暴击伤害 = 普攻伤害 × 1.3')+
- grid('<div class="crit-chart">'+critChart()+'</div><small>横轴为武力，纵轴为暴击率。虚线为 30% 上限，棕色点为所列武将。平均伤害倍率 = 1 + 0.3 × P，即一次普攻按几率加权后的期望。</small>',
+ add('crit','暴击','<p>暴击是普攻和战法的随机加成：命中时伤害乘以 1.3，与战法自身倍率相乘（奋击 ×1.5 暴击后约 ×1.95）。几率只看攻方主将的武力，取武将原始武力，不含光环。</p>'+
+ eq('暴击率 P = min(30%, 5% + 20% × ((武力 − 50) ÷ 50)<sup>3</sup>)<br>武力不超过 50 或无主将时 P = 5%　·　暴击伤害 = 原伤害 × 1.3')+
+ grid('<div class="crit-chart">'+critChart()+'</div><small>横轴为武力，纵轴为暴击率。虚线为 30% 上限，棕色点为所列武将。平均伤害倍率 = 1 + 0.3 × P，即一次攻击按几率加权后的期望。</small>',
   table([['武力','暴击率','平均伤害倍率'],...[50,60,70,80,90,100].map(s=>[s,critPct(critRate(s)),'×'+(1+(cr.mult-1)*critRate(s)).toFixed(3)])]))+
- table([['情形','是否掷骰'],['普攻（直接攻击守方）','掷骰，可暴击'],['反击','不掷骰'],['战法，如奋击、震慑','不掷骰'],['攻城、行军','不掷骰']])+
+ table([['情形','是否掷骰'],['普攻（直接攻击守方）','掷骰，可暴击'],['战法，如奋击、震慑','掷骰，可暴击'],['反击','不掷骰'],['攻城、行军','不掷骰']])+
  '<p>掷骰结果由回合数、攻守双方编号和攻方当前兵力算出一个固定的数，低于暴击率即暴击。同一回合重复同一攻击，结果相同，重新读档也一样。</p>'+
- '<p>攻击预览显示「暴击 n%（伤害 ×1.3）」，部队详细弹窗的暴击率（普攻）显示同一个数。</p>'+
+ '<p>攻击预览显示「暴击 n%（伤害 ×1.3）」，部队详细弹窗的暴击率（普攻、战法）显示同一个数。</p>'+
  '<p>暴击时播放切入画面：21:9 横带，按部队兵种（步、骑、弓）选用三张美术之一，布幅按攻方势力色重染，横幅上写攻方武将的姓（复姓上下叠排），左侧盖红印「暴击」。点击即可跳过。</p>'+
  '<div class="crit-bands">'+bands+'</div>');
  add('examples','战斗示例',fold('等条件普攻',example(100))+fold('组织度差异',example(50)));

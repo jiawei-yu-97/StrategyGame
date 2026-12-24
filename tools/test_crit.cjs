@@ -37,16 +37,16 @@ function test(critSource,artSource){
  round=7;const first=critRoll(hero,foe);
  for(let i=0;i<5;i++)assert.equal(critRoll(hero,foe),first);
  round=saveRound;
- // 只有普攻可以暴击：战法、攻城和行军都不是普攻。
+ // 普攻和战法可以暴击；攻城和行军不可以。
  init();
  const attacker=army[0],target=army[10];
  attacker.home=null;attacker.p=exits.get(sources[0])[0];target.home=null;target.p=near[attacker.p][0];target.hp=20000;refresh();
  const strike=options(attacker).find(x=>x.kind===2&&x.to===target.p&&x.label);
  assert(strike,'normal attack available');
- assert(isNormalAttack(strike));
- assert(!isNormalAttack({...strike,kind:4}),'strategy skill not a normal attack');
- assert(!isNormalAttack({...strike,siege:1}),'siege not a normal attack');
- assert(!isNormalAttack({...strike,path:[1,2]}),'march not a normal attack');
+ assert(canCrit(strike));
+ assert(canCrit({...strike,kind:4})&&canCrit({...strike,kind:5}),'strategy skills can crit');
+ assert(!canCrit({...strike,siege:1}),'siege cannot crit');
+ assert(!canCrit({...strike,path:[1,2]}),'march cannot crit');
  // 强制暴击：几率上限放开至 1，验证伤害倍率、反击不变、预测不掷骰。
  const saveBase=rules.crit.base,saveCap=rules.crit.cap;
  rules.crit.base=1;rules.crit.cap=1;

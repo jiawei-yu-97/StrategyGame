@@ -444,7 +444,8 @@ function hit(u,v,kind=2,crit=1){
  return [n,Math.min(v.org,Math.round(loss))]
 }
 // 暴击只作用于普攻（攻方对守方的直接伤害）。反击、战法、攻城和行军不掷骰。
-const isNormalAttack=a=>a.kind===2&&!!a.label&&a.path==null&&a.enter==null&&a.siege==null;
+// 普攻和战法（奋击、震慑）都可暴击；反击、攻城、行军不暴击。
+const canCrit=a=>[2,4,5].includes(a.kind)&&!!a.label&&a.path==null&&a.enter==null&&a.siege==null;
 // 几率随武力非线性上升；武力超过 span 后仍受 cap 限制。无武将时为 base。
 function critChance(u){
   const {base,top,from,span,power,cap}=rules.crit;
@@ -464,11 +465,11 @@ function critUnit(...ns){
 function critRoll(u,v){return critUnit(round,u.id,v.id,Math.trunc(u.hp))<critChance(u)}
 // 普攻在执行前确定一次暴击结果。已确定（a.crit 不为 undefined）或预测中不再掷骰。
 function withCrit(u,a){
-  if(predicting||a.crit!==undefined||!isNormalAttack(a))return a;
+  if(predicting||a.crit!==undefined||!canCrit(a))return a;
   const v=at(a.to);
   if(!v||!(u.hp>0)||!(v.hp>0))return a;
   if(!critRoll(u,v))return {...a,crit:false};
-  const [damage,loss]=hit(u,v,2,rules.crit.mult);
+  const [damage,loss]=hit(u,v,a.kind,rules.crit.mult);
   return {...a,crit:true,damage,loss}
 }
 function duel(u,v,kind){

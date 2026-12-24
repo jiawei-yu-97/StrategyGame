@@ -353,7 +353,7 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui14"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui16"></script><script>rules.crit.force=1/* 测试用：暴击率一律 100%，删掉这行恢复正常 */</script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit2"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui17"></script><script>rules.crit.force=1/* 测试用：暴击率一律 100%，删掉这行恢复正常 */</script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit2"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui13"></script>
@@ -1160,7 +1160,7 @@ function paint(){
  const seals=[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
  $('more').innerHTML=seals;
  $('headStats').innerHTML=seals;
- $('detailStats').innerHTML=uChip('暴','暴击率（普攻）',critPercent(info)+'%');
+ $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');
  card.style.setProperty('--fc',colors[info.s]);
  card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
  $('detail').style.setProperty('--fc',colors[info.s]);
@@ -1202,7 +1202,7 @@ function paint(){
  for(const [i,b] of [...$('skills').children].entries())b.disabled=b.disabled||!available(hits[i]);
  for(const [el,list] of [['modes',ids],['skills',hits]])for(const [i,b] of [...$(el).children].entries())b.classList.toggle('armed',!!proposal&&list[i]===mode&&list[i]!==7);
  const effect=mode===2?'常规伤害 · 组织 −5':mode===4?'兵力伤害 ×1.5 · 组织 −20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
- $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),proposal.kind===2):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
+ $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),true):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
  if(proposal&&active)$('plan').insertAdjacentHTML('afterbegin','<span class="again">再点击一次确定</span>');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));
  $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点一次确定，双击可直接执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
