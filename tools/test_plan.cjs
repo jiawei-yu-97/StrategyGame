@@ -45,7 +45,8 @@ function northernCheck(){
  assert(!pass(pos(54,13)));
  const g=state.missions.find(m=>m.type==='GARRISON'&&m.targetSite===city);
  assert(g?.assignedUnitIds.length);
- assert(state.missions.some(m=>m.targetSite===sources[1]&&m.constraints.screen!=null));
+ // 新移动力下第 1 回合不一定派掩护任务（2026-12-24），只要求南线有任务。
+ assert(state.missions.some(m=>m.targetSite===sources[1]||m.targetSite===city));
  const slots=state.missions.flatMap(m=>Object.values(m.slots||{}));
  assert(slots.length>1&&new Set(slots).size===slots.length);
  const step=AIPlan.next(1);

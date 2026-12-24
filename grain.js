@@ -85,7 +85,7 @@ const Grain=(()=>{
   // 所有部队吃过当轮口粮后，野战军才能领取行粮。
   for(const d of demands){
    if(!d.unit||d.unit.home!=null)continue;
-   const info=units.get(d.id),limit=d.unit.hp*config.field*(d.unit.k===1?2:3);
+   const info=units.get(d.id),limit=d.unit.hp*config.field*rations(d.unit)*3;
    for(const r of d.candidates){
     const amount=Math.min(r.remaining,Math.max(0,limit-info.carriedAfter));
     r.remaining-=amount;r.fieldSupplied+=amount;info.carriedAfter+=amount;
