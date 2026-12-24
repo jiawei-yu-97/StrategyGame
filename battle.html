@@ -606,7 +606,7 @@ async function animateAction(u,a){
 async function execute(u,a,delegated=false){
  $('hint').textContent=tag(u)+' · '+(a.label||describe(u,a));
  a=withCrit(u,a);
- if(a.crit&&window.CritCut)await CritCut.play({name:generals[u.id],s:u.s,k:u.k,color:colors[u.s]},a);
+ if(a.crit&&u.s===player&&window.CritCut)await CritCut.play({name:generals[u.id],s:u.s,k:u.k,color:colors[u.s]},a);
  if(side!==player&&!a.path)await follow([u.p,a.to]);
  try{await animateAction(u,a)}catch(e){console.warn(e)}
  const before=new Map(army.map(v=>[v.id,level(v.xp)]));
