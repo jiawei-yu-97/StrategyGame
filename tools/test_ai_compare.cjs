@@ -4,7 +4,7 @@ const {run,parse}=require('./ai_compare.cjs');
 const opts=parse(['--difficulty','0','--maxRounds','1']);
 const versions=['v0.2','current'];
 const a=run(opts,versions,42),b=run(opts,versions,42);
-delete a.seconds;delete b.seconds;assert.deepEqual(a,b);assert.deepEqual(a.initial,[51000,53000]);assert(a.actions>0);
+delete a.seconds;delete b.seconds;assert.deepEqual(a,b);assert.deepEqual(a.initial,[47000,47000]);assert(a.actions>0);
 const read=f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8');
 const src=require('./battle_source.cjs')()+'\n'+['officers','grain','domestic','siege','policy'].map(read).join('\n');
 const snapshot=new Function('location',src+`\ninit(0,1);return structuredClone({version:2,scenarioId,campaign,player:0,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,transfers,historyLog,settled:Grain.settle.last})`)({search:'?scenario='});

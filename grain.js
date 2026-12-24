@@ -16,7 +16,7 @@ const Grain=(()=>{
  }
  function init(){
   settle.last=[];
-  for(const c of towns.values())if(!isGate(c.p)){c.grain=Math.min(cap(c),Math.max(0,c.pop*config.initial));c.grainHunger=0;c.grainBought=0;c.grainBuyRound=-1;delete c.grainReport}
+  for(const c of towns.values())if(!isGate(c.p)){c.grain=Math.min(cap(c),Math.max(0,c.pop*(c.grainStart??config.initial)));c.grainHunger=0;c.grainBought=0;c.grainBuyRound=-1;delete c.grainReport}
   for(const u of army){u.grainInfo=null;u.hungry=0;u.carriedGrain=0}
  }
  function forecast(s){

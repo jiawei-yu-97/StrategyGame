@@ -327,7 +327,7 @@ function scoreLab(article){
  article.oninput=update;update()
 }
 function evaluationHistory(){
- const title={guanzhong:'关中争雄',jieting:'街亭之战',caozhen:'曹真伐蜀',hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
+ const title={guanzhong:'渭南之战',jieting:'街亭之战',caozhen:'曹真伐蜀',hanzhong:'汉中之战',qishan:'出师北伐',shu:'刘备入蜀',jiang:'姜维北伐'};
  const result=(label,rows)=>{
   const sum=k=>rows.reduce((n,g)=>n+g[k],0),win=sum('wins'),loss=sum('losses'),draw=sum('unresolved'),n=win+loss+draw;
   return [label,n,win,loss,draw,(win*100/n).toFixed(1)+'%']
@@ -391,7 +391,7 @@ function scenarios(){
  ])
  +'<div class="notes"><article id="playable" style="grid-column:1/-1"><h3>战役入口</h3><p>两版都要攻破城防才能占领，按完整轮次计算坚守时间。完全版阶段目标不强制结束，全部城市归玩家且其余势力部队清零后自动结算。两版均可入城入关整编。战斗版关闭政策、营建及征兵和兵器产出。</p>'+table([
   ['战役','战斗版','完全版'],
-  ...[['guanzhong','关中争雄 · 211 年','全歼对方军队','夺取对方基地、全歼对方军队'],
+  ...[['guanzhong','渭南之战 · 211 年','全歼对方军队','夺取对方基地、全歼对方军队'],
       ['shu','刘备入蜀 · 214 年','刘备取成都，刘璋取剑门关','雒城为城寨，张鲁与曹操各守其土'],
       ['','汉中之战 · 217–219 年','刘军守南郑 3 轮，或占长安并全歼曹军。曹军取成都','争汉中、攻敌都、歼敌'],
       ['qishan','出师北伐 · 228 年','蜀军保南郑并守冀县 3 轮或取长安，魏军取南郑','争夺陇右、进取敌都'],

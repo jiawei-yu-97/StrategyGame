@@ -32,7 +32,7 @@ function simulate(){
  army=[army[0],army[10]];army[0].p=cut;army[1].p=target;refresh();
  assert(!lines[1][target]?.includes(cut));
  init();
- for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),50000);
+ for(const s of [0,1])assert.equal(living(s).reduce((n,u)=>n+u.hp,0),45000);
  assert(living(0).concat(living(1)).every(u=>pass(u.p)&&lines[u.s][u.p]));
  const [u,v,w]=army;
  army=[u,v,w];

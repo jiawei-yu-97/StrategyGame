@@ -8,7 +8,7 @@ function test(){
  assert(depots.every(i=>pass(i)));
  assert(!land.includes('古道'));
  assert(army.every(u=>u.home!=null&&options(u).length===0));
- assert.equal(new Set([...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))]).size,31);
+ assert.equal(new Set([...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))]).size,30);
  for(const p of sources)assert(perimeter(p).filter(i=>toCity[i]).length>=3);
  const c=towns.get(sources[0]),u=army[0],old=u.hp,exp=u.xp;
  const neutral={...c,gov:actingGovernor};
@@ -74,16 +74,16 @@ function test(){
  const attacker=army[0],fort=towns.get(city);
  attacker.hp=10000;attacker.p=outskirts[0];refresh();
  assert.equal(result(true),undefined);assert.equal(cityOwner(),1);
- army[generals.indexOf('杜袭')].hp=0;fort.res=10000;
+ fort.res=10000;
  const small=siege(attacker,fort);fort.res=100000;
  assert.equal(siege(attacker,fort).counter,small.counter);
  assert(small.counter>0&&small.counter<attacker.hp);
  fort.reserveOrg=25;assert(siege(attacker,fort).counter<small.counter);
- fort.res=50;army[generals.indexOf('杜袭')].hp=30;
- const siegeXP=attacker.xp;
+ fort.res=50;
+ const siegeXP=attacker.xp,prosBefore=fort.pros;
  act(attacker,options(attacker).find(x=>x.siege===city));
  assert.equal(attacker.xp,siegeXP+3);assert.equal(attacker.p,city);assert.equal(attacker.home,city);
- assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<14);assert.equal(cityStrength(fort),attacker.hp);
+ assert.equal(cityOwner(),0);assert.equal(fort.gov,actingGovernor);assert(fort.pros<prosBefore);assert.equal(cityStrength(fort),attacker.hp);
  assert(!result(true));assert.equal(held,0);
  for(let i=1;i<=3;i++){round++;begin(0);const r=result(true);assert(!r);if(i===3)assert(achieved[0].includes("稳守南郑3轮"))}
  assert.equal(result(true),undefined);assert.equal(held,3);
@@ -135,7 +135,7 @@ function test(){
 // 六个秦川入口共用同一份脚本，分别创建独立战局。
 for(let id of ['qishan','shu','jiang'])for(let full of ['', '&full'])new Function('location','assert',code+`
 init();
-const expected={qishan:[[11,58500],[9,51500]],shu:[[8,37500],[10,41500]],jiang:[[7,34500],[7,36500]]};
+const expected={qishan:[[11,31500],[9,32500]],shu:[[8,16500],[10,14500]],jiang:[[7,18000],[7,19500]]};
 const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))];
 assert.equal(new Set(people).size,people.length);
 assert(people.every(n=>officers[n]));

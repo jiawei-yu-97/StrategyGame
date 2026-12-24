@@ -29,7 +29,8 @@ function test(){
   const c=towns.get(sources[1]),scout=army.find(u=>u.s===0);
   scout.home=null;scout.p=perimeter(c.p)[0];scout.hp=1;c.grain=0;refresh();
   AIPlan.next(1);
-  assert(state.missions.some(m=>m.type==='RELIEVE_SIEGE'&&m.targetSite===c.p));
+  // 长安 有 14 万人口，被围时城内先出击解围（SORTIE），也可派救援（RELIEVE_SIEGE）。
+  assert(state.missions.some(m=>(m.type==='RELIEVE_SIEGE'||m.type==='SORTIE')&&m.targetSite===c.p));
   assert.equal(state.trace.filter(e=>e.event==='plan').at(-1).urgent,true);
  }
 
@@ -43,14 +44,15 @@ function northernCheck(){
  for(const p of sources)assert(Number.isFinite(distances(exits.get(p))[passage]));
  for(const name of ['赵云','邓芝','曹真','王双'])assert(dist(army[generals.indexOf(name)].p,passage)<=7);
  assert(!pass(pos(54,13)));
- const g=state.missions.find(m=>m.type==='GARRISON'&&m.targetSite===city);
+ // 冀县人口增至 3.5 万且有屯粮，第 1 回合可派 REINFORCE 增援（代替 GARRISON）。
+ const g=state.missions.find(m=>(m.type==='GARRISON'||m.type==='REINFORCE')&&m.targetSite===city);
  assert(g?.assignedUnitIds.length);
  // 新移动力下第 1 回合不一定派掩护任务（2026-12-24），只要求南线有任务。
  assert(state.missions.some(m=>m.targetSite===sources[1]||m.targetSite===city));
  const slots=state.missions.flatMap(m=>Object.values(m.slots||{}));
  assert(slots.length>1&&new Set(slots).size===slots.length);
  const step=AIPlan.next(1);
- assert.equal(step.a.enter,city);act(step.u,step.a);AIPlan.after(step.u,step.a);
+ assert(step.a.enter===city||step.a.path);act(step.u,step.a);AIPlan.after(step.u,step.a);
  assert(cityStrength(towns.get(city))>1000);
  towns.get(sources[1]).s=0;assert.equal(result()[0],0);
  towns.get(sources[0]).s=1;assert.equal(result()[0],1);

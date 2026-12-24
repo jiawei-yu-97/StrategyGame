@@ -8,7 +8,7 @@ AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾
 
 离线请保留所有运行脚本，包括 grain.js、ai-plan.js、ai-tactics.js、ai-economy.js、battle-log.js 和 campaign-save.js。战役 URL 添加 legacy 可使用旧单队 AI。运行 node tools/simulate.cjs --rules-only 和 tools/test_*.cjs 检查规则。参见[配对模拟与快照复盘](tools/ai_compare.md)，V0.2 和 V0.3 基准保存在 tools/ai-baselines。[跨剧本评测与训练归档](tools/ai_suite.md)对应[工作台版本评测](design.html#ai/evaluation)。界面检查用 Playwright 和 Chrome 运行 tools/test_ai_view.py、tools/test_supply_view.py 和 tools/test_combat_view.py。
 
-秦川七场战役按年份排列，展开后选择战斗版或完全版。关中争雄（guanzhong）、刘备入蜀（shu）、汉中之战（默认）、出师北伐（qishan）、街亭之战（jieting）、曹真伐蜀（caozhen）和姜维北伐（jiang）共用 battle.html。链接使用 ?scenario=编号，追加 &full 进入完全版。
+秦川七场战役按年份排列，展开后选择战斗版或完全版。渭南之战（guanzhong）、刘备入蜀（shu）、汉中之战（默认）、出师北伐（qishan）、街亭之战（jieting）、曹真伐蜀（caozhen）和姜维北伐（jiang）共用 battle.html。链接使用 ?scenario=编号，追加 &full 进入完全版。
 
 完全版从城关出发，可施政、营建、调将。菜单可查看阶段目标或主动结算。玩家控制全部城市且其他势力部队清零后自动结束。入蜀的张鲁和曹操各自守土，旧版入蜀存档保留在原位置，与新局分开。雒城与街亭为一格城寨，按关隘规则整编、调将，无收入。调将每轮 12 点步兵移动力。运行 node tools/test_scenarios.cjs 检查开局和终局，安装 Playwright 和 Chrome 后运行 node tools/test_scenario_menu.cjs 检查页面。
 
