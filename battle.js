@@ -421,7 +421,7 @@ function stats(u){
  const t=effective(u,'t'),p=effective(u,'poli'),l=level(u.xp),[g,r,b]=rules.guards;
  const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
  const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
- return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(.3+.007*u.org),def:rules.defense[u.k]*quality*(.6+.004*u.org)}
+ return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(.65+.0035*u.org),def:rules.defense[u.k]*quality*(.8+.002*u.org)}
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
