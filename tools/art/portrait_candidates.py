@@ -45,6 +45,16 @@ FRAMING = (" Frame a close head-and-shoulders portrait: the head, with its hat o
            " image height, the top of the headwear near the top edge, cut at the upper chest; no waist, hands or arms.")
 C = logged("portrait-S8c-zhuge") + BEARD + ETHNIC
 FREE = logged("portrait-S10-free-combined") + BEARD + ETHNIC + FRAMING
+# One pass (Charlie, 2026-12-23): C and FREE merged into one edit of the still. Faster, half the cost,
+# and the same prompt every time. Used by the portrait editor's 剧照模式.
+ONE = ("Edit this image. Turn this TV still into an officer portrait in the style of Koei's Romance of the Three Kingdoms XI"
+       " (三国志11) officer portraits. Keep the same person as if tracing: same face shape, eyes, eyebrows, nose, mouth shape,"
+       " age, beard, headwear and costume, and keep his natural head angle and gaze as long as he faces roughly toward the"
+       " viewer. Change three things: 1) a calm, composed expression: mouth closed and relaxed, no surprise, no frown, no smile;"
+       " 2) the 三国志11 painting look: crisp detailed digital painting with firm brush strokes, strong warm highlight on the"
+       " face, deep cool shadows, rich saturated costume colours; 3) replace the photo background with a soft cloudy painted"
+       " background in muted blue-violet and warm brown. Remove all logos, captions and watermarks. Head and upper chest."
+       " One person only, no text." + BEARD + ETHNIC + FRAMING)
 
 
 def gen(asset, prompt, ref=None):

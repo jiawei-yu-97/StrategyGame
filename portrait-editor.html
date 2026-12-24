@@ -121,13 +121,10 @@ img.zoom{cursor:zoom-in}
         <input type="file" id="file" accept="image/*" hidden>
         <div class="row"><button type="button" id="pick">选择图片</button></div>
         <img id="stillImg" class="still zoom" alt="剧照" title="点击放大" hidden>
-        <div class="row"><button type="button" class="gold" id="runStill" disabled>AI 处理 · 约 $0.13</button></div>
+        <div class="row"><button type="button" class="gold" id="runStill" disabled>AI 处理 · 约 $0.07</button></div>
         <details>
-          <summary>两步提示词（只读）</summary>
-          <p>第 1 步（重绘，保留剧照的脸）</p>
+          <summary>提示词（只读）</summary>
           <pre id="cPrompt"></pre>
-          <p>第 2 步（三国志11 画风，表情沉稳）</p>
-          <pre id="freePrompt"></pre>
         </details>
       </div>
       <div id="panelAi" role="tabpanel" hidden>
@@ -523,8 +520,7 @@ async function init(){
   }
   $('app').hidden = false;
   if (S.cfg.fake) $('fake').hidden = false;
-  $('cPrompt').textContent = S.cfg.stillPrompts.c;
-  $('freePrompt').textContent = S.cfg.stillPrompts.free;
+  $('cPrompt').textContent = S.cfg.stillPrompts.one;
   renderChips();
   renderGrid();
   bind();

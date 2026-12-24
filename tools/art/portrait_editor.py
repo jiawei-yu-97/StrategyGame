@@ -4,7 +4,7 @@
 It serves the repo as static files plus a small JSON API. For one officer at a time, Charlie makes a new
 portrait in one of two ways:
 - 剧照模式 (still): an uploaded still goes through the two still-pipeline calls of portrait_candidates.py:
-  C (repaint, keeps the face) with the still as reference, then FREE (三国志11 look) with the first result.
+  one edit of the still with portrait_candidates.ONE (C and FREE merged, 2026-12-23).
 - AI模式 (ai): one call with the officer's prompt, as logged in prompts.jsonl or as edited in the page.
 Every call goes through gen.py, which logs it in prompts.jsonl. Accepting a result backs up the current
 portrait, then writes the same three files as install_portraits.py: assets/portraits/<name>.jpg (240×320),
@@ -257,23 +257,14 @@ def finish(job, state, **kw):
 def run_still(job, still_path):
     name, ts = job["name"], job["ts"]
     try:
-        set_job(job, step="第 1/2 步：重绘（保留脸部）", log="第 1/2 步：重绘（保留脸部）开始")
-        if FAKE:
-            time.sleep(2)
-            c_out = fake_candidate(name)
-        else:
-            c_out = gen_image(f"portrait-edit-c-{name}-{ts}", pc.C, ref=still_path)
-        if not c_out:
-            return finish(job, "failed", error="第 1 步失败：gen.py 没有返回图片")
-        set_job(job, intermediate=c_out, log="第 1/2 步完成")
-        set_job(job, step="第 2/2 步：三国志11 画风", log="第 2/2 步：三国志11 画风 开始")
+        set_job(job, step="生成（剧照一步转三国志11 头像）", log="生成开始（剧照一步转三国志11 头像）")
         if FAKE:
             time.sleep(2)
             f_out = fake_candidate(name)
         else:
-            f_out = gen_image(f"portrait-edit-free-{name}-{ts}", pc.FREE, ref=c_out)
+            f_out = gen_image(f"portrait-edit-one-{name}-{ts}", pc.ONE, ref=still_path)
         if not f_out:
-            return finish(job, "failed", error="第 2 步失败：gen.py 没有返回图片")
+            return finish(job, "failed", error="生成失败：gen.py 没有返回图片")
         finish(job, "done", output=f_out)
     except Exception as e:  # report the error in the page, do not kill the server
         finish(job, "failed", error=str(e))
@@ -457,7 +448,7 @@ class Handler(SimpleHTTPRequestHandler):
             if p == "/api/officers":
                 return self.send_json(list_officers())
             if p == "/api/config":
-                return self.send_json({"stillPrompts": {"c": pc.C, "free": pc.FREE}, "fake": FAKE})
+                return self.send_json({"stillPrompts": {"one": pc.ONE}, "fake": FAKE})
             if p.startswith("/api/job/"):
                 with LOCK:
                     job = JOBS.get(p[len("/api/job/"):])
