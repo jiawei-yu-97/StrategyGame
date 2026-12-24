@@ -642,7 +642,7 @@ function curve(label,xmax,ymax,series){
 }
 // 战斗模拟只读本页规则副本，与汉中试玩状态无关。
 const simLevel=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2);
-const simActs=[{name:'普攻',kind:2},{name:'强攻',kind:4},{name:'震慑',kind:5}];
+const simActs=[{name:'普攻',kind:2},{name:'强攻',kind:4},{name:'扰乱',kind:5}];
 const simTypes=['步兵','骑兵','弓兵'],simTerrains=Object.keys(rules.terrain);
 const simTroops=n=>n>0?rules.troopReference*(n/rules.troopReference)**rules.troopExponent:0;
 const simFix=(x,d=3)=>x.toFixed(d);
@@ -663,7 +663,7 @@ function simVs(a,d){
  const terrain=rules.terrain[d.tile][2][a.k],match=d.tile==='平原'?rules.match[a.k][d.k]:1,defence=rules.terrain[d.tile][1];
  return {terrain,match,defence,atk:a.baseA*terrain*match,def:d.baseD*defence}
 }
-// 一次打击。只有震慑削减守方组织度，损失按减员比例和守方政治计算。
+// 一次打击。只有扰乱削减守方组织度，损失按减员比例和守方政治计算。
 function simHit(a,d,kind,crit=1){
  if(!(a.hp>0)||!(d.hp>0))return {n:0,loss:0,raw:0,k:0,vs:null};
  const vs=simVs(a,d),k=kind===4?rules.assault:kind===5?.8:1;
@@ -824,13 +824,13 @@ function combat(){
  const atk=o=>.3+.007*o,def=o=>.6+.004*o;
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 100，电脑按初、中、高级分别为 85、100、115。零组织仍可普通移动和反击。'+eq('攻击修正 = 0.3 + 0.007 × O　　防御修正 = 0.6 + 0.004 × O')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
- table([['收支','变化'],['原地休整','+25，乘 (0.8 + 0.004 × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 震慑）','−10 / −20 / −15，须高于费用'],['急行军','额外步 2 / 骑 3 / 弓 2 点移动力，实际超出常规预算扣 10，须高于 10'],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
+ table([['收支','变化'],['原地休整','+25，乘 (0.8 + 0.004 × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−10 / −20 / −15，须高于费用'],['急行军','额外步 2 / 骑 3 / 弓 2 点移动力，实际超出常规预算扣 10，须高于 10'],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
  add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓','攻击 · 步骑弓','防御'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),b])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
  add('match','兵种克制','行是攻击者，列是目标。反击交换行列。只在守方站平原时生效，其他地形按 1 计。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
  add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 1.3，只在守方站平原时生效。目标从平原换到林地，攻击地形倍率从 1.14 降至 0.8，防御倍率从 1 升至 1.2。');
- const kinds=[2,4,5],actions=['普攻','强攻','震慑'];
-  add('action','战法','普攻、强攻、震慑三类均已实装。主动行动须让组织度高于费用。只有震慑削减守方组织度，参数为基础值 B = 12、减员系数 C = 70。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,0.8][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
-  add('aftermath','伤害结算','先计算伤亡，震慑再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>震慑组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × (1.1 − 0.002 × 有效政治)))')+'普攻、强攻不削减守方组织度。例：5000 人强攻，攻防比 1，守方 4000 人。损兵 800 × 1.3 = 1040，守方剩 2960 人，组织度不变；攻方组织 100 − 20 = 80。');
+ const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
+  add('action','战法','普攻、强攻、扰乱三类均已实装（扰乱即步兵震慑、骑兵冲阵、弓兵扰射）。主动行动须让组织度高于费用。只有扰乱削减守方组织度，参数为基础值 B = 12、减员系数 C = 70。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,0.8][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
+  add('aftermath','伤害结算','先计算伤亡，扰乱再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>扰乱组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × (1.1 − 0.002 × 有效政治)))')+'普攻、强攻不削减守方组织度。例：5000 人强攻，攻防比 1，守方 4000 人。损兵 800 × 1.3 = 1040，守方剩 2960 人，组织度不变；攻方组织 100 − 20 = 80。');
   add('exchange','反击','守方射程覆盖攻方即可反击，弓兵互射除外。步骑射程 1，弓兵 2。不限次数，反击不扣组织度，也不暴击。'+eq('交锋前快照 → 分别计算主动战法与反向普攻 → 同步扣减 → 双方获得经验')+'守方即使本次覆灭也会打出已确定的反击。攻方只付主动费用，反击不减少攻方组织度。下一次交锋重新读取状态。');
  function example(o){
    const n=hit(5000),out=Math.round(n/def(o)),back=Math.round(n*atk(o));
