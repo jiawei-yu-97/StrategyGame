@@ -2,11 +2,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 // 运输队（k=3）：数值、改编、装卸上限、车上货物、补给、合并与拆分、解散、粮草不自动领取、与 AI 交战。
 const code=['officers','battle','domestic','policy','siege','grain','ai-tactics','ai-economy','ai-plan'].map(f=>f==='battle'?require('./battle_source.cjs')():fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const designSrc=fs.readFileSync(require.resolve('../design.html'),'utf8');
 for(const search of ['','?scenario=qishan','?scenario=qishan&full']){
- new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search});
+ new Function('assert','location','designSrc',code+'\n('+test.toString()+')(designSrc)')(assert,{search},designSrc);
 }
 console.log('Transport: stats, conversion, cargo limits, handover, grain, AI passed');
-function test(){
+function test(designSrc){
  const d=campaign?2:1;
  init(0,d);
  const cities=()=>[...towns.values()].filter(c=>c.s===0&&!isGate(c.p));
@@ -140,5 +141,10 @@ function test(){
  }
  assert(steps>0,'AI took steps');
  assert(cartAI.hp>=0);
+ // 设计工作台的粮草常数（design.html 的 grainConfig）须与 grain.js 的 Grain.config 相同。
+ const copy=designSrc.match(/const grainConfig=(\{[^}]*\});/);
+ assert(copy,'design.html has grainConfig');
+ const mirror=new Function('return '+copy[1])();
+ for(const key of ['production','civilian','garrison','field','capacity','granary'])assert.equal(mirror[key],Grain.config[key],'grainConfig.'+key);
  console.log('transport checks ok');
 }
