@@ -43,7 +43,7 @@ function play(actor,a){
   overlay.className='critCut';
   overlay.setAttribute('role','button');
   overlay.setAttribute('aria-label','暴击，点击跳过');
-  overlay.innerHTML=stageHTML({...actor,color:actor.color||'#c0392b'},{...art,file:key+'.webp'});
+  overlay.innerHTML=stageHTML({...actor,color:actor.color||'#c0392b'},{...art,file:key+'.webp?v=face2'});
   document.body.append(overlay);
   let timer=0,done=false;
   const finish=()=>{

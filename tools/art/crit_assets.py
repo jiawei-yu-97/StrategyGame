@@ -31,6 +31,10 @@ DEFAULT_SRC = os.path.expanduser("~/Documents/Personal/ArtAssets/crit-designs/ro
 OUT_DIR = os.path.join(REPO, "assets", "field", "crit")
 JS_OUT = os.path.join(REPO, "crit-art.js")
 TYPES = {"inf": "pro-inf-3", "cav": "pro-cav-3", "arc": "arc2-d"}  # unit kind k: 0 步, 1 骑, 2 弓
+# Head repaint chosen by Charlie on 2026-12-24: middle-aged general, backlit at 50% (option B2 on
+# ArtAssets/crit-designs/faces/backlit.html). Only the head differs from the raw; the cloth mask still comes from
+# the raw render, so warm light on the new helmet is never taken for cloth. Pass --no-face for the original heads.
+FACES = os.path.expanduser("~/Documents/Personal/ArtAssets/crit-designs/faces/img/{kind}-B2")
 BASE_W = 1600
 MASK_W = 800
 WEBP_QUALITY = 82
@@ -61,6 +65,7 @@ def encode_png_bytes(img):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=DEFAULT_SRC, help="round3 folder with make.py, templates.json and raw/")
+    ap.add_argument("--no-face", action="store_true", help="use the raw heads instead of FACES")
     args = ap.parse_args()
     sys.path.insert(0, args.src)
     sys.dont_write_bytecode = True  # keep the ArtAssets folder free of __pycache__
@@ -73,6 +78,8 @@ def main():
         band, _, _ = make.load_band(make.SOURCES[key])
         arr = np.asarray(band).astype(np.float64) / 255
         weight = make.band_weight(arr)
+        if not args.no_face:
+            band, _, _ = make.load_band(FACES.format(kind=kind))  # load_band adds ".png"; an absolute path overrides RAW
         out = grey_cloth(band, weight)
         bw, bh = band.size
         base = Image.fromarray((out * 255 + 0.5).astype(np.uint8)).resize(
