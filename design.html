@@ -83,6 +83,12 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 .lesson .formula,.lesson output{display:block;padding:10px 14px;border-left:3px solid #ba9149;background:#f6eddb;color:#47371e;font-variant-numeric:tabular-nums}
 .lesson input[type=range]{width:min(100%,320px);vertical-align:middle;accent-color:#24574a}
 .lesson label{display:block;margin:12px 0}
+.combat .crit-chart svg{display:block;width:100%;max-width:540px;max-height:none;height:auto}
+.crit-bands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.crit-bands figure{margin:0}
+.crit-bands img{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;border-radius:6px;border:1px solid #cfd9cb}
+.crit-bands figcaption{font-size:14px;color:#376155;margin-top:4px}
+@media(max-width:760px){.crit-bands{grid-template-columns:minmax(0,1fr)}}
 </style>
 <button id="menu" aria-controls="guide" aria-expanded="false">☰　导览</button>
 <div id="shade"></div>
@@ -96,6 +102,8 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 <link rel="stylesheet" href="game-ui.css"><script src="game-ui.js"></script>
 <script>
 const rules={
+ // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
+ crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
  hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
@@ -659,6 +667,30 @@ function combat(){
   const n=hit(5000),out=Math.round(n/def(o)),back=Math.round(n*atk(o)),loss=x=>Math.round(3+50*x/5000);
   return '双方各 5000 人、政治 50，假定组织度修正前攻防均为 1，地形与克制中性，可反击。此为标准化条件，同兵种未必满足。'+table([['部队','初始组织','有效 A / D','造成损兵','剩余兵力','剩余组织'],['主动',100,'1 / 1',out,5000-back,'100 − 5 − '+loss(back)+' = '+(95-loss(back))],['反击',o,atk(o).toFixed(2)+' / '+def(o).toFixed(2),back,5000-out,o+' − '+loss(out)+' = '+(o-loss(out))]])+'双向分别按 '+n+' ÷ '+def(o).toFixed(2)+' 和 '+n+' × '+atk(o).toFixed(2)+' 取整。双方各得 1 XP。'
  }
+ // 暴击参数与 battle.js 的 rules.crit 一致；不含测试用的 force。
+ const cr=rules.crit,critRate=s=>s>cr.from?Math.min(cr.cap,cr.base+cr.top*((s-cr.from)/cr.span)**cr.power):cr.base,critPct=p=>(p*100).toFixed(1)+'%';
+ const cx=s=>44+282*(s-30)/80,cy=p=>226-202*p/30;
+ function critChart(){
+  const curve=Array.from({length:161},(_,k)=>{const s=30+k/2;return cx(s).toFixed(1)+','+cy(critRate(s)*100).toFixed(1)}).join(' ');
+  const grid=[0,10,20,30].map(p=>'<path d="M44 '+cy(p)+'H326" stroke="#dfe4da"/><text x="38" y="'+(cy(p)+4)+'" text-anchor="end">'+p+'%</text>').join('');
+  const ticks=[30,40,50,60,70,80,90,100,110].map(s=>'<text x="'+cx(s)+'" y="242" text-anchor="middle">'+s+'</text>').join('');
+  const rulePts=[60,70,80,90,100].map(s=>{const x=cx(s),y=cy(critRate(s)*100);return '<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="#fffefa" stroke="#176753" stroke-width="1.6"/><text x="'+(x-5)+'" y="'+(y-6)+'" text-anchor="end" fill="#176753">'+critPct(critRate(s))+'</text>'}).join('');
+  const marks=[['诸葛亮',35,0,16,'middle'],['周瑜',76,6,12,'start'],['赵云',93,-6,-12,'end'],['吕布',97,-8,-10,'end']].map(([n,s,dx,dy,anchor])=>{const x=cx(s),y=cy(critRate(s)*100);return '<circle cx="'+x+'" cy="'+y+'" r="4" fill="#a34d2b"/><text x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="'+anchor+'" fill="#7a3a1f">'+n+' '+s+'</text>'}).join('');
+  return '<svg viewBox="0 0 340 270" role="img" aria-label="武力与暴击率曲线，标出武力 60 至 100 的几率，并列出四名武将" font-size="12" fill="#45645a">'+grid+
+   '<path d="M44 24V226" stroke="#8fa79c"/><path d="M44 24H326" stroke="#a34d2b" stroke-dasharray="5 4"/><text x="326" y="18" text-anchor="end" fill="#a34d2b">上限 30%</text>'+
+   '<polyline fill="none" stroke="#176753" stroke-width="2.6" points="'+curve+'"/>'+rulePts+marks+ticks+
+   '<text x="6" y="12">暴击率</text><text x="326" y="262" text-anchor="end">武力</text></svg>'
+ }
+ const bands=[['inf','步兵'],['cav','骑兵'],['arc','弓兵']].map(([k,t])=>'<figure><img src="assets/field/crit/'+k+'.webp" alt="'+t+'暴击切入画面" loading="lazy"><figcaption>'+t+'</figcaption></figure>').join('');
+ add('crit','暴击','<p>暴击是普攻的随机加成：命中时伤害乘以 1.3。普攻指攻方直接选择的一般攻击，不含战法。几率只看攻方主将的武力，取武将原始武力，不含光环。</p>'+
+ eq('暴击率 P = min(30%, 5% + 20% × ((武力 − 50) ÷ 50)<sup>3</sup>)<br>武力不超过 50 或无主将时 P = 5%　·　暴击伤害 = 普攻伤害 × 1.3')+
+ grid('<div class="crit-chart">'+critChart()+'</div><small>横轴为武力，纵轴为暴击率。虚线为 30% 上限，棕色点为所列武将。平均伤害倍率 = 1 + 0.3 × P，即一次普攻按几率加权后的期望。</small>',
+  table([['武力','暴击率','平均伤害倍率'],...[50,60,70,80,90,100].map(s=>[s,critPct(critRate(s)),'×'+(1+(cr.mult-1)*critRate(s)).toFixed(3)])]))+
+ table([['情形','是否掷骰'],['普攻（直接攻击守方）','掷骰，可暴击'],['反击','不掷骰'],['战法，如奋击、震慑','不掷骰'],['攻城、行军','不掷骰']])+
+ '<p>掷骰结果由回合数、攻守双方编号和攻方当前兵力算出一个固定的数，低于暴击率即暴击。同一回合重复同一攻击，结果相同，重新读档也一样。</p>'+
+ '<p>攻击预览显示「暴击 n%（伤害 ×1.3）」，部队详细弹窗的暴击率（普攻）显示同一个数。</p>'+
+ '<p>暴击时播放切入画面：21:9 横带，按部队兵种（步、骑、弓）选用三张美术之一，布幅按攻方势力色重染，横幅上写攻方武将的姓（复姓上下叠排），右侧盖红印「暴击」。点击即可跳过。</p>'+
+ '<div class="crit-bands">'+bands+'</div>');
  add('examples','战斗示例',fold('等条件普攻',example(100))+fold('组织度差异',example(50)));
  const alphas=[.7,.75,.8,.85,1],sum=a=>[20000,19200,18400,17600].reduce((s,n)=>s+hit(n,a),0);
  add('split','分兵与连续反击','固定总兵力 2 万、攻防比 1。每队普攻一次，逐队取整后合计，不计反击、站位和目标上限。'+table([['编制',...alphas.map(a=>'α '+a)],...[1,2,4,5].map(m=>[m+' × '+20000/m,...alphas.map(a=>m*hit(20000/m,a))])])+
