@@ -25,9 +25,7 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
  portrait.src='assets/portraits/full/'+name+'.jpg';portrait.alt=name;portrait.title='点击看大图';portrait.style.cursor='zoom-in';
  portrait.onclick=()=>{const big=document.createElement('dialog');big.className='gui-portrait';const img=document.createElement('img');img.src='assets/portraits/full/'+name+'.jpg';img.alt=name;big.append(img);big.onclick=()=>big.close();big.onclose=()=>big.remove();document.body.append(big);big.showModal()};
  card.append(portrait);
- if(o.faction){const seal=document.createElement('div');seal.className='gui-seal';seal.textContent=o.faction.charAt(0);
-  // Seal takes the faction colour when the officer's faction is a known faction (魏, 蜀); regional labels keep the default red.
-  const faction=typeof Factions!=='undefined'&&Factions.of(o.faction+'军');if(faction)seal.style.background=Factions.colorOf(faction.id);card.append(seal)}
+ // No faction seal: an officer can serve different factions in different scenarios (Charlie, 2026-12-23).
  const text=document.createElement('div');text.className='gui-card-text';
  const title=document.createElement('h2');title.textContent=name;text.append(title);
  if(unit){const type=typeof types!=='undefined'&&types[unit.k];const sub=document.createElement('p');sub.className='gui-sub';sub.textContent=[typeof level==='function'?'Lv'+level(unit.xp):'',type?type+'兵':''].join(' ').trim();if(sub.textContent)text.append(sub)}
