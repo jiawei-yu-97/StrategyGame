@@ -277,6 +277,15 @@ body.immersive header{display:none}
  #unit #modes button,#unit #skills button{min-height:30px;font-size:12px}
  #unit #go{min-height:32px;font-size:14px}
 }
+/* 暴击切入（crit.js）：横幅、暗化、红印与复姓名牌。宽度用 cqw，横幅随窗口等比缩放。 */
+@font-face{font-family:MapBrush;src:url("fonts/mashanzheng/MaShanZheng-Regular.ttf") format("truetype");font-display:swap}
+.critCut{position:fixed;inset:0;z-index:300;background:rgba(10,6,4,.55);cursor:pointer;touch-action:none;overflow:hidden}
+.critBand{position:absolute;left:0;right:0;top:50%;aspect-ratio:21/9;overflow:hidden;isolation:isolate;container-type:inline-size;background:#000;border-top:2px solid #e2c182;border-bottom:2px solid #e2c182;box-shadow:0 0 40px #000;transform:translateY(-50%)}
+.critBand img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
+.critTint{position:absolute;inset:0;mix-blend-mode:multiply;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.critName{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:MapBrush,serif;color:#2a1408;line-height:1;pointer-events:none;white-space:nowrap}
+.critSeal{position:absolute;left:4%;top:50%;width:11cqw;height:27cqw;transform:translateY(-50%) rotate(-6deg);background:#b3261e;border:.35cqw solid #f1e4c6;border-radius:1.2cqw;color:#f1e4c6;font-family:MapBrush,serif;font-size:5.2cqw;line-height:1;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;letter-spacing:.3cqw;box-shadow:0 0 2cqw #000}
+@media (prefers-reduced-motion: reduce){.critBand{transform:translateY(-50%)}}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
@@ -304,7 +313,7 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui14"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui14"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui15"></script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit2"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui13"></script>
@@ -486,6 +495,8 @@ async function animateAction(u,a){
 }
 async function execute(u,a,delegated=false){
  $('hint').textContent=tag(u)+' · '+(a.label||describe(u,a));
+ a=withCrit(u,a);
+ if(a.crit&&window.CritCut)await CritCut.play({name:generals[u.id],s:u.s,k:u.k,color:colors[u.s]},a);
  if(side!==player&&!a.path)await follow([u.p,a.to]);
  try{await animateAction(u,a)}catch(e){console.warn(e)}
  const before=new Map(army.map(v=>[v.id,level(v.xp)]));
@@ -923,12 +934,12 @@ $('face').onclick=()=>{
  const info=proposal?selected:at(focusCell)||selected;if(!info)return;
  showOfficer(generals[info.id],info)
 };
-function comparison(u,v){
+function comparison(u,v,attack=false){
  const row=(a,b)=>{
   const t=fieldStats(a,b);
   return tag(a)+' 攻 '+t.atk.toFixed(2)+' 防 '+t.def.toFixed(2)+'\n攻击'+land[b.p]+' ×'+t.attackTerrain+' · 克制 ×'+t.match
  };
- return [row(u,v),row(v,u),canCounter(u,v)?'敌方可反击':'敌方不反击'].join('\n')
+ return [row(u,v),row(v,u),canCounter(u,v)?'敌方可反击':'敌方不反击',attack?'暴击 '+critPercent(u)+'%（伤害 ×'+rules.crit.mult+'）':''].filter(Boolean).join('\n')
 }
 function terrainInfo(i,k){
  const tile=rules.terrain[land[i]];
@@ -1028,7 +1039,7 @@ function paint(){
  group('skills',active&&menu?['普攻',...skills]:[],hits.indexOf(mode),i=>selectMode(hits[i]));
  for(const [i,b] of [...$('skills').children].entries())b.disabled=b.disabled||!available(hits[i]);
  const effect=mode===2?'常规伤害 · 组织 −5':mode===4?'兵力伤害 ×1.5 · 组织 −20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
- $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to)):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
+ $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),proposal.kind===2):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));
  $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点目标或按确认执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
  if(proposal)requestAnimationFrame(()=>{if(proposal)card.scrollTop=card.scrollHeight});

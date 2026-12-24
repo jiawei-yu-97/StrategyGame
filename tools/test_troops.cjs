@@ -2,6 +2,8 @@ const assert=require('node:assert/strict');
 const src=require('./battle_source.cjs')()+'\n'+['officers','grain','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert',src+'\n('+test.toString()+')()')(assert);
 function test(){
+ // 暴击另有测试（test_crit.cjs）；此处校验伤害公式，关闭暴击掷骰。
+ rules.crit.base=0;rules.crit.cap=0;
  init();
  assert.equal(rules.troopReference,5000);assert.equal(rules.troopExponent,.75);
  for(const [n,want] of [[500,142],[1000,239],[2000,402],[4000,677],[5000,800],[10000,1345],[15000,1824],[20000,2263]]) assert.equal(Math.round(rules.damage*effectiveTroops(n)),want);

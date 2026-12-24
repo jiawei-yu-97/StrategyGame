@@ -1,0 +1,44 @@
+{
+ "inf": {
+  "source": "crit3-pro-inf-3",
+  "key": "pro-inf-3",
+  "native": [
+   2752,
+   1179
+  ],
+  "panel": {
+   "cx": 0.8304,
+   "cy": 0.2392,
+   "w": 0.0921,
+   "h": 0.2583
+  }
+ },
+ "cav": {
+  "source": "crit3-pro-cav-3",
+  "key": "pro-cav-3",
+  "native": [
+   2752,
+   1179
+  ],
+  "panel": {
+   "cx": 0.8607,
+   "cy": 0.2025,
+   "w": 0.0914,
+   "h": 0.255
+  }
+ },
+ "arc": {
+  "source": "crit3-pro-arc2-d",
+  "key": "arc2-d",
+  "native": [
+   2752,
+   1179
+  ],
+  "panel": {
+   "cx": 0.9007,
+   "cy": 0.215,
+   "w": 0.0786,
+   "h": 0.2567
+  }
+ }
+}

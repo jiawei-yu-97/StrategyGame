@@ -3,6 +3,8 @@
 const rules={
  hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
+ // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
+ crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
  move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
  match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
  // 移动消耗、守方防御、攻方攻击
@@ -434,12 +436,39 @@ function effectiveTroops(n){
  if(rules.troopExponent===1)return n;
  return rules.troopReference*(n/rules.troopReference)**rules.troopExponent
 }
-function hit(u,v,kind=2){
+function hit(u,v,kind=2,crit=1){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
  const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1))));
+ const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1)*crit)));
  const loss=(kind===5?12+70*n/v.hp:3+50*n/v.hp)*(1.1-.002*b.p);
  return [n,Math.min(v.org,Math.round(loss))]
+}
+// 暴击只作用于普攻（攻方对守方的直接伤害）。反击、战法、攻城和行军不掷骰。
+const isNormalAttack=a=>a.kind===2&&!!a.label&&a.path==null&&a.enter==null&&a.siege==null;
+// 几率随武力非线性上升；武力超过 span 后仍受 cap 限制。无武将时为 base。
+function critChance(u){
+  const {base,top,from,span,power,cap}=rules.crit;
+  if(generals[u.id]==null)return base;
+  const x=(u.w-from)/span;
+  return Math.min(cap,base+top*Math.max(0,x)**power)
+}
+const critPercent=u=>+(critChance(u)*100).toFixed(1);
+// 确定性掷骰：回合、攻守双方和攻方当前兵力相同则结果相同，便于回放和测试。
+function critUnit(...ns){
+  let h=0x9e3779b9;
+  for(const n of ns){h^=n+0x7f4a7c15+(h<<6)+(h>>>2);h=Math.imul(h^(h>>>16),0x85ebca6b)}
+  h=Math.imul(h^(h>>>13),0xc2b2ae35);
+  return ((h^(h>>>16))>>>0)/4294967296
+}
+function critRoll(u,v){return critUnit(round,u.id,v.id,Math.trunc(u.hp))<critChance(u)}
+// 普攻在执行前确定一次暴击结果。已确定（a.crit 不为 undefined）或预测中不再掷骰。
+function withCrit(u,a){
+  if(predicting||a.crit!==undefined||!isNormalAttack(a))return a;
+  const v=at(a.to);
+  if(!v||!(u.hp>0)||!(v.hp>0))return a;
+  if(!critRoll(u,v))return {...a,crit:false};
+  const [damage,loss]=hit(u,v,2,rules.crit.mult);
+  return {...a,crit:true,damage,loss}
 }
 function duel(u,v,kind){
  const [damage,loss]=hit(u,v,kind),[counter,back]=canCounter(u,v)?hit(v,u):[0,0];
@@ -494,7 +523,7 @@ function describe(u,a){
 
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+Number((u.org-a.kind*rules.fatigue).toFixed(2));
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
- if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self;
+ if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self+(a.crit?' · 暴击！':'');
  return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
 const place=i=>locations[i]||land[i];
@@ -533,6 +562,7 @@ function delegatedMove(unit){
 }
 let predicting=0;
 function act(u,a,delegated=false){
+ a=withCrit(u,a);
  if(!predicting)globalThis.BattleLog?.beforeAction(u,a,delegated);
  if(!delegated)delete u.delegation;
  historyLog.unshift(round+' · '+tag(u)+' '+describe(u,a));
