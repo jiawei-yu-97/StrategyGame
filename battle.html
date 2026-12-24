@@ -316,14 +316,17 @@ body.immersive header{display:none}
  #detail #ground,#detail #warning{font-size:11px;padding:2px 7px}
  #unit #modes button,#unit #skills button{min-height:30px;font-size:12px}
 }
-/* 暴击切入（crit.js）：横幅、暗化、红印与复姓名牌。宽度用 cqw，横幅随窗口等比缩放。 */
+/* 暴击切入（crit.js）：铜线从左扫过揭开横幅，停留时画面缓慢平移，横幅上写复姓。宽度用 cqw，横幅随窗口等比缩放。 */
 @font-face{font-family:MapBrush;src:url("fonts/mashanzheng/MaShanZheng-Regular.ttf") format("truetype");font-display:swap}
 .critCut{position:fixed;inset:0;z-index:300;background:rgba(10,6,4,.55);cursor:pointer;touch-action:none;overflow:hidden}
-.critBand{position:absolute;left:0;right:0;top:50%;aspect-ratio:21/9;overflow:hidden;isolation:isolate;container-type:inline-size;background:#000;border-top:2px solid #e2c182;border-bottom:2px solid #e2c182;box-shadow:0 0 40px #000;transform:translateY(-50%)}
+.critBand{position:absolute;left:0;right:0;top:50%;aspect-ratio:21/9;container-type:inline-size;transform:translateY(-50%)}
+.critClip{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#000;box-shadow:0 0 40px #000}
+.critClip::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 2px #e2c182,inset 0 -2px #e2c182}
+.critGroup{position:absolute;inset:0;isolation:isolate}
+.critEdge{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:linear-gradient(90deg,#f1e4c6,#e2c182 40%,#b8914f);box-shadow:0 0 14px #e2c182;opacity:0;pointer-events:none}
 .critBand img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
 .critTint{position:absolute;inset:0;mix-blend-mode:multiply;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .critName{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:MapBrush,serif;color:#2a1408;line-height:1;pointer-events:none;white-space:nowrap}
-.critSeal{position:absolute;left:4%;top:50%;width:11cqw;height:27cqw;transform:translateY(-50%) rotate(-6deg);background:#b3261e;border:.35cqw solid #f1e4c6;border-radius:1.2cqw;color:#f1e4c6;font-family:MapBrush,serif;font-size:5.2cqw;line-height:1;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;letter-spacing:.3cqw;box-shadow:0 0 2cqw #000}
 @media (prefers-reduced-motion: reduce){.critBand{transform:translateY(-50%)}}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
@@ -353,7 +356,7 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui14"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui17"></script><script>rules.crit.force=1/* 测试用：暴击率一律 100%，删掉这行恢复正常 */</script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit2"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui17"></script><script>rules.crit.force=1/* 测试用：暴击率一律 100%，删掉这行恢复正常 */</script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit3"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui13"></script>
