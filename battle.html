@@ -269,7 +269,9 @@ body.immersive header{display:none}
 #unit #modes,#unit #skills{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #unit #skills:empty{display:none}
 #unit #modes button,#unit #skills button{min-height:34px;padding:3px 2px;font-size:13px;white-space:nowrap}
-#unit #go{grid-column:1/-1;min-height:38px;margin:0;padding:0 8px;font-size:15px;font-weight:800}
+#unit #go{display:none}
+#unit #modes button.armed,#unit #skills button.armed{background:linear-gradient(#e2c182,#b8914f);border-color:#f3dca4;color:#1d100c;font-weight:800}
+#plan .again{display:block;color:#ecc277;font-weight:700}
 @media (max-width:680px) and (orientation:portrait){
  #unit{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto;max-height:74%;border-width:1px 0 0;border-radius:10px 10px 0 0;box-shadow:0 -8px 24px #000a}
  #unit .ubanner{cursor:default;padding:8px 36px 7px 8px}
@@ -313,7 +315,6 @@ body.immersive header{display:none}
  #detail{width:240px}
  #detail #ground,#detail #warning{font-size:11px;padding:2px 7px}
  #unit #modes button,#unit #skills button{min-height:30px;font-size:12px}
- #unit #go{min-height:32px;font-size:14px}
 }
 /* 暴击切入（crit.js）：横幅、暗化、红印与复姓名牌。宽度用 cqw，横幅随窗口等比缩放。 */
 @font-face{font-family:MapBrush;src:url("fonts/mashanzheng/MaShanZheng-Regular.ttf") format("truetype");font-display:swap}
@@ -1159,7 +1160,7 @@ function paint(){
  const seals=[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
  $('more').innerHTML=seals;
  $('headStats').innerHTML=seals;
- $('detailStats').innerHTML=uChip('力','军力',Math.round(strength(info)))+uChip('射','射程',info.k===2?2:1);
+ $('detailStats').innerHTML=uChip('暴','暴击率（普攻）',critPercent(info)+'%');
  card.style.setProperty('--fc',colors[info.s]);
  card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
  $('detail').style.setProperty('--fc',colors[info.s]);
@@ -1181,6 +1182,7 @@ function paint(){
  if(returning)ids.push(9);
  const active=u.s===player&&!u.used;
  function selectMode(m){
+  if(m===mode&&proposal&&!busy&&!finished){$('go').click();return}
   mode=m;proposal=null;focusCell=u.p;showCard=true;
   if(m===9){proposal=returning;focusCell=returning.to}
   if(m===3||m===6||m===8)proposal=choices.find(a=>a.kind===m);
@@ -1198,10 +1200,12 @@ function paint(){
  }
  group('skills',active&&menu?['普攻',...skills]:[],hits.indexOf(mode),i=>selectMode(hits[i]));
  for(const [i,b] of [...$('skills').children].entries())b.disabled=b.disabled||!available(hits[i]);
+ for(const [el,list] of [['modes',ids],['skills',hits]])for(const [i,b] of [...$(el).children].entries())b.classList.toggle('armed',!!proposal&&list[i]===mode&&list[i]!==7);
  const effect=mode===2?'常规伤害 · 组织 −5':mode===4?'兵力伤害 ×1.5 · 组织 −20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
  $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),proposal.kind===2):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
+ if(proposal&&active)$('plan').insertAdjacentHTML('afterbegin','<span class="again">再点击一次确定</span>');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));
- $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点目标或按确认执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
+ $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点一次确定，双击可直接执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
  if(proposal)requestAnimationFrame(()=>{if(proposal)card.scrollTop=card.scrollHeight});
  if(active&&u.delegation&&!proposal&&!deployment){
   const cancel=document.createElement('button');
