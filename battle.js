@@ -1,18 +1,19 @@
 'use strict';
 // 汉中试玩参数
 const rules={
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
+ hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:[2,3,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
  crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
- move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
- match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
- // 移动消耗、守方防御、攻方攻击
+ move:[10,15,10], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
+ // 兵种匹配只在守方位于平原时生效（见 fieldStats）。
+ match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:10,4:20,5:15},
+ // 移动消耗（三兵种相同）、守方防御、攻方攻击
  terrain:{
- 平原:[[1,1,1],1,[1,1.14,1]],古道:[[1,1,1],1,[1,1,1]],
- 林地:[[2,2,2],1.2,[1.05,.8,1]],丘陵:[[2,2,2],1.1,[1,.9,1.1]],
- 山地:[[3,3,3],1.25,[1.1,.7,1.2]],渡口:[[2,2,2],.9,[1,1,1]],
- 关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
+ 平原:[[2,2,2],1,[1,1.14,1]],古道:[[2,2,2],1,[1,1,1]],
+ 林地:[[3,3,3],1.2,[1.05,.8,1]],丘陵:[[3,3,3],1.1,[1,.9,1.1]],
+ 山地:[[4,4,4],1.25,[1.1,.9,1.2]],渡口:[[3,3,3],.9,[1,1,1]],
+ 关隘:[[2,2,2],1.4,[1,1,1]],城池:[[2,2,2],1.35,[1,1,1]],营垒:[[2,2,2],1.2,[1,1,1]]}
 };
 const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
 const W=battleMap.n,H=battleMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
@@ -422,7 +423,7 @@ function reinforce(u,n,xp=0){
 function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>.8+.004*effective(u,'poli');
 function fieldStats(u,v){
- const st=stats(u),tile=rules.terrain[land[u.p]],match=v?rules.match[u.k][v.k]:1;
+ const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
  const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
  return {...st,atk:st.atk*attackTerrain*match,def:st.def*tile[1],match,attackTerrain}
 }
@@ -439,8 +440,9 @@ function effectiveTroops(n){
 function hit(u,v,kind=2,crit=1){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
  const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1)*crit)));
- const loss=(kind===5?12+70*n/v.hp:3+50*n/v.hp)*(1.1-.002*b.p);
+ const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5 ? .8 : 1)*crit)));
+ // 只有震慑削减目标组织度；普攻和强攻不削减。
+ const loss=kind===5?(12+70*n/v.hp)*(1.1-.002*b.p):0;
  return [n,Math.min(v.org,Math.round(loss))]
 }
 // 暴击只作用于普攻（攻方对守方的直接伤害）。反击、战法、攻城和行军不掷骰。
@@ -473,12 +475,13 @@ function withCrit(u,a){
   return {...a,crit:true,damage,loss}
 }
 function duel(u,v,kind){
- const [damage,loss]=hit(u,v,kind),[counter,back]=canCounter(u,v)?hit(v,u):[0,0];
- return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,back+rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
+ const [damage,loss]=hit(u,v,kind),counter=canCounter(u,v)?hit(v,u)[0]:0;
+ // 反击不削减攻方组织度；攻方只付出招式费用。
+ return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
 }
 const tactics=[['奋击','震慑'],['突击','冲阵'],['强射','扰射']];
 function moves(u){
- const budget=rules.move[u.k],extra=u.org>rules.fatigue?rules.march:0;
+ const budget=rules.move[u.k],extra=u.org>rules.fatigue?rules.march[u.k]:0;
  const best=[],paths=[],queue=[u.p];best[u.p]=0;paths[u.p]=[u.p];
  for(const i of queue){
   if(i!==u.p&&strength(u)<2*zoc(u,i))continue;
@@ -525,7 +528,7 @@ function describe(u,a){
 
  if(a.path)return (a.kind?'急行军 −10':'行军')+' → '+place(a.to)+' · 组织 '+Number((u.org-a.kind*rules.fatigue).toFixed(2));
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
- if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+' 组−'+a.loss+' / 我方兵−'+a.counter+' 组−'+a.self+(a.crit?' · 暴击！':'');
+ if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+(a.loss?' 组−'+a.loss:'')+' / 我方兵−'+a.counter+' 组−'+a.self+(a.crit?' · 暴击！':'');
  return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
 const place=i=>locations[i]||land[i];
@@ -571,7 +574,7 @@ function act(u,a,delegated=false){
  u.used=true;
  if(a.path){
   const origin=u.home==null?null:towns.get(u.home);
-  if(origin&&!isGate(origin.p)&&a.enter==null){const amount=Math.min(Math.max(0,origin.grain-origin.pop*Grain.config.civilian-(cityStrength(origin)-u.hp)*Grain.config.garrison),Math.max(0,u.hp*Grain.config.field*(u.k===1?2:3)-(u.carriedGrain||0)));origin.grain-=amount;u.carriedGrain=(u.carriedGrain||0)+amount}
+  if(origin&&!isGate(origin.p)&&a.enter==null){const amount=Math.min(Math.max(0,origin.grain-origin.pop*Grain.config.civilian-(cityStrength(origin)-u.hp)*Grain.config.garrison),Math.max(0,u.hp*Grain.config.departure-(u.carriedGrain||0)));origin.grain-=amount;u.carriedGrain=(u.carriedGrain||0)+amount}
   if(origin&&a.enter!==origin.p)leaveCity(origin,u);
   u.previousCell=u.p;u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
@@ -587,7 +590,7 @@ function act(u,a,delegated=false){
  }else if(a.siege!=null)resolveSiege(u,a);
  else if(a.label){
   const v=at(a.to);
-  const oldV=v.hp,oldU=u.hp;v.hp-=a.damage;u.hp-=a.counter;v.carriedGrain=(v.carriedGrain||0)*Math.max(0,v.hp)/oldV;u.carriedGrain=(u.carriedGrain||0)*Math.max(0,u.hp)/oldU;v.org-=a.loss;u.org-=a.self;
+  v.hp-=a.damage;u.hp-=a.counter;v.org-=a.loss;u.org-=a.self;
   v.xp+=u.hp?1:2;u.xp+=v.hp?1:2;
   releaseCommander(v);releaseCommander(u)
  }else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(25*recover(u)));
@@ -601,11 +604,8 @@ function begin(s){
  const grainResult=Grain.settle(s);if(!grainResult)return;
  for(const u of fedUnits)if(!u.hp)releaseCommander(u);
  settle(s);
- const updates=living(s).map(u=>[u,Grain.fed(u)?Math.round(10*recover(u)):0]);
- for(const [u,gain] of updates){
-  u.used=u.moved=false;
-  u.org=Math.min(u.cap,u.org+gain)
- }
+ // 组织度不再每轮自然恢复，只能通过休整恢复。
+ for(const u of living(s))u.used=u.moved=false;
  refresh();
  if(!s)continuous=controls();
  globalThis.BattleLog?.turn(s,grainResult)

@@ -1,7 +1,10 @@
 'use strict';
 // 粮草数值均为每人每轮，参数为尚待平衡的首版建议值。
 const Grain=(()=>{
- const config={production:2,civilian:.5,garrison:1,field:2,capacity:5,granary:.25,initial:2.5,price:50,buyLimit:.5};
+ // 一轮为一日。departure: 部队离城时每人领取的行粮。骑兵的驻军与野战口粮按两倍计。
+ const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:5,granary:.25,initial:2.5,price:50,buyLimit:.5};
+ // 骑兵耗粮加倍（驻军与野战）。
+ const rations=u=>u.k===1?2:1;
  const cap=c=>Math.max(0,c.pop*config.capacity*(1+(c.build?.[4]||0)*config.granary));
  const besieged=c=>!isGate(c.p)&&army.some(u=>u.hp>0&&u.s!==c.s&&u.home==null&&perimeter(c.p).includes(u.p));
  function distances(c,s){
@@ -19,7 +22,7 @@ const Grain=(()=>{
   const results=new Map(),units=new Map();
   for(const c of cities){
    const g=stationed(c),production=besieged(c)?0:c.pop*config.production;
-   const civilian=c.pop*config.civilian,garrison=(c.res+g.reduce((n,u)=>n+u.hp,0))*config.garrison;
+   const civilian=c.pop*config.civilian,garrison=(c.res+g.reduce((n,u)=>n+u.hp*rations(u),0))*config.garrison;
    const available=Math.max(0,c.grain+production);
    const local=civilian+garrison,localSupplied=Math.min(available,local);
    results.set(c.p,{city:c,production,civilian,garrison,local,localSupplied,field:0,fieldSupplied:0,remaining:available-localSupplied,besieged:besieged(c),distance:distances(c,s)})
@@ -58,11 +61,11 @@ const Grain=(()=>{
     const r=results.get(site.p),fraction=r&&r.local?r.localSupplied/r.local:1;
     units.set(u.id,{demand:u.hp,supplied:u.hp*fraction,sources:r?[{city:site.p,amount:u.hp*fraction}]:[],shortage:1-fraction,reachable:!!r});continue
    }
-   const demand=u.hp*(site?config.garrison:config.field);
+   const demand=u.hp*(site?config.garrison:config.field)*rations(u);
    demands.push({id:u.id,unit:u,demand,left:demand,sources:[],candidates:[...results.values()].filter(r=>r.distance.has(site?site.p:u.p)).sort((a,b)=>a.distance.get(site?site.p:u.p)-b.distance.get(site?site.p:u.p)||a.city.p-b.city.p)})
   }
   // 关隘预备役也从城市获得补给。
-  for(const c of towns.values())if(c.s===s&&isGate(c.p)&&c.res>0)demands.push({id:'gate:'+c.p,gate:c,demand:c.res,left:c.res,sources:[],candidates:[...results.values()].filter(r=>r.distance.has(c.p)).sort((a,b)=>a.distance.get(c.p)-b.distance.get(c.p)||a.city.p-b.city.p)});
+  for(const c of towns.values())if(c.s===s&&isGate(c.p)&&c.res>0)demands.push({id:'gate:'+c.p,gate:c,demand:c.res*config.garrison,left:c.res*config.garrison,sources:[],candidates:[...results.values()].filter(r=>r.distance.has(c.p)).sort((a,b)=>a.distance.get(c.p)-b.distance.get(c.p)||a.city.p-b.city.p)});
   // 每轮按最近仍有粮的城市聚合，城市内按需求比例分配，再尝试次近粮源。
   for(let step=0;step<cities.length;step++){
    const groups=new Map();
@@ -95,7 +98,7 @@ const Grain=(()=>{
  }
  function suffer(u,f){
   if(f<=1e-9){u.hungry=0;return}
-  u.hungry=(u.hungry||0)+1;const [org,rate]=rules.hunger[Math.min(u.hungry-1,rules.hunger.length-1)];u.org=Math.max(0,u.org-org*f);const hp=u.hp;u.hp=Math.max(0,u.hp-Math.ceil(u.hp*rate*f));u.carriedGrain=(u.carriedGrain||0)*u.hp/hp;
+  u.hungry=(u.hungry||0)+1;const [org,rate]=rules.hunger[Math.min(u.hungry-1,rules.hunger.length-1)];u.org=Math.max(0,u.org-org*f);u.hp=Math.max(0,u.hp-Math.ceil(u.hp*rate*f));
  }
  function settle(s){
   if(settle.last?.[s]===round)return null;

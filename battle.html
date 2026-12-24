@@ -347,8 +347,8 @@ body.immersive header{display:none}
 <details open><summary>战略目标 · 阳平对峙</summary>
 <p>城市由城心和六面城墙组成。选中部队后点击射程内的黄色城墙，确认攻城。消灭驻军和预备役后占领城市，空城也需下令占领。占领当轮不计入连续守城轮次。两版均可进城、入关整编驻军。</p>
 <p>点小地图定位。地图上双指或滚轮缩放。城市先供本地，再按可达距离供应野战军和关隘。敌军临城停产、停购。地图实时预计下轮配给，黄「缺」为部分供给，红「断」为无粮。本方回合开始按缺口结算损失。</p></details>
-<details><summary>行军与交战</summary><p>点关隘入关驻守，入关后结束行动。下回合点关隘选择驻军。点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行多走两点，消耗 10 组织。</p>
-<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断路时虚线表示受阻路线。普通交战各得 1 XP，击破敌军（含反击）得 2 XP，夺城得 3 XP。原地训练得 ⅓ XP，最多练至四级。政治影响恢复和受击组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
+<details><summary>行军与交战</summary><p>点关隘入关驻守，入关后结束行动。下回合点关隘选择驻军。点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行按兵种多走：步兵、弓兵两点，骑兵三点，消耗 10 组织。</p>
+<p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断路时虚线表示受阻路线。普通交战各得 1 XP，击破敌军（含反击）得 2 XP，夺城得 3 XP。原地训练得 ⅓ XP，最多练至四级。组织度只能靠原地休整恢复，休整量随政治影响提高；震慑与断粮造成组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
 </dialog><dialog id="enemyPlan" style="width:min(32rem,90vw);max-height:85vh;overflow:auto"><h2></h2><div></div><button class="gold" style="position:sticky;bottom:0;width:100%" onclick="this.parentNode.close()">关闭</button></dialog><dialog id="popup"><h2></h2><p></p><div class="row"><button id="downloadBattleLog" hidden>下载战报</button><button id="no">取消</button><button id="yes" class="gold">确定</button></div></dialog>
 <dialog id="setup"><small>建安二十三年 · 秋冬</small><h2>汉中之战（战斗版）</h2>
 <label>出战势力<select id="faction"><option>刘备军 · 蜀</option><option>曹军 · 魏</option></select></label>
@@ -1155,7 +1155,7 @@ function paint(){
  const supply=deployment||!food.demand?'':food.shortage<=1e-9?'ok':food.shortage>=1-1e-9?'bad':'warn';
  $('warning').className=supply;
  $('detailBtn').classList.toggle('alert',supply==='warn'||supply==='bad');
- $('warning').textContent=deployment?'驻地出征':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):'')+' · 携粮 '+Math.round(info.carriedGrain||0)+'（约 '+((info.carriedGrain||0)/(info.hp*Grain.config.field||1)).toFixed(1)+' 轮）':'无粮草需求';
+ $('warning').textContent=deployment?'驻地出征':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):'')+' · 携粮 '+Math.round(info.carriedGrain||0)+'（约 '+((info.carriedGrain||0)/(info.hp*Grain.config.field*(info.k===1?2:1)||1)).toFixed(1)+' 轮）':'无粮草需求';
  const card=$('unit');
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
 
@@ -1205,7 +1205,7 @@ function paint(){
  group('skills',active&&menu?['普攻',...skills]:[],hits.indexOf(mode),i=>selectMode(hits[i]));
  for(const [i,b] of [...$('skills').children].entries())b.disabled=b.disabled||!available(hits[i]);
  for(const [el,list] of [['modes',ids],['skills',hits]])for(const [i,b] of [...$(el).children].entries())b.classList.toggle('armed',!!proposal&&list[i]===mode&&list[i]!==7);
- const effect=mode===2?'常规伤害 · 组织 −5':mode===4?'兵力伤害 ×1.5 · 组织 −20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
+ const effect=mode===2?'常规伤害 · 消耗 10':mode===4?'兵力伤害 ×1.3 · 消耗 20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
  $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),true):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
  if(proposal&&active)$('plan').insertAdjacentHTML('afterbegin','<span class="again">再点击一次确定</span>');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));

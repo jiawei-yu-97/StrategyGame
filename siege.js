@@ -34,8 +34,9 @@ function siege(u,c,to){
  const damage=g.hp?Math.min(g.hp,Math.max(1,Math.round(rules.damage*u.hp*a.atk/g.def))):0;
  // 反击基数和攻城兵力相同。守军人数只决定各队在加权平均中的占比。
  const counter=Math.min(u.hp,Math.round(rules.damage*u.hp*g.atk/a.def));
- const loss=g.hp?Math.round((3+50*damage/g.hp)*(1.1-.002*g.p)):0;
- const self=Math.min(u.org,rules.costs[2]+(g.hp?Math.round((3+50*counter/u.hp)*(1.1-.002*a.p)):0));
+ // 攻城不削减守军组织度，攻方只付出普攻费用。
+ const loss=0;
+ const self=Math.min(u.org,rules.costs[2]);
  to??=cities.get(c.p).reduce((i,j)=>dist(u.p,j)<dist(u.p,i)?j:i);
  return {kind:2,label:g.hp?(isGate(c.p)?'攻关':'攻城'):'占领',siege:c.p,to,damage,counter,loss,self,def:g.def,org:g.org,hp:g.hp}
 }
@@ -54,12 +55,12 @@ function resolveSiege(u,a){
   const casualties=Math.round(remaining*t.hp/hp);
   remaining-=casualties;hp-=t.hp;
   if(t.u){
-   t.u.carriedGrain=(t.u.carriedGrain||0)*(1-casualties/t.u.hp);t.u.hp-=casualties;t.u.org=Math.max(0,t.u.org-a.loss);t.u.xp+=a.counter===u.hp?2:1;
+   t.u.hp-=casualties;t.u.xp+=a.counter===u.hp?2:1;
   }else{
-   c.res-=casualties;c.reserveOrg=Math.max(0,c.reserveOrg-a.loss)
+   c.res-=casualties
   }
  }
- u.carriedGrain=(u.carriedGrain||0)*(1-a.counter/u.hp);u.hp-=a.counter;u.org-=a.self;
+ u.hp-=a.counter;u.org-=a.self;
  if(cityStrength(c)){
   u.xp++;releaseCommander(u);
   for(const {u:guard} of g.parts)if(guard)releaseCommander(guard);
