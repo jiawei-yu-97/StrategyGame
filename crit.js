@@ -22,9 +22,11 @@ function stageHTML(actor,art){
  const pw=panel.w*100,ph=panel.h*100*BAND_AR; // panel size in cqw (band width = 100cqw)
  // 单姓一字约为面板短边的 0.72；复姓两字竖排，每字约为面板高度的 0.46。
  const size=chars.length>1?0.46*ph:0.72*Math.min(pw,ph);
- const name=chars.length?'<div class="critName" style="left:'+(panel.cx-panel.w/2)*100+'%;top:'+(panel.cy-panel.h/2)*100+'%;width:'+pw+'%;height:'+panel.h*100+'%;font-size:'+size+'cqw">'+chars.map(c=>'<span>'+c+'</span>').join('')+'</div>':'';
+ const name=chars.length?'<div class="critName" style="left:'+(panel.cx-panel.w/2)*100+'%;top:'+(panel.cy-panel.h/2)*100+'%;width:'+pw+'%;height:'+panel.h*100+'%;font-size:'+size+'cqw;--img:url(assets/field/crit/'+art.file+');--bx:'+(-(panel.cx-panel.w/2)*100)+'cqw;--by:'+(-(panel.cy-panel.h/2)*100*BAND_AR)+'cqw;--dye:'+actor.color+'">'+chars.map(c=>'<span>'+c+'</span>').join('')+'</div>':'';
  const mask="url('"+art.mask+"')"; // single quotes: the style attribute is double-quoted
- return '<div class="critBand"><div class="critClip"><div class="critGroup">'+
+ // 墨迹晕染滤镜（字边随布纹轻微抖动）。
+ const bleed='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="critBleed" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.35" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="0.3"/></filter></svg>';
+ return bleed+'<div class="critBand"><div class="critClip"><div class="critGroup">'+
   '<img alt="" draggable="false" src="assets/field/crit/'+art.file+'">'+
   '<div class="critTint" style="background:'+actor.color+';-webkit-mask-image:'+mask+';mask-image:'+mask+'"></div>'+
   name+'</div><div class="critEdge"></div></div></div>'

@@ -326,7 +326,8 @@ body.immersive header{display:none}
 .critEdge{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:linear-gradient(90deg,#f1e4c6,#e2c182 40%,#b8914f);box-shadow:0 0 14px #e2c182;opacity:0;pointer-events:none}
 .critBand img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
 .critTint{position:absolute;inset:0;mix-blend-mode:multiply;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-.critName{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:MapBrush,serif;color:#2a1408;line-height:1;pointer-events:none;white-space:nowrap}
+/* 将旗字（2026-12-24 Charlie 选定方案 5+4）：字色取势力色 80% 与褪色墨 #7a5a40 混合，透明度 0.8，字内透出旗面照片的明暗，墨边轻微晕染。 */
+.critName{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:MapBrush,serif;line-height:1;pointer-events:none;white-space:nowrap;color:transparent;background-image:linear-gradient(color-mix(in srgb,var(--dye) 80%,#7a5a40),color-mix(in srgb,var(--dye) 80%,#7a5a40)),var(--img);background-repeat:repeat,no-repeat;background-size:100cqw 42.857cqw,100cqw 42.857cqw;background-position:0 0,var(--bx) var(--by);background-blend-mode:multiply;-webkit-background-clip:text;background-clip:text;opacity:.85;filter:url(#critBleed)}
 @media (prefers-reduced-motion: reduce){.critBand{transform:translateY(-50%)}}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
@@ -356,7 +357,7 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui14"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui17"></script><script>rules.crit.force=1/* 测试用：暴击率一律 100%，删掉这行恢复正常 */</script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit3"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui17"></script><script>rules.crit.force=1/* 测试用：暴击率一律 100%，删掉这行恢复正常 */</script><script src="crit-art.js?v=crit2"></script><script src="crit.js?v=crit4"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui3"></script><script src="ai-tactics.js?v=ui2"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui2"></script>
 <script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui13"></script>
