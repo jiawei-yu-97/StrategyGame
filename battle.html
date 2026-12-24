@@ -232,17 +232,33 @@ body.immersive header{display:none}
 #unit .urow small{flex:none;min-width:112px;color:#cdb98f;font-size:12px;white-space:nowrap}
 #unit .ubar{flex:1;height:6px;background:#0009;border-radius:3px;overflow:hidden}
 #unit .ubar i{display:block;height:100%}
-#unit #more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:7px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px}
+#unit #more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:7px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px}
 #unit .uchip{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
 #unit .uchip b{font:700 14px "Songti SC",STSong,serif;color:#ffda91}
 #unit .gui-chop{width:17px;height:17px;font-size:12px}
-#unit #ground,#unit #warning{margin:0;padding:3px 9px;border:1px solid;border-radius:11px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
-#unit #ground{color:#f0c071;border-color:#f0c07166;background:#f0c07118}
-#unit #warning{color:#f5efdb;border-color:#6b5333;background:#0003}
-#unit #warning.ok{color:#8fd19b;border-color:#8fd19b66;background:#8fd19b18}
-#unit #warning.warn{color:#f0c071;border-color:#f0c07166;background:#f0c07118}
-#unit #warning.bad{color:#ff9a8a;border-color:#ff9a8a77;background:#ff9a8a1c}
-#unit #ground:empty,#unit #warning:empty{display:none}
+/* 部队详细：地形、补给、射程和军力。非模态对话框，紧贴部队卡。 */
+#unit .urank{display:flex;align-items:center;gap:6px}
+#unit .udetail{position:relative;min-height:21px;padding:0 7px;font:700 12px/1 "Songti SC",STSong,serif;color:#f1e4c6;background:#0006;border:1px solid #6b5333;border-radius:11px}
+#unit .udetail[aria-expanded="true"]{border-color:#ecc277;color:#ffdb93}
+#unit .udetail.alert::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:#e0382b;border:1px solid #1d100c;border-radius:50%}
+#unit #headStats{display:none}
+#detail{position:absolute;inset:auto;z-index:6;width:262px;max-width:none;max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;margin:0;padding:0;background:#1d100c;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px;box-shadow:0 6px 20px #000a;font-size:13px;line-height:1.35}
+#detail[open]{display:flex;flex-direction:column}
+#detail .dhead{display:flex;align-items:center;justify-content:space-between;padding:7px 8px 7px 10px;background:linear-gradient(90deg,var(--fc,#5b1a12),var(--fd,#2a1712));color:#fff4dc}
+#detail .dhead b{font:700 15px "Songti SC",STSong,serif}
+#detail .dhead button{min-height:24px;padding:0 7px;font-size:15px;line-height:1;background:#0006;border:1px solid #6b5333;color:#f1e4c6}
+#detail .dbody{display:flex;flex-direction:column;gap:7px;padding:9px 10px 10px}
+#detail #detailStats{display:flex;gap:16px;padding:6px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px}
+#detail .uchip{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#detail .uchip b{font:700 14px "Songti SC",STSong,serif;color:#ffda91}
+#detail .gui-chop{width:17px;height:17px;font-size:12px}
+#detail #ground,#detail #warning{margin:0;padding:3px 9px;border:1px solid;border-radius:11px;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#detail #ground{color:#f0c071;border-color:#f0c07166;background:#f0c07118}
+#detail #warning{color:#f5efdb;border-color:#6b5333;background:#0003}
+#detail #warning.ok{color:#8fd19b;border-color:#8fd19b66;background:#8fd19b18}
+#detail #warning.warn{color:#f0c071;border-color:#f0c07166;background:#f0c07118}
+#detail #warning.bad{color:#ff9a8a;border-color:#ff9a8a77;background:#ff9a8a1c}
+#detail #ground:empty,#detail #warning:empty{display:none}
 #unit #plan{font-size:12px;line-height:1.45;white-space:pre-line;color:#f5efdb;border-top:1px solid #6b5333;padding-top:7px}
 #unit #plan:empty{display:none}
 #unit #who{display:flex;flex-direction:column;-webkit-line-clamp:unset}
@@ -259,6 +275,11 @@ body.immersive header{display:none}
  #unit #face{width:56px;height:70px}
  #unit .ubody{gap:5px;padding:7px 8px 8px}
  #unit #plan{font-size:11.5px}
+ /* 竖屏：攻防移控四个朱印数字放在红色抬头右侧，2 x 2；数值区改为下方的部队详细。 */
+ #unit #headStats{display:grid;grid-template-columns:repeat(2,auto);gap:4px 8px;flex:none;margin:0 0 1px}
+ #unit #headStats .uchip{padding:1px 7px 1px 3px;background:#0006;border:1px solid #6b533399;border-radius:11px}
+ #unit #more{display:none}
+ #detail{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto;max-height:70%;border-width:1px 0 0;border-radius:10px 10px 0 0;box-shadow:0 -8px 24px #000a}
 }
 @media (orientation:landscape) and (max-height:560px){
  #unit{top:46px;bottom:auto;left:6px;width:250px;height:calc(100% - 52px);max-height:none;font-size:12px}
@@ -273,7 +294,8 @@ body.immersive header{display:none}
  #unit #stats,#unit #experience{gap:3px}
  #unit .urow small{min-width:92px;font-size:11px}
  #unit #more{padding:4px 5px;gap:3px 5px}
- #unit #ground,#unit #warning{font-size:11px;padding:2px 7px}
+ #detail{width:240px}
+ #detail #ground,#detail #warning{font-size:11px;padding:2px 7px}
  #unit #modes button,#unit #skills button{min-height:30px;font-size:12px}
  #unit #go{min-height:32px;font-size:14px}
 }
@@ -294,8 +316,9 @@ body.immersive header{display:none}
 <div id="field"><div id="scroll"><svg id="map" aria-label="汉中之战"></svg></div>
 <div id="queue" aria-label="行动队列"></div>
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas>
-<div id="unit" hidden><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="lv" id="lv"></span></div><button aria-label="收起部队卡片" id="fold">×</button></div>
-<div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="ground"></div><div id="warning"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
+<div id="unit" hidden><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="urank"><span class="lv" id="lv"></span><button id="detailBtn" class="udetail" aria-label="部队详细" aria-haspopup="dialog" aria-expanded="false" title="部队详细">详</button></span></div><div id="headStats" class="ustats"></div><button aria-label="收起部队卡片" id="fold">×</button></div>
+<div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
+<dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div></div></dialog>
 </div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
@@ -830,7 +853,7 @@ $('full').onclick=async()=>{
  try{await document.documentElement.requestFullscreen()}catch{}
 };
 document.addEventListener('fullscreenchange',()=>immersive(!!document.fullscreenElement));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement&&!document.querySelector('dialog[open]')){$('fold').click()}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||document.fullscreenElement)return;if($('detail').open){closeDetail();return}if(!document.querySelector('dialog[open]'))$('fold').click()});
 // Pan and zoom the battlefield independently of page zoom.
 const viewport=$('scroll');
 
@@ -888,6 +911,21 @@ $('plus').onclick=()=>size((zoom||$('map').clientWidth/mapWidth)+.25);
 $('fit').onclick=()=>{showCard=false;proposal=null;mode=0;paint();size(0)};
 window.addEventListener('resize',()=>size(zoom));
 $('fold').onclick=()=>{if(!busy)deployment?cancelDeployment():clearSelection()};
+// 部队详细：地形、补给、射程和军力。非模态：点地图、队列或小地图时保持打开，内容随 paint() 刷新；点其他区域、按 Esc 或 × 关闭。
+function placeDetail(){
+ const detail=$('detail');
+ if(!detail.open||matchMedia('(max-width:680px) and (orientation:portrait)').matches)return;
+ const card=$('unit').getBoundingClientRect(),field=$('field').getBoundingClientRect(),w=detail.offsetWidth;
+ let left=card.right-field.left+8;
+ if(left+w>field.width)left=Math.max(0,card.left-field.left-w-8);
+ detail.style.left=left+'px';
+ detail.style.top=Math.max(0,Math.min(field.height-detail.offsetHeight,card.top-field.top))+'px'
+}
+function openDetail(){$('detail').show();$('detailBtn').setAttribute('aria-expanded','true');placeDetail()}
+function closeDetail(){const detail=$('detail');if(detail.open)detail.close();$('detailBtn').setAttribute('aria-expanded','false')}
+$('detailBtn').onclick=()=>$('detail').open?closeDetail():openDetail();
+$('detailClose').onclick=closeDetail;
+document.addEventListener('pointerdown',e=>{if($('detail').open&&!e.target.closest('#detail,#detailBtn,#scroll,#queue,#mini'))closeDetail()});
 // 部队卡（S3）：电脑和手机横屏可拖动，位置记在 localStorage；手机竖屏是底部抽屉，不拖动。
 {
  const card=$('unit'),handle=card.querySelector('.ubanner'),key='battle.unitPosition';
@@ -974,6 +1012,7 @@ function paint(){
  $('overlays').innerHTML=scene(actions());liftPlaques();
  $('inspect').textContent=proposal?.enter!=null?describe(u,proposal):place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
  $('unit').hidden=!showCard||busy||finished;
+ if($('unit').hidden)closeDetail();
  $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished||!!deployment;$('reset').disabled=busy&&!finished;
  for(const id of ['fit','plus','minus','layers'])$(id).disabled=busy;
  $('next').disabled=busy||finished||!!deployment||!living(player).some(a=>!a.used);
@@ -984,7 +1023,7 @@ function paint(){
  if(!u){
   // 无选中部队时，地形信息并入底部一行（#inspect），不再弹出卡片。
   const terrain=(locations[focusCell]?locations[focusCell]+' · ':'')+land[focusCell]+terrainInfo(focusCell);
-  $('unit').hidden=true;
+  $('unit').hidden=true;closeDetail();
   $('inspect').textContent=terrain+(pass(focusCell)?'　'+(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1]):'');
   return
  }
@@ -997,19 +1036,26 @@ function paint(){
  const food=previewFood(info);
  const supply=deployment||!food.demand?'':food.shortage<=1e-9?'ok':food.shortage>=1-1e-9?'bad':'warn';
  $('warning').className=supply;
+ $('detailBtn').classList.toggle('alert',supply==='warn'||supply==='bad');
  $('warning').textContent=deployment?'驻地出征':food.demand?'预计配粮 '+Math.round(food.supplied)+' / '+food.demand+' · '+rationSource(info)+' · '+(food.shortage<=1e-9?'正常':food.shortage>=1-1e-9?'断粮':'缺粮 '+Math.round(food.shortage*100)+'%')+(food.shortage>1e-9?(food.reachable?' · 粮源不足':' · 路线阻断'):'')+' · 携粮 '+Math.round(info.carriedGrain||0)+'（约 '+((info.carriedGrain||0)/(info.hp*Grain.config.field||1)).toFixed(1)+' 轮）':'无粮草需求';
  const card=$('unit');
  $('face').style.backgroundImage='url("assets/portraits/'+generals[info.id]+'.jpg")';
 
 
  $('lv').innerHTML='<i>Lv</i>'+st.l;
- $('more').innerHTML=[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('力','军力',Math.round(strength(info))),uChip('移','移动',rules.move[info.k]),uChip('射','射程',info.k===2?2:1),uChip('控','控制圈',radius(info)+'圈')].join('');
+ const seals=[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
+ $('more').innerHTML=seals;
+ $('headStats').innerHTML=seals;
+ $('detailStats').innerHTML=uChip('力','军力',Math.round(strength(info)))+uChip('射','射程',info.k===2?2:1);
  card.style.setProperty('--fc',colors[info.s]);
  card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
+ $('detail').style.setProperty('--fc',colors[info.s]);
+ $('detail').style.setProperty('--fd',card.style.getPropertyValue('--fd'));
  $('face').style.borderColor=colors[info.s];
  $('who').innerHTML='<b class="whoName">'+(generals[info.id]||'无主将')+(info.delegation?' <span style="color:#56aaff">委</span>':'')+'</b><small class="whoSub">'+types[info.k]+'兵 · '+names[info.s]+'</small>';
  $('who').style.color=typeof Factions!=='undefined'?Factions.ink(names[info.s]):'#fff4e0';
  $('stats').innerHTML=uRow('兵力 '+info.hp+'/'+rules.unitCap,info.hp,rules.unitCap,'#d9ae56')+uRow('组织度 '+Number(info.org.toFixed(2))+'/'+info.cap,info.org,info.cap,'#50d986');
+ placeDetail();
  const choices=options(u);
  $('unit').scrollTop=0;
  const skills=tactics[u.k];
