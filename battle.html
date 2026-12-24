@@ -242,6 +242,7 @@ body.immersive header{display:none}
 #unit .udetail[aria-expanded="true"]{border-color:#ecc277;color:#ffdb93}
 #unit .udetail.alert::after{content:"";position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:#e0382b;border:1px solid #1d100c;border-radius:50%}
 #unit #headStats{display:none}
+#unit .ugrip,#unit #slimHp,#unit #slimGo{display:none}
 #detail{position:absolute;inset:auto;z-index:6;width:262px;max-width:none;max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;margin:0;padding:0;background:#1d100c;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px;box-shadow:0 6px 20px #000a;font-size:13px;line-height:1.35}
 #detail[open]{display:flex;flex-direction:column}
 #detail .dhead{display:flex;align-items:center;justify-content:space-between;padding:7px 8px 7px 10px;background:linear-gradient(90deg,var(--fc,#5b1a12),var(--fd,#2a1712));color:#fff4dc}
@@ -279,6 +280,21 @@ body.immersive header{display:none}
  #unit #headStats{display:grid;grid-template-columns:repeat(2,auto);gap:4px 8px;flex:none;margin:0 0 1px}
  #unit #headStats .uchip{padding:1px 7px 1px 3px;background:#0006;border:1px solid #6b533399;border-radius:11px}
  #unit #more{display:none}
+ /* 收起：下滑抬头后只剩一行（缩略图、名字、兵力、Lv、详）；有待定行动时多一个小「确认」。 */
+ #unit .ugrip{display:block;flex:none;width:100%;height:17px;padding:0;margin:0;background:linear-gradient(#2a1712,#1d100c);border:0;border-radius:0;touch-action:none}
+ #unit .ugrip::before{content:"";display:block;width:40px;height:4px;margin:6px auto 0;background:#b8914f;border-radius:2px}
+ #unit #slimGo{display:none;flex:none;align-items:center;min-height:30px;padding:0 10px;font:800 14px/1 "Songti SC",STSong,serif;color:#2a1508;background:linear-gradient(#e2c182,#b8914f);border:1px solid #5a3d1c;border-radius:6px}
+ #unit.collapsed.pending #slimGo{display:inline-flex}
+ #unit.collapsed .ubody{display:none}
+ #unit.collapsed .ubanner{align-items:center;gap:8px;padding:3px 36px 4px 6px}
+ #unit.collapsed #face{width:34px;height:42px;border-width:1.5px}
+ #unit.collapsed .uname{flex:1;min-width:0;flex-direction:row;align-items:center;gap:6px;padding-bottom:0}
+ #unit.collapsed #who{flex:0 1 auto;min-width:0}
+ #unit.collapsed #who .whoName{font-size:15px}
+ #unit.collapsed #who .whoSub{display:none}
+ #unit.collapsed .urank{flex:none}
+ #unit.collapsed #slimHp{display:inline;flex:none;font:600 12px/1.2 system-ui,"PingFang SC",sans-serif;color:#dfc18e;white-space:nowrap}
+ #unit.collapsed #headStats{display:none}
  #detail{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto;max-height:70%;border-width:1px 0 0;border-radius:10px 10px 0 0;box-shadow:0 -8px 24px #000a}
 }
 @media (orientation:landscape) and (max-height:560px){
@@ -316,7 +332,7 @@ body.immersive header{display:none}
 <div id="field"><div id="scroll"><svg id="map" aria-label="汉中之战"></svg></div>
 <div id="queue" aria-label="行动队列"></div>
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas>
-<div id="unit" hidden><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="urank"><span class="lv" id="lv"></span><button id="detailBtn" class="udetail" aria-label="部队详细" aria-haspopup="dialog" aria-expanded="false" title="部队详细">详</button></span></div><div id="headStats" class="ustats"></div><button aria-label="收起部队卡片" id="fold">×</button></div>
+<div id="unit" hidden><button id="grip" class="ugrip" aria-label="收起或展开部队卡片" aria-expanded="true"></button><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="urank"><span class="lv" id="lv"></span><button id="detailBtn" class="udetail" aria-label="部队详细" aria-haspopup="dialog" aria-expanded="false" title="部队详细">详</button></span><span id="slimHp"></span></div><div id="headStats" class="ustats"></div><button id="slimGo" aria-label="确认行动">确认</button><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
 <dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div></div></dialog>
 </div>
@@ -434,6 +450,11 @@ function showEnemyPlan(issued=false,review=false){
  if(!box.open){box.showModal();box.scrollTop=0}
 }
 $('reviewEnemyPlan').onclick=()=>{if($('sheet').open)$('sheet').close();showEnemyPlan(false,true)};
+// 竖屏部队卡：收起状态记在 sessionStorage；× 关闭时复位为展开。
+const portraitDock=matchMedia('(max-width:680px) and (orientation:portrait)');
+const unitKey='battle.unitCollapsed';
+let unitCollapsed=(()=>{try{return sessionStorage.getItem(unitKey)==='1'}catch{return false}})();
+$('unit').classList.toggle('collapsed',unitCollapsed);
 let cameraId=0;
 async function follow(path,centered=false,stepDuration=0){
  const id=++cameraId;
@@ -444,7 +465,9 @@ async function follow(path,centered=false,stepDuration=0){
   const lo=Math.min(...points)-pad;
   const reserve=axis===y&&!centered?Math.min(width*.4,$('mini').offsetHeight+46):0;
   const hi=Math.max(...points)+Math.max(pad,reserve);
-  const goal=centered||hi-lo>width?points.at(-1)-width/2:Math.max(hi-width,Math.min(start,lo));
+  // 居中时竖屏抽屉上方的可见带中线代替视口中线。
+ const band=centered&&axis===y?visibleBand():null,mid=band?(band.top+band.bottom)/2:width/2;
+ const goal=centered||hi-lo>width?points.at(-1)-(centered?mid:width/2):Math.max(hi-width,Math.min(start,lo));
   return goal-start
  }
  const l=el.scrollLeft,t=el.scrollTop;
@@ -459,6 +482,69 @@ async function follow(path,centered=false,stepDuration=0){
   if(p<1)requestAnimationFrame(frame);else done()
  }))
 }
+// 竖屏抽屉盖住地图底部，行动队列盖住左上角。只有竖屏且卡片可见时，遮挡才生效。
+function dockedCard(){const card=$('unit');return portraitDock.matches&&!card.hidden?card:null}
+function visibleBand(){
+  const el=$('scroll'),s=el.getBoundingClientRect(),card=dockedCard();
+  if(!card)return {top:0,bottom:el.clientHeight};
+  const q=$('queue');
+  const top=q.childElementCount?Math.max(0,q.getBoundingClientRect().bottom-s.top):0;
+  return {top,bottom:Math.max(top+1,Math.min(el.clientHeight,card.getBoundingClientRect().top-s.top))}
+}
+function keyCell(){return proposal?.to??selected?.p??focusCell}
+// 选中的格子若被抽屉或队列盖住，平移地图使其落在可见带中，边距 12 px；已可见则不动。
+function avoidCover(cell){
+  const card=dockedCard(),el=$('scroll');
+  if(cell==null||!card)return;
+  const m=$('map').getBoundingClientRect(),s=el.getBoundingClientRect(),k=m.width/mapWidth,M=12;
+  const cx=m.left+x(cell)*k,cy=m.top+y(cell)*k,hw=31*k,hh=27*k;
+  const q=$('queue').getBoundingClientRect();
+  let top=s.top,bottom=Math.min(s.bottom,card.getBoundingClientRect().top);
+  if(q.height&&q.left<cx+hw&&q.right>cx-hw)top=Math.max(top,q.bottom);
+  let dy=0,dx=0;
+  if(bottom-top<2*(hh+M))dy=(top+bottom)/2-cy;
+  else if(cy+hh>bottom-M)dy=bottom-M-(cy+hh);
+  else if(cy-hh<top+M)dy=top+M-(cy-hh);
+  if(cx-hw<s.left+M)dx=s.left+M-(cx-hw);
+  else if(cx+hw>s.right-M)dx=s.right-M-(cx+hw);
+  const goalLeft=Math.max(0,Math.min(el.scrollWidth-el.clientWidth,el.scrollLeft-dx));
+  const goalTop=Math.max(0,Math.min(el.scrollHeight-el.clientHeight,el.scrollTop-dy));
+  if(Math.abs(goalLeft-el.scrollLeft)<1&&Math.abs(goalTop-el.scrollTop)<1)return;
+  const id=++cameraId,l=el.scrollLeft,t=el.scrollTop;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.scrollTo(goalLeft,goalTop);return}
+  const start=performance.now();
+  requestAnimationFrame(function frame(now){
+   if(id!==cameraId)return;
+   const p=Math.min(1,(now-start)/150),k2=p*p*(3-2*p);
+   el.scrollTo(l+(goalLeft-l)*k2,t+(goalTop-t)*k2);
+   if(p<1)requestAnimationFrame(frame)
+  })
+}
+function applyUnitCollapsed(on){
+  unitCollapsed=on;
+  try{sessionStorage.setItem(unitKey,on?'1':'0')}catch{}
+  $('unit').classList.toggle('collapsed',on);
+  $('grip').setAttribute('aria-expanded',String(!on))
+}
+// 收起或展开时高度在 150 ms 内过渡；返回动画，没有动画时返回 null。
+function setUnitCollapsed(on){
+  if(on===unitCollapsed)return null;
+  const card=$('unit'),animate=portraitDock.matches&&!card.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from=animate?card.getBoundingClientRect().height:0;
+  applyUnitCollapsed(on);
+  if(!from)return null;
+  const to=card.getBoundingClientRect().height;
+  if(!to||Math.abs(from-to)<1)return null;
+  card.style.overflow='hidden';
+  const anim=card.animate([{height:from+'px'},{height:to+'px'}],{duration:150,easing:'ease-out'});
+  anim.onfinish=anim.oncancel=()=>{card.style.overflow=''};
+  return anim
+}
+function expandUnit(){
+  const anim=setUnitCollapsed(false),done=()=>avoidCover(keyCell());
+  anim?anim.finished.then(done,done):done()
+}
+function resetUnitCollapse(){applyUnitCollapsed(false)}
 async function animateAction(u,a){
  if(!a.path&&!a.label)return;
  const node=$('map').querySelector('[data-army="'+u.id+'"]');
@@ -819,7 +905,7 @@ function tap(i){
  else if(u)choose(u.id);
  else if(selected){selected=proposal=null;mode=0}
  else if(showCard&&i===focusCell){clearSelection();return}
- focusCell=i;showCard=true;paint()
+ focusCell=i;showCard=true;paint();avoidCover(keyCell())
 }
 // 左上角行动队列：己方存活部队的小头像，已行动的变灰，当前选中的加金框。
 function queue(){
@@ -910,7 +996,7 @@ $('minus').onclick=()=>size(zoom-.25);
 $('plus').onclick=()=>size((zoom||$('map').clientWidth/mapWidth)+.25);
 $('fit').onclick=()=>{showCard=false;proposal=null;mode=0;paint();size(0)};
 window.addEventListener('resize',()=>size(zoom));
-$('fold').onclick=()=>{if(!busy)deployment?cancelDeployment():clearSelection()};
+$('fold').onclick=()=>{if(busy)return;resetUnitCollapse();deployment?cancelDeployment():clearSelection()};
 // 部队详细：地形、补给、射程和军力。非模态：点地图、队列或小地图时保持打开，内容随 paint() 刷新；点其他区域、按 Esc 或 × 关闭。
 function placeDetail(){
  const detail=$('detail');
@@ -962,6 +1048,32 @@ document.addEventListener('pointerdown',e=>{if($('detail').open&&!e.target.close
   if(!docked.matches)try{localStorage.setItem(key,JSON.stringify([card.offsetLeft,card.offsetTop]))}catch{}
  }
 }
+// 竖屏部队卡：抬头或灰条下滑 30 px 以上收起，上滑展开；点按灰条切换；点抬头展开。
+{
+ const card=$('unit');
+ let gesture=null,swiped=false;
+ card.addEventListener('pointerdown',e=>{
+  swiped=false;
+  if(!portraitDock.matches||e.button!==0||e.target.closest('#fold,#detailBtn,#slimGo')||!e.target.closest('.ubanner,#grip'))return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+ });
+ addEventListener('pointerup',e=>{
+  const g=gesture;gesture=null;
+  if(!g||e.pointerId!==g.id)return;
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(Math.abs(dy)<30||Math.abs(dx)>Math.abs(dy))return;
+  swiped=true;
+  if(dy>0)setUnitCollapsed(true);
+  else if(unitCollapsed)expandUnit()
+ });
+ addEventListener('pointercancel',()=>{gesture=null});
+ $('grip').onclick=()=>{if(swiped){swiped=false;return}unitCollapsed?expandUnit():setUnitCollapsed(true)};
+ $('slimGo').onclick=()=>$('go').click();
+ card.querySelector('.ubanner').addEventListener('click',e=>{
+  if(swiped){swiped=false;return}
+  if(unitCollapsed&&portraitDock.matches&&!e.target.closest('#fold,#detailBtn,#slimGo'))expandUnit()
+ });
+}
 viewport.oncontextmenu=e=>{e.preventDefault();$('fold').click()};
 $('next').onclick=()=>{
  if(busy||finished)return;
@@ -969,6 +1081,7 @@ $('next').onclick=()=>{
  choose(team[(team.indexOf(selected)+1)%team.length].id);showCard=true;paint();center(selected.p)
 };
 $('face').onclick=()=>{
+  if(unitCollapsed&&portraitDock.matches){expandUnit();return}
  const info=proposal?selected:at(focusCell)||selected;if(!info)return;
  showOfficer(generals[info.id],info)
 };
@@ -1013,7 +1126,7 @@ function paint(){
  $('inspect').textContent=proposal?.enter!=null?describe(u,proposal):place(focusCell)+' · '+(!pass(focusCell)?'不可通行':(f.owner<0?'无控制':names[f.owner]+'控制')+'　'+names[0]+' '+Math.round(f.f[0])+' / '+names[1]+' '+Math.round(f.f[1])+'　敌 ZOC '+Math.round(zoc(u||{s:player},focusCell)));
  $('unit').hidden=!showCard||busy||finished;
  if($('unit').hidden)closeDetail();
- $('go').disabled=busy||finished||!proposal;$('end').disabled=busy||finished||!!deployment;$('reset').disabled=busy&&!finished;
+ $('go').disabled=busy||finished||!proposal;$('unit').classList.toggle('pending',!$('go').disabled);$('end').disabled=busy||finished||!!deployment;$('reset').disabled=busy&&!finished;
  for(const id of ['fit','plus','minus','layers'])$(id).disabled=busy;
  $('next').disabled=busy||finished||!!deployment||!living(player).some(a=>!a.used);
  queue();
@@ -1054,6 +1167,7 @@ function paint(){
  $('face').style.borderColor=colors[info.s];
  $('who').innerHTML='<b class="whoName">'+(generals[info.id]||'无主将')+(info.delegation?' <span style="color:#56aaff">委</span>':'')+'</b><small class="whoSub">'+types[info.k]+'兵 · '+names[info.s]+'</small>';
  $('who').style.color=typeof Factions!=='undefined'?Factions.ink(names[info.s]):'#fff4e0';
+ $('slimHp').textContent='兵力 '+info.hp+'/'+rules.unitCap;
  $('stats').innerHTML=uRow('兵力 '+info.hp+'/'+rules.unitCap,info.hp,rules.unitCap,'#d9ae56')+uRow('组织度 '+Number(info.org.toFixed(2))+'/'+info.cap,info.org,info.cap,'#50d986');
  placeDetail();
  const choices=options(u);
@@ -1075,7 +1189,7 @@ function paint(){
    proposal=targets.find(a=>a.to===target)||(targets.length===1?targets[0]:null);
    if(proposal)focusCell=proposal.to
   }
-  paint()
+  paint();avoidCover(keyCell())
  }
  group('modes',active?ids.map(id=>({7:'战法',6:'收兵',3:'休整',8:'训练',9:'回城'})[id]):[],ids.indexOf(menu?7:mode),i=>selectMode(ids[i]));
  for(const [i,b] of [...$('modes').children].entries()){
@@ -1136,7 +1250,7 @@ $('go').onclick=async()=>{
  busy=false;
  if(u.hp&&!u.used){choose(u.id);showCard=true}
  else {clearSelection();return}
- paint()
+ paint();avoidCover(keyCell())
 };
 function ask(t,p,label,fn){
  $('downloadBattleLog').hidden=true;
