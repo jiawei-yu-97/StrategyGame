@@ -89,6 +89,24 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 .crit-bands img{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;border-radius:6px;border:1px solid #cfd9cb}
 .crit-bands figcaption{font-size:14px;color:#376155;margin-top:4px}
 @media(max-width:760px){.crit-bands{grid-template-columns:minmax(0,1fr)}}
+article#sim{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;border:1px solid #b8914f;box-shadow:inset 0 0 0 1px #00000066}
+#sim h3,#sim h4{color:#e2c182}
+#sim small{color:#cdb98f}
+#sim a{color:#f0d79a}
+#sim td,#sim th{border-bottom-color:#6b4a2a;color:#f1e4c6}
+#sim tr:first-child{color:#e2c182;background:#00000040}
+#sim aside{background:#00000038;border-left:3px solid #b8914f;color:#f1e4c6}
+#sim svg{max-height:none;height:auto}
+.sim-terr td:first-child{white-space:nowrap}
+.sim-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.sim-side{min-width:0;margin:0;padding:10px 14px 12px;border:1px solid #8a6a3a;border-radius:8px;background:#1d100c66}
+.sim-side legend{padding:0 6px;color:#e2c182;font:17px Georgia,"Songti SC",serif}
+.sim-field{display:grid;grid-template-columns:minmax(0,6.5em) minmax(0,1fr);gap:8px;align-items:center;margin:7px 0;color:#f1e4c6}
+.sim-field input,.sim-field select,.sim-global select{width:100%;min-width:0;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 8px}
+.sim-global{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:6px 0;color:#f1e4c6}
+.sim-global select{width:auto}
+.sim-global input[type=checkbox]{accent-color:#b8914f;width:16px;height:16px}
+@media(max-width:760px){.sim-cols{grid-template-columns:minmax(0,1fr)}.sim-field{grid-template-columns:minmax(0,5em) minmax(0,1fr)}}
 </style>
 <button id="menu" aria-controls="guide" aria-expanded="false">☰　导览</button>
 <div id="shade"></div>
@@ -104,16 +122,16 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 const rules={
  // 暴击：普攻和战法掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
  crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
+ hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:[2,3,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
- move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
- match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
+ move:[10,15,10], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
+ match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:10,4:20,5:15},
  // 移动消耗、守方防御、攻方攻击
  terrain:{
- 平原:[[1,1,1],1,[1,1.14,1]],古道:[[1,1,1],1,[1,1,1]],
- 林地:[[2,2,2],1.2,[1.05,.8,1]],丘陵:[[2,2,2],1.1,[1,.9,1.1]],
- 山地:[[3,3,3],1.25,[1.1,.7,1.2]],渡口:[[2,2,2],.9,[1,1,1]],
- 关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
+ 平原:[[2,2,2],1,[1,1.14,1]],古道:[[2,2,2],1,[1,1,1]],
+ 林地:[[3,3,3],1.2,[1.05,.8,1]],丘陵:[[3,3,3],1.1,[1,.9,1.1]],
+ 山地:[[4,4,4],1.25,[1.1,.9,1.2]],渡口:[[3,3,3],.9,[1,1,1]],
+ 关隘:[[2,2,2],1.4,[1,1,1]],城池:[[2,2,2],1.35,[1,1,1]],营垒:[[2,2,2],1.2,[1,1,1]]}
 };
 const {roster,officers,skillBook,extras,portraits}={"officers": {"张卫": {"faction": "汉中", "command": 69, "strength": 68, "intelligence": 54, "politics": 49, "domestic_skill": null, "military_skill": null}, "张鲁": {"faction": "汉中", "command": 64, "strength": 47, "intelligence": 72, "politics": 81, "domestic_skill": null, "military_skill": null}, "韩遂": {"faction": "关中", "command": 82, "strength": 72, "intelligence": 81, "politics": 70, "domestic_skill": null, "military_skill": null}, "关兴": {"faction": "蜀", "command": 77, "strength": 86, "intelligence": 71, "politics": 65, "domestic_skill": null, "military_skill": null}, "张苞": {"faction": "蜀", "command": 75, "strength": 88, "intelligence": 58, "politics": 47, "domestic_skill": null, "military_skill": null}, "夏侯霸": {"faction": "蜀", "command": 82, "strength": 85, "intelligence": 76, "politics": 65, "domestic_skill": null, "military_skill": null}, "马谡": {"faction": "蜀", "command": 64, "strength": 49, "intelligence": 87, "politics": 79, "domestic_skill": null, "military_skill": null}, "吴懿": {"faction": "蜀", "command": 82, "strength": 74, "intelligence": 77, "politics": 73, "domestic_skill": null, "military_skill": null}, "费曜": {"faction": "魏", "command": 75, "strength": 74, "intelligence": 69, "politics": 58, "domestic_skill": null, "military_skill": null}, "郝昭": {"faction": "魏", "command": 85, "strength": 79, "intelligence": 81, "politics": 65, "domestic_skill": null, "military_skill": null}, "戴陵": {"faction": "魏", "command": 70, "strength": 75, "intelligence": 62, "politics": 52, "domestic_skill": null, "military_skill": null}, "孙礼": {"faction": "魏", "command": 80, "strength": 78, "intelligence": 73, "politics": 81, "domestic_skill": null, "military_skill": null}, "游楚": {"faction": "魏", "command": 74, "strength": 59, "intelligence": 81, "politics": 82, "domestic_skill": null, "military_skill": null}, "马遵": {"faction": "魏", "command": 55, "strength": 48, "intelligence": 57, "politics": 64, "domestic_skill": null, "military_skill": null}, "简雍": {"faction": "蜀", "command": 38, "strength": 34, "intelligence": 76, "politics": 80, "domestic_skill": null, "military_skill": null}, "卓膺": {"faction": "蜀", "command": 65, "strength": 71, "intelligence": 53, "politics": 45, "domestic_skill": null, "military_skill": null}, "刘璝": {"faction": "益州", "command": 69, "strength": 72, "intelligence": 63, "politics": 52, "domestic_skill": null, "military_skill": null}, "冷苞": {"faction": "益州", "command": 70, "strength": 78, "intelligence": 55, "politics": 44, "domestic_skill": null, "military_skill": null}, "邓贤": {"faction": "益州", "command": 67, "strength": 73, "intelligence": 60, "politics": 48, "domestic_skill": null, "military_skill": null}, "费观": {"faction": "益州", "command": 68, "strength": 57, "intelligence": 74, "politics": 79, "domestic_skill": null, "military_skill": null}, "吴兰": {"faction": "益州", "command": 71, "strength": 79, "intelligence": 54, "politics": 46, "domestic_skill": null, "military_skill": null}, "雷铜": {"faction": "益州", "command": 73, "strength": 81, "intelligence": 57, "politics": 43, "domestic_skill": null, "military_skill": null}, "胡济": {"faction": "蜀", "command": 73, "strength": 66, "intelligence": 70, "politics": 72, "domestic_skill": null, "military_skill": null}, "句扶": {"faction": "蜀", "command": 79, "strength": 77, "intelligence": 72, "politics": 66, "domestic_skill": null, "military_skill": null}, "柳隐": {"faction": "蜀", "command": 80, "strength": 73, "intelligence": 76, "politics": 70, "domestic_skill": null, "military_skill": null}, "王经": {"faction": "魏", "command": 72, "strength": 62, "intelligence": 71, "politics": 80, "domestic_skill": null, "military_skill": null}, "陈骞": {"faction": "魏", "command": 81, "strength": 63, "intelligence": 83, "politics": 84, "domestic_skill": null, "military_skill": null}, "刘循": {"faction": "益州", "command": 70, "strength": 67, "intelligence": 64, "politics": 61, "domestic_skill": null, "military_skill": null}, "刘璋": {"faction": "益州", "command": 42, "strength": 33, "intelligence": 54, "politics": 69, "domestic_skill": null, "military_skill": null}, "张任": {"faction": "益州", "command": 83, "strength": 84, "intelligence": 76, "politics": 55, "domestic_skill": null, "military_skill": null}, "曹操": {"faction": "魏", "command": 95, "strength": 70, "intelligence": 96, "politics": 96, "domestic_skill": {"skill_id": "屯田", "level": 3}, "military_skill": {"skill_id": "同心", "level": 3}}, "司马懿": {"faction": "魏", "command": 93, "strength": 54, "intelligence": 94, "politics": 91, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": {"skill_id": "治军", "level": 3}}, "张辽": {"faction": "魏", "command": 90, "strength": 91, "intelligence": 82, "politics": 65, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 3}}, "张郃": {"faction": "魏", "command": 90, "strength": 86, "intelligence": 84, "politics": 69, "domestic_skill": null, "military_skill": {"skill_id": "山战", "level": 3}}, "徐晃": {"faction": "魏", "command": 87, "strength": 87, "intelligence": 77, "politics": 60, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 2}}, "曹仁": {"faction": "魏", "command": 88, "strength": 84, "intelligence": 76, "politics": 66, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 3}}, "夏侯惇": {"faction": "魏", "command": 79, "strength": 86, "intelligence": 65, "politics": 79, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": {"skill_id": "治军", "level": 1}}, "夏侯渊": {"faction": "魏", "command": 86, "strength": 86, "intelligence": 69, "politics": 63, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 3}}, "曹真": {"faction": "魏", "command": 85, "strength": 77, "intelligence": 79, "politics": 72, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 2}}, "曹休": {"faction": "魏", "command": 77, "strength": 77, "intelligence": 68, "politics": 61, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 1}}, "郭淮": {"faction": "魏", "command": 85, "strength": 72, "intelligence": 85, "politics": 81, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": {"skill_id": "坚守", "level": 2}}, "邓艾": {"faction": "魏", "command": 93, "strength": 78, "intelligence": 92, "politics": 79, "domestic_skill": {"skill_id": "屯田", "level": 2}, "military_skill": {"skill_id": "山战", "level": 3}}, "钟会": {"faction": "魏", "command": 85, "strength": 53, "intelligence": 93, "politics": 74, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "满宠": {"faction": "魏", "command": 84, "strength": 69, "intelligence": 84, "politics": 84, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": {"skill_id": "坚守", "level": 3}}, "王基": {"faction": "魏", "command": 83, "strength": 67, "intelligence": 83, "politics": 84, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": {"skill_id": "治军", "level": 2}}, "陈泰": {"faction": "魏", "command": 84, "strength": 63, "intelligence": 85, "politics": 82, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 2}}, "司马师": {"faction": "魏", "command": 82, "strength": 62, "intelligence": 86, "politics": 87, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": {"skill_id": "治军", "level": 1}}, "司马昭": {"faction": "魏", "command": 80, "strength": 57, "intelligence": 88, "politics": 88, "domestic_skill": {"skill_id": "招贤", "level": 1}, "military_skill": null}, "贾诩": {"faction": "魏", "command": 52, "strength": 34, "intelligence": 95, "politics": 82, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 3}}, "荀彧": {"faction": "魏", "command": 60, "strength": 34, "intelligence": 94, "politics": 96, "domestic_skill": {"skill_id": "招贤", "level": 3}, "military_skill": null}, "荀攸": {"faction": "魏", "command": 66, "strength": 40, "intelligence": 94, "politics": 85, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 3}}, "郭嘉": {"faction": "魏", "command": 59, "strength": 31, "intelligence": 93, "politics": 79, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "程昱": {"faction": "魏", "command": 73, "strength": 52, "intelligence": 88, "politics": 82, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "刘晔": {"faction": "魏", "command": 61, "strength": 42, "intelligence": 88, "politics": 79, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "董昭": {"faction": "魏", "command": 57, "strength": 38, "intelligence": 84, "politics": 85, "domestic_skill": {"skill_id": "招贤", "level": 1}, "military_skill": null}, "陈群": {"faction": "魏", "command": 52, "strength": 37, "intelligence": 82, "politics": 92, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "司马孚": {"faction": "魏", "command": 64, "strength": 42, "intelligence": 81, "politics": 90, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "华歆": {"faction": "魏", "command": 49, "strength": 34, "intelligence": 78, "politics": 86, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": null}, "王朗": {"faction": "魏", "command": 50, "strength": 40, "intelligence": 77, "politics": 84, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": null}, "杜袭": {"faction": "魏", "command": 68, "strength": 52, "intelligence": 81, "politics": 86, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "张既": {"faction": "魏", "command": 72, "strength": 52, "intelligence": 82, "politics": 90, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "蒋济": {"faction": "魏", "command": 61, "strength": 43, "intelligence": 87, "politics": 84, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 1}}, "桓阶": {"faction": "魏", "command": 58, "strength": 40, "intelligence": 81, "politics": 85, "domestic_skill": {"skill_id": "招贤", "level": 1}, "military_skill": null}, "梁习": {"faction": "魏", "command": 72, "strength": 54, "intelligence": 79, "politics": 85, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "臧霸": {"faction": "魏", "command": 80, "strength": 83, "intelligence": 66, "politics": 69, "domestic_skill": null, "military_skill": {"skill_id": "山战", "level": 2}}, "乐进": {"faction": "魏", "command": 82, "strength": 88, "intelligence": 65, "politics": 55, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 2}}, "于禁": {"faction": "魏", "command": 84, "strength": 79, "intelligence": 71, "politics": 65, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 2}}, "庞德": {"faction": "魏", "command": 78, "strength": 90, "intelligence": 68, "politics": 49, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 2}}, "典韦": {"faction": "魏", "command": 61, "strength": 93, "intelligence": 47, "politics": 29, "domestic_skill": null, "military_skill": {"skill_id": "亲卫", "level": 3}}, "许褚": {"faction": "魏", "command": 63, "strength": 93, "intelligence": 48, "politics": 33, "domestic_skill": null, "military_skill": {"skill_id": "亲卫", "level": 3}}, "曹洪": {"faction": "魏", "command": 74, "strength": 81, "intelligence": 57, "politics": 60, "domestic_skill": null, "military_skill": null}, "李典": {"faction": "魏", "command": 79, "strength": 78, "intelligence": 77, "politics": 73, "domestic_skill": null, "military_skill": {"skill_id": "同心", "level": 1}}, "文鸯": {"faction": "魏", "command": 78, "strength": 93, "intelligence": 62, "politics": 45, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 2}}, "夏侯尚": {"faction": "魏", "command": 79, "strength": 75, "intelligence": 77, "politics": 71, "domestic_skill": null, "military_skill": null}, "王双": {"faction": "魏", "command": 67, "strength": 81, "intelligence": 49, "politics": 42, "domestic_skill": null, "military_skill": null}, "曹彰": {"faction": "魏", "command": 78, "strength": 90, "intelligence": 57, "politics": 48, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 2}}, "曹丕": {"faction": "魏", "command": 69, "strength": 68, "intelligence": 84, "politics": 86, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": null}, "曹叡": {"faction": "魏", "command": 75, "strength": 53, "intelligence": 83, "politics": 84, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": null}, "毌丘俭": {"faction": "魏", "command": 81, "strength": 75, "intelligence": 77, "politics": 74, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 1}}, "田豫": {"faction": "魏", "command": 84, "strength": 74, "intelligence": 82, "politics": 80, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": {"skill_id": "坚守", "level": 2}}, "徐质": {"faction": "魏", "command": 66, "strength": 79, "intelligence": 52, "politics": 41, "domestic_skill": null, "military_skill": null}, "曹纯": {"faction": "魏", "command": 78, "strength": 84, "intelligence": 66, "politics": 52, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 2}}, "刘备": {"faction": "蜀", "command": 85, "strength": 74, "intelligence": 80, "politics": 92, "domestic_skill": {"skill_id": "招贤", "level": 3}, "military_skill": {"skill_id": "同心", "level": 3}}, "诸葛亮": {"faction": "蜀", "command": 94, "strength": 35, "intelligence": 98, "politics": 98, "domestic_skill": {"skill_id": "兴业", "level": 3}, "military_skill": {"skill_id": "筹运", "level": 3}}, "庞统": {"faction": "蜀", "command": 69, "strength": 40, "intelligence": 93, "politics": 83, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "法正": {"faction": "蜀", "command": 66, "strength": 38, "intelligence": 93, "politics": 80, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "关羽": {"faction": "蜀", "command": 89, "strength": 96, "intelligence": 80, "politics": 60, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 2}}, "张飞": {"faction": "蜀", "command": 87, "strength": 96, "intelligence": 67, "politics": 36, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 2}}, "赵云": {"faction": "蜀", "command": 83, "strength": 93, "intelligence": 77, "politics": 68, "domestic_skill": null, "military_skill": {"skill_id": "从容", "level": 3}}, "马超": {"faction": "蜀", "command": 83, "strength": 94, "intelligence": 57, "politics": 37, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 2}}, "黄忠": {"faction": "蜀", "command": 85, "strength": 91, "intelligence": 69, "politics": 52, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 3}}, "魏延": {"faction": "蜀", "command": 84, "strength": 89, "intelligence": 77, "politics": 54, "domestic_skill": null, "military_skill": {"skill_id": "山战", "level": 2}}, "姜维": {"faction": "蜀", "command": 88, "strength": 84, "intelligence": 88, "politics": 72, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "王平": {"faction": "蜀", "command": 82, "strength": 75, "intelligence": 78, "politics": 58, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 3}}, "严颜": {"faction": "蜀", "command": 74, "strength": 78, "intelligence": 66, "politics": 63, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 1}}, "刘封": {"faction": "蜀", "command": 70, "strength": 80, "intelligence": 54, "politics": 45, "domestic_skill": null, "military_skill": null}, "高翔": {"faction": "蜀", "command": 65, "strength": 69, "intelligence": 57, "politics": 45, "domestic_skill": null, "military_skill": null}, "陈式": {"faction": "蜀", "command": 67, "strength": 71, "intelligence": 54, "politics": 43, "domestic_skill": null, "military_skill": null}, "马岱": {"faction": "蜀", "command": 75, "strength": 79, "intelligence": 67, "politics": 59, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 1}}, "关平": {"faction": "蜀", "command": 71, "strength": 80, "intelligence": 62, "politics": 51, "domestic_skill": null, "military_skill": null}, "廖化": {"faction": "蜀", "command": 74, "strength": 76, "intelligence": 69, "politics": 64, "domestic_skill": null, "military_skill": null}, "张翼": {"faction": "蜀", "command": 78, "strength": 73, "intelligence": 75, "politics": 71, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 1}}, "张嶷": {"faction": "蜀", "command": 80, "strength": 79, "intelligence": 77, "politics": 80, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": {"skill_id": "山战", "level": 2}}, "马忠": {"faction": "蜀", "command": 77, "strength": 70, "intelligence": 77, "politics": 81, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "霍弋": {"faction": "蜀", "command": 79, "strength": 75, "intelligence": 77, "politics": 76, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 2}}, "罗宪": {"faction": "蜀", "command": 81, "strength": 71, "intelligence": 79, "politics": 77, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 3}}, "傅佥": {"faction": "蜀", "command": 71, "strength": 80, "intelligence": 61, "politics": 51, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 1}}, "邓芝": {"faction": "蜀", "command": 72, "strength": 62, "intelligence": 81, "politics": 85, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": null}, "费祎": {"faction": "蜀", "command": 71, "strength": 43, "intelligence": 86, "politics": 92, "domestic_skill": {"skill_id": "招贤", "level": 2}, "military_skill": null}, "蒋琬": {"faction": "蜀", "command": 69, "strength": 43, "intelligence": 85, "politics": 91, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "董允": {"faction": "蜀", "command": 50, "strength": 39, "intelligence": 83, "politics": 88, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "刘巴": {"faction": "蜀", "command": 45, "strength": 30, "intelligence": 87, "politics": 90, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "李严": {"faction": "蜀", "command": 79, "strength": 72, "intelligence": 81, "politics": 85, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "黄权": {"faction": "蜀", "command": 78, "strength": 65, "intelligence": 84, "politics": 83, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "马良": {"faction": "蜀", "command": 56, "strength": 41, "intelligence": 86, "politics": 87, "domestic_skill": {"skill_id": "招贤", "level": 1}, "military_skill": null}, "伊籍": {"faction": "蜀", "command": 49, "strength": 37, "intelligence": 76, "politics": 81, "domestic_skill": null, "military_skill": null}, "董和": {"faction": "蜀", "command": 56, "strength": 41, "intelligence": 77, "politics": 87, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "陈震": {"faction": "蜀", "command": 54, "strength": 43, "intelligence": 76, "politics": 83, "domestic_skill": null, "military_skill": null}, "吕乂": {"faction": "蜀", "command": 50, "strength": 39, "intelligence": 77, "politics": 85, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "杨仪": {"faction": "蜀", "command": 68, "strength": 41, "intelligence": 83, "politics": 78, "domestic_skill": null, "military_skill": {"skill_id": "筹运", "level": 1}}, "许靖": {"faction": "蜀", "command": 42, "strength": 29, "intelligence": 74, "politics": 79, "domestic_skill": {"skill_id": "招贤", "level": 1}, "military_skill": null}, "秦宓": {"faction": "蜀", "command": 43, "strength": 30, "intelligence": 80, "politics": 79, "domestic_skill": null, "military_skill": null}, "陈到": {"faction": "蜀", "command": 75, "strength": 84, "intelligence": 66, "politics": 55, "domestic_skill": null, "military_skill": {"skill_id": "亲卫", "level": 2}}, "孟达": {"faction": "蜀", "command": 76, "strength": 79, "intelligence": 73, "politics": 60, "domestic_skill": null, "military_skill": {"skill_id": "奔袭", "level": 1}}, "孙坚": {"faction": "吴", "command": 84, "strength": 92, "intelligence": 73, "politics": 68, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 2}}, "孙策": {"faction": "吴", "command": 86, "strength": 92, "intelligence": 80, "politics": 73, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 2}}, "孙权": {"faction": "吴", "command": 78, "strength": 69, "intelligence": 85, "politics": 92, "domestic_skill": {"skill_id": "招贤", "level": 3}, "military_skill": {"skill_id": "同心", "level": 2}}, "周瑜": {"faction": "吴", "command": 91, "strength": 76, "intelligence": 94, "politics": 85, "domestic_skill": null, "military_skill": {"skill_id": "水战", "level": 3}}, "鲁肃": {"faction": "吴", "command": 84, "strength": 61, "intelligence": 93, "politics": 90, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": {"skill_id": "筹运", "level": 2}}, "吕蒙": {"faction": "吴", "command": 89, "strength": 82, "intelligence": 90, "politics": 80, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "陆逊": {"faction": "吴", "command": 92, "strength": 66, "intelligence": 93, "politics": 92, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": {"skill_id": "治军", "level": 3}}, "陆抗": {"faction": "吴", "command": 89, "strength": 70, "intelligence": 88, "politics": 85, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": {"skill_id": "坚守", "level": 3}}, "甘宁": {"faction": "吴", "command": 83, "strength": 91, "intelligence": 74, "politics": 52, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 3}}, "太史慈": {"faction": "吴", "command": 83, "strength": 91, "intelligence": 73, "politics": 57, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 2}}, "周泰": {"faction": "吴", "command": 75, "strength": 89, "intelligence": 62, "politics": 45, "domestic_skill": null, "military_skill": {"skill_id": "亲卫", "level": 3}}, "黄盖": {"faction": "吴", "command": 80, "strength": 84, "intelligence": 76, "politics": 72, "domestic_skill": null, "military_skill": {"skill_id": "水战", "level": 2}}, "程普": {"faction": "吴", "command": 82, "strength": 84, "intelligence": 75, "politics": 74, "domestic_skill": null, "military_skill": {"skill_id": "水战", "level": 2}}, "韩当": {"faction": "吴", "command": 78, "strength": 85, "intelligence": 69, "politics": 61, "domestic_skill": null, "military_skill": {"skill_id": "水战", "level": 2}}, "凌统": {"faction": "吴", "command": 80, "strength": 88, "intelligence": 72, "politics": 62, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 2}}, "蒋钦": {"faction": "吴", "command": 78, "strength": 82, "intelligence": 71, "politics": 66, "domestic_skill": null, "military_skill": {"skill_id": "水战", "level": 2}}, "徐盛": {"faction": "吴", "command": 84, "strength": 83, "intelligence": 77, "politics": 62, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 2}}, "丁奉": {"faction": "吴", "command": 83, "strength": 87, "intelligence": 76, "politics": 61, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 2}}, "朱然": {"faction": "吴", "command": 84, "strength": 75, "intelligence": 82, "politics": 73, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 2}}, "全琮": {"faction": "吴", "command": 82, "strength": 74, "intelligence": 79, "politics": 80, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": {"skill_id": "水战", "level": 2}}, "朱桓": {"faction": "吴", "command": 84, "strength": 81, "intelligence": 76, "politics": 62, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 2}}, "贺齐": {"faction": "吴", "command": 82, "strength": 81, "intelligence": 78, "politics": 74, "domestic_skill": null, "military_skill": {"skill_id": "山战", "level": 2}}, "潘璋": {"faction": "吴", "command": 76, "strength": 84, "intelligence": 66, "politics": 42, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 1}}, "陈武": {"faction": "吴", "command": 75, "strength": 85, "intelligence": 61, "politics": 46, "domestic_skill": null, "military_skill": {"skill_id": "亲卫", "level": 2}}, "董袭": {"faction": "吴", "command": 73, "strength": 83, "intelligence": 57, "politics": 48, "domestic_skill": null, "military_skill": null}, "张昭": {"faction": "吴", "command": 54, "strength": 37, "intelligence": 86, "politics": 92, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "张纮": {"faction": "吴", "command": 52, "strength": 36, "intelligence": 87, "politics": 90, "domestic_skill": {"skill_id": "招贤", "level": 2}, "military_skill": null}, "顾雍": {"faction": "吴", "command": 47, "strength": 32, "intelligence": 83, "politics": 92, "domestic_skill": {"skill_id": "绥民", "level": 3}, "military_skill": null}, "诸葛瑾": {"faction": "吴", "command": 74, "strength": 54, "intelligence": 85, "politics": 87, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "步骘": {"faction": "吴", "command": 79, "strength": 63, "intelligence": 83, "politics": 86, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": {"skill_id": "山战", "level": 1}}, "阚泽": {"faction": "吴", "command": 46, "strength": 32, "intelligence": 85, "politics": 82, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 1}}, "虞翻": {"faction": "吴", "command": 53, "strength": 52, "intelligence": 86, "politics": 77, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 1}}, "陆绩": {"faction": "吴", "command": 41, "strength": 32, "intelligence": 79, "politics": 84, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": null}, "诸葛恪": {"faction": "吴", "command": 79, "strength": 63, "intelligence": 87, "politics": 79, "domestic_skill": null, "military_skill": {"skill_id": "筹策", "level": 2}}, "张承": {"faction": "吴", "command": 70, "strength": 58, "intelligence": 81, "politics": 80, "domestic_skill": {"skill_id": "招贤", "level": 1}, "military_skill": null}, "吕范": {"faction": "吴", "command": 75, "strength": 64, "intelligence": 79, "politics": 85, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": null}, "骆统": {"faction": "吴", "command": 68, "strength": 60, "intelligence": 78, "politics": 82, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": null}, "陆凯": {"faction": "吴", "command": 72, "strength": 57, "intelligence": 83, "politics": 88, "domestic_skill": {"skill_id": "绥民", "level": 2}, "military_skill": null}, "薛综": {"faction": "吴", "command": 48, "strength": 33, "intelligence": 82, "politics": 85, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": null}, "是仪": {"faction": "吴", "command": 47, "strength": 34, "intelligence": 79, "politics": 83, "domestic_skill": null, "military_skill": null}, "严畯": {"faction": "吴", "command": 42, "strength": 29, "intelligence": 79, "politics": 82, "domestic_skill": null, "military_skill": null}, "吾粲": {"faction": "吴", "command": 52, "strength": 42, "intelligence": 78, "politics": 83, "domestic_skill": null, "military_skill": null}, "朱治": {"faction": "吴", "command": 74, "strength": 69, "intelligence": 74, "politics": 81, "domestic_skill": {"skill_id": "绥民", "level": 1}, "military_skill": null}, "孙桓": {"faction": "吴", "command": 77, "strength": 80, "intelligence": 75, "politics": 62, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 1}}, "留赞": {"faction": "吴", "command": 76, "strength": 83, "intelligence": 66, "politics": 56, "domestic_skill": null, "military_skill": {"skill_id": "先登", "level": 2}}, "朱绩": {"faction": "吴", "command": 79, "strength": 77, "intelligence": 76, "politics": 68, "domestic_skill": null, "military_skill": {"skill_id": "水战", "level": 1}}, "吕布": {"faction": "群雄", "command": 80, "strength": 97, "intelligence": 43, "politics": 27, "domestic_skill": null, "military_skill": {"skill_id": "亲卫", "level": 3}}}, "skillBook": [{"name": "招贤", "category": "domestic", "effect_key": "recruitment_success_relative_pct", "values_by_level": {"1": 10, "2": 20, "3": 30}, "description": "提高人才招揽成功率（相对值）；最终概率封顶100%。", "status": "planned"}, {"name": "绥民", "category": "domestic", "effect_key": "population_growth_relative_pct", "values_by_level": {"1": 10, "2": 20, "3": 30}, "description": "提高正向人口增长；不放大负增长。", "status": "planned"}, {"name": "兴业", "category": "domestic", "effect_key": "money_income_relative_pct", "values_by_level": {"1": 5, "2": 10, "3": 15}, "description": "提高城市金钱收入。", "status": "planned"}, {"name": "屯田", "category": "domestic", "effect_key": "food_income_relative_pct", "values_by_level": {"1": 5, "2": 10, "3": 15}, "description": "提高城市粮草收入。", "status": "planned"}, {"name": "同心", "category": "military", "effect_key": "adjacent_org_recovery_flat", "values_by_level": {"1": 2, "2": 3, "3": 4}, "description": "自然恢复阶段给一格内友军额外恢复组织度；来源与目标均须通粮，同类只取最高。", "status": "proposal"}, {"name": "从容", "category": "military", "effect_key": "reorganization_org_recovery_flat", "values_by_level": {"1": 3, "2": 5, "3": 8}, "description": "有补给且完成整顿时额外恢复组织度，每次整顿只结算一次；不涉及移动或撤退。", "status": "proposal"}, {"name": "先登", "category": "military", "effect_key": "strong_attack_damage_relative_pct", "values_by_level": {"1": 5, "2": 10, "3": 15}, "description": "强攻的伤害提高。", "status": "proposal"}, {"name": "破阵", "category": "military", "effect_key": "strong_attack_enemy_org_loss_flat", "values_by_level": {"1": 3, "2": 5, "3": 8}, "description": "成功发动强攻时额外削减目标组织度。", "status": "proposal"}, {"name": "奔袭", "category": "military", "effect_key": "forced_march_org_cost_reduction_pct", "values_by_level": {"1": 20, "2": 35, "3": 50}, "description": "降低急行军组织度消耗；正常行军不受影响，消耗非负。", "status": "proposal"}, {"name": "山战", "category": "military", "effect_key": "terrain_combat_multiplier_relative_pct", "values_by_level": {"1": 5, "2": 10, "3": 15}, "description": "部队所在格为山地或林地时攻防加成；不改变地形移动消耗。", "status": "proposal"}, {"name": "坚守", "category": "military", "effect_key": "standby_damage_reduction_pct", "values_by_level": {"1": 5, "2": 10, "3": 15}, "description": "处于待命状态且受击时减少兵力伤害。", "status": "proposal"}, {"name": "治军", "category": "military", "effect_key": "hit_org_loss_reduction_pct", "values_by_level": {"1": 20, "2": 35, "3": 50}, "description": "降低战斗受击导致的组织度损失；不降低招式、急行军或断粮消耗。", "status": "proposal"}, {"name": "筹策", "category": "military", "effect_key": "tactic_org_cost_reduction_pct", "values_by_level": {"1": 10, "2": 20, "3": 30}, "description": "降低主动战法（强攻、扰乱等，非普攻）的组织度消耗；至少消耗1点。", "status": "proposal"}, {"name": "筹运", "category": "military", "effect_key": "logistics_support_org_recovery_flat", "values_by_level": {"1": 2, "2": 4, "3": 6}, "description": "由辎重队提供额外组织度恢复；仅在后勤支援机制实装后启用，补给中断时无效。", "status": "future"}, {"name": "亲卫", "category": "military", "effect_key": "bodyguard_bonus_relative_pct", "values_by_level": {"1": 10, "2": 20, "3": 30}, "description": "提高武力对应的亲卫质量加成，不提高全军基础单兵质量。", "status": "proposal"}, {"name": "水战", "category": "military", "effect_key": "naval_combat_multiplier_relative_pct", "values_by_level": {"1": 5, "2": 10, "3": 15}, "description": "水战兵种攻防加成；水战模块未实装时不生效。", "status": "future"}], "extras": {"刘备军": ["诸葛亮", "法正", "黄权", "刘巴", "马岱", "陈到", "孟达", "高翔", "陈式"], "曹军": ["曹操", "曹真", "许褚", "司马懿", "张既", "夏侯尚"]}, "portraits": ["张卫", "张鲁", "韩遂", "关兴", "张苞", "夏侯霸", "马谡", "吴懿", "费曜", "郝昭", "戴陵", "孙礼", "游楚", "马遵", "简雍", "卓膺", "刘璝", "冷苞", "邓贤", "费观", "吴兰", "雷铜", "胡济", "句扶", "柳隐", "王经", "陈骞", "刘循", "刘璋", "张任", "曹操", "司马懿", "张辽", "张郃", "徐晃", "曹仁", "夏侯惇", "夏侯渊", "曹真", "曹休", "郭淮", "邓艾", "钟会", "满宠", "王基", "陈泰", "司马师", "司马昭", "贾诩", "荀彧", "荀攸", "郭嘉", "程昱", "刘晔", "董昭", "陈群", "司马孚", "华歆", "王朗", "杜袭", "张既", "蒋济", "桓阶", "梁习", "臧霸", "乐进", "于禁", "庞德", "典韦", "许褚", "曹洪", "李典", "文鸯", "夏侯尚", "王双", "曹彰", "曹丕", "曹叡", "毌丘俭", "田豫", "徐质", "曹纯", "刘备", "诸葛亮", "庞统", "法正", "关羽", "张飞", "赵云", "马超", "黄忠", "魏延", "姜维", "王平", "严颜", "刘封", "高翔", "陈式", "马岱", "关平", "廖化", "张翼", "张嶷", "马忠", "霍弋", "罗宪", "傅佥", "邓芝", "费祎", "蒋琬", "董允", "刘巴", "李严", "黄权", "马良", "伊籍", "董和", "陈震", "吕乂", "杨仪", "许靖", "秦宓", "陈到", "孟达", "孙坚", "孙策", "孙权", "周瑜", "鲁肃", "吕蒙", "陆逊", "陆抗", "甘宁", "太史慈", "周泰", "黄盖", "程普", "韩当", "凌统", "蒋钦", "徐盛", "丁奉", "朱然", "全琮", "朱桓", "贺齐", "潘璋", "陈武", "董袭", "张昭", "张纮", "顾雍", "诸葛瑾", "步骘", "阚泽", "虞翻", "陆绩", "诸葛恪", "张承", "吕范", "骆统", "陆凯", "薛综", "是仪", "严畯", "吾粲", "朱治", "孙桓", "留赞", "朱绩", "吕布"], "roster": [["刘备", 0, "成都", 0, 9000, 85, 74, 80, 92, 3], ["赵云", 0, "成都", 1, 6000, 83, 93, 77, 68, 6], ["黄忠", 0, "成都", 2, 6000, 85, 91, 69, 52, 6], ["张飞", 0, "成都", 0, 7000, 87, 96, 67, 36, 3], ["马超", 0, "成都", 1, 6000, 83, 94, 57, 37, 3], ["魏延", 0, "成都", 0, 6000, 84, 89, 77, 54, 1], ["严颜", 0, "成都", 2, 5000, 74, 78, 66, 63, 3], ["刘封", 0, "成都", 1, 5000, 70, 80, 54, 45, 1], ["夏侯渊", 1, "长安", 1, 9000, 86, 86, 69, 63, 6], ["张郃", 1, "长安", 0, 7000, 90, 86, 84, 69, 6], ["郭淮", 1, "长安", 2, 5000, 85, 72, 85, 81, 3], ["徐晃", 1, "长安", 0, 7000, 87, 87, 77, 60, 3], ["曹洪", 1, "长安", 1, 6000, 74, 81, 57, 60, 3], ["曹休", 1, "长安", 1, 5000, 77, 77, 68, 61, 1], ["杜袭", 1, "南郑", 0, 5000, 68, 52, 81, 86, 0], ["王平", 1, "长安", 0, 6000, 82, 75, 78, 58, 1]]};
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵'];
@@ -156,16 +174,16 @@ const fieldLab=(function(location){
 'use strict';
 // 汉中试玩参数
 const rules={
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:2, fatigue:10, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
+ hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:[2,3,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
- move:[4,6,4], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
- match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:5,4:20,5:15},
+ move:[10,15,10], range:[1,1,2], attack:[1,1.12,.91], defense:[1.12,1,.88],
+ match:[[1,1.1,1],[.9,1,1.3],[1.1,.9,1]], costs:{2:10,4:20,5:15},
  // 移动消耗、守方防御、攻方攻击
  terrain:{
- 平原:[[1,1,1],1,[1,1.14,1]],古道:[[1,1,1],1,[1,1,1]],
- 林地:[[2,2,2],1.2,[1.05,.8,1]],丘陵:[[2,2,2],1.1,[1,.9,1.1]],
- 山地:[[3,3,3],1.25,[1.1,.7,1.2]],渡口:[[2,2,2],.9,[1,1,1]],
- 关隘:[[1,1,1],1.4,[1,1,1]],城池:[[1,1,1],1.35,[1,1,1]],营垒:[[1,1,1],1.2,[1,1,1]]}
+ 平原:[[2,2,2],1,[1,1.14,1]],古道:[[2,2,2],1,[1,1,1]],
+ 林地:[[3,3,3],1.2,[1.05,.8,1]],丘陵:[[3,3,3],1.1,[1,.9,1.1]],
+ 山地:[[4,4,4],1.25,[1.1,.9,1.2]],渡口:[[3,3,3],.9,[1,1,1]],
+ 关隘:[[2,2,2],1.4,[1,1,1]],城池:[[2,2,2],1.35,[1,1,1]],营垒:[[2,2,2],1.2,[1,1,1]]}
 };
 const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
 const W=battleMap.n,H=battleMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
@@ -570,7 +588,7 @@ function reinforce(u,n,xp=0){
 function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>.8+.004*effective(u,'poli');
 function fieldStats(u,v){
- const st=stats(u),tile=rules.terrain[land[u.p]],match=v?rules.match[u.k][v.k]:1;
+ const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
  const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
  return {...st,atk:st.atk*attackTerrain*match,def:st.def*tile[1],match,attackTerrain}
 }
@@ -587,13 +605,13 @@ function effectiveTroops(n){
 function hit(u,v,kind=2){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
  const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?1.5:kind===5 ? .8 : 1))));
- const loss=(kind===5?12+70*n/v.hp:3+50*n/v.hp)*(1.1-.002*b.p);
+ const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5?.8:1))));
+ const loss=kind===5?(12+70*n/v.hp)*(1.1-.002*b.p):0;
  return [n,Math.min(v.org,Math.round(loss))]
 }
 function duel(u,v,kind){
- const [damage,loss]=hit(u,v,kind),[counter,back]=canCounter(u,v)?hit(v,u):[0,0];
- return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,back+rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
+ const [damage,loss]=hit(u,v,kind),counter=canCounter(u,v)?hit(v,u)[0]:0;
+ return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
 }
 const tactics=[['奋击','震慑'],['突击','冲阵'],['强射','扰射']];
 
@@ -622,6 +640,157 @@ function curve(label,xmax,ymax,series){
  });
  return svg+'</svg>'
 }
+// 战斗模拟只读本页规则副本，与汉中试玩状态无关。
+const simLevel=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2);
+const simActs=[{name:'普攻',kind:2},{name:'强攻',kind:4},{name:'震慑',kind:5}];
+const simTypes=['步兵','骑兵','弓兵'],simTerrains=Object.keys(rules.terrain);
+const simTroops=n=>n>0?rules.troopReference*(n/rules.troopReference)**rules.troopExponent:0;
+const simFix=(x,d=3)=>x.toFixed(d);
+function simCrit(u){
+ const c=rules.crit;
+ if(!u.general)return c.base;
+ return Math.min(c.cap,c.base+c.top*Math.max(0,(u.w-c.from)/c.span)**c.power)
+}
+// 单兵数值：经验系数、亲卫、质量 Q，以及组织修正后的基础攻防。
+function simUnit(u){
+ const l=simLevel(u.xp),expo=l**Math.log10(1.5),[g,r,b]=rules.guards;
+ const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
+ const q=(.5+u.t/100+expo)/2+bonus/Math.max(1,u.hp),orgA=.3+.007*u.org,orgD=.6+.004*u.org;
+ return {...u,l,expo,bonus,q,orgA,orgD,baseA:rules.attack[u.k]*q*orgA,baseD:rules.defense[u.k]*q*orgD}
+}
+// a 攻击 d：攻击倍率取守方所在格，克制只在守方站平原时生效，防御倍率取守方本格。
+function simVs(a,d){
+ const terrain=rules.terrain[d.tile][2][a.k],match=d.tile==='平原'?rules.match[a.k][d.k]:1,defence=rules.terrain[d.tile][1];
+ return {terrain,match,defence,atk:a.baseA*terrain*match,def:d.baseD*defence}
+}
+// 一次打击。只有震慑削减守方组织度，损失按减员比例和守方政治计算。
+function simHit(a,d,kind,crit=1){
+ if(!(a.hp>0)||!(d.hp>0))return {n:0,loss:0,raw:0,k:0,vs:null};
+ const vs=simVs(a,d),k=kind===4?rules.assault:kind===5?.8:1;
+ const raw=rules.damage*simTroops(a.hp)*vs.atk/vs.def*k*crit,n=Math.min(d.hp,Math.max(0,Math.round(raw)));
+ const loss=kind===5?Math.min(d.org,Math.round((12+70*n/d.hp)*(1.1-.002*d.p))):0;
+ return {n,loss,raw,k,vs}
+}
+// 连续交锋：每次读取上一次结束时的状态，双方同步结算。主动方不能发动时停止。
+function simRun(A,D,act,dist,crit,rounds=5){
+ const cost=rules.costs[act.kind];
+ let a={...A},d={...D};
+ const steps=[{i:0,legal:false,counter:false,A:{hp:a.hp,org:a.org,xp:a.xp},D:{hp:d.hp,org:d.org,xp:d.xp}}];
+ for(let i=1;i<=rounds;i++){
+  const ua=simUnit(a),ud=simUnit(d);
+  const legal=a.hp>0&&d.hp>0&&a.org>cost&&dist<=rules.range[a.k];
+  const counter=legal&&dist<=rules.range[d.k]&&!(a.k===2&&d.k===2);
+  const strike=legal?simHit(ua,ud,act.kind,crit):{n:0,loss:0,raw:0,k:0,vs:null};
+  const back=counter?simHit(ud,ua,2,1):{n:0,loss:0,raw:0,k:0,vs:null};
+  const hpA=Math.max(0,a.hp-back.n),hpD=Math.max(0,d.hp-strike.n);
+  const orgA=legal?Math.max(0,a.org-cost):a.org,orgD=Math.max(0,d.org-strike.loss);
+  const xpA=a.xp+(legal?(hpD>0?1:2):0),xpD=d.xp+(legal?(hpA>0?1:2):0);
+  a={...a,hp:hpA,org:orgA,xp:xpA};d={...d,hp:hpD,org:orgD,xp:xpD};
+  steps.push({i,legal,counter,strike,back,A:{hp:hpA,org:orgA,xp:xpA},D:{hp:hpD,org:orgD,xp:xpD}})
+ }
+ return steps
+}
+function simRead(s){
+ const v=k=>Math.max(0,+$('#sim'+s+'-'+k).value||0);
+ return {t:v('t'),w:v('w'),p:v('p'),k:+$('#sim'+s+'-k').value,hp:v('hp'),xp:v('xp'),org:v('org'),tile:$('#sim'+s+'-tile').value,general:$('#sim'+s+'-off').value!==''}
+}
+function simSide(s,title,d){
+ const opt=(list,sel)=>list.map(([v,t])=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+t+'</option>').join('');
+ const num=(k,label,max)=>'<label class="sim-field"><span>'+label+'</span><input id="sim'+s+'-'+k+'" type="number" min="0" max="'+max+'" step="1" value="'+d[k]+'"></label>';
+ const names=[['','无主将（手动输入）'],...Object.keys(officers).map(n=>[n,n])];
+ return '<fieldset class="sim-side"><legend>'+title+'</legend>'+
+  '<label class="sim-field"><span>主将</span><select id="sim'+s+'-off">'+opt(names,d.off)+'</select></label>'+
+  num('t','统帅',100)+num('w','武力',100)+num('i','智力',100)+num('p','政治',100)+
+  '<label class="sim-field"><span>兵种</span><select id="sim'+s+'-k">'+opt(simTypes.map((t,i)=>[i,t]),d.k)+'</select></label>'+
+  num('hp','兵力',20000)+num('xp','经验 XP',500)+num('org','组织度',115)+
+  '<label class="sim-field"><span>所在地形</span><select id="sim'+s+'-tile">'+opt(simTerrains.map(t=>[t,t]),d.tile)+'</select></label></fieldset>'
+}
+function simTerrainTable(){
+ return table([['地形','移动（步 / 骑 / 弓）','守方防御','攻击倍率（步 / 骑 / 弓）'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,c.join(' / '),b,a.join(' / ')])])+
+  '<p>移动力：步兵 '+rules.move[0]+'、骑兵 '+rules.move[1]+'、弓兵 '+rules.move[2]+'。急行军多走：步 '+rules.march[0]+'、骑 '+rules.march[1]+'、弓 '+rules.march[2]+' 点，组织度须高于 '+rules.fatigue+'。</p>'
+}
+function simSection(){
+ const pick=n=>({off:n,t:officers[n].command,w:officers[n].strength,i:officers[n].intelligence,p:officers[n].politics});
+ const A={...pick('马超'),k:1,hp:9000,xp:6,org:100,tile:'古道'},D={...pick('马岱'),k:1,hp:4000,xp:3,org:100,tile:'平原'};
+ return '<p>选定主将后，统帅、武力、智力、政治自动填入；其余数字可直接改。智力未参与本页计算。两队按所在格结算，交锋连续进行五次。</p>'+
+  '<div class="sim-cols">'+simSide('A','攻方',A)+simSide('D','守方',D)+'</div>'+
+  '<div class="sim-global"><label>行动 <select id="simAct">'+simActs.map(a=>'<option>'+a.name+'</option>').join('')+'</select></label>'+
+  '<label>距离 <select id="simDist"><option>1</option><option>2</option></select></label>'+
+  '<label><input type="checkbox" id="simCrit"> 按暴击结算（伤害 ×1.3）</label></div>'+
+  '<small>暴击率只看选定主将的武力，无主将为 5%。反击不掷骰。</small>'+
+  '<div id="simOut" aria-live="polite"></div>'+
+  '<h4>地形速查</h4><div class="sim-terr">'+simTerrainTable()+'</div>'
+}
+function simChart(steps){
+ const W=380,H=236,L=50,R=368,T=18,B=196;
+ const top=Math.max(1,...steps.flatMap(st=>[st.A.hp,st.D.hp]));
+ const ymax=Math.ceil(top/1000)*1000;
+ const xs=i=>L+(R-L)*i/5,ys=v=>B-(B-T)*v/ymax;
+ let g='';
+ for(let k=0;k<=4;k++){const v=ymax*k/4,y=ys(v);g+='<path d="M'+L+' '+y+'H'+R+'" stroke="#5a4029"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+v.toLocaleString('en-US')+'</text>'}
+ for(let i=0;i<=5;i++)g+='<text x="'+xs(i)+'" y="'+(B+18)+'" text-anchor="middle">'+i+'</text>';
+ const line=(key,color,dash)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2.6"'+(dash?' stroke-dasharray="6 3"':'')+' points="'+steps.map(st=>xs(st.i)+','+ys(st[key].hp)).join(' ')+'"/>';
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="两队兵力随交锋次数变化" font-size="12" fill="#f1e4c6">'+g+line('A','#e2c182')+line('D','#d9825b',1)+
+  '<text x="'+L+'" y="12" fill="#e2c182">攻方兵力</text><text x="'+(L+90)+'" y="12" fill="#d9825b">守方兵力</text><text x="'+R+'" y="'+(B+34)+'" text-anchor="end">交锋次数</text></svg>'
+}
+function simRender(){
+ const out=$('#simOut'),rawA=simRead('A'),rawD=simRead('D');
+ const A=simUnit(rawA),D=simUnit(rawD),act=simActs[$('#simAct').selectedIndex],dist=+$('#simDist').value,critOn=$('#simCrit').checked;
+ if(!A.hp||!D.hp){out.innerHTML='<aside>兵力为零，不能交锋。</aside>';return}
+ const cost=rules.costs[act.kind],vsA=simVs(A,D),vsD=simVs(D,A);
+ const steps=simRun(rawA,rawD,act,dist,critOn?rules.crit.mult:1);
+ const first=steps[1],s=first.strike,b=first.back,m=x=>simFix(x,2),f=x=>simFix(x);
+ const block=dist>rules.range[A.k]?'目标超出攻方射程，不能发动。':A.org<=cost?'攻方组织度须高于 '+cost+'，不能发动。':'';
+ let html=block?'<aside>'+block+'</aside>':'';
+ html+=table([['项目','攻方','守方'],
+  ['统帅（有效）',A.t,D.t],
+  ['政治',A.p,D.p],
+  ['等级 L · 经验系数 L<sup>log₁₀(1.5)</sup>',A.l+' · '+f(A.expo),D.l+' · '+f(D.expo)],
+  ['亲卫加成',simFix(A.bonus,1),simFix(D.bonus,1)],
+  ['单兵质量 Q',f(A.q),f(D.q)],
+  ['兵种基础 攻 / 防',rules.attack[A.k]+' / '+rules.defense[A.k],rules.attack[D.k]+' / '+rules.defense[D.k]],
+  ['组织修正 攻 / 防',f(A.orgA)+' / '+f(A.orgD),f(D.orgA)+' / '+f(D.orgD)],
+  ['攻击地形（对方所在格）',m(vsA.terrain),m(vsD.terrain)],
+  ['克制（对方在平原时）',m(vsA.match),m(vsD.match)],
+  ['防御地形（本格）',m(vsD.defence),m(vsA.defence)],
+  ['有效攻击',f(vsA.atk),f(vsD.atk)],
+  ['有效防御',f(vsD.def),f(vsA.def)]]);
+ if(first.legal)html+=table([['第一次交锋','数值'],
+  ['有效兵力 S = 5000 × (兵力 ÷ 5000)<sup>0.75</sup>',Math.round(simTroops(A.hp))],
+  ['攻防比 = 有效攻 ÷ 守方有效防',f(vsA.atk/vsA.def)],
+  ['战法倍率（'+act.name+'）',simFix(s.k,2)],
+  ['暴击倍率',critOn?'×1.3（按暴击结算）':'×1（未结算暴击）'],
+  ['原始伤害 = 0.16 × S × 攻防比 × 倍率 × 暴击',simFix(s.raw,1)],
+  ['守方伤亡',s.n],
+  ['守方组织损失',act.kind===5?s.loss:'0（'+act.name+'不削减）'],
+  ['攻方组织 = 原值 − 费用',A.org+' − '+cost+' = '+(A.org-cost)],
+  ['守方反击',first.counter?'普攻 '+b.n+' 人，不暴击':(dist<=rules.range[D.k]?'不能反击（弓兵对弓兵）':'超出守方射程，不能反击')],
+  ['攻方暴击率',simFix(simCrit(A)*100,1)+'%'+(A.general?'':'（无主将，取基础 5%）')]]);
+ const note=st=>{
+  if(st.i===0)return '初始';
+  if(!st.legal)return dist>rules.range[A.k]?'超出攻方射程，停止':'攻方组织不足或兵力为零，停止';
+  const t=[];
+  if(st.D.hp===0)t.push('守方覆灭');
+  if(st.A.hp===0)t.push('攻方覆灭');
+  if(!st.counter)t.push('守方不能反击');
+  return t.join('；')||'交锋'
+ };
+ html+=table([['次数','攻方兵力','守方兵力','攻方组织','守方组织','备注'],...steps.map(st=>[st.i,st.A.hp,st.D.hp,st.A.org,st.D.org,note(st)])])+simChart(steps);
+ const last=steps[steps.length-1];
+ html+='<aside>首次交锋后：攻方 '+first.A.hp+' 人、组织 '+first.A.org+'；守方 '+first.D.hp+' 人、组织 '+first.D.org+'。五次交锋后：攻方 '+last.A.hp+' 人，守方 '+last.D.hp+' 人。</aside>';
+ out.innerHTML=html
+}
+function simWire(){
+ for(const s of ['A','D'])$('#sim'+s+'-off').onchange=e=>{
+  const o=officers[e.target.value];
+  if(!o)return;
+  $('#sim'+s+'-t').value=o.command;$('#sim'+s+'-w').value=o.strength;$('#sim'+s+'-i').value=o.intelligence;$('#sim'+s+'-p').value=o.politics
+ };
+ const box=$('#sim');
+ box.oninput=simRender;box.onchange=simRender;
+ simRender()
+}
+
 function combat(){
  const {troopReference:R,troopExponent:alpha,damage:k}=rules;
  const power=(n,a=alpha)=>R*(n/R)**a,hit=(n,a)=>Math.round(k*power(n,a));
@@ -655,17 +824,17 @@ function combat(){
  const atk=o=>.3+.007*o,def=o=>.6+.004*o;
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 100，电脑按初、中、高级分别为 85、100、115。零组织仍可普通移动和反击。'+eq('攻击修正 = 0.3 + 0.007 × O　　防御修正 = 0.6 + 0.004 × O')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
- table([['收支','变化'],['补给充足回合开始 / 原地休整','+10 / +25，乘 (0.8 + 0.004 × 有效政治) 后四舍五入，至上限'],['普攻 / 强攻 / 扰乱','−5 / −20 / −15，须高于费用'],['急行军','额外 2 点移动力，实际超出常规预算扣 10，须高于 10'],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
+ table([['收支','变化'],['原地休整','+25，乘 (0.8 + 0.004 × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 震慑）','−10 / −20 / −15，须高于费用'],['急行军','额外步 2 / 骑 3 / 弓 2 点移动力，实际超出常规预算扣 10，须高于 10'],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
  add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓','攻击 · 步骑弓','防御'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),b])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
- add('match','兵种克制','行是攻击者，列是目标。反击交换行列。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
- add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 1.3。目标从平原换到林地，攻击地形倍率从 1.14 降至 0.8，防御倍率从 1 升至 1.2。');
- const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
- add('action','战法','三类均已实装。组织度必须高于主动费用。冲击参数为基础值 B 和减员系数 C。'+table([['类别','步 / 骑 / 弓','倍率','费用','B / C'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,1.5,0.8][i],rules.costs[v],i===2?'12 / 70':'3 / 50'])]));
- add('aftermath','伤害结算','先计算伤亡，再用实际减员比例计算组织度损失。round 表示四舍五入。'+eq('损兵 = min(目标兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+'))<br>组织度损失 = min(当前组织度, round((B + C × 损兵 / 受击前兵力) × (1.1 − 0.002 × 有效政治)))')+'例：5000 人强攻，攻防比 1，目标 4000 人、政治 50、组织度 100。损兵 800 × 1.5 = 1200，损失组织度 3 + 50 × 0.3 = 18，剩 2800 人、组织度 82。');
- add('exchange','反击','守方射程覆盖攻方即可反击，弓兵互射除外。步骑射程 1，弓兵 2。不限次数，不扣主动费用。'+eq('交锋前快照 → 分别计算主动战法与反向普攻 → 同步扣减 → 双方获得经验')+'守方即使本次覆灭也会打出已确定的反击。攻方组织度同时承担主动费用与反击冲击，最低为零。下一次交锋重新读取状态。');
+ add('match','兵种克制','行是攻击者，列是目标。反击交换行列。只在守方站平原时生效，其他地形按 1 计。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
+ add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 1.3，只在守方站平原时生效。目标从平原换到林地，攻击地形倍率从 1.14 降至 0.8，防御倍率从 1 升至 1.2。');
+ const kinds=[2,4,5],actions=['普攻','强攻','震慑'];
+  add('action','战法','普攻、强攻、震慑三类均已实装。主动行动须让组织度高于费用。只有震慑削减守方组织度，参数为基础值 B = 12、减员系数 C = 70。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,0.8][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
+  add('aftermath','伤害结算','先计算伤亡，震慑再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>震慑组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × (1.1 − 0.002 × 有效政治)))')+'普攻、强攻不削减守方组织度。例：5000 人强攻，攻防比 1，守方 4000 人。损兵 800 × 1.3 = 1040，守方剩 2960 人，组织度不变；攻方组织 100 − 20 = 80。');
+  add('exchange','反击','守方射程覆盖攻方即可反击，弓兵互射除外。步骑射程 1，弓兵 2。不限次数，反击不扣组织度，也不暴击。'+eq('交锋前快照 → 分别计算主动战法与反向普攻 → 同步扣减 → 双方获得经验')+'守方即使本次覆灭也会打出已确定的反击。攻方只付主动费用，反击不减少攻方组织度。下一次交锋重新读取状态。');
  function example(o){
-  const n=hit(5000),out=Math.round(n/def(o)),back=Math.round(n*atk(o)),loss=x=>Math.round(3+50*x/5000);
-  return '双方各 5000 人、政治 50，假定组织度修正前攻防均为 1，地形与克制中性，可反击。此为标准化条件，同兵种未必满足。'+table([['部队','初始组织','有效 A / D','造成损兵','剩余兵力','剩余组织'],['主动',100,'1 / 1',out,5000-back,'100 − 5 − '+loss(back)+' = '+(95-loss(back))],['反击',o,atk(o).toFixed(2)+' / '+def(o).toFixed(2),back,5000-out,o+' − '+loss(out)+' = '+(o-loss(out))]])+'双向分别按 '+n+' ÷ '+def(o).toFixed(2)+' 和 '+n+' × '+atk(o).toFixed(2)+' 取整。双方各得 1 XP。'
+   const n=hit(5000),out=Math.round(n/def(o)),back=Math.round(n*atk(o));
+   return '双方各 5000 人、政治 50，假定组织度修正前攻防均为 1，地形与克制中性，可反击。此为标准化条件，同兵种未必满足。'+table([['部队','初始组织','有效 A / D','造成损兵','剩余兵力','剩余组织'],['主动',100,'1 / 1',out,5000-back,'100 − 10 = 90'],['反击',o,atk(o).toFixed(2)+' / '+def(o).toFixed(2),back,5000-out,o+'（普攻不削减）']])+'双向分别按 '+n+' ÷ '+def(o).toFixed(2)+' 和 '+n+' × '+atk(o).toFixed(2)+' 取整。双方各得 1 XP。'
  }
  // 暴击参数与 battle.js 的 rules.crit 一致；不含测试用的 force。
  const cr=rules.crit,critRate=s=>s>cr.from?Math.min(cr.cap,cr.base+cr.top*((s-cr.from)/cr.span)**cr.power):cr.base,critPct=p=>(p*100).toFixed(1)+'%';
@@ -682,7 +851,7 @@ function combat(){
    '<text x="6" y="12">暴击率</text><text x="326" y="262" text-anchor="end">武力</text></svg>'
  }
  const bands=[['inf','步兵'],['cav','骑兵'],['arc','弓兵']].map(([k,t])=>'<figure><img src="assets/field/crit/'+k+'.webp" alt="'+t+'暴击切入画面" loading="lazy"><figcaption>'+t+'</figcaption></figure>').join('');
- add('crit','暴击','<p>暴击是普攻和战法的随机加成：命中时伤害乘以 1.3，与战法自身倍率相乘（奋击 ×1.5 暴击后约 ×1.95）。几率只看攻方主将的武力，取武将原始武力，不含光环。</p>'+
+ add('crit','暴击','<p>暴击是普攻和战法的随机加成：命中时伤害乘以 1.3，与战法自身倍率相乘（强攻 ×1.3，暴击后约 ×1.69）。几率只看攻方主将的武力，取武将原始武力，不含光环。</p>'+
  eq('暴击率 P = min(30%, 5% + 20% × ((武力 − 50) ÷ 50)<sup>3</sup>)<br>武力不超过 50 或无主将时 P = 5%　·　暴击伤害 = 原伤害 × 1.3')+
  grid('<div class="crit-chart">'+critChart()+'</div><small>横轴为武力，纵轴为暴击率。虚线为 30% 上限，棕色点为所列武将。平均伤害倍率 = 1 + 0.3 × P，即一次攻击按几率加权后的期望。</small>',
   table([['武力','暴击率','平均伤害倍率'],...[50,60,70,80,90,100].map(s=>[s,critPct(critRate(s)),'×'+(1+(cr.mult-1)*critRate(s)).toFixed(3)])]))+
@@ -702,6 +871,7 @@ function combat(){
  const split=army.findIndex(u=>u.s===1),names=army.map(u=>roster[u.id][0]+' · '+types[u.k]+' '+u.hp);
  add('lab','交锋试算','使用汉中开局武将与 XP，兵力可调整，单独摆放两队，无友军光环。攻方在古道，守方地形可选。调整只影响本表。'+
  '<div class="grid" id="duelInputs">'+pick('刘军 ','red',names.slice(0,split))+pick('曹军 ','blue',names.slice(split))+pick('攻方兵力 ','redHp',sizes)+pick('守方兵力 ','blueHp',sizes)+pick('攻方组织 ','redOrg',[100,75,50,25,10,0])+pick('守方组织 ','blueOrg',[100,75,50,25,10,0])+pick('受击地形 ','ground',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('距离 ','distance',[1,2])+pick('主动战法 ','kind',actions)+pick('兵力指数 ','alpha',alphas,alphas.indexOf(alpha))+'</div><div aria-live="polite" id="outcome"></div>');
+ add('sim','战斗模拟',simSection());
  body.innerHTML='<div class="notes combat">'+entries.join('')+'</div>';
  function update(){
   const value=id=>$('#'+id).value,i=idx('red'),j=split+idx('blue'),o=+value('redOrg'),p=+value('blueOrg'),kind=kinds[idx('kind')],d=+value('distance'),out=$('#outcome');
@@ -716,7 +886,8 @@ function combat(){
    return [roster[id][0],s.atk.toFixed(3)+' / '+s.def.toFixed(3),hp,(n?hp1:hp0)-hp,org+' → '+(org-(n?r.loss:r.self))]
   })])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
  }
- $('#duelInputs').onchange=update;update()
+ $('#duelInputs').onchange=update;update();
+ simWire()
 }
 function domestic(){
  body.innerHTML=overview('城市经营',[
@@ -744,7 +915,7 @@ function march(){
  ['目标',['攻城','从射程内攻击城墙','siege'],['出入城','出征、委托和回城','return']],
  ['补给',['粮源','由可达城市供应','food'],['短缺','缺粮产生损失','control']]
  ],[
- ['move','移动力','步兵和弓兵有 4 点移动力，骑兵有 6 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、古道、关隘、城池、营垒 1，林地、丘陵、渡口 2，山地 3。组织度高于 10 可急行军，多走 2 点；超出常规预算消耗 10 组织度。','移动后可攻击射程内的敌人。'],
+ ['move','移动力','步兵和弓兵有 10 点移动力，骑兵有 15 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、古道、关隘、城池、营垒 2，林地、丘陵、渡口 3，山地 4。组织度高于 10 可急行军，步兵和弓兵多走 2 点，骑兵多走 3 点；超出常规预算消耗 10 组织度。','移动后可攻击射程内的敌人。'],
  ['zoc','控制区','进入新格后，若本队军力低于相邻敌军总军力的两倍，本次移动不能继续。起点不受此限制。','军力为兵力乘组织度比例。'],
  ['control','控制与缺粮','双方控制力决定粮路可否通过；控制力相同的格子为中立。粮路连通仍需粮源有足够库存。','缺粮损失按短缺比例与连续缺粮轮数计算；补足后计数清零。'],
  ['siege','攻城与占领','两版均可攻击射程内的城墙；驻军和预备役共同防御。守军耗尽后城关易主，空城也须下令占领。','需要坚守时，从下一完整轮次开始计数，失城清零。<a href="#map">查看城关 →</a>'],
@@ -763,7 +934,7 @@ function talent(query=''){
  ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。太守可选本城闲置武将或驻军主将；主将带队出城后，本城改由代理太守。武将按地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
- '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使自然恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使休整恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  let cast=people;
  $('#cast').onchange=()=>{
@@ -840,7 +1011,7 @@ function evaluationHistory(){
   return '<h4>'+esc(r.version)+' 对 '+esc(r.baseline)+'　'+(r.kind==='training'?'训练评测':'基准对战')+'</h4><p>'+esc(r.date)+' · '+['初级','中级','高级'][r.difficulty]+' · '+['保守','均衡','激进'][r.aggression]+' · '+scope+' · 上限 '+r.maxRounds+' 轮 · 种子 '+r.seed+' · 规则 '+esc(r.rules)+' · 剧本 '+esc(String(r.scenarioVersion))+'</p>'+
    table([['地图与剧本','场次','胜','负','未决','新版胜率'],...rows])+
     (r.behavior?fold('行动指标',table([['版本','改目标','原路返回','最长无行动','缺粮队次','到达占比'],
-     ...r.behavior.map(v=>[esc(v.tag),v.changes,v.reversals,v.idle+' 轮',v.shortages,v.assigned?(v.arrived*100/v.assigned).toFixed(1)+'%':'—'])])+
+     ...r.behavior.map(v=>[esc(v.tag),v.changes,v.reversals,v.idle+' 轮',v.shortages,v.assigned?(v.arrived*100/v.assigned).toFixed(1)+'%':'无'])])+
      '<p>按轮初任务队次统计，已在目标据点的留守部队也计入到达。原路返回统计相邻两次移动，包含主动撤退。无行动包括已无部队可指挥的回合。各项合计会受对局长度影响。</p>'):'')
  }).join('')
 }
@@ -914,7 +1085,7 @@ function cartography(){
  ['载入剧本',['按名称绑定','选定都城与目标','bind'],['计算外围','部署、发粮与接敌','rim']]
  ],[
  ['surface','地形与水域','编辑器根据高程、地表覆盖与河线生成参考底图。覆盖水域后该格阻断陆路，擦掉水域可恢复原地形。','城关覆盖河段时，城外不加宽河道。移开建筑会恢复存档记录的城下水格。'],
- ['roads','陆路通行','奇数列下移半格，每格最多六邻。战斗按逐格通行寻路，险峰与水域阻断移动，山地仍能通行。','例如任何兵种进入山地都消耗 3 点。编辑器的坡度和格边难度只作分析参考。<a href="#march/move">查看移动消耗 →</a>'],
+ ['roads','陆路通行','奇数列下移半格，每格最多六邻。战斗按逐格通行寻路，险峰与水域阻断移动，山地仍能通行。','例如任何兵种进入山地都消耗 4 点。编辑器的坡度和格边难度只作分析参考。<a href="#march/move">查看移动消耗 →</a>'],
  ['wall','城市占格','城心加六个相邻墙格均禁止野外停留。两版均选择射程内的墙格攻城。','六面共用同一批守军。<a href="#combat/walls">查看攻城结算 →</a>'],
  ['gate','关隘驻守','阳平关、剑门关、子午关各占一格，可驻多队并任命太守。入关结束行动，下一回合可出关。仅本格驻军享受防御倍率 '+rules.terrain.关隘[1]+'。','编辑器六城五关预设另有大散关、葭萌关。试玩以本页秦川 v2 为准。'],
  ['bind','剧本绑定','剧本按短名查找城关。州郡名用于显示，祁山等地名只作定位。汉中以成都和长安为后方，争夺南郑。','出师北伐和姜维北伐改以南郑、长安为后方，争夺冀县。刘备入蜀从剑阁、江州两路进兵。'],
@@ -997,7 +1168,7 @@ const index=pages.map(f=>{
 let activePage=-1;
 function render(){
  let [id,q]=location.hash.slice(1).split('/'),i=Math.max(0,ids.indexOf(id));
- $('h1').textContent=titles[i];$('#chapter').textContent='系统设计　/　0'+(i+1)+'　—　0'+pages.length;
+ $('h1').textContent=titles[i];$('#chapter').textContent='系统设计　/　0'+(i+1)+'　/　0'+pages.length;
  renderNavigation(i,q);
  if(i!==activePage||i===3)pages[i](people.find(p=>encodeURIComponent(p.name)===q)?.name||'');
  activePage=i;
