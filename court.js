@@ -231,6 +231,8 @@ function openCity(p,tab=0,keep=false){
   },view=()=>openCity(p,tab,true);
   if(!courtForms.has(p))courtForms.set(p,{kind:0,amount:'1000',counts:{}});
   const formState=courtForms.get(p);
+  // 装卸对话框由部队弹窗创建；重绘后仍需打开，故在城内渲染结束时显示。
+  let pendingCargo=null;
   if(!keep){formState.pop=undefined;courtRoster.map=false} // a fresh open (city, tab or map) starts without the unit popup or the map popup
   const enemyCity=c.s!==player,gate=isGate(p);
   const allowed=enemyCity?(gate?[3]:[2,3]):(campaign&&!gate?[0,1,2,3]:[0,3]);
@@ -284,7 +286,7 @@ function openCity(p,tab=0,keep=false){
      const d=add(document.body,'dialog','','splitDialog');
      d.setAttribute('aria-label','拆分部队');
      add(d,'h2','拆分部队');
-     add(d,'p',(generals[u.id]||'未任命')+' · '+types[u.k]+'兵 '+u.hp+' 人');
+     add(d,'p',(generals[u.id]||'未任命')+' · '+kindName(u.k)+' '+u.hp+' 人');
      const label=add(d,'label','拆出人数'),amount=add(label,'input'),slider=add(d,'input');
      const max=u.hp-1;
      for(const input of [amount,slider]){
@@ -321,7 +323,7 @@ function openCity(p,tab=0,keep=false){
      const form=add(d,'div','','recruitForm');
      const stock=add(form,'small','','recruitStock');
      const updateStock=()=>{stock.textContent='预备役 '+c.res+' · '+resourceNames[formState.kind]+' '+c.gear[formState.kind]};
-     form.append(gameSelect('兵种',types.map((t,i)=>[i,t+'兵']),formState.kind,v=>{formState.kind=v;updateStock()}));
+     form.append(gameSelect('兵种',types.slice(0,3).map((t,i)=>[i,t+'兵']),formState.kind,v=>{formState.kind=v;updateStock()}));
      const label=add(form,'label','人数'),amount=add(label,'input');
      amount.type='number';amount.min=1;amount.step=1;amount.inputMode='numeric';amount.value=formState.amount;
      amount.title='每人消耗一份装备 · 每队上限 '+rules.unitCap;amount.setAttribute('aria-label','组建人数');
@@ -338,7 +340,7 @@ function openCity(p,tab=0,keep=false){
      const n=generals[u.id],st=stats(u),d=add(box,'dialog','','unitDialog d1');
      courtUnitDialog=d;
      d.setAttribute('aria-label','部队详情');
-     d.onclose=()=>{if(courtUnitDialog===d)courtUnitDialog=null;if(formState.pop===u.id)formState.pop=undefined;d.remove()};
+     d.onclose=()=>{if(courtUnitDialog===d)courtUnitDialog=null;if(formState.pop===u.id)formState.pop=undefined;if(formState.cargo===u.id)formState.cargo=undefined;d.remove()};
      const head=add(d,'div','','unitHead');
      const portrait=add(head,'div',n?'<img src="assets/portraits/'+n+'.jpg" alt="'+n+'">':'未任命','unitPortrait'+(n?'':' none'));
      // Commander portrait opens the officer card; an empty placeholder opens the 主将 menu below (same as Enter or Space).
@@ -354,7 +356,7 @@ function openCity(p,tab=0,keep=false){
      // Name with the level medallion beside it (the 等级 row moved there).
      add(facts,'h2','<span class="unitName">'+(n||'未任命')+'</span><span class="lvBadge" title="等级 '+level(u.xp)+'"><i>Lv</i>'+level(u.xp)+'</span>');
      const statGrid=add(facts,'dl','','unitStats');
-     for(const [k,v] of [['兵种',types[u.k]+'兵'],['兵力',u.hp+' / '+rules.unitCap],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(statGrid,'dt',k);add(statGrid,'dd',v)}
+     for(const [k,v] of [['兵种',kindName(u.k)],['兵力',u.hp+' / '+rules.unitCap],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(statGrid,'dt',k);add(statGrid,'dd',v)}
      const food=Grain.preview(u),fraction=1-food.shortage,base=20*(1+u.t/250+c.build[5]*.15),loss=food.shortage>1e-9?rules.hunger[Math.min(u.hungry||0,rules.hunger.length-1)][0]*food.shortage:0,afterLoss=Math.max(0,u.org-loss),gain=Math.min(u.cap-afterLoss,Math.round(base*fraction));
      const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
      add(facts,'small','预计休整 · 基础 +'+Math.round(base)+' · 配粮 '+Math.round(fraction*100)+'% · 缺粮组织 -'+loss.toFixed(1)+' · 净 '+(gain+afterLoss-u.org>=0?'+':'')+(gain+afterLoss-u.org).toFixed(1));
@@ -368,7 +370,7 @@ function openCity(p,tab=0,keep=false){
      select(gPlan,'方针',choices,u.train,v=>u.train=v);
      const eff=trainingForecast(c,{...u,train:u.train});
      add(gPlan,'small','经验 +'+eff.xp.toFixed(2)+' · 组织 '+(eff.org>0?'+':'')+eff.org.toFixed(1)+' / 轮','planEffect');
-     if(!gate){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
+     if(!gate&&u.k!==3){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
       // Row 1 (补兵): label, amount, button, preview.
       const row1=add(gTroop,'div','','row');
       add(row1,'small','补兵','rowLabel');
@@ -385,7 +387,7 @@ function openCity(p,tab=0,keep=false){
       updatePreview();
      }
      // Row 2 (合并): same-kind target select, button, preview.
-     const describe=v=>(generals[v.id]||'无主将')+' · '+types[v.k]+'兵 '+v.hp+' 人';
+     const describe=v=>(generals[v.id]||'无主将')+' · '+kindName(v.k)+' '+v.hp+' 人';
      const others=g.filter(v=>v!==u&&v.k===u.k&&u.hp+v.hp<=rules.unitCap);
      const mergeTarget=others.find(v=>v.id===formState.merge);
      const row2=add(gTroop,'div','','row');
@@ -404,14 +406,54 @@ function openCity(p,tab=0,keep=false){
      button(row3,'拆分…',()=>splitDialog(u),u.hp<2);
      button(row3,'解散…',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
       formState.pop=undefined;disband(c,u);again()
-     }),false,'danger');
+     }),u.k===3&&hasCargo(u),'danger');
      if(u.delegation)button(row3,'解除委托',()=>{formState.pop=undefined;delete u.delegation;again()});
-     // Footer: 关闭, then 出征 (gold).
+     // Row 4 (运输): 装卸 opens the cargo dialog. 转运输队 and 转步兵 are fixed buttons that cost this turn's action.
+      const row4=add(gTroop,'div','','row');
+      add(row4,'small','运输','rowLabel');
+      button(row4,'转运输队',()=>{if(convertUnit(c,u,3))again()},gate||u.k!==0||u.used);
+      button(row4,'转步兵',()=>{if(convertUnit(c,u,0))again()},gate||u.k!==3||u.used||hasCargo(u));
+      button(row4,'装卸…',()=>{formState.cargo=u.id;view()},gate||u.k!==3);
+      add(row4,'small',u.k===3?(hasCargo(u)?'车上有货，卸空后才能转回步兵':'装卸不花费行动'):'转运输队花费本轮行动','mergePreview');
+      // Footer: 关闭, then 出征 (gold).
      const ready=canDeploy(c,u);
      const foot=add(d,'div','','unitFoot');
      button(foot,'关闭',()=>d.close());
      const march=button(foot,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
      if(u.delegation)march.style.color='#85c7ff';
+     // 车上货物一览（同城内库存的图标样式）。
+     if(u.k===3)add(facts,'div',[['grain',u.carriedGrain||0],['cash',u.carriedCash||0],[0,u.carriedGear[0]],[1,u.carriedGear[1]],[2,u.carriedGear[2]]].map(([k,v])=>'<span>'+resourceIcon(k)+' '+Math.round(v).toLocaleString()+'</span>').join(''),'courtStats');
+     if(formState.cargo===u.id&&u.k===3)pendingCargo=cargoDialog(u);
+     function cargoDialog(u){
+      // 装卸：车上与城中之间转运粮、钱和三种兵装。每行两个固定按钮：装入（城到车）、卸下（车到城）。不花费行动。
+      const d=add(box,'dialog','','cargoDialog');
+      d.setAttribute('aria-label','装卸');
+      add(d,'h2','装卸 · '+(generals[u.id]||'无主将')+' · 运输队 '+u.hp+' 人');
+      add(d,'small','粮与每种兵装最多 '+rules.cargo+' 每人（上限 '+cargoLimit(u)+'），钱不限。卸粮不超过本城仓储。','cargoNote');
+      const msg=add(d,'small','','cargoMsg');
+      const list=add(d,'div','','cargoRows');
+      const stock=item=>Math.floor(Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash);
+      for(const [item,label] of [['grain','粮'],['cash','钱'],[0,'步装'],[1,'战马'],[2,'弓装']]){
+       const row=add(list,'div','','cargoRow');
+       add(row,'span',resourceIcon(item)+' <b>'+label+'</b>','cargoName');
+       const info=add(row,'small','','cargoInfo');
+       const amount=add(row,'input');
+       amount.type='number';amount.min=1;amount.step=1;amount.inputMode='numeric';amount.setAttribute('aria-label',label+'装卸数量');
+       const load=button(row,'装入',()=>{if(moveCargo(c,u,item,'in',amount.valueAsNumber))again();else msg.textContent='请检查数量：城中库存与车上上限。'});
+       const unload=button(row,'卸下',()=>{if(moveCargo(c,u,item,'out',amount.valueAsNumber))again();else msg.textContent='请检查数量：车上货物与城中仓储。'});
+       const update=()=>{
+        const n=amount.valueAsNumber,valid=Number.isInteger(n)&&n>=1;
+        info.textContent='车上 '+Math.round(cargoHeld(u,item)).toLocaleString()+' · 城中 '+stock(item).toLocaleString()+' · 可装 '+cargoRoom(c,u,item,'in').toLocaleString()+' · 可卸 '+cargoRoom(c,u,item,'out').toLocaleString();
+        load.disabled=!valid||n>cargoRoom(c,u,item,'in');unload.disabled=!valid||n>cargoRoom(c,u,item,'out');
+        msg.textContent=''
+       };
+       amount.oninput=update;update();
+      }
+      const foot=add(d,'div','','row');
+      button(foot,'关闭',()=>d.close());
+      d.onclose=()=>{if(formState.cargo===u.id)formState.cargo=undefined;d.remove()};
+      return d
+     }
     }
     const popUnit=g.find(u=>u.id===formState.pop);
     if(popUnit)unitPopup(popUnit);
@@ -423,7 +465,7 @@ function openCity(p,tab=0,keep=false){
      const list=add(fieldBox,'div','','pickList');
      for(const u of field)button(list,tag(u)+' · '+u.hp+' 人'+(u.used||u.moved?' · 已行动':''),()=>{formState.field=u.id;view()},false,formState.field===u.id?'on':'');
      const fu=field.find(u=>u.id===formState.field);
-     button(fieldBox,'入城',()=>{delete fu.delegation;if(!isGate(p)){c.grain+=fu.carriedGrain||0;fu.carriedGrain=0}fu.home=fu.p=p;fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
+     button(fieldBox,'入城',()=>{delete fu.delegation;if(!isGate(p)&&fu.k!==3){c.grain+=fu.carriedGrain||0;fu.carriedGrain=0}fu.home=fu.p=p;fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
     }
     // Toolbar: one compact row. 组建部队 opens a popup; the rest sets city policy and sort.
     const mode=c.training??2;
@@ -457,7 +499,7 @@ function openCity(p,tab=0,keep=false){
    if(c.s>=0&&c.gov===actingGovernor)add(body,'p',isGate(p)?'太守空缺':'代理太守 · 政治 50');
    courtOfficerTable(c,body,again,view);
   }
-  if(!box.open)box.showModal();if(courtUnitDialog&&!courtUnitDialog.open)courtUnitDialog.showModal();
+  if(!box.open)box.showModal();if(courtUnitDialog&&!courtUnitDialog.open)courtUnitDialog.showModal();if(pendingCargo?.isConnected&&!pendingCargo.open)pendingCargo.showModal();
   const mapDialog=box.querySelector('dialog.mapDialog');if(mapDialog&&!mapDialog.open)mapDialog.showModal();
   box.scrollTop=scroll;const scrollBody=box.querySelector('.courtBody');if(scrollBody)scrollBody.scrollTop=bodyTop;
 }

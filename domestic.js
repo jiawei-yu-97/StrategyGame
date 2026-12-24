@@ -131,7 +131,7 @@ function buildHouse(c,k){
 }
 const occupied=c=>c.build.reduce((a,b)=>a+b,0)+c.queue.length;
 function recruit(c,k,n,u){
- if(isGate(c.p)||!Number.isInteger(k)||k<0||k>=types.length||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||(u?u.hp:0)+n>rules.unitCap||u&&(!stationed(c).includes(u)||u.k!==k))return false;
+ if(isGate(c.p)||!Number.isInteger(k)||k<0||k>2||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||(u?u.hp:0)+n>rules.unitCap||u&&(!stationed(c).includes(u)||u.k!==k))return false;
  c.res-=n;c.gear[k]-=n;
  if(u){u.org=(u.hp*u.org+n*c.reserveOrg)/(u.hp+n);reinforce(u,n);}
  else{
@@ -171,17 +171,50 @@ function transferOfficer(c,name,dest){
 }
 function splitUnit(c,u,n){
  if(!Number.isInteger(n)||n<1||n>=u.hp||u.s!==c.s||!stationed(c).includes(u))return false;
- const part={...u,id:army.length,hp:n,max:n};part.carriedGrain=(u.carriedGrain||0)*n/u.hp;u.carriedGrain=(u.carriedGrain||0)-part.carriedGrain;delete part.delegation;
+ const part={...u,id:army.length,hp:n,max:n};part.carriedGrain=(u.carriedGrain||0)*n/u.hp;u.carriedGrain=(u.carriedGrain||0)-part.carriedGrain;part.carriedCash=(u.carriedCash||0)*n/u.hp;u.carriedCash=(u.carriedCash||0)-part.carriedCash;part.carriedGear=(u.carriedGear||[0,0,0]).map(x=>x*n/u.hp);u.carriedGear=(u.carriedGear||[0,0,0]).map((x,i)=>x-part.carriedGear[i]);delete part.delegation;
  u.hp-=n;u.max-=n;
  army.push(part);assign(part,'');
  return part
 }
 function disband(c,u){
  if(!stationed(c).includes(u))return;
- changeOffice(c,'',u);c.pop+=u.hp;c.gear[u.k]+=u.hp;u.hp=u.xp=0
+ // 运输队车上有货时不能解散，须先卸货；解散的兵员归入步装（改编时兵装不变）。
+  if(u.k===3&&hasCargo(u))return;
+  changeOffice(c,'',u);c.pop+=u.hp;c.gear[u.k===3?0:u.k]+=u.hp;u.hp=u.xp=0
 }
 function canDeploy(c,u){
  return !!generals[u.id]&&!u.used&&stationed(c).includes(u)&&moves(sortiePreview(u)).some(a=>a.enter==null)
+}
+// 改编（城中，花费本队本轮行动）：步兵转运输队，或运输队转回步兵。转回前车上须无货。兵装和兵员不变。
+function convertUnit(c,u,k){
+  if(isGate(c.p)||!stationed(c).includes(u)||u.s!==side||u.used||!(u.hp>0))return false;
+  if(k===3&&u.k===0){u.k=3;u.carriedGrain??=0;u.carriedCash??=0;u.carriedGear??=[0,0,0]}
+  else if(k===0&&u.k===3&&!hasCargo(u))u.k=0;
+  else return false;
+  u.used=true;return true
+}
+// 装卸（城中）：item 为 'grain'、'cash' 或兵装编号 0、1、2；dir 为 'in'（城到车）或 'out'（车到城）。
+const cargoHeld=(u,item)=>Number.isInteger(item)?(u.carriedGear?.[item]||0):item==='grain'?(u.carriedGrain||0):(u.carriedCash||0);
+function cargoRoom(c,u,item,dir){
+  if(isGate(c.p)||u.k!==3||u.s!==c.s||!stationed(c).includes(u))return 0;
+  const held=cargoHeld(u,item);
+  if(dir==='in'){
+    const stock=Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash;
+    const limit=item==='cash'?Infinity:cargoLimit(u)-held;
+    return Math.max(0,Math.floor(Math.min(stock,limit)))
+  }
+  // 卸粮不超过本城仓储。
+  const room=item==='grain'?Math.max(0,storage(c)-c.grain):Infinity;
+  return Math.max(0,Math.floor(Math.min(held,room)))
+}
+function moveCargo(c,u,item,dir,amount){
+  const max=cargoRoom(c,u,item,dir);
+  if(!Number.isInteger(amount)||amount<1||amount>max)return false;
+  const sign=dir==='in'?1:-1;
+  if(Number.isInteger(item)){u.carriedGear??=[0,0,0];c.gear[item]-=sign*amount;u.carriedGear[item]+=sign*amount}
+  else if(item==='grain'){c.grain-=sign*amount;u.carriedGrain=(u.carriedGrain||0)+sign*amount}
+  else{c.cash-=sign*amount;u.carriedCash=(u.carriedCash||0)+sign*amount}
+  return true
 }
 function trainUnit(c,u){
  const fraction=Math.max(0,1-(Grain.info(u).shortage||0));

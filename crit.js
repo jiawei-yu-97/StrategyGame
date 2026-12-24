@@ -5,7 +5,7 @@
 // 布局：横幅宽度 = 容器宽度（cqw 单位），高度 = 宽度 × 9/21。图与布料遮罩来自 crit-art.js（tools/art/crit_assets.py）。
 (function(){
 const COMPOUND=['诸葛','司马','夏侯','公孙','欧阳','皇甫','尉迟','上官','司徒','太史','令狐','长孙','慕容','宇文','东方','南宫','濮阳','淳于','单于','呼延','万俟','司空','闾丘','端木','申屠'];
-const KINDS=['inf','cav','arc']; // unit kind k: 0 步, 1 骑, 2 弓
+const KINDS=['inf','cav','arc','inf']; // unit kind k: 0 步, 1 骑, 2 弓, 3 运输队（暂用步兵画面）
 const BAND_AR=9/21; // band height / band width
 const IN_MS=380,HOLD_MS=870,OUT_MS=300;
 const SKIP_KEYS=['Enter',' ','Escape'];

@@ -79,7 +79,7 @@ function resolveSiege(u,a){
  if(u.hp>0&&u.home==null&&exits.get(c.p)?.includes(u.p)){
   u.previousCell=u.p;u.p=u.home=c.p;
   if(c.training!=null)u.train=c.training;
-  if(!isGate(c.p)){c.grain=(c.grain||0)+(u.carriedGrain||0);u.carriedGrain=0}
+  if(!isGate(c.p)&&u.k!==3){c.grain=(c.grain||0)+(u.carriedGrain||0);u.carriedGrain=0}
  }
  releaseCommander(u)
 }

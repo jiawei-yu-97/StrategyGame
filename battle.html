@@ -329,6 +329,16 @@ body.immersive header{display:none}
 /* 将旗字（2026-12-24 Charlie 选定方案 5+4）：字色取势力色 80% 与褪色墨 #7a5a40 混合，透明度 0.8，字内透出旗面照片的明暗，墨边轻微晕染。 */
 .critName{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:MapBrush,serif;line-height:1;pointer-events:none;white-space:nowrap;color:transparent;background-image:linear-gradient(color-mix(in srgb,var(--dye) 80%,#7a5a40),color-mix(in srgb,var(--dye) 80%,#7a5a40)),var(--img);background-repeat:repeat,no-repeat;background-size:100cqw 42.857cqw,100cqw 42.857cqw;background-position:0 0,var(--bx) var(--by);background-blend-mode:multiply;-webkit-background-clip:text;background-clip:text;opacity:.85;filter:url(#critBleed)}
 @media (prefers-reduced-motion: reduce){.critBand{transform:translateY(-50%)}}
+/* 装卸对话框：每种货物一行，名称、库存说明、数量框、装入、卸下；窄屏时说明换行，不横向滚动。 */
+.cargoDialog{width:min(92vw,430px)}
+.cargoRows{display:grid;gap:8px;margin:10px 0}
+.cargoRow{display:grid;grid-template-columns:minmax(0,4.4em) minmax(0,1fr) 5.2em auto auto;gap:6px 8px;align-items:center}
+.cargoRow .cargoName{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.cargoRow .cargoInfo{min-width:0;overflow-wrap:anywhere;color:#e2c182}
+.cargoRow input{width:100%;min-width:0}
+.cargoNote,.cargoMsg{display:block;color:#cdb98f;overflow-wrap:anywhere}
+.cargoRule{margin:8px 0 0;font-size:14px;color:#e2c182;overflow-wrap:anywhere}
+@media(max-width:520px){.cargoRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cargoRow .cargoInfo{grid-column:1/-1}}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
@@ -339,7 +349,7 @@ body.immersive header{display:none}
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas>
 <div id="unit" hidden><button id="grip" class="ugrip" aria-label="收起或展开部队卡片" aria-expanded="true"></button><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="urank"><span class="lv" id="lv"></span><button id="detailBtn" class="udetail" aria-label="部队详细" aria-haspopup="dialog" aria-expanded="false" title="部队详细">详</button></span><span id="slimHp"></span></div><div id="headStats" class="ustats"></div><button id="slimGo" aria-label="确认行动">确认</button><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
-<dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div></div></dialog>
+<dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div><p id="cargoRule" class="cargoRule" hidden></p></div></dialog>
 </div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
@@ -357,11 +367,11 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui14"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui18"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit5"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui9"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui19"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui10"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
-<script src="grain.js?v=ui4"></script><script src="ai-tactics.js?v=ui3"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui3"></script>
-<script src="domestic.js?v=ui13"></script><script src="siege.js?v=ui14"></script>
-<script src="game-ui.js?v=ui16"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui15"></script>
+<script src="grain.js?v=ui5"></script><script src="ai-tactics.js?v=ui3"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui3"></script>
+<script src="domestic.js?v=ui14"></script><script src="siege.js?v=ui15"></script>
+<script src="game-ui.js?v=ui17"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui16"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -589,7 +599,7 @@ async function animateAction(u,a){
  <path stroke="#702f1b" d="M-26 0H-11M-11 -1H-7"/>`;
  const cavalry=`<ellipse cy="19" rx="25" ry="5" fill="#291c1266"/>
  <image transform="scale(${dx<0?-1:1} 1)" href="${fieldSpriteHref('shu1',colors[u.s])}" x="-29" y="-35" width="58" height="60"/>`;
- $('overlays').insertAdjacentHTML('beforeend','<g pointer-events="none">'+[blade,cavalry,arrow][k]+'</g>');
+ $('overlays').insertAdjacentHTML('beforeend','<g pointer-events="none">'+[blade,cavalry,arrow,blade][k]+'</g>');
  const icon=$('overlays').lastElementChild;
  const arc=k===2?Math.min(32,Math.hypot(dx,dy)*.24):0;
  const frames=Array.from({length:25},(_,i)=>{
@@ -599,7 +609,7 @@ async function animateAction(u,a){
   const angle=k===1?0:tangent+(dx<0&&tangent<0?360:0)+(k===0?110*(t-.8):0);
   return {transform:'translate('+(x(u.p)+dx*p)+'px,'+(y(u.p)+dy*p-lift)+'px) rotate('+angle+'deg)',opacity:Math.min(1,t*8)}
  });
- await fx(icon,frames,[355,450,390][k]);icon.remove();
+ await fx(icon,frames,[355,450,390,355][k]);icon.remove();
  const flash=fx(victim,[{opacity:1},{opacity:.25},{opacity:1}],280);
  const nums=[[a.to,a.damage],[u.p,a.counter]].filter(pair=>pair[1]).map(([p,n])=>{
   $('overlays').insertAdjacentHTML('beforeend',textAt(x(p),y(p)-8,'−'+n,22,'#ffe481'));
@@ -793,6 +803,7 @@ function scene(legal){
   }
   if(viewer&&(view===3||view===4)&&dist(i,viewer.p)<=reach(viewer,view===3?'t':'poli'))layer+=tileShape('#298b9077','#97ffdf',2);
   if(a?.label)layer+=tileShape('none','#ffe43b',3,.97);
+   else if(a?.kind===10)layer+=tileShape('none','#e2c182',3,.97);
   else if(a?.path){
    // 虚线内收，避免相邻格的短划互相填满。
    layer+=tileShape('none',a.kind?'#ffab37':'#15efca',2.8,a.kind ? .94 : 1,a.kind?'6 3':'none')
@@ -846,7 +857,7 @@ function scene(legal){
 function actions(){
  if(!selected||selected.s!==player||busy)return [];
  const attack=mode===0||mode===7?2:mode;
- return options(selected).filter(a=>a.path||a.label&&a.kind===attack)
+ return options(selected).filter(a=>a.path||(a.label||a.kind===10)&&a.kind===attack)
 }
 let deployment=null;
 function beginDeployment(c,u){
@@ -904,7 +915,7 @@ function tap(i){
  const a=actions().find(a=>a.to===i),u=at(i);
  if(a&&proposal?.to===i&&proposal.kind===a.kind){$('go').click();return}
  if(!a&&u===selected&&showCard){clearSelection();return}
- if(a){proposal=a;mode=a.enter!=null?9:a.label?a.kind:0}
+ if(a){proposal=a;mode=a.enter!=null?9:a.label||a.kind===10?a.kind:0}
  else if(!u&&offerDelegation(i))return;
  else if(deployment)return cancelDeployment();
  else if(u)choose(u.id);
@@ -1107,6 +1118,7 @@ function terrainInfo(i,k){
 // 部队卡的横条（兵力、组织度、经验）和朱印数字（攻防力移射控）。
 const uRow=(label,v,max,color)=>`<div class="urow"><small>${label}</small><span class="ubar"><i style="width:${max>0?Math.max(0,Math.min(100,v/max*100)):0}%;background:${color}"></i></span></div>`;
 const uChip=(seal,label,v)=>`<span class="uchip">${chopSeal(seal,label)}<b>${v}</b></span>`;
+const cargoChips=u=>[uChip('粮','载粮',Math.round(u.carriedGrain||0)),uChip('钱','载钱',Math.round(u.carriedCash||0)),uChip('甲','步装',Math.round(u.carriedGear?.[0]||0)),uChip('马','战马',Math.round(u.carriedGear?.[1]||0)),uChip('弓','弓装',Math.round(u.carriedGear?.[2]||0))].join('');
 function paint(){
  rationPreview=[Grain.forecast(0),Grain.forecast(1)];
  const u=selected,f=area[focusCell];
@@ -1161,16 +1173,17 @@ function paint(){
 
 
  $('lv').innerHTML='<i>Lv</i>'+st.l;
- const seals=[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
+ const seals=(info.k===3?cargoChips(info):'')+[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
  $('more').innerHTML=seals;
  $('headStats').innerHTML=seals;
- $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');
+ $('cargoRule').hidden=info.k!==3;$('cargoRule').textContent=info.k===3?'车上粮与每种兵装最多每人 '+rules.cargo+'（本队 '+cargoLimit(info)+'），钱不限。粮与兵装只能在城中装卸；补给可给相邻友军，粮不超过其载粮上限。':'';
+  $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');
  card.style.setProperty('--fc',colors[info.s]);
  card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
  $('detail').style.setProperty('--fc',colors[info.s]);
  $('detail').style.setProperty('--fd',card.style.getPropertyValue('--fd'));
  $('face').style.borderColor=colors[info.s];
- $('who').innerHTML='<b class="whoName">'+(generals[info.id]||'无主将')+(info.delegation?' <span style="color:#56aaff">委</span>':'')+'</b><small class="whoSub">'+types[info.k]+'兵 · '+names[info.s]+'</small>';
+ $('who').innerHTML='<b class="whoName">'+(generals[info.id]||'无主将')+(info.delegation?' <span style="color:#56aaff">委</span>':'')+'</b><small class="whoSub">'+kindName(info.k)+' · '+names[info.s]+'</small>';
  $('who').style.color=typeof Factions!=='undefined'?Factions.ink(names[info.s]):'#fff4e0';
  $('slimHp').textContent='兵力 '+info.hp+'/'+rules.unitCap;
  $('stats').innerHTML=uRow('兵力 '+info.hp+'/'+rules.unitCap,info.hp,rules.unitCap,'#d9ae56')+uRow('组织度 '+Number(info.org.toFixed(2))+'/'+info.cap,info.org,info.cap,'#50d986');
@@ -1178,10 +1191,12 @@ function paint(){
  const choices=options(u);
  $('unit').scrollTop=0;
  const skills=tactics[u.k];
- const target=proposal?.label?proposal.to:null;
+ const target=proposal?.label||proposal?.kind===10?proposal.to:null;
  const hits=[2,4,5],menu=mode===7||hits.includes(mode);
  const available=id=>choices.some(a=>a.kind===id);
- const ids=deployment?[]:u.moved?[7,6]:[7,3,8,6];
+ // 运输队没有战法：普攻直接列出，补给为固定按钮。
+  const transport=u.k===3;
+  const ids=deployment?[]:transport?(u.moved?[2,10,6]:[2,10,3,8,6]):u.moved?[7,6]:[7,3,8,6];
  const returning=choices.find(a=>a.enter!=null);
  if(returning)ids.push(9);
  const active=u.s===player&&!u.used;
@@ -1190,6 +1205,7 @@ function paint(){
   mode=m;proposal=null;focusCell=u.p;showCard=true;
   if(m===9){proposal=returning;focusCell=returning.to}
   if(m===3||m===6||m===8)proposal=choices.find(a=>a.kind===m);
+   if(m===10){const targets=choices.filter(a=>a.kind===10);proposal=targets.find(a=>a.to===target)||(targets.length===1?targets[0]:null);if(proposal)focusCell=proposal.to}
   if(hits.includes(m)){
    const targets=choices.filter(a=>a.kind===m);
    proposal=targets.find(a=>a.to===target)||(targets.length===1?targets[0]:null);
@@ -1197,19 +1213,19 @@ function paint(){
   }
   paint();avoidCover(keyCell())
  }
- group('modes',active?ids.map(id=>({7:'战法',6:'收兵',3:'休整',8:'训练',9:'回城'})[id]):[],ids.indexOf(menu?7:mode),i=>selectMode(ids[i]));
+ group('modes',active?ids.map(id=>({7:'战法',6:'收兵',3:'休整',8:'训练',9:'回城',2:'普攻',10:'补给'})[id]):[],ids.indexOf(transport?mode:menu?7:mode),i=>selectMode(ids[i]));
  for(const [i,b] of [...$('modes').children].entries()){
   const id=ids[i];
   b.disabled=b.disabled||(id!==7&&id!==9&&!available(id))||(id===7&&!hits.some(available))
  }
- group('skills',active&&menu?['普攻',...skills]:[],hits.indexOf(mode),i=>selectMode(hits[i]));
+ group('skills',active&&menu&&!transport?['普攻',...skills]:[],hits.indexOf(mode),i=>selectMode(hits[i]));
  for(const [i,b] of [...$('skills').children].entries())b.disabled=b.disabled||!available(hits[i]);
  for(const [el,list] of [['modes',ids],['skills',hits]])for(const [i,b] of [...$(el).children].entries())b.classList.toggle('armed',!!proposal&&list[i]===mode&&list[i]!==7);
  const effect=mode===2?'常规伤害 · 消耗 10':mode===4?'兵力伤害 ×1.3 · 消耗 20':mode===5?'兵力伤害 ×0.8，强化组织打击 · 消耗 15':'';
- $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),true):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?'移动完成 · 选择战法或收兵':''].filter(Boolean).join('\n');
+ $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),true):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?(transport?'移动完成 · 选择普攻、补给或收兵':'移动完成 · 选择战法或收兵'):''].filter(Boolean).join('\n');
  if(proposal&&active)$('plan').insertAdjacentHTML('afterbegin','<span class="again">再点击一次确定</span>');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));
- $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点一次确定，双击可直接执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?'选择战法或收兵':u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
+ $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点一次确定，双击可直接执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?(transport?'选择普攻、补给或收兵':'选择战法或收兵'):u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
  if(proposal)requestAnimationFrame(()=>{if(proposal)card.scrollTop=card.scrollHeight});
  if(active&&u.delegation&&!proposal&&!deployment){
   const cancel=document.createElement('button');
@@ -1217,7 +1233,7 @@ function paint(){
   cancel.onclick=()=>{delete u.delegation;paint()};
   $('plan').append(cancel)
  }
- $('go').textContent=proposal?.label?'确认'+proposal.label:proposal?.kind===6?'不攻击，结束本队行动':'确认行动';
+ $('go').textContent=proposal?.kind===10?'确认补给':proposal?.label?'确认'+proposal.label:proposal?.kind===6?'不攻击，结束本队行动':'确认行动';
 
 
 }

@@ -1,0 +1,144 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+// 运输队（k=3）：数值、改编、装卸上限、车上货物、补给、合并与拆分、解散、粮草不自动领取、与 AI 交战。
+const code=['officers','battle','domestic','policy','siege','grain','ai-tactics','ai-economy','ai-plan'].map(f=>f==='battle'?require('./battle_source.cjs')():fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+for(const search of ['','?scenario=qishan','?scenario=qishan&full']){
+ new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search});
+}
+console.log('Transport: stats, conversion, cargo limits, handover, grain, AI passed');
+function test(){
+ const d=campaign?2:1;
+ init(0,d);
+ const cities=()=>[...towns.values()].filter(c=>c.s===0&&!isGate(c.p));
+ const city=cities()[0];
+ const place=(u,p,k)=>Object.assign(u,{home:null,p,k,org:100,cap:100,used:false,moved:false});
+ // 1. 数值：攻防为步兵一半，移动与地形同步兵，对所有地形攻击为 1，无克制。
+ assert.equal(rules.attack[3],.5);assert.equal(rules.defense[3],.56);assert.equal(rules.move[3],10);assert.equal(rules.march[3],2);assert.equal(rules.range[3],1);
+ for(const [name,[move,def,atk]] of Object.entries(rules.terrain)){
+  assert.equal(move[3],move[0],name+' move');assert.equal(atk[3],1,name+' attack');
+ }
+ assert(rules.match[3].every(x=>x===1)&&rules.match.every(row=>row[3]===1),'match row and column are 1');
+ assert.deepEqual(tactics[3],[]);
+ const base=army[0],foot=Object.assign({...base},{k:0,hp:1000,org:100,cap:100}),cart={...foot,k:3};
+ const sf=stats(foot),sc=stats(cart);
+ assert(Math.abs(sc.atk-sf.atk*.5)<1e-12,'attack is 50% of 步兵');
+ assert(Math.abs(sc.def-sf.def*.5)<1e-12,'defence is 50% of 步兵');
+ assert.equal(critChance(cart),critChance(foot),'crit chance as for any unit');
+ // 2. 改编：城中步兵与运输队互转，花费本轮行动，兵装不变。
+ const u=army.find(v=>v.s===0);
+ Object.assign(u,{home:city.p,p:city.p,hp:500,k:0,used:false,carriedGrain:0});
+ const gear=[...city.gear];
+ assert(convertUnit(city,u,3));assert.equal(u.k,3);assert.equal(u.used,true);
+ assert.deepEqual(city.gear,gear,'conversion changes no gear');
+ assert(!convertUnit(city,u,0),'no second conversion in the same turn');
+ u.used=false;u.carriedGrain=10;assert(!convertUnit(city,u,0),'cargo must be unloaded before converting back');
+ u.carriedGrain=0;assert(convertUnit(city,u,0));assert.equal(u.k,0);
+ const enemyUnit=army.find(v=>v.s===1);
+ assert(!convertUnit(city,enemyUnit,3),'only the side that owns the city may convert');
+ // 3. 装卸上限：城中库存与每人上限；钱不限；卸粮不超过仓储。
+ Object.assign(u,{k:3,hp:50,used:false,carriedGrain:0,carriedCash:0,carriedGear:[0,0,0]});
+ Object.assign(city,{grain:1000,cash:500,gear:[300,200,400],pop:100,build:[0,0,0,0,0,0]});
+ assert.equal(cargoRoom(city,u,'grain','in'),1000);
+ assert(!moveCargo(city,u,'grain','in',1001),'cannot load more than city stock');
+ assert(moveCargo(city,u,'grain','in',1000));assert.equal(city.grain,0);assert.equal(u.carriedGrain,1000);
+ city.grain=10000;assert.equal(cargoRoom(city,u,'grain','in'),4000,'limit is 100 per soldier');
+ assert(!moveCargo(city,u,'grain','in',4001));assert(moveCargo(city,u,'grain','in',4000));assert.equal(u.carriedGrain,5000);
+ assert(!moveCargo(city,u,'grain','in',1));
+ assert(moveCargo(city,u,0,'in',300));assert.deepEqual(u.carriedGear,[300,0,0]);assert.equal(city.gear[0],0);
+ city.gear[1]=6000;assert.equal(cargoRoom(city,u,1,'in'),5000,'each gear type has its own 100 per soldier limit');
+ assert(!moveCargo(city,u,1,'in',5001));
+ city.cash=1e6;assert(moveCargo(city,u,'cash','in',1000000),'cash is unlimited');assert.equal(u.carriedCash,1e6);
+ // 卸粮：不超过本城仓储（pop 100 × capacity 5 = 500）；卸兵装不设上限。
+ city.grain=0;
+ assert.equal(cargoRoom(city,u,'grain','out'),500);
+ assert(!moveCargo(city,u,'grain','out',501));assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,500);
+ assert.equal(cargoRoom(city,u,'grain','out'),0);
+ assert(moveCargo(city,u,0,'out',300));assert.equal(city.gear[0],300);assert.deepEqual(u.carriedGear,[0,0,0]);
+ // 4. 车上货物：兵员减少时保留；被消灭后清空。
+ Object.assign(u,{hp:50,carriedGrain:800,carriedCash:40,carriedGear:[10,20,30]});
+ u.hp=5;refresh();assert.equal(u.carriedGrain,800,'cargo stays when soldiers die');assert.deepEqual(u.carriedGear,[10,20,30]);
+ u.hp=0;refresh();assert.equal(u.carriedGrain,0,'destroyed transport loses cargo');assert.equal(u.carriedCash,0);assert.deepEqual(u.carriedGear,[0,0,0]);
+ // 5. 拆分与合并：货物按人数比例分给拆出部队，合并时相加。
+ init(0,d);
+ const t1=army.find(v=>v.s===0),t2=army.find(v=>v.s===0&&v!==t1);
+ const c2=cities()[0];
+ Object.assign(t1,{home:c2.p,p:c2.p,k:3,hp:100,used:false,carriedGrain:1000,carriedCash:200,carriedGear:[100,0,0]});
+ const part=splitUnit(c2,t1,40);
+ assert(part);assert.equal(part.carriedGrain,400);assert.equal(t1.carriedGrain,600);
+ assert.equal(part.carriedCash,80);assert.equal(t1.carriedCash,120);
+ assert.deepEqual(part.carriedGear,[40,0,0]);assert.deepEqual(t1.carriedGear,[60,0,0]);
+ assert.notEqual(part.carriedGear,t1.carriedGear,'split must not share cargo arrays');
+ Object.assign(t2,{home:c2.p,p:c2.p,k:3,hp:20,used:false,carriedGrain:50,carriedCash:5,carriedGear:[1,2,3]});
+ assert(combine(c2,t1,t2));assert.equal(t1.carriedGrain,650);assert.equal(t1.carriedCash,125);assert.deepEqual(t1.carriedGear,[61,2,3]);
+ assert.equal(t2.hp,0);assert.equal(t2.carriedGrain,0);
+ // 6. 解散：车上有货时不能解散；卸空后兵员归入步装。
+ const stock=c2.gear[0],hp=t1.hp;
+ disband(c2,t1);assert(t1.hp>0,'cannot disband a loaded transport');
+ t1.carriedGrain=0;t1.carriedCash=0;t1.carriedGear=[0,0,0];
+ disband(c2,t1);assert.equal(t1.hp,0);assert.equal(c2.gear[0],stock+hp,'soldiers return to 步装');
+ // 7. 募兵不接受运输队。
+ assert.equal(recruit(c2,3,10),false);
+ // 8. 补给：相邻友军，给出的粮不超过对方载粮上限（步兵 hp×1×1×3，运输队 hp×100）。
+ init(0,d);
+ const carrier=army.find(v=>v.s===0),helper=army.find(v=>v.s===0&&v!==carrier),foe=army.find(v=>v.s===1);
+ const p=cells.find(i=>pass(i)&&!cityCells.has(i)&&near[i].length>=3&&!at(i)&&near[i].every(j=>!at(j)&&!cityCells.has(j)));
+ assert(p!=null,'a free interior cell exists');
+ place(carrier,p,3);carrier.hp=100;carrier.carriedGrain=500;
+ place(helper,near[p][0],0);helper.hp=10;helper.carriedGrain=0;
+ place(foe,near[p][1],0);foe.hp=3000;
+ refresh();
+ const acts=options(carrier);
+ const give=acts.filter(a=>a.kind===10);
+ assert.equal(give.length,1);assert.equal(give[0].to,helper.p);
+ assert.equal(Grain.carryLimit(helper),30);assert.equal(handoverAmount(carrier,helper),30);
+ assert(describe(carrier,give[0]).includes('补给'));
+ act(carrier,give[0]);assert.equal(helper.carriedGrain,30);assert.equal(carrier.carriedGrain,470);assert.equal(carrier.used,true);
+ assert.equal(options(carrier).length,0,'handover uses the action');
+ // 运输队接收：上限 100 × hp。
+ place(carrier,p,3);carrier.used=false;carrier.carriedGrain=470;
+ place(helper,near[p][0],3);helper.hp=10;helper.carriedGrain=0;refresh();
+ assert.equal(handoverAmount(carrier,helper),470);
+ helper.carriedGrain=995;assert.equal(handoverAmount(carrier,helper),5,'recipient limit is 100 per soldier');
+ helper.carriedGrain=1000;assert.equal(handoverAmount(carrier,helper),0);
+ // 敌军不能接受补给；满载不能接受。
+ place(helper,near[p][0],0);helper.hp=10;helper.carriedGrain=0;helper.s=1;refresh();
+ assert(!options(carrier).some(a=>a.kind===10),'no handover to the enemy');
+ helper.s=0;helper.carriedGrain=30;refresh();
+ assert(!options(carrier).some(a=>a.kind===10),'full recipient refuses');
+ // 运输队只有普攻，没有战法。
+ helper.carriedGrain=0;refresh();
+ const fights=options(carrier).filter(a=>a.label);
+ assert(fights.length>0&&fights.every(a=>a.kind===2),'transport fights only with 普攻');
+ assert(!options(carrier).some(a=>[4,5].includes(a.kind)));
+ assert.equal(duel(carrier,foe,2).label,'普攻');
+ assert(canCrit({...duel(carrier,foe,2)}),'transport 普攻 can crit');
+ // 10. 粮草：运输队不从城市领取行粮，步兵可以。
+ const city3=cities()[0],cart2=army.find(v=>v.s===0),foot2=army.find(v=>v.s===0&&v!==cart2);
+ const perimeterFree=perimeter(city3.p).filter(i=>!at(i)&&!cityCells.has(i));
+ assert(perimeterFree.length>=2,'two free cells around the city');
+ place(cart2,perimeterFree[0],3);cart2.hp=10;cart2.carriedGrain=0;
+ place(foot2,perimeterFree[1],0);foot2.hp=10;foot2.carriedGrain=0;
+ for(const c of cities())c.grain=5000;
+ refresh();
+ const f=Grain.forecast(0);
+ assert(f.units.get(foot2.id)?.carriedSources?.length>0,'infantry draws field rations');
+ assert(!f.units.get(cart2.id)?.carriedSources,'transport draws no field rations');
+ // 11. AI 与运输队交战：AI 不会崩溃，且能攻击运输队。
+ init(0,d);
+ const c4=cities()[0],cartAI=army.find(v=>v.s===0),foeAI=army.find(v=>v.s===1);
+ const q=cells.find(i=>pass(i)&&!cityCells.has(i)&&near[i].length>=2&&!at(i)&&near[i].every(j=>!at(j)&&!cityCells.has(j)));
+ place(cartAI,q,3);cartAI.hp=40;cartAI.carriedGrain=200;
+ place(foeAI,near[q][0],0);foeAI.hp=8000;
+ for(const v of army)if(v!==cartAI&&v!==foeAI&&v.s===1&&v.hp)v.hp=0;
+ refresh();begin(1);
+ AIPlan.init(d,1);AIPlan.begin(1);
+ let steps=0;
+ for(let i=0;i<8;i++){
+  const s=AIPlan.next(1);if(!s)break;
+  const a=legalAction(s.u,s.a);assert(a,'AI action is legal');
+  act(s.u,a);AIPlan.after(s.u,a);steps++;
+ }
+ assert(steps>0,'AI took steps');
+ assert(cartAI.hp>=0);
+ console.log('transport checks ok');
+}

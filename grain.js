@@ -5,6 +5,8 @@ const Grain=(()=>{
  const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:5,granary:.25,initial:2.5,price:50,buyLimit:.5};
  // 骑兵耗粮加倍（驻军与野战）。
  const rations=u=>u.k===1?2:1;
+  // 载粮上限（粮草的携带量）。野战军为三日口粮；运输队（k=3）为每人 rules.cargo，装在车上，不从城市领行粮。
+  const carryLimit=u=>u.k===3?u.hp*rules.cargo:u.hp*config.field*rations(u)*3;
  const cap=c=>Math.max(0,c.pop*config.capacity*(1+(c.build?.[4]||0)*config.granary));
  const besieged=c=>!isGate(c.p)&&army.some(u=>u.hp>0&&u.s!==c.s&&u.home==null&&perimeter(c.p).includes(u.p));
  function distances(c,s){
@@ -84,8 +86,8 @@ const Grain=(()=>{
   }
   // 所有部队吃过当轮口粮后，野战军才能领取行粮。
   for(const d of demands){
-   if(!d.unit||d.unit.home!=null)continue;
-   const info=units.get(d.id),limit=d.unit.hp*config.field*rations(d.unit)*3;
+   if(!d.unit||d.unit.home!=null||d.unit.k===3)continue;
+   const info=units.get(d.id),limit=carryLimit(d.unit);
    for(const r of d.candidates){
     const amount=Math.min(r.remaining,Math.max(0,limit-info.carriedAfter));
     r.remaining-=amount;r.fieldSupplied+=amount;info.carriedAfter+=amount;
@@ -124,5 +126,5 @@ const Grain=(()=>{
  const info=u=>u.grainInfo||{demand:0,supplied:0,sources:[],shortage:0};
  const fed=u=>info(u).shortage<=1e-9;
  const preview=u=>forecast(u.s).units.get(u.id)||{demand:0,supplied:0,sources:[],shortage:0,reachable:false};
- return {config,cap,init,settle,forecast,buy,fed,info,preview,besieged}
+ return {config,cap,init,settle,forecast,buy,fed,info,preview,besieged,carryLimit}
 })();

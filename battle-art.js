@@ -117,10 +117,12 @@ function fieldSpriteHref(name,colour){
  return src;
 }
 function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null){
+  // 运输队（k=3）沿用步兵画面，左下角加「辎」章。
+  const art=k===3?0:k;
   const dot=c;   // faction colour (Factions.color of the side name)
   const formationArt=v===3
-   ? `<image href="${fieldSpriteHref('shu'+k,c)}" x="-38" y="-12" width="64" height="47" preserveAspectRatio="none"/>`
-   : '<g transform="translate(-9 12) scale(.95)">'+soldiers(k,c,v)+'</g>';
+   ? `<image href="${fieldSpriteHref('shu'+art,c)}" x="-38" y="-12" width="64" height="47" preserveAspectRatio="none"/>`
+   : '<g transform="translate(-9 12) scale(.95)">'+soldiers(art,c,v)+'</g>';
   // 左侧肖像 20x25（3:4 图顶部对齐），右侧文字：兵种圆点与名字、兵力 · Lv、组织度细条。
   const nameX=6, nameEnd=nameX+[...name].length*11;   // 名字 11px，按字数估算字宽
   const selectedUnit=typeof selected!=='undefined'&&unit&&selected&&unit.id===selected.id;
@@ -131,11 +133,12 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
   return `<g text-anchor="middle" font-weight="bold">
    ${formationArt}
    ${unit?.delegation?textAt(-23,21,'委',11,'#56aaff'):''}
+    ${k===3?'<g class="cartBadge"><rect x="-37" y="-6" width="12" height="11" rx="2" fill="#b8914f" stroke="#1d130c" stroke-width=".8"/><text x="-31" y="2.5" font-size="9" font-weight="bold" fill="#1d100c" text-anchor="middle">辎</text></g>':''}
    <g class="plaque">
     ${selectedUnit?'<rect x="-33" y="-47" width="68" height="38" rx="4" fill="none" stroke="#ffdf86" stroke-width="1.6"/>':''}
     ${portraitImg}
     <circle cx="-4" cy="-37" r="5.5" fill="${dot}" stroke="#1d130c" stroke-width=".9"/>
-    <text x="-4" y="-34" font-size="7.5" fill="#fff" text-anchor="middle">${['步','骑','弓'][k]}</text>
+    <text x="-4" y="-34" font-size="7.5" fill="#fff" text-anchor="middle">${k===3?'辎':['步','骑','弓'][k]}</text>
     ${textAt(nameX,-34,name,11).replace('<text ','<text style="text-anchor:start" ')}
     ${textAt(-8,-21,hp+' · Lv'+lv,10,'#fff2cb').replace('<text ','<text style="text-anchor:start" ')}
     ${bar}
