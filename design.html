@@ -907,15 +907,9 @@ function domestic(){
  ['build','建设与生产','太守政治影响内政效率；施工受容量限制，粮仓提高储粮上限。装备与战马生产受产能、预算和资金限制。','完工建筑从下回合参与经济结算。'],
  ['army','部队整编','每支部队最多 20000 人，组建、补员与合并都不能超过。训练方针按城设置：本城驻军、新组建部队和入城部队都按本城方针，单队仍可另设。补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
  ['defense','城关防御','驻军和预备役共同参加城防。关隘初始守军编为步兵部队，可直接出关或整编。','战斗版保留驻军管理，关闭政策、营建、征兵和装备生产。']
- ])+'<div class="notes"><article id="ledger" tabindex="-1" style="grid-column:1/-1"><h3>粮草试算</h3><div class="row">'+
- pick('城防 ','blockade',['正常','封锁'])+pick('野战军 ','fieldCount',['0','25,000','50,000','75,000'],2)+'</div><p>平民 120,000 · 驻军及预备役 10,000 · 初始库存 300,000 / 600,000</p><div id="grainResult" aria-live="polite"></div></article><article id="calculator" tabindex="-1" style="grid-column:1/-1"><h3>粮草收入计算器</h3><p>每轮为一日，结算一次。输入城内外的部队人数，算出当日产出、消耗、结余和粮仓上限。常数取自 <code>grainConfig</code>。</p><div class="calcGrid">'+
+ ])+'<div class="notes"><article id="calculator" tabindex="-1" style="grid-column:1/-1"><h3>粮草收入计算器</h3><p>每轮为一日，结算一次。输入城内外的部队人数，算出当日产出、消耗、结余和粮仓上限。常数取自 <code>grainConfig</code>。</p><div class="calcGrid">'+
  [['cPop','人口',120000],['cRes','预备役',10000],['cIn','城内步、弓、运输',0],['cInCav','城内骑',0],['cOut','城外步、弓、运输',0],['cOutCav','城外骑',0],['cGranary','粮仓等级',0],['cGrain','当前粮草',300000]].map(([id,label,v])=>'<label class="calcField"><span>'+label+'</span><input id="'+id+'" type="number" min="0" step="1" inputmode="numeric" value="'+v+'"></label>').join('')+
  '<label class="calcField calcCheck"><input id="cSiege" type="checkbox"><span>被围（停产）</span></label></div><div id="calcResult" aria-live="polite"></div></article></div>';
- function estimate(){
-  const prod=idx('blockade')?0:240000,field=idx('fieldCount')*50000,net=prod-70000-field;
-  $('#grainResult').innerHTML=table([['产粮','本地消耗','野战消耗','净变化','结余'],[prod,70000,field,net,300000+net].map(v=>v.toLocaleString())])
- }
- $('#blockade').onchange=$('#fieldCount').onchange=estimate;estimate();
  // 粮草收入计算器：每项与 grain.js 的 forecast 同式。被围时产出为 0。
  function calc(){
   const g=grainConfig,n=id=>Math.max(0,+$('#'+id).value||0),pop=n('cPop'),res=n('cRes'),inf=n('cIn'),infCav=n('cInCav'),out=n('cOut'),outCav=n('cOutCav'),level=n('cGranary'),stock=n('cGrain'),siege=$('#cSiege').checked;
