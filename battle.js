@@ -448,6 +448,7 @@ const isNormalAttack=a=>a.kind===2&&!!a.label&&a.path==null&&a.enter==null&&a.si
 // 几率随武力非线性上升；武力超过 span 后仍受 cap 限制。无武将时为 base。
 function critChance(u){
   const {base,top,from,span,power,cap}=rules.crit;
+  if(rules.crit.force!=null)return rules.crit.force;
   if(generals[u.id]==null)return base;
   const x=(u.w-from)/span;
   return Math.min(cap,base+top*Math.max(0,x)**power)
