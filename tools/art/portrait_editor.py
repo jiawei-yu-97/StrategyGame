@@ -152,9 +152,11 @@ def list_officers():
             "mode": entry["mode"],
             "pick": k,
             "portrait": portrait_url(name),
+            "full": full_url(name),
             "prompt": edits.get(name, orig),
             "originalPrompt": orig,
             "edited": name in edits,
+            "job": pending_job(name),
         })
     return out
 
@@ -202,56 +204,106 @@ def fake_candidate(name):
     return MANIFEST[name]["files"][1]
 
 
-def set_job(job, **kw):
+def log_entry(text):
+    return {"time": datetime.datetime.now().strftime("%H:%M:%S"), "text": text}
+
+
+def save_jobs_locked():
+    """Write every job (no image bytes, only file paths) to <work>/jobs.json. The caller holds LOCK."""
+    os.makedirs(CFG["work"], exist_ok=True)
+    path = os.path.join(CFG["work"], "jobs.json")
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(JOBS, f, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
+
+
+def load_jobs():
+    """Load jobs.json at startup. A job that was running when the server stopped is failed."""
+    path = os.path.join(CFG["work"], "jobs.json")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    with LOCK:
+        for jid, job in data.items():
+            job.setdefault("log", [])
+            if job["state"] == "running":
+                job.update(state="failed", step="失败", error="服务器重启，处理中断", finished=time.time())
+                job["log"].append(log_entry("服务器重启，处理中断"))
+            JOBS[jid] = job
+        save_jobs_locked()
+
+
+def set_job(job, log=None, **kw):
+    """Update a job, add an optional log line, and persist it."""
     with LOCK:
         job.update(kw)
+        if log:
+            job["log"].append(log_entry(log))
+        save_jobs_locked()
+
+
+def finish(job, state, **kw):
+    """Mark the job done or failed. The log gets the elapsed time, or the error text."""
+    if state == "done":
+        log = f"完成，用时 {round(time.time() - job['started'])} 秒"
+        step = "完成"
+    else:
+        log = kw["error"]
+        step = "失败"
+    set_job(job, state=state, step=step, finished=time.time(), log=log, **kw)
 
 
 def run_still(job, still_path):
     name, ts = job["name"], job["ts"]
     try:
-        set_job(job, step="第 1/2 步：重绘")
+        set_job(job, step="第 1/2 步：重绘（保留脸部）", log="第 1/2 步：重绘（保留脸部）开始")
         if FAKE:
             time.sleep(2)
             c_out = fake_candidate(name)
         else:
             c_out = gen_image(f"portrait-edit-c-{name}-{ts}", pc.C, ref=still_path)
         if not c_out:
-            return set_job(job, state="failed", error="第 1 步失败：gen.py 没有返回图片")
-        set_job(job, step="第 2/2 步：三国志11 画风")
+            return finish(job, "failed", error="第 1 步失败：gen.py 没有返回图片")
+        set_job(job, intermediate=c_out, log="第 1/2 步完成")
+        set_job(job, step="第 2/2 步：三国志11 画风", log="第 2/2 步：三国志11 画风 开始")
         if FAKE:
             time.sleep(2)
             f_out = fake_candidate(name)
         else:
             f_out = gen_image(f"portrait-edit-free-{name}-{ts}", pc.FREE, ref=c_out)
         if not f_out:
-            return set_job(job, state="failed", error="第 2 步失败：gen.py 没有返回图片")
-        set_job(job, state="done", step="完成", output=f_out)
+            return finish(job, "failed", error="第 2 步失败：gen.py 没有返回图片")
+        finish(job, "done", output=f_out)
     except Exception as e:  # report the error in the page, do not kill the server
-        set_job(job, state="failed", error=str(e))
+        finish(job, "failed", error=str(e))
 
 
 def run_ai(job):
     name, ts = job["name"], job["ts"]
     try:
-        set_job(job, step="第 1/1 步：生成")
+        set_job(job, step="第 1/1 步：生成", log="生成开始")
         if FAKE:
             time.sleep(2)
             out = fake_candidate(name)
         else:
             out = gen_image(f"portrait-edit-ai-{name}-{ts}", job["prompt"])
         if not out:
-            return set_job(job, state="failed", error="生成失败：gen.py 没有返回图片")
-        set_job(job, state="done", step="完成", output=out)
+            return finish(job, "failed", error="生成失败：gen.py 没有返回图片")
+        finish(job, "done", output=out)
     except Exception as e:
-        set_job(job, state="failed", error=str(e))
+        finish(job, "failed", error=str(e))
 
 
 def start_job(name, mode, prompt=None, still_path=None):
     job = {"id": uuid.uuid4().hex[:12], "name": name, "mode": mode, "ts": stamp(), "state": "running",
-           "step": "排队中", "output": None, "error": None, "decision": None, "prompt": prompt}
+           "step": "排队中", "output": None, "intermediate": None, "error": None, "decision": None,
+           "prompt": prompt, "started": time.time(), "finished": None, "log": []}
+    if mode == "still":
+        job["log"].append(log_entry("上传剧照已保存"))
     with LOCK:
         JOBS[job["id"]] = job
+        save_jobs_locked()
     if mode == "still":
         target, args = run_still, (job, still_path)
     else:
@@ -307,10 +359,11 @@ def accept_job(name, jid):
         shutil.copyfile(src, final_path)
     with LOCK:
         job["decision"] = "accepted"
+        save_jobs_locked()
     append_history({"time": datetime.datetime.now().isoformat(timespec="seconds"), "decision": "accepted",
                     "name": name, "mode": job["mode"], "job": jid, "output": src, "prompt": job["prompt"],
                     "cropped": cropped, "backups": backups})
-    return {"name": name, "portrait": portrait_url(name), "backups": backups}
+    return {"name": name, "portrait": portrait_url(name), "full": full_url(name), "backups": backups}
 
 
 def reject_job(name, jid):
@@ -322,6 +375,7 @@ def reject_job(name, jid):
         raise ValueError("这个任务不能拒绝")
     with LOCK:
         job["decision"] = "rejected"
+        save_jobs_locked()
     append_history({"time": datetime.datetime.now().isoformat(timespec="seconds"), "decision": "rejected",
                     "name": name, "mode": job["mode"], "job": jid, "output": job["output"],
                     "prompt": job["prompt"]})
@@ -332,8 +386,34 @@ def job_view(job):
     result = None
     if job["state"] == "done" and job["output"]:
         result = "/api/file?path=" + quote(job["output"])
+    mid = "/api/file?path=" + quote(job["intermediate"]) if job.get("intermediate") else None
     return {"id": job["id"], "name": job["name"], "mode": job["mode"], "state": job["state"],
-            "step": job["step"], "result": result, "error": job["error"], "decision": job["decision"]}
+            "step": job["step"], "result": result, "intermediate": mid, "error": job["error"],
+            "decision": job["decision"], "prompt": job["prompt"], "started": job["started"],
+            "finished": job["finished"], "log": list(job["log"])}
+
+
+def pending_job(name):
+    """The officer's newest job, if it is still running or done and not yet accepted or rejected. Else None."""
+    with LOCK:
+        mine = [j for j in JOBS.values() if j["name"] == name]
+        if not mine:
+            return None
+        job = mine[-1]
+        if job["decision"] is None and job["state"] in ("running", "done"):
+            return job_view(job)
+    return None
+
+
+def full_url(name):
+    """Full-resolution current portrait: the 3:4 final png if it is inside ArtAssets, else the 600×800 jpg, else the small one."""
+    final = os.path.join(CFG["final"], f"{name}.png")
+    if os.path.exists(final) and os.path.realpath(final).startswith(os.path.realpath(ART) + os.sep):
+        return "/api/file?path=" + quote(final) + "&t=" + str(int(os.path.getmtime(final)))
+    full = os.path.join(CFG["assets"], "full", f"{name}.jpg")
+    if os.path.exists(full):
+        return f"/assets/portraits/full/{quote(name)}.jpg?t={int(os.path.getmtime(full))}"
+    return portrait_url(name)
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -381,9 +461,10 @@ class Handler(SimpleHTTPRequestHandler):
             if p.startswith("/api/job/"):
                 with LOCK:
                     job = JOBS.get(p[len("/api/job/"):])
-                if not job:
+                    view = job_view(job) if job else None
+                if not view:
                     return self.send_error_json(404, "没有这个任务")
-                return self.send_json(job_view(job))
+                return self.send_json(view)
             if p == "/api/file":
                 path = parse_qs(url.query).get("path", [""])[0]
                 if not path.lower().endswith(IMAGE_EXT):
@@ -463,6 +544,7 @@ def main():
     CFG.update(run=a.run, assets=os.path.abspath(a.assets), work=os.path.abspath(a.work),
                final=os.path.abspath(a.final or os.path.join(a.run, "final")))
     MANIFEST.update(json.load(open(os.path.join(a.run, "manifest.json"), encoding="utf-8")))
+    load_jobs()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), partial(Handler, directory=REPO))
     mode = "FAKE (no image calls)" if FAKE else "live (gen.py makes images, costs money)"
     print(f"武将头像编辑器 {mode}")

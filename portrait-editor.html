@@ -23,18 +23,22 @@ header a{margin-left:auto;color:var(--brass2);font-size:13px}
 .offline{margin:auto;max-width:560px;padding:22px 24px;border:1px solid var(--seal);border-left:4px solid var(--seal);background:var(--lac2);line-height:1.8;font-size:15px}
 .layout{flex:1;min-height:0;display:flex}
 .list{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
-.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chip{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--lac2)}
+.tools{position:sticky;top:0;z-index:2;display:grid;gap:12px;padding:14px 18px 12px;background:rgba(29,16,12,.97);border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;padding:4px 11px;border-radius:99px;background:var(--lac2)}
 .chip[aria-pressed=true]{background:var(--brass2);color:var(--lac);border-color:var(--brass2);font-weight:700}
-#search{flex:1 1 150px;min-width:0;background:var(--lac3);border:1px solid var(--brass);border-radius:4px;padding:6px 9px}
+.find{display:flex;align-items:center;gap:12px}
+#search{flex:1 1 auto;min-width:0;background:var(--lac3);border:1px solid var(--brass);border-radius:4px;padding:6px 9px}
 #count{font-size:12px;color:var(--muted);white-space:nowrap}
-.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;padding:10px;align-content:start}
-.tile{display:block;width:100%;min-width:0;background:var(--lac2);border:1px solid var(--line);padding:4px;text-align:center}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:16px;padding:18px;align-content:start}
+.tile{display:block;width:100%;min-width:0;background:var(--lac2);border:1px solid var(--line);padding:6px 6px 10px;text-align:center}
+.pic{position:relative;display:block}
 .tile img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:2px;background:var(--lac3)}
-.tile span{display:block;margin-top:3px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fac{position:absolute;left:5px;top:5px;padding:0 6px;font-size:11px;line-height:18px;color:#f6ead0;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.badge{position:absolute;right:5px;top:5px;padding:0 6px;font-size:11px;line-height:18px;border-radius:2px;background:var(--brass2);color:var(--lac);font-weight:700}
+.tname{display:block;margin-top:8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile[aria-pressed=true]{border-color:var(--brass2);box-shadow:0 0 0 1px var(--brass2) inset;background:#3a2118}
-.detail{flex:0 0 clamp(300px,38%,440px);min-width:0;overflow:auto;padding:14px 16px 26px}
+.detail{flex:0 0 400px;width:400px;min-width:0;overflow:auto;padding:14px 16px 26px}
 .placeholder{color:var(--muted);margin-top:30px}
 .dhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 #dname{font-size:24px}
@@ -57,18 +61,33 @@ summary{cursor:pointer;color:var(--brass2)}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--lac3);padding:8px;border-radius:4px;max-height:190px;overflow:auto;font:12px/1.6 ui-monospace,Menlo,monospace;color:var(--ink)}
 .progress{margin-top:14px;padding:9px 11px;border-left:3px solid var(--brass2);background:rgba(0,0,0,.25)}
 .progress.err{border-color:var(--seal);color:#f3c7b8}
+.log{margin-top:10px;max-height:150px;overflow:auto;padding:7px 9px;background:var(--lac3);border:1px solid var(--line);border-radius:4px;font:12px/1.7 ui-monospace,Menlo,monospace;color:var(--muted)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.pair figure{margin:0;min-width:0}
-.pair img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--brass);border-radius:3px;background:var(--lac3)}
+.pair figure,.mid{margin:0;min-width:0}
+.mid{width:50%;margin:12px auto 0}
+.pair img,.mid img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--brass);border-radius:3px;background:var(--lac3)}
 figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
 .msg{min-height:1.6em;margin-top:12px;color:var(--brass2);font-size:13px}
 .msg.err{color:#f3c7b8}
+img.zoom{cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;padding:52px 18px 16px;background:rgba(8,4,3,.94);cursor:zoom-out}
+.lb img{flex:1 1 0;min-height:0;width:100%;object-fit:contain;cursor:zoom-out}
+.lb-open{flex:none;margin-top:10px;color:var(--brass2);font-size:14px}
+.lb-x{position:absolute;top:8px;right:12px;font-size:28px;line-height:1;padding:2px 12px}
 [hidden]{display:none!important}
+@media (max-width:1000px) and (min-width:761px){
+  .detail{flex-basis:320px;width:320px}
+}
 @media (max-width:760px){
   .layout{flex-direction:column}
-  .list{flex:0 0 44%;min-height:0;border-right:0;border-bottom:1px solid var(--line)}
+  .list{flex:0 0 50%;min-height:0;border-right:0;border-bottom:1px solid var(--line)}
+  header small{display:none}
   .detail{flex:1 1 0;min-height:0;width:100%}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;padding:8px}
+  .tools{padding:10px 12px 8px;gap:8px}
+  .chips{gap:6px}
+  .chip{font-size:12px;padding:2px 8px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px}
+  .tname{font-size:13px}
   header a{margin-left:0}
   h1{font-size:18px;letter-spacing:2px}
 }
@@ -81,8 +100,10 @@ figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
   <section class="list" aria-label="武将列表">
     <div class="tools">
       <div class="chips" id="chips" role="group" aria-label="阵营筛选"></div>
-      <input id="search" type="search" placeholder="搜索武将或阵营" aria-label="搜索武将">
-      <span id="count"></span>
+      <div class="find">
+        <input id="search" type="search" placeholder="搜索武将或阵营" aria-label="搜索武将">
+        <span id="count"></span>
+      </div>
     </div>
     <div class="grid" id="grid" aria-label="武将头像"></div>
   </section>
@@ -90,7 +111,7 @@ figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
     <p class="placeholder" id="placeholder">选择左边的一个武将。</p>
     <div id="panel" hidden>
       <div class="dhead"><h2 id="dname"></h2><span id="dmeta"></span></div>
-      <div class="cur"><img id="curImg" alt=""><p>现在的头像。点「接受」后会替换它，原图会先备份。</p></div>
+      <div class="cur"><img id="curImg" class="zoom" alt="" title="点击放大"><p>现在的头像。点「接受」后会替换它，原图会先备份。</p></div>
       <div class="tabs" role="tablist">
         <button type="button" role="tab" class="tab" id="tabStill" aria-selected="true">剧照模式</button>
         <button type="button" role="tab" class="tab" id="tabAi" aria-selected="false">AI模式</button>
@@ -99,7 +120,7 @@ figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
         <div class="drop" id="drop" role="button" tabindex="0">把剧照拖到这里，或点「选择图片」，或按 Ctrl/Cmd+V 粘贴</div>
         <input type="file" id="file" accept="image/*" hidden>
         <div class="row"><button type="button" id="pick">选择图片</button></div>
-        <img id="stillImg" class="still" alt="剧照" hidden>
+        <img id="stillImg" class="still zoom" alt="剧照" title="点击放大" hidden>
         <div class="row"><button type="button" class="gold" id="runStill" disabled>AI 处理 · 约 $0.13</button></div>
         <details>
           <summary>两步提示词（只读）</summary>
@@ -117,10 +138,14 @@ figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
         </div>
       </div>
       <div class="progress" id="progress" role="status" hidden></div>
+      <div class="log" id="log" aria-label="处理记录" hidden></div>
       <div id="result" hidden>
         <div class="pair">
-          <figure><img id="resNow" alt="现在"><figcaption>现在</figcaption></figure>
-          <figure><img id="resNew" alt="新头像"><figcaption>新头像</figcaption></figure>
+          <figure><img id="resNow" class="zoom" alt="现在" title="点击放大"><figcaption>现在</figcaption></figure>
+          <figure><img id="resNew" class="zoom" alt="新头像" title="点击放大"><figcaption>新头像</figcaption></figure>
+        </div>
+        <div class="mid" id="midWrap" hidden>
+          <figure><img id="resMid" class="zoom" alt="第 1 步结果" title="点击放大"><figcaption>第 1 步结果（重绘，保留脸部）</figcaption></figure>
         </div>
         <div class="row">
           <button type="button" class="gold" id="accept">接受</button>
@@ -131,11 +156,18 @@ figcaption{font-size:13px;color:var(--muted);text-align:center;margin-top:4px}
     </div>
   </section>
 </div>
+<div id="lb" class="lb" hidden role="dialog" aria-modal="true" aria-label="放大查看">
+  <button type="button" class="lb-x" id="lbClose" aria-label="关闭">×</button>
+  <img id="lbImg" alt="">
+  <a id="lbOpen" class="lb-open" target="_blank" rel="noopener">在新标签打开</a>
+</div>
 <script>
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
-const S = { officers: [], cfg: null, faction: '全部', query: '', sel: null, stills: {}, pending: {}, timers: {} };
+const S = { officers: [], cfg: null, faction: '全部', query: '', sel: null, stills: {}, stillFull: {}, pending: {}, timers: {} };
+const FACTION_COLOR = {'蜀': '#a8281e', '魏': '#263a5e', '吴': '#6e5417'};
+const FACTION_DEFAULT = '#5f4a36';
 
 async function api(path, body){
   const opt = body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
@@ -190,14 +222,29 @@ function renderGrid(){
     b.className = 'tile';
     b.dataset.name = o.name;
     b.setAttribute('aria-pressed', String(!!S.sel && S.sel.name === o.name));
+    b.setAttribute('aria-label', o.name + '，' + o.faction + (o.job ? '，有一个还没接受或拒绝的结果' : ''));
+    const pic = document.createElement('span');
+    pic.className = 'pic';
     const img = document.createElement('img');
     img.loading = 'lazy';
     img.decoding = 'async';
-    img.alt = o.name;
+    img.alt = '';
     img.src = o.portrait;
+    const fac = document.createElement('span');
+    fac.className = 'fac';
+    fac.textContent = o.faction;
+    fac.style.background = FACTION_COLOR[o.faction] || FACTION_DEFAULT;
+    pic.append(img, fac);
+    if (o.job){
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = '待定';
+      pic.appendChild(badge);
+    }
     const s = document.createElement('span');
+    s.className = 'tname';
     s.textContent = o.name;
-    b.append(img, s);
+    b.append(pic, s);
     g.appendChild(b);
   }
 }
@@ -209,19 +256,28 @@ function setTab(tab){
   $('panelAi').hidden = tab !== 'ai';
 }
 
+function setCurrent(o){
+  const img = $('curImg');
+  img.src = o.portrait;
+  img.alt = o.name + '，现在的头像';
+  img.dataset.full = o.full || o.portrait;
+}
+
 function select(name){
   const o = officer(name);
   if (!o) return;
   S.sel = o;
+  if (!S.pending[name] && o.job) S.pending[name] = o.job;
+  const j = S.pending[name];
+  if (j && j.state === 'running') poll(name);
   for (const t of document.querySelectorAll('.tile')) t.setAttribute('aria-pressed', String(t.dataset.name === name));
   $('placeholder').hidden = true;
   $('panel').hidden = false;
   $('dname').textContent = o.name;
   $('dmeta').textContent = o.faction + '，原图：' + (o.mode === 'stills' ? '剧照' : '提示词');
-  $('curImg').src = o.portrait;
-  $('curImg').alt = o.name + '，现在的头像';
+  setCurrent(o);
   $('prompt').value = o.prompt;
-  msg('');
+  msg(j && j.state === 'done' && !j.decision ? '这个武将有一个还没接受或拒绝的结果，见下方。' : '');
   renderStill();
   $('detail').scrollTop = 0;
 }
@@ -229,9 +285,30 @@ function select(name){
 function renderStill(){
   if (!S.sel) return;
   const url = S.stills[S.sel.name];
-  $('stillImg').hidden = !url;
-  if (url) $('stillImg').src = url;
+  const img = $('stillImg');
+  img.hidden = !url;
+  if (url){
+    img.src = url;
+    img.dataset.full = S.stillFull[S.sel.name] || url;
+  }
   renderJob(S.pending[S.sel.name]);
+}
+
+function elapsedSec(j){
+  return Math.max(0, Math.round(Date.now() / 1000 - j.started));
+}
+
+function renderLog(j){
+  const box = $('log');
+  const lines = (j && j.log) || [];
+  box.hidden = !lines.length;
+  box.textContent = '';
+  for (const l of lines){
+    const d = document.createElement('div');
+    d.textContent = l.time + ' ' + l.text;
+    box.appendChild(d);
+  }
+  box.scrollTop = box.scrollHeight;
 }
 
 function renderJob(j){
@@ -246,13 +323,21 @@ function renderJob(j){
   const p = $('progress');
   p.classList.toggle('err', !!j && j.state === 'failed');
   p.hidden = !(running || (!!j && j.state === 'failed'));
-  if (running) p.textContent = (j.step || '排队中') + '（每步约 30 到 90 秒，请不要关闭页面）';
+  if (running) p.textContent = (j.step || '排队中') + ' · 已用 ' + elapsedSec(j) + ' 秒（每步约 30 到 90 秒，请不要关闭页面）';
   if (j && j.state === 'failed') p.textContent = '失败：' + (j.error || '未知错误');
+  renderLog(j);
   const showResult = !!j && j.state === 'done' && !j.decision;
   $('result').hidden = !showResult;
   if (showResult){
     $('resNow').src = S.sel.portrait;
+    $('resNow').dataset.full = S.sel.full || S.sel.portrait;
     $('resNew').src = j.result;
+    $('resNew').dataset.full = j.result;
+    $('midWrap').hidden = !j.intermediate;
+    if (j.intermediate){
+      $('resMid').src = j.intermediate;
+      $('resMid').dataset.full = j.intermediate;
+    }
   }
 }
 
@@ -282,7 +367,8 @@ async function run(body, prompt){
   const name = o.name;
   try {
     const r = await api('/api/generate', Object.assign({name: name}, body));
-    S.pending[name] = {id: r.job, name: name, mode: body.mode, state: 'running', step: '排队中', prompt: prompt || null};
+    S.pending[name] = {id: r.job, name: name, mode: body.mode, state: 'running', step: '排队中', prompt: prompt || null,
+                       log: [], started: Date.now() / 1000, intermediate: null, result: null};
     if (body.mode === 'ai'){
       o.prompt = prompt;
       o.edited = prompt !== o.originalPrompt;
@@ -295,6 +381,13 @@ async function run(body, prompt){
   }
 }
 
+function clearPending(o){
+  o.job = null;
+  delete S.pending[o.name];
+  renderGrid();
+  renderJob(null);
+}
+
 async function accept(){
   const o = S.sel;
   const j = o && S.pending[o.name];
@@ -302,12 +395,10 @@ async function accept(){
   try {
     const r = await api('/api/accept', {name: o.name, job: j.id});
     o.portrait = r.portrait + '&v=' + Date.now();
-    $('curImg').src = o.portrait;
-    const tile = document.querySelector('.tile[data-name="' + CSS.escape(o.name) + '"] img');
-    if (tile) tile.src = o.portrait;
-    delete S.pending[o.name];
+    o.full = r.full;
+    setCurrent(o);
+    clearPending(o);
     msg('已接受：' + o.name + '。原头像已备份到 ArtAssets/portrait-editor/replaced。');
-    renderJob(null);
   } catch (e) {
     msg('接受失败：' + e.message, true);
   }
@@ -319,9 +410,8 @@ async function reject(){
   if (!j || j.state !== 'done') return;
   try {
     await api('/api/reject', {name: o.name, job: j.id});
-    delete S.pending[o.name];
+    clearPending(o);
     msg('已拒绝，' + o.name + ' 的头像没有改动。');
-    renderJob(null);
   } catch (e) {
     msg('拒绝失败：' + e.message, true);
   }
@@ -331,12 +421,27 @@ function loadFile(file){
   if (!S.sel) { msg('先选一个武将，再放入剧照。', true); return; }
   if (!file || !/^image\//.test(file.type)) { msg('这不是图片文件。', true); return; }
   const name = S.sel.name;
+  if (S.stillFull[name]) URL.revokeObjectURL(S.stillFull[name]);
+  S.stillFull[name] = URL.createObjectURL(file);
   const reader = new FileReader();
   reader.onload = () => {
     S.stills[name] = reader.result;
     if (S.sel && S.sel.name === name) { renderStill(); msg('剧照已放入，可以点「AI 处理」。'); }
   };
   reader.readAsDataURL(file);
+}
+
+function openBox(src, alt){
+  $('lbImg').src = src;
+  $('lbImg').alt = alt || '';
+  $('lbOpen').href = src;
+  $('lb').hidden = false;
+  $('lbClose').focus();
+}
+
+function closeBox(){
+  $('lb').hidden = true;
+  $('lbImg').removeAttribute('src');
 }
 
 function bind(){
@@ -390,6 +495,20 @@ function bind(){
   $('tabAi').addEventListener('click', () => $('prompt').focus({preventScroll: true}));
   $('accept').addEventListener('click', accept);
   $('reject').addEventListener('click', reject);
+  // Lightbox: any image with class zoom opens full size; click, Esc or × closes.
+  document.addEventListener('click', e => {
+    const im = e.target.closest && e.target.closest('img.zoom');
+    if (im) openBox(im.dataset.full || im.src, im.alt);
+  });
+  $('lbClose').addEventListener('click', closeBox);
+  $('lb').addEventListener('click', e => { if (!e.target.closest('#lbOpen')) closeBox(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lb').hidden) closeBox(); });
+  // The elapsed seconds on the progress line count up while a job runs.
+  setInterval(() => {
+    if (!S.sel) return;
+    const j = S.pending[S.sel.name];
+    if (j && j.state === 'running') renderJob(j);
+  }, 1000);
 }
 
 async function init(){
