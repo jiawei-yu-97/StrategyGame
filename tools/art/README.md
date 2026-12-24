@@ -111,7 +111,7 @@ Agreed with Charlie on 2026-12-22. Every officer gets up to 3 candidate portrait
 
 ### Where things are
 
-- Prompts: every image call is logged in `prompts.jsonl` (asset id, prompt, references, output). Fixed prompts live in `meta_prompt.md`, `portrait_candidates.py` (read from the log entries `portrait-S8c-zhuge` and `portrait-S10-free-combined`, plus the beard rule) and `direct.py`.
+- Prompts: every image call is logged in `prompts.jsonl` (asset id, prompt, references, output). Fixed prompts live in `meta_prompt.md`, `portrait_candidates.py` (C and FREE in Chinese since 2026-12-23; the earlier English versions C_EN and FREE_EN are read from the log entries `portrait-S8c-zhuge` and `portrait-S10-free-combined`, plus the beard rule) and `direct.py`.
 - Experiments S1 to S17 and their comparison notes: `ArtAssets/portrait-schemes/` (`S9-comparison.md`, `S16-comparison.md`, `S17-comparison.md`).
 - Running a worker on a model other than the default: the subagent tool keeps a named model only when Charlie's latest message names it; otherwise start a session with `opencode run --model <provider/model#variant> --agent worker --auto "<brief>"` (binary under `~/.cache/gia/runtime/*/clis/node_modules/@opencode/cli-darwin-arm64/bin/opencode`).
 

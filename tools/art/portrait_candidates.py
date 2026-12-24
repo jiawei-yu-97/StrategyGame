@@ -43,8 +43,21 @@ ETHNIC = (" He is a Han Chinese man of the late Eastern Han: keep the East Asian
 # Framing (Charlie, 2026-12-23): some candidates (曹操) were too zoomed out.
 FRAMING = (" Frame a close head-and-shoulders portrait: the head, with its hat or helmet, fills about half of the"
            " image height, the top of the headwear near the top edge, cut at the upper chest; no waist, hands or arms.")
-C = logged("portrait-S8c-zhuge") + BEARD + ETHNIC
-FREE = logged("portrait-S10-free-combined") + BEARD + ETHNIC + FRAMING
+C_EN = logged("portrait-S8c-zhuge") + BEARD + ETHNIC
+FREE_EN = logged("portrait-S10-free-combined") + BEARD + ETHNIC + FRAMING
+# Chinese versions of the same two prompts (Charlie, 2026-12-23); these are the ones in use.
+BEARD_ZH = "胡须必须和参考图完全一致：参考图里没有胡子就保持无须，绝不添加、加长或加浓胡须。"
+ETHNIC_ZH = ("他是东汉末年的汉族男子：保留参考图中演员的东亚面孔和自然的东亚肤色（暖黄米色，最多是日晒后的古铜色），"
+             "不要把皮肤画黑。这是绘画头像，不是照片。")
+FRAMING_ZH = "镜头贴近，画成头肩像：头部（连同帽子或头盔）占画面高度约一半，帽顶接近上边缘，画面在上胸截止，不露出腰、手和手臂。"
+C = ("编辑这张图片。把这张电视剧剧照改画成光荣《三国志11》风格的武将头像：写实的数字油画，笔触柔和，暖色主光从左上方照来，"
+     "色彩浓郁但略微收敛，用纯色的深色绘画背景替换照片背景。人物要像描摹一样保持不变：脸型、眼睛、眉毛、鼻子、嘴、年龄、胡须、"
+     "帽子或头盔、服饰和姿势都和原图一样。去掉所有台标、字幕和水印。画面里只有一个人。" + BEARD_ZH + ETHNIC_ZH)
+FREE = ("编辑这张头像。保持同一个人：脸型、眼睛、眉毛、鼻子、嘴形、年龄、胡须、帽子或头盔和服饰都不变；只要他大致面向观者，"
+        "就保留图中自然的头部角度和视线。只改两点，使其符合光荣《三国志11》的武将头像：1）表情沉稳镇定，嘴自然闭合、放松，"
+        "不惊讶、不皱眉、不笑；2）《三国志11》的画风：精细的数字绘画，笔触明确，脸部有强烈的暖色高光，阴影偏冷且深，"
+        "服饰色彩浓郁，背景是柔和的云雾状笔触，带蓝紫和暖褐色。画头部和上胸，只有一个人，没有文字。"
+        + BEARD_ZH + ETHNIC_ZH + FRAMING_ZH)
 
 
 def gen(asset, prompt, ref=None):
