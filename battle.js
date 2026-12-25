@@ -272,7 +272,7 @@ function stats(u){
  const t=effective(u,'t'),p=effective(u,'poli'),l=level(u.xp),[g,r,b]=rules.guards;
  const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
  const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
- return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(.65+.0035*u.org),def:rules.defense[u.k]*quality*(.8+.002*u.org)}
+ return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(rules.org.attack[0]+rules.org.attack[1]*u.org),def:rules.defense[u.k]*quality*(rules.org.defence[0]+rules.org.defence[1]*u.org)}
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
@@ -292,7 +292,7 @@ function merge(u,v){
   v.carriedGrain=0;v.carriedCash=0;v.carriedGear=[0,0,0];
   reinforce(u,v.hp,v.xp);v.hp=0;refresh()
 }
-const recover=u=>.8+.004*effective(u,'poli');
+const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
  const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
@@ -311,9 +311,9 @@ function effectiveTroops(n){
 function hit(u,v,kind=2,crit=1){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
  const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5 ? .8 : 1)*crit)));
+ const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5?rules.disrupt.damage:1)*crit)));
  // 只有震慑削减目标组织度；普攻和强攻不削减。
- const loss=kind===5?(12+70*n/v.hp)*(1.1-.002*b.p):0;
+ const loss=kind===5?(rules.disrupt.base+rules.disrupt.loss*n/v.hp)*(rules.disrupt.politics[0]-rules.disrupt.politics[1]*b.p):0;
  return [n,Math.min(v.org,Math.round(loss))]
 }
 // 暴击只作用于普攻（攻方对守方的直接伤害）。反击、战法、攻城和行军不掷骰。
@@ -402,7 +402,7 @@ function describe(u,a){
  if(a.siege!=null)return a.label+' · '+place(a.siege)+' 守军 '+a.hp+' → '+(a.hp-a.damage)+' / 我方兵−'+a.counter+' 组−'+a.self;
  if(a.label)return a.label+' → '+generals[at(a.to).id]+' 兵−'+a.damage+(a.loss?' 组−'+a.loss:'')+' / 我方兵−'+a.counter+' 组−'+a.self+(a.crit?' · 暴击！':'');
  if(a.kind===10)return '补给 → '+tag(at(a.to))+' 粮 '+Math.round(handoverAmount(u,at(a.to)));
-  return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(25*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
+  return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(rules.org.rest*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
 const place=i=>locations[i]||land[i];
 // 从目的地反推剩余地形消耗。每轮重算敌军阻断，实际落点仍由 moves 校验控制区和占格。
@@ -467,7 +467,7 @@ function act(u,a,delegated=false){
   v.xp+=u.hp?1:2;u.xp+=v.hp?1:2;
   releaseCommander(v);releaseCommander(u)
  }else if(a.kind===10){const v=at(a.to),give=handoverAmount(u,v);u.carriedGrain-=give;v.carriedGrain=(v.carriedGrain||0)+give}
-  else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(25*recover(u)));
+  else if(a.kind===3)u.org=Math.min(u.cap,u.org+Math.round(rules.org.rest*recover(u)));
  else if(a.kind===8)u.xp=Math.min(rules.training,u.xp+1/3);
  refresh();
  if(!predicting)globalThis.BattleLog?.afterAction(u,a,delegated)

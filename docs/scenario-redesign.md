@@ -2,7 +2,7 @@
 
 状态：已实现，待 Charlie 复核。
 日期：2026-12-24。
-代码：`battle.js`（剧本数据 `extraScenarios`、`scenarios`、`cityData`，默认剧本人物表），`grain.js`（开局粮 `grainStart`）。
+代码：`game-data.js`（剧本数据 `extraScenarios`、`scenarios`、`cityData`，开局名单 `roster`，规则 `rules`），`grain.js`（开局粮 `grainStart`，粮草常数 `Grain.config`）。
 
 标记：「史载」指有出处的数字（第五节）。「推定」指本稿的估计或取舍。
 

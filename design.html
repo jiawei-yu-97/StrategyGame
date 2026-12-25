@@ -418,13 +418,13 @@ function stats(u){
  const t=effective(u,'t'),p=effective(u,'poli'),l=level(u.xp),[g,r,b]=rules.guards;
  const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
  const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
- return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(.65+.0035*u.org),def:rules.defense[u.k]*quality*(.8+.002*u.org)}
+ return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(rules.org.attack[0]+rules.org.attack[1]*u.org),def:rules.defense[u.k]*quality*(rules.org.defence[0]+rules.org.defence[1]*u.org)}
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
 }
 function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
-const recover=u=>.8+.004*effective(u,'poli');
+const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
  const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
@@ -443,8 +443,8 @@ function effectiveTroops(n){
 function hit(u,v,kind=2){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
  const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5?.8:1))));
- const loss=kind===5?(12+70*n/v.hp)*(1.1-.002*b.p):0;
+ const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5?rules.disrupt.damage:1))));
+ const loss=kind===5?(rules.disrupt.base+rules.disrupt.loss*n/v.hp)*(rules.disrupt.politics[0]-rules.disrupt.politics[1]*b.p):0;
  return [n,Math.min(v.org,Math.round(loss))]
 }
 function duel(u,v,kind){
@@ -493,7 +493,7 @@ function simCrit(u){
 function simUnit(u){
  const l=simLevel(u.xp),expo=l**Math.log10(1.5),[g,r,b]=rules.guards;
  const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
- const q=(.5+u.t/100+expo)/2+bonus/Math.max(1,u.hp),orgA=.65+.0035*u.org,orgD=.8+.002*u.org;
+ const q=(.5+u.t/100+expo)/2+bonus/Math.max(1,u.hp),orgA=rules.org.attack[0]+rules.org.attack[1]*u.org,orgD=rules.org.defence[0]+rules.org.defence[1]*u.org;
  return {...u,l,expo,bonus,q,orgA,orgD,baseA:rules.attack[u.k]*q*orgA,baseD:rules.defense[u.k]*q*orgD}
 }
 // a 攻击 d：攻击倍率取守方所在格，克制只在守方站平原时生效，防御倍率取守方本格。
@@ -504,9 +504,9 @@ function simVs(a,d){
 // 一次打击。只有扰乱削减守方组织度，损失按减员比例和守方政治计算。
 function simHit(a,d,kind,crit=1){
  if(!(a.hp>0)||!(d.hp>0))return {n:0,loss:0,raw:0,k:0,vs:null};
- const vs=simVs(a,d),k=kind===4?rules.assault:kind===5?.8:1;
+ const vs=simVs(a,d),k=kind===4?rules.assault:kind===5?rules.disrupt.damage:1;
  const raw=rules.damage*simTroops(a.hp)*vs.atk/vs.def*k*crit,n=Math.min(d.hp,Math.max(0,Math.round(raw)));
- const loss=kind===5?Math.min(d.org,Math.round((12+70*n/d.hp)*(1.1-.002*d.p))):0;
+ const loss=kind===5?Math.min(d.org,Math.round((rules.disrupt.base+rules.disrupt.loss*n/d.hp)*(rules.disrupt.politics[0]-rules.disrupt.politics[1]*d.p))):0;
  return {n,loss,raw,k,vs}
 }
 // 连续交锋：每次读取上一次结束时的状态，双方同步结算。主动方不能发动时停止。
@@ -594,11 +594,11 @@ function simRender(){
   ['有效攻击',f(vsA.atk),f(vsD.atk)],
   ['有效防御',f(vsD.def),f(vsA.def)]]);
  if(first.legal)html+=table([['第一次交锋','数值'],
-  ['有效兵力 S = 5000 × (兵力 ÷ 5000)<sup>0.75</sup>',Math.round(simTroops(A.hp))],
+  ['有效兵力 S = '+rules.troopReference+' × (兵力 ÷ '+rules.troopReference+')<sup>'+rules.troopExponent+'</sup>',Math.round(simTroops(A.hp))],
   ['攻防比 = 有效攻 ÷ 守方有效防',f(vsA.atk/vsA.def)],
   ['战法倍率（'+act.name+'）',simFix(s.k,2)],
-  ['暴击倍率',critOn?'×1.3（按暴击结算）':'×1（未结算暴击）'],
-  ['原始伤害 = 0.16 × S × 攻防比 × 倍率 × 暴击',simFix(s.raw,1)],
+  ['暴击倍率',critOn?'×'+rules.crit.mult+'（按暴击结算）':'×1（未结算暴击）'],
+  ['原始伤害 = '+rules.damage+' × S × 攻防比 × 倍率 × 暴击',simFix(s.raw,1)],
   ['守方伤亡',s.n],
   ['守方组织损失',act.kind===5?s.loss:'0（'+act.name+'不削减）'],
   ['攻方组织 = 原值 − 费用',A.org+' − '+cost+' = '+(A.org-cost)],
@@ -652,23 +652,23 @@ function combat(){
  table([['兵力','线性','当前','S / N'],...[500,1000,2000,4000,5000,10000,15000,20000].map(n=>[n,hit(n,1),hit(n), (100*power(n)/n).toFixed(1)+'%'])]))+
  '低于参考点时，每人平均输出较高。规模项只参与计算，不增加可消耗人数。'+ref('split','查看分兵与连续反击'));
  add('attributes','主将','主将四维分别影响以下环节。'+table([['属性','野战作用'],['统帅',ref('aura','光环')+'修正后进入质量'],['武力','决定亲卫加成，按全队实际人数分摊'],['政治','有效政治提高恢复、降低受击组织损失'],['智力','汉中野战尚未接入']])+'<a href="#talent/atlas">查阅武将图鉴 →</a>');
- add('quality','单兵质量','质量 Q 同时放大攻击与防御。亲卫按人数分段计算，最后加到两项系数的平均值上。'+eq('亲卫 = 武力 / 100 × [min(N, 1000) + 0.5 × min(2000, max(0, N − 1000))]<br>Q = (0.5 + 有效统帅 / 100 + '+ref('experience','等级')+'<sup>log₁₀(1.5)</sup>) / 2 + 亲卫 / max(1, N)')+'武力 90 时，1000、3000、10000 人分别给 Q 增加 0.90、0.60、0.18。');
+ add('quality','单兵质量','质量 Q 同时放大攻击与防御。亲卫按人数分段计算，最后加到两项系数的平均值上。'+eq('亲卫 = 武力 / 100 × [min(N, '+rules.guards[0]+') + '+rules.guards[2]+' × min('+rules.guards[1]+', max(0, N − '+rules.guards[0]+'))]<br>Q = (0.5 + 有效统帅 / 100 + '+ref('experience','等级')+'<sup>log₁₀(1.5)</sup>) / 2 + 亲卫 / max(1, N)')+'武力 90 时，1000、3000、10000 人分别给 Q 增加 '+[1000,3000,10000].map(n=>(.9*(Math.min(n,rules.guards[0])+rules.guards[2]*Math.min(rules.guards[1],Math.max(0,n-rules.guards[0])))/n).toFixed(2)).join('、')+'。');
  add('aura','光环','同方其他在野部队按统帅、政治分别提供增益。每项只取最高正增益，来源可以不同。'+eq('增益 = (来源原值 − 自身原值) × 来源组织度 / 100 ÷ 2<sup>距离</sup>')+
  grid('<svg viewBox="0 0 300 156" role="img" aria-label="光环距离示意">'+[3,2,1].map((d,i)=>'<polygon points="'+Array.from({length:6},(_,j)=>[90+24*d*Math.cos(j*Math.PI/3),78+24*d*Math.sin(j*Math.PI/3)].join(',')).join(' ')+'" fill="'+['#eef1e7','#c2d8c9','#427766'][i]+'"/><text x="175" y="'+(30+i*49)+'">'+d+' 格 · '+['特设','85 起','75 起'][i]+'</text>').join('')+'<circle cx="90" cy="78" r="4" fill="white"/></svg>',
  table([['统帅 85 → 65','相邻','两格'],['来源组织 100','+10','+5'],['来源组织 50','+5','+2.5']]))+'单项低于 75 无常规光环。三格须该属性有特殊配置。六角环仅示意距离。');
  const xp=l=>l**Math.log10(1.5);
  add('experience','部队经验','经验 XP 累计至 L × (L − 1) / 2 时达到 L 级。野战双方各得 1 XP，击破对手改得 2。攻占城市得 2。'+grid(curve('等级与经验系数',10,1.6,[['等级 → 经验系数',l=>xp(Math.max(1,l))]]),table([['等级','累计 XP','质量中的经验系数'],...[1,2,3,4,5,10].map(l=>[l,l*(l-1)/2,xp(l).toFixed(3)])]))+'补给充足且未移动时，野外训练每次 +⅓ XP，上限 '+rules.training+' XP。实战可继续升级。补员和合并按实际人数加权 XP，新兵按 0 计。');
  add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。运输队（k=3）攻防为步兵一半，移动与地形同步兵，无克制、无战法，可普攻、补给、行军、休整和收兵；每人可载粮 100、每种兵装 100，载钱不限，车上货物须在城中装卸。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
- const atk=o=>.65+.0035*o,def=o=>.8+.002*o;
- add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 100，电脑按初、中、高级分别为 85、100、115。零组织仍可普通移动和反击。'+eq('攻击修正 = 0.65 + 0.0035 × O　　防御修正 = 0.8 + 0.002 × O（2026-12-24 起影响减半）')+
+ const atk=o=>rules.org.attack[0]+rules.org.attack[1]*o,def=o=>rules.org.defence[0]+rules.org.defence[1]*o;
+ add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 '+difficulties[1].cap+'，电脑按初、中、高级分别为 '+difficulties.map(d=>d.cap).join('、')+'。零组织仍可普通移动和反击。'+eq('攻击修正 = '+rules.org.attack[0]+' + '+rules.org.attack[1]+' × O　　防御修正 = '+rules.org.defence[0]+' + '+rules.org.defence[1]+' × O（2026-12-24 起影响减半）')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
- table([['收支','变化'],['原地休整','+25，乘 (0.8 + 0.004 × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−10 / −20 / −15，须高于费用'],['急行军','额外步 2 / 骑 3 / 弓 2 点移动力，实际超出常规预算扣 10，须高于 10'],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
+ table([['收支','变化'],['原地休整','+'+rules.org.rest+'，乘 ('+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−'+rules.costs[2]+' / −'+rules.costs[4]+' / −'+rules.costs[5]+'，须高于费用'],['急行军','额外步 '+rules.march[0]+' / 骑 '+rules.march[1]+' / 弓 '+rules.march[2]+' 点移动力，实际超出常规预算扣 '+rules.fatigue+'，须高于 '+rules.fatigue],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
  add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),b])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
  add('match','兵种克制','行是攻击者，列是目标。反击交换行列。只在守方站平原时生效，其他地形按 1 计。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
- add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 1.3，只在守方站平原时生效。目标从平原换到林地，攻击地形倍率从 1.14 降至 0.8，防御倍率从 1 升至 1.2。');
+ add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，只在守方站平原时生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
  const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
-  add('action','战法','普攻、强攻、扰乱三类均已实装（扰乱即步兵震慑、骑兵冲阵、弓兵扰射）。主动行动须让组织度高于费用。只有扰乱削减守方组织度，参数为基础值 B = 12、减员系数 C = 70。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,0.8][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
-  add('aftermath','伤害结算','先计算伤亡，扰乱再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>扰乱组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × (1.1 − 0.002 × 有效政治)))')+'普攻、强攻不削减守方组织度。例：5000 人强攻，攻防比 1，守方 4000 人。损兵 800 × 1.3 = 1040，守方剩 2960 人，组织度不变；攻方组织 100 − 20 = 80。');
+  add('action','战法','普攻、强攻、扰乱三类均已实装（扰乱即步兵震慑、骑兵冲阵、弓兵扰射）。主动行动须让组织度高于费用。只有扰乱削减守方组织度，参数为基础值 B = '+rules.disrupt.base+'、减员系数 C = '+rules.disrupt.loss+'。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,rules.disrupt.damage][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
+  add('aftermath','伤害结算','先计算伤亡，扰乱再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>扰乱组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × ('+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治)))')+(()=>{const e=Math.round(rules.damage*rules.troopReference),x=Math.round(e*rules.assault);return '普攻、强攻不削减守方组织度。例：'+rules.troopReference+' 人强攻，攻防比 1，守方 4000 人。损兵 '+e+' × '+rules.assault+' = '+x+'，守方剩 '+(4000-x)+' 人，组织度不变；攻方组织 100 − '+rules.costs[4]+' = '+(100-rules.costs[4])+'。'})());
   add('exchange','反击','守方射程覆盖攻方即可反击，弓兵互射除外。步骑射程 1，弓兵 2。不限次数，反击不扣组织度，也不暴击。'+eq('交锋前快照 → 分别计算主动战法与反向普攻 → 同步扣减 → 双方获得经验')+'守方即使本次覆灭也会打出已确定的反击。攻方只付主动费用，反击不减少攻方组织度。下一次交锋重新读取状态。');
  function example(o){
    const n=hit(5000),out=Math.round(n/def(o)),back=Math.round(n*atk(o));
@@ -684,18 +684,18 @@ function combat(){
   const rulePts=[60,70,80,90,100].map(s=>{const x=cx(s),y=cy(critRate(s)*100);return '<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="#fffefa" stroke="#176753" stroke-width="1.6"/><text x="'+(x-5)+'" y="'+(y-6)+'" text-anchor="end" fill="#176753">'+critPct(critRate(s))+'</text>'}).join('');
   const marks=[['诸葛亮',35,0,16,'middle'],['周瑜',76,6,12,'start'],['赵云',93,-6,-12,'end'],['吕布',97,-8,-10,'end']].map(([n,s,dx,dy,anchor])=>{const x=cx(s),y=cy(critRate(s)*100);return '<circle cx="'+x+'" cy="'+y+'" r="4" fill="#a34d2b"/><text x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="'+anchor+'" fill="#7a3a1f">'+n+' '+s+'</text>'}).join('');
   return '<svg viewBox="0 0 340 270" role="img" aria-label="武力与暴击率曲线，标出武力 60 至 100 的几率，并列出四名武将" font-size="12" fill="#45645a">'+grid+
-   '<path d="M44 24V226" stroke="#8fa79c"/><path d="M44 24H326" stroke="#a34d2b" stroke-dasharray="5 4"/><text x="326" y="18" text-anchor="end" fill="#a34d2b">上限 30%</text>'+
+   '<path d="M44 24V226" stroke="#8fa79c"/><path d="M44 24H326" stroke="#a34d2b" stroke-dasharray="5 4"/><text x="326" y="18" text-anchor="end" fill="#a34d2b">上限 '+Math.round(cr.cap*100)+'%</text>'+
    '<polyline fill="none" stroke="#176753" stroke-width="2.6" points="'+curve+'"/>'+rulePts+marks+ticks+
    '<text x="6" y="12">暴击率</text><text x="326" y="262" text-anchor="end">武力</text></svg>'
  }
  const bands=[['inf','步兵'],['cav','骑兵'],['arc','弓兵']].map(([k,t])=>'<figure><img src="assets/field/crit/'+k+'.webp" alt="'+t+'暴击切入画面" loading="lazy"><figcaption>'+t+'</figcaption></figure>').join('');
  add('crit','暴击','<p>暴击是普攻和战法的随机加成：命中时伤害乘以 1.3，与战法自身倍率相乘（强攻 ×1.3，暴击后约 ×1.69）。几率只看攻方主将的武力，取武将原始武力，不含光环。</p>'+
- eq('暴击率 P = min(30%, 5% + 20% × ((武力 − 50) ÷ 50)<sup>3</sup>)<br>武力不超过 50 或无主将时 P = 5%　·　暴击伤害 = 原伤害 × 1.3')+
- grid('<div class="crit-chart">'+critChart()+'</div><small>横轴为武力，纵轴为暴击率。虚线为 30% 上限，棕色点为所列武将。平均伤害倍率 = 1 + 0.3 × P，即一次攻击按几率加权后的期望。</small>',
+ eq('暴击率 P = min('+Math.round(cr.cap*100)+'%, '+Math.round(cr.base*100)+'% + '+Math.round(cr.top*100)+'% × ((武力 − '+cr.from+') ÷ '+cr.span+')<sup>'+cr.power+'</sup>)<br>武力不超过 '+cr.from+' 或无主将时 P = '+Math.round(cr.base*100)+'%　·　暴击伤害 = 原伤害 × '+cr.mult)+
+ grid('<div class="crit-chart">'+critChart()+'</div><small>横轴为武力，纵轴为暴击率。虚线为 '+Math.round(cr.cap*100)+'% 上限，棕色点为所列武将。平均伤害倍率 = 1 + '+Number((cr.mult-1).toFixed(2))+' × P，即一次攻击按几率加权后的期望。</small>',
   table([['武力','暴击率','平均伤害倍率'],...[50,60,70,80,90,100].map(s=>[s,critPct(critRate(s)),'×'+(1+(cr.mult-1)*critRate(s)).toFixed(3)])]))+
  table([['情形','是否掷骰'],['普攻（直接攻击守方）','掷骰，可暴击'],['战法，如奋击、震慑','掷骰，可暴击'],['反击','不掷骰'],['攻城、行军','不掷骰']])+
  '<p>掷骰结果由回合数、攻守双方编号和攻方当前兵力算出一个固定的数，低于暴击率即暴击。同一回合重复同一攻击，结果相同，重新读档也一样。</p>'+
- '<p>攻击预览显示「暴击 n%（伤害 ×1.3）」，部队详细弹窗的暴击率（普攻、战法）显示同一个数。</p>'+
+ '<p>攻击预览显示「暴击 n%（伤害 ×'+cr.mult+'）」，部队详细弹窗的暴击率（普攻、战法）显示同一个数。</p>'+
  '<p>暴击时播放切入画面：21:9 横带，按部队兵种（步、骑、弓）选用三张美术之一，布幅按攻方势力色重染，铜色边线从左扫过揭开横幅，停留时画面缓慢平移，横幅上写攻方武将的姓（复姓上下叠排）。只为本方部队播放。点击即可跳过。</p>'+
  '<div class="crit-bands">'+bands+'</div>');
  add('examples','战斗示例',fold('等条件普攻',example(100))+fold('组织度差异',example(50)));
@@ -750,9 +750,9 @@ function domestic(){
  ],[
  ['tax','税收','税率持续生效，调整后确认。收入受人口、繁荣与太守影响；高税率会压低繁荣增长。','市场可以提高收入和繁荣。'],
  ['draft','征兵','征兵将民间人口转入预备役，自然增长补充人口。','预备役参与城防，也可用于组建和补员。'],
- ['food','粮草','城市每轮生产和消费粮草，库存有上限。城外围有敌军即遭封锁，停止生产且不能购粮。','每人每轮 · 平民产 2 耗 0.5，驻军、预备役和关隘守军耗 1，野战军耗 2。<br>1 钱购 50 粮，每轮限购平民数的一半。<a href="#march/food">配给顺序 →</a>'],
+ ['food','粮草','城市每轮生产和消费粮草，库存有上限。城外围有敌军即遭封锁，停止生产且不能购粮。','每人每轮 · 平民产 '+Grain.config.production+' 耗 '+Grain.config.civilian+'，驻军、预备役和关隘守军耗 '+Grain.config.garrison+'，野战军耗 '+Grain.config.field+'（骑兵按两倍计）。<br>1 钱购 '+Grain.config.price+' 粮，每轮限购平民数的 '+(Grain.config.buyLimit*100)+'%。<a href="#march/food">配给顺序 →</a>'],
  ['build','建设与生产','太守政治影响内政效率；施工受容量限制，粮仓提高储粮上限。装备与战马生产受产能、预算和资金限制。','完工建筑从下回合参与经济结算。'],
- ['army','部队整编','每支部队最多 20000 人，组建、补员与合并都不能超过。训练方针按城设置：本城驻军、新组建部队和入城部队都按本城方针，单队仍可另设。补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
+ ['army','部队整编','每支部队最多 '+rules.unitCap+' 人，组建、补员与合并都不能超过。训练方针按城设置：本城驻军、新组建部队和入城部队都按本城方针，单队仍可另设。补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
  ['defense','城关防御','驻军和预备役共同参加城防。关隘初始守军编为步兵部队，可直接出关或整编。','战斗版保留驻军管理，关闭政策、营建、征兵和装备生产。']
  ])+'<div class="notes"><article id="calculator" tabindex="-1" style="grid-column:1/-1"><h3>粮草收入计算器</h3><p>每轮为一日，结算一次。输入城内外的部队人数，算出当日产出、消耗、结余和粮仓上限。常数取自 <code>grainConfig</code>。</p><div class="calcGrid">'+
  [['cPop','人口',120000],['cRes','预备役',10000],['cIn','城内步、弓、运输',0],['cInCav','城内骑',0],['cOut','城外步、弓、运输',0],['cOutCav','城外骑',0],['cGranary','粮仓等级',0],['cGrain','当前粮草',300000]].map(([id,label,v])=>'<label class="calcField"><span>'+label+'</span><input id="'+id+'" type="number" min="0" step="1" inputmode="numeric" value="'+v+'"></label>').join('')+
@@ -774,7 +774,7 @@ function march(){
  ['目标',['攻城','从射程内攻击城墙','siege'],['出入城','出征、委托和回城','return']],
  ['补给',['粮源','由可达城市供应','food'],['短缺','缺粮产生损失','control']]
  ],[
- ['move','移动力','步兵和弓兵有 10 点移动力，骑兵有 15 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、古道、关隘、城池、营垒 2，林地、丘陵、渡口 3，山地 4。组织度高于 10 可急行军，步兵和弓兵多走 2 点，骑兵多走 3 点；超出常规预算消耗 10 组织度。','移动后可攻击射程内的敌人。'],
+ ['move','移动力','步兵和弓兵有 '+rules.move[0]+' 点移动力，骑兵有 '+rules.move[1]+' 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、古道、关隘、城池、营垒 '+rules.terrain.平原[0][0]+'，林地、丘陵、渡口 '+rules.terrain.林地[0][0]+'，山地 '+rules.terrain.山地[0][0]+'。组织度高于 '+rules.fatigue+' 可急行军，步兵和弓兵多走 '+rules.march[0]+' 点，骑兵多走 '+rules.march[1]+' 点；超出常规预算消耗 '+rules.fatigue+' 组织度。','移动后可攻击射程内的敌人。'],
  ['zoc','控制区','进入新格后，若本队军力低于相邻敌军总军力的两倍，本次移动不能继续。起点不受此限制。','军力为兵力乘组织度比例。'],
  ['control','控制与缺粮','双方控制力决定粮路可否通过；控制力相同的格子为中立。粮路连通仍需粮源有足够库存。','缺粮损失按短缺比例与连续缺粮轮数计算；补足后计数清零。'],
  ['siege','攻城与占领','两版均可攻击射程内的城墙；驻军和预备役共同防御。守军耗尽后城关易主，空城也须下令占领。','需要坚守时，从下一完整轮次开始计数，失城清零。<a href="#map">查看城关 →</a>'],
@@ -793,7 +793,7 @@ function talent(query=''){
  ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。太守可选本城闲置武将或驻军主将；主将带队出城后，本城改由代理太守。武将按地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
- '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使休整恢复倍率为 0.8 + 0.004 × 有效政治，受击组织损失倍率为 1.1 − 0.002 × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使休整恢复倍率为 '+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治，受击组织损失倍率为 '+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  let cast=people;
  $('#cast').onchange=()=>{
@@ -894,6 +894,31 @@ function ai(){
   if(key==='scoring')scoreLab(card.querySelector('details'))
  }
 }
+// 兵力与武将：由 game-data.js 计算。中级难度；总兵力 = 部队兵力 + 城关守军，不计城市预备役。
+// 城关守军的势力：先看 districts，其次看开局城（bases 为 0、1 方，target 属 1 方）。
+function forces(id){
+ const s=id?scenarios[id]:null,key=id||'hanzhong';
+ const names=s?s.names:['刘备军','曹军'],bases=s?s.bases:['成都','长安'],target=s?s.target:'南郑';
+ const units=s?s.troops.flatMap((list,side)=>list.split(' ').map(name=>({name,side,hp:s.units[name][1]}))):roster.map(([name,side,,,hp])=>({name,side,hp}));
+ const owner=gate=>{const d=districts[key][gate];if(d)return d[0];const i=bases.indexOf(gate);if(i>=0)return i;return gate===target?1:-1};
+ const guards=Object.entries(gateGuards[key]??{}).map(([gate,hp])=>({gate,side:owner(gate),hp:Math.round(hp*difficulties[1].troops)}));
+ const sum=xs=>xs.reduce((n,x)=>n+x,0);
+ const sides=[0,1].map(side=>{const us=units.filter(u=>u.side===side),gs=guards.filter(g=>g.side===side);
+  return {name:names[side],officers:us.map(u=>u.name),units:sum(us.map(u=>u.hp)),guards:sum(gs.map(g=>g.hp)),gates:gs.map(g=>g.gate)}});
+ const minors=[...new Set(guards.filter(g=>g.side>=2).map(g=>g.side))].sort().map(side=>{const gs=guards.filter(g=>g.side===side);
+  return {name:s?.locals?.[side-2]??'势力'+side,guards:sum(gs.map(g=>g.hp)),gates:gs.map(g=>g.gate)}});
+ return {sides,minors}
+}
+const fmtNum=x=>x.toLocaleString('en-US');
+function forcesArticle(){
+ const panels=['',...Object.keys(scenarios)].map(id=>{
+  const f=forces(id),rows=[['势力','总兵力','部队','守军','武将']];
+  for(const x of f.sides)rows.push([x.name,fmtNum(x.units+x.guards),fmtNum(x.units),fmtNum(x.guards),x.officers.join('、')+(x.gates.length?'；守 '+x.gates.join('、'):'')]);
+  for(const m of f.minors)rows.push([m.name,fmtNum(m.guards),'—',fmtNum(m.guards),'守 '+m.gates.join('、')]);
+  return '<h4>'+(id?scenarios[id].title:'汉中之战')+'</h4>'+table(rows)
+ });
+ return '<div class="notes"><article id="forces" tabindex="-1" style="grid-column:1/-1"><h3>兵力与武将</h3><p>每方总兵力 = 部队兵力 + 城关守军，按中级难度计，不计城市预备役。数值由 game-data.js 计算，改动剧本数据后自动更新。</p>'+panels.join('')+'</article></div>'
+}
 function scenariosPage(){
  body.innerHTML=overview('战役选择',[
  ['开局',['战斗版','野战部署与城关整编','modes'],['完全版','城内起兵与内政','modes']],
@@ -906,18 +931,19 @@ function scenariosPage(){
  ])
  +'<div class="notes"><article id="playable" style="grid-column:1/-1"><h3>战役入口</h3><p>两版都要攻破城防才能占领，按完整轮次计算坚守时间。完全版阶段目标不强制结束，全部城市归玩家且其余势力部队清零后自动结算。两版均可入城入关整编。战斗版关闭政策、营建及征兵和兵器产出。</p>'+table([
   ['战役','战斗版','完全版'],
-  ...[['guanzhong','渭南之战 · 211 年','全歼对方军队','夺取对方基地、全歼对方军队'],
-      ['shu','刘备入蜀 · 214 年','刘备取成都，刘璋取剑门关','雒城为城寨，张鲁与曹操各守其土'],
-      ['','汉中之战 · 217–219 年','刘军守南郑 3 轮，或占长安并全歼曹军。曹军取成都','争汉中、攻敌都、歼敌'],
-      ['qishan','出师北伐 · 228 年','蜀军保南郑并守冀县 3 轮或取长安，魏军取南郑','争夺陇右、进取敌都'],
-      ['jieting','街亭之战 · 228 年','魏取街亭，蜀守满 20 轮或全歼魏军','争夺街亭城寨'],
-      ['caozhen','曹真伐蜀 · 230 年','魏取南郑，蜀守满 24 轮或全歼魏军','争夺汉中'],
-      ['jiang','姜维北伐 · 254 年','蜀守冀县 2 轮，魏取南郑或守满 24 轮','24 轮结算阶段目标']
-  ].map(([id,name,field,full])=>{
-   const url='battle.html'+(id?'?scenario='+id:'');
+  ...[['guanzhong','全歼对方军队','夺取对方基地、全歼对方军队'],
+      ['shu','刘备取成都，刘璋取剑门关','雒城为城寨，张鲁与曹操各守其土'],
+      ['','刘军守南郑 '+rules.hold+' 轮，或占长安并全歼曹军。曹军取成都','争汉中、攻敌都、歼敌'],
+      ['qishan','蜀军保南郑并守冀县 '+scenarios.qishan.hold+' 轮或取长安，魏军取南郑','争夺陇右、进取敌都'],
+      ['jieting','魏取街亭，蜀守满 '+scenarios.jieting.limit+' 轮或全歼魏军','争夺街亭城寨'],
+      ['caozhen','魏取南郑，蜀守满 '+scenarios.caozhen.limit+' 轮或全歼魏军','争夺汉中'],
+      ['jiang','蜀守冀县 '+scenarios.jiang.hold+' 轮，魏取南郑或守满 '+scenarios.jiang.limit+' 轮',scenarios.jiang.limit+' 轮结算阶段目标']
+  ].map(([id,field,full])=>{
+   const url='battle.html'+(id?'?scenario='+id:''),s=id?scenarios[id]:null;
+   const name=s?s.title+' · '+s.year:'汉中之战 · 217–219 年';
    return [name,'<a href="'+url+'">'+field+' ↗</a>','<a href="'+url+(id?'&amp;':'?')+'full">'+full+' ↗</a>']
   })
- ])+'<a href="#map">查看秦川城关分布 →</a></article></div>'
+  ])+'<a href="#map">查看秦川城关分布 →</a></article></div>'+forcesArticle()
 }
 function cartography(){
  const {battleMap:m,land,pass,perimeter,gridRow,col}=fieldLab;
