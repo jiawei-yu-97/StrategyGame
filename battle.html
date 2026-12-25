@@ -1225,7 +1225,7 @@ function paint(){
  $('plan').textContent=[effect,proposal?.siege!=null?describe(u,proposal)+'\n城防 '+proposal.def.toFixed(2)+' · 仅被动反击':proposal?.label?comparison(u,at(proposal.to),true):proposal?describe(u,proposal):menu?(mode===7?'选择招式查看效果':'点金框选择目标'):info.s!==player?'敌军情报':u.used?'本轮已行动':u.moved?(transport?'移动完成 · 选择普攻、补给或收兵':'移动完成 · 选择战法或收兵'):''].filter(Boolean).join('\n');
  if(proposal&&active)$('plan').insertAdjacentHTML('afterbegin','<span class="again">再点击一次确定</span>');
  if(proposal?.siege!=null&&proposal.hp)$('plan').insertAdjacentHTML('beforeend','<br>'+orgMeter({org:proposal.org,cap:caps[1-u.s]}));
- $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'再点一次确定，双击可直接执行':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?(transport?'选择普攻、补给或收兵':'选择战法或收兵'):u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
+ $('hint').textContent=finished?historyLog[0]:busy?'行动中…':proposal?'':u.s!==player?'敌军情报':u.used?'请选择下一队或结束回合':menu?'选择招式和金框目标':u.moved?(transport?'选择普攻、补给或收兵':'选择战法或收兵'):u.delegation?'委托 → '+marchName(u.delegation.target)+' · 手动行动可取消':'';
  if(proposal)requestAnimationFrame(()=>{if(proposal)card.scrollTop=card.scrollHeight});
  if(active&&u.delegation&&!proposal&&!deployment){
   const cancel=document.createElement('button');
