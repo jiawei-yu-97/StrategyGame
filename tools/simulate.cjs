@@ -1,6 +1,6 @@
 // Run with node tools/simulate.cjs. No browser or DOM required.
 const assert=require('node:assert/strict');
-const load=prepare=>require('./battle_source.cjs')(prepare)+'\n'+['officers','grain','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const load=prepare=>require('node:fs').readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+require('./battle_source.cjs')(prepare)+'\n'+['grain','domestic','siege','policy'].map(f=>require('node:fs').readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 // 在一段平地上隔离验证移动、光环和战斗公式。
 new Function('assert',load("for(let y=10;y<=17;y++)for(let x=9;x<=23;x++)battleMap.land[y*battleMap.n+x]='平原';")+'\n('+simulate.toString()+')()')(assert);
 function simulate(){

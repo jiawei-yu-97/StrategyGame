@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const load=require('./battle_source.cjs');
-const libs=['officers','grain','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+const officersSource=fs.readFileSync(require.resolve('../officers.js'),'utf8');
+const libs=['grain','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 function check(open=false){
  init();
  if(!campaign)assert.equal(new Set(army.map(u=>u.p)).size,army.length);
@@ -77,9 +78,9 @@ function check(open=false){
  return [city,gate]
 }
 for(const search of ['','?full']){
- const run=(prep,open=false)=>new Function('location','assert','open',load(prep)+'\n'+libs+'\nreturn ('+check.toString()+')(open)')({search},assert,open);
+ const run=(prep,open=false)=>new Function('location','assert','open',officersSource+'\n'+load(prep)+'\n'+libs+'\nreturn ('+check.toString()+')(open)')({search},assert,open);
  const original=run('');
- if(!search)new Function('assert',load()+'\n'+libs+`
+ if(!search)new Function('assert',officersSource+'\n'+load()+'\n'+libs+`
   init();
   assert.equal(living(0).filter(u=>col(u.p)<col(gate)&&cityRoutes.get(gate)[u.p]<=6).length,5);
   assert.equal(living(0).filter(u=>col(u.p)>col(city)&&cityRoutes.get(city)[u.p]<=10).length,3);
