@@ -13,6 +13,7 @@
 .notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
 .notes article{display:flex;flex-direction:column}.notes article:last-child:nth-child(odd){grid-column:1/-1}
 .notes article:focus,#atlas:focus{outline:2px solid #ba7438;outline-offset:2px}
+.notes code{overflow-wrap:anywhere;font-size:13px}.notes ul,.notes ol{margin:6px 0;padding-left:1.2em}
 .notes h3{font-size:20px}.calcGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:10px 14px;margin:10px 0}.calcField{display:grid;gap:4px;font-size:14px;min-width:0}.calcField span{color:#376155}.calcField input{width:100%;min-width:0;font:inherit;padding:6px 8px;border:1px solid #9fb5a4;border-radius:5px;background:#fff}.calcCheck{display:flex;align-items:center;gap:8px;align-self:end}.calcCheck input{width:auto}#calcResult aside{overflow-wrap:anywhere}.notes em{font:16px Georgia;color:#a34d2b;margin-right:12px}
 aside{background:#f2f4ed;padding:12px 16px;border-left:3px solid #b4c8b6;font-size:14px;margin-top:auto}
 .compare>div{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:5px;padding:4px 0}
@@ -143,7 +144,7 @@ function overview(question,columns,notes){
  return `<div class="map"><h2>${question}</h2><div class="stages">${stages}</div></div>
  <div class="notes">${notes.map(([key,title,text,example],i)=>`
   <article id="${key}" tabindex="-1"><h3><em>0${i+1}</em>${title}</h3>
-  <p>${text}</p>${example?'<aside>'+example+'</aside>':''}</article>`).join('')}</div>`
+  ${text}${example?'<aside>'+example+'</aside>':''}</article>`).join('')}</div>`
 }
 body.onclick=e=>{
  const button=e.target.closest('[data-go]');
@@ -246,9 +247,9 @@ for(const site of siteByName.values()){
  const p=site.tiles[0];
  siteAt.set(p,site);locations[p]=site.name;
  cities.set(p,site.tiles);
- for(const i of site.tiles)land[i]=site.type==='city'?'城池':'关隘';
+ for(const i of site.tiles)land[i]=site.type==='city'?'城池':site.type==='fort'?'城寨':'关隘';
 }
-const isGate=i=>land[i]==='关隘';
+const isGate=i=>land[i]==='关隘'||land[i]==='城寨';
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
@@ -305,7 +306,7 @@ function fieldDeployment(){
    if(i==null)throw Error('粮源周围可用格不足，无法部署');
    deploymentCells[id]=pick(i)
   }
-  const rear=candidates.filter(i=>!taken.has(i)&&land[i]!=='关隘'&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
+  const rear=candidates.filter(i=>!taken.has(i)&&!isGate(i)&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
   for(const i of rear.slice(0,2)){
    depots.push(pick(i));land[i]='营垒';locations[i]=names[s]+'粮栈'
   }
@@ -938,21 +939,24 @@ function cartography(){
 
  const sites=m.sites, names=sites.map(s=>s.name);
  const hues={平原:'#dfdbb4',林地:'#8eb393',丘陵:'#bcb78f',山地:'#948269',险峰:'#554f47',水域:'#649aba',城池:'#ab4529',关隘:'#e4ad32'};
- body.innerHTML='<article id="geography"><canvas id="relief" width="1024" height="1064" aria-label="秦川战役地形图，可用城关列表定位"></canvas><div><div class="tag">秦川 v2　/　约 10 公里一格</div><h2>秦川战役地图</h2><p>四场战役共用这张地图。切换到通行图，查看山谷与水域怎样限制行军。</p>'+
- pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>s.displayName),names.indexOf('南郑'))+
- '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">对照七场战役目标 →</a></p></div></article>'+
- overview('地图与通行',[
- ['刻画地表',['地形与水域','覆盖底层地貌','surface'],['通行格','连成陆路','roads']],
- ['放置城关',['城心与六面墙','禁停，共用守军','wall'],['关隘','单格驻军','gate']],
- ['载入剧本',['按名称绑定','选定都城与目标','bind'],['计算外围','部署、发粮与接敌','rim']]
+ const rows=['平原','林地','丘陵','山地'].map(t=>{const [c,b,a]=rules.terrain[t];return [t,c.join(' / '),a.join(' / '),b]});
+ body.innerHTML='<article id="geography"><canvas id="relief" width="1024" height="1064" aria-label="当前地图地形图，可用城关列表定位"></canvas><div><div class="tag">示例地图：秦川 v2　/　'+m.n+' × '+m.m+' 格</div><h2>当前地图的地形与通行</h2><p>图层可切换为地形分布或陆路通行。城关列表用于定位。换成新地图后，本页数据随之更新。</p>'+
+ pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>s.displayName))+
+ '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">查看剧本目标 →</a></p></div></article>'+
+ overview('地图怎样生成',[
+ ['编辑地图',['框选建网','读取高程与地表覆盖','grid'],['格子编辑','地貌、水域与通行','cells']],
+ ['生成数据',['战斗数据','写出 .js 与 cells.json','build'],['画面渲染','按地貌与地区绘制','art']],
+ ['载入游戏',['游戏中使用','地貌规则与通行','game'],['新增地图','按顺序执行','add']]
  ],[
- ['surface','地形与水域','编辑器根据高程、地表覆盖与河线生成参考底图。覆盖水域后该格阻断陆路，擦掉水域可恢复原地形。','城关覆盖河段时，城外不加宽河道。移开建筑会恢复存档记录的城下水格。'],
- ['roads','陆路通行','奇数列下移半格，每格最多六邻。战斗按逐格通行寻路，险峰与水域阻断移动，山地仍能通行。','例如任何兵种进入山地都消耗 4 点。编辑器的坡度和格边难度只作分析参考。<a href="#march/move">查看移动消耗 →</a>'],
- ['wall','城市占格','城心加六个相邻墙格均禁止野外停留。两版均选择射程内的墙格攻城。','六面共用同一批守军。<a href="#combat/walls">查看攻城结算 →</a>'],
- ['gate','关隘驻守','阳平关、剑门关、子午关各占一格，可驻多队并任命太守。入关结束行动，下一回合可出关。仅本格驻军享受防御倍率 '+rules.terrain.关隘[1]+'。','编辑器六城五关预设另有大散关、葭萌关。试玩以本页秦川 v2 为准。'],
- ['bind','剧本绑定','剧本按短名查找城关。州郡名用于显示，祁山等地名只作定位。汉中以成都和长安为后方，争夺南郑。','出师北伐和姜维北伐改以南郑、长安为后方，争夺冀县。刘备入蜀从剑阁、江州两路进兵。'],
- ['rim','城外接敌格','取六面城墙所有相邻可通行格，去掉重复位置，得到城外一圈。水域与险峰会减少实际接敌格。','两版都可从城外攻击城墙，出征从城关中心开始。<a href="#march/siege">查看控城规则 →</a>']
- ])+fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
+ ['grid','框选建网','<p>在 <a href="editor.html">editor.html</a> 中切换到框选模式，在底图上拖出一个区域。打开建网页签，设定每格边长，再点生成格网。格网是把所选区域切成的方格。</p><p>生成时，编辑器读取两类数据：Copernicus WorldDEM-90 高程（海拔，单位米），以及 ESA WorldCover 地表覆盖（每格的植被、水体等类别）。</p>','<ul><li>每格边长：按公里设定，或指定行列数。</li><li>奇数列比相邻偶数列低半格，形成交错排列。每格最多六个邻格。</li><li>保存会下载增量地图文件，须配同版底图。完整导出会嵌入栅格底图，可单独打开。</li></ul>'],
+ ['cells','格子编辑','<p>在格子页签选格：单击，或按住 Ctrl 多选。下列项目逐格设定，应用到选中的格。</p><ul><li><b>地貌</b>：平原、丘陵或山地。自动地貌综合坡度、平坦占比和起伏，结果随格网边长变化。</li><li><b>林地</b>：不单独选择。覆盖代码为 0 的平原格，在战斗数据中显示为林地。</li><li><b>水域</b>：增加水域或移除水域。水域格阻断陆行。</li><li><b>通行</b>：可进入、不可进入或恢复自动。自动时，山地格不可进入，平原、丘陵与关隘格可进入。</li></ul>','<p>险峰不再是单独的地貌。不可进入的山地即险峰，画面上与山地画法相同。格线只画在可进入的格上，不可进入的格没有外框。</p>'],
+ ['wall','城心、城墙与关隘','<p>城心：选一格，点 ＋城市。城心的六个邻格自动成为城墙。城心与城墙都不可进入。</p><p>关隘：选一格，点 ＋关隘。关隘可进入，可驻军。</p>','<p>城外一圈：六面城墙的相邻格，去掉重复位置，即部队从城外攻击城墙的位置。水域和不可进入的格不计。</p>'],
+ ['build','战斗数据','<p>运行 <a href="tools/build_battle_map.py"><code>python3 tools/build_battle_map.py &lt;地图文件&gt; [输出目录]</code></a>。脚本用 Playwright 启动 Chrome，载入编辑器，读取地图，写出战斗数据。</p>','<ul><li><code>&lt;名称&gt;.js</code>：全局对象 battleMap，含格数 n × m、每格地貌（land）、城关（sites，含占格）、地名（labels）和底图路径。</li><li><code>&lt;名称&gt;.webp</code>：编辑器的程序渲染底图，画面渲染步骤会替换它。</li><li><code>&lt;名称&gt;.cells.json</code>：给出输出目录时写出。每格一项：高程、地貌、覆盖、水域、通行、是否手改、地貌类别。</li><li>不给输出目录时，输出到 maps/。</li><li>地图文件名只用汉字、字母、数字、点、短横线和下划线。</li></ul>'],
+ ['art','画面渲染','<p>运行 <a href="tools/art/render_regions.py"><code>python3 tools/art/render_regions.py &lt;地图文件&gt; [--out 输出.webp] [--plan]</code></a>，生成战斗页使用的地形画。底图以真实高程为底，再按每格地貌设定起伏：平原与水域平坦，林地平滑并画出树冠，丘陵为小圆丘，山地为有脊线的大山块。</p>','<ul><li>地区风格：<a href="tools/art/regions.json">tools/art/regions.json</a> 按经纬度为每块选地区。第二个地区占 25% 以上时一并写入。六类地貌的文字描述见 <a href="docs/art/regions.md">docs/art/regions.md</a>。</li><li>切成 20 块（4 列 × 5 行，<a href="tools/art/stitch_map.py">stitch_map.py</a>）。每块由图像模型重绘，参考图只有该块的底图，每次约 $0.10。</li><li>检查：超过 25% 的 128 像素补丁（128 × 128 像素的方块）移动了 3 像素以上，或模型新增 1500 像素以上的湖，该块即被拒绝。每块最多尝试 4 次。</li><li>缓存：每块按底图与提示词的哈希（指纹）保存。改格后只重绘受影响的块。</li><li>拼接后，paint_water 按战斗数据重画所有水域格和河流，使水面与格子一致。</li><li>默认输出 maps/&lt;名称&gt;.webp。--plan 只列出要重绘的块，不调用模型；--base-only 只写底图，不调用模型。</li></ul>'],
+ ['game','游戏中使用','<p>战斗页通过 id 为 scenario-map 的脚本标签载入地图，当前为 <code>maps/qinchuan-10km-v2.js</code>。每格的地貌决定移动消耗、守方防御和攻击倍率，数值来自 <a href="game-data.js">game-data.js</a> 的 rules.terrain。下表在页面载入时读取这些数值。</p>'+table([['地貌','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...rows])+'<p>水域格不可进入。山地格默认不可进入，手动设为可进入后才按上表消耗移动力。</p>','<ul><li>剧本的都城与目标按城关名称查找，名称须与地图一致。</li><li>城池（城心与城墙）使用攻城规则。<a href="#combat/walls">查看攻城结算 →</a></li></ul>'],
+ ['add','新增地图','<p>按顺序执行。命令在仓库根目录运行。</p><ol><li>在编辑器中框选区域，建网，设定地貌、水域、通行、城关和地名。保存为地图文件 <code>&lt;名称&gt;.map</code>。</li><li><code>python3 tools/build_battle_map.py &lt;名称&gt;.map</code>，写出 maps/&lt;名称&gt;.js 和 maps/&lt;名称&gt;.webp。</li><li>在 <code>tools/art/regions.json</code> 的 assign 规则中，为新地图的经纬度范围指定地区。需要新地区时，在 regions 中加一条描述（见 docs/art/regions.md）。</li><li><code>python3 tools/art/render_regions.py &lt;名称&gt;.map --plan</code> 列出要重绘的块，不调用模型。确认后执行 <code>python3 tools/art/render_regions.py &lt;名称&gt;.map --out maps/&lt;名称&gt;.webp</code>，每块约 $0.10，缓存命中的块不重绘。</li><li>把 battle.html 中 scenario-map 脚本的 src 改为 maps/&lt;名称&gt;.js，并把本页 head 中的地图脚本改为同一文件。</li><li>运行 <code>node tools/test_data_source.cjs</code>，确认通过。</li></ol>',''],
+ ])+
+ fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
  fold('地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold('地图编辑器','<p>编辑地形、通行格、城关与地名，并导出地图。</p><a href="editor.html">打开地图编辑器 →</a>');
  const canvas=$('#relief'),ctx=canvas.getContext('2d'),x=i=>16*col(i)+8,y=i=>16*gridRow(i)+8;
  function paint(){
