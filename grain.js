@@ -2,7 +2,7 @@
 // 粮草数值均为每人每轮，参数为尚待平衡的首版建议值。
 const Grain=(()=>{
  // 一轮为一日。departure: 部队离城时每人领取的行粮。骑兵的驻军与野战口粮按两倍计。
- const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:5,granary:.25,initial:2.5,price:50,buyLimit:.5};
+ const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:10,granary:.25,initial:2.5,price:50,buyLimit:.5};
  // 骑兵耗粮加倍（驻军与野战）。
  const rations=u=>u.k===1?2:1;
   // 载粮上限（粮草的携带量）。野战军为三日口粮；运输队（k=3）为每人 rules.cargo，装在车上，不从城市领行粮。
@@ -16,7 +16,7 @@ const Grain=(()=>{
  }
  function init(){
   settle.last=[];
-  for(const c of towns.values())if(!isGate(c.p)){c.grain=Math.min(cap(c),Math.max(0,c.pop*(c.grainStart??config.initial)));c.grainHunger=0;c.grainBought=0;c.grainBuyRound=-1;delete c.grainReport}
+  for(const c of towns.values())if(!isGate(c.p)){c.grain=c.grainStart!=null?Math.max(0,c.pop*c.grainStart):Math.min(cap(c),Math.max(0,c.pop*config.initial));c.grainHunger=0;c.grainBought=0;c.grainBuyRound=-1;delete c.grainReport}
   for(const u of army){u.grainInfo=null;u.hungry=0;u.carriedGrain=0}
  }
  function forecast(s){

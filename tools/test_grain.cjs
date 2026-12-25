@@ -3,7 +3,7 @@ const src=fs.readFileSync('grain.js','utf8');
 const context={console,Map,Set,Math,Number,round:1,side:0,army:[],towns:new Map(),area:Array.from({length:6},()=>({owner:-1})),rules:{hunger:[[10,0],[15,.01],[20,.03],[20,.05]]},historyLog:[],isGate:p=>p===4,perimeter:p=>p===0?[1]:[2],roadLinks:(p,s)=>({0:[1],1:[0,2,4],2:[1,3],3:[2],4:[1]})[p]||[],place:p=>String(p)};
 context.stationed=c=>context.army.filter(u=>u.hp&&u.home===c.p);
 vm.createContext(context);vm.runInContext(src+'\nthis.G=Grain',context);const G=context.G;
-const city={p:0,s:0,pop:100,res:0,reserveOrg:100,grain:0,cash:100,build:[0,0,0,0,0,0]};context.towns.set(0,city);G.init();assert.equal(city.grain,250);assert.equal(G.cap(city),500);
+const city={p:0,s:0,pop:100,res:0,reserveOrg:100,grain:0,cash:100,build:[0,0,0,0,0,0]};context.towns.set(0,city);G.init();assert.equal(city.grain,250);assert.equal(G.cap(city),1000);
 const a={id:0,s:0,p:2,home:null,hp:100,org:100},b={id:1,s:0,p:3,home:null,hp:100,org:100};context.army.push(a,b);
 let f=G.forecast(0);assert.equal(f.cities.get(0).production,50);assert.equal(f.units.get(0).supplied,100);assert.equal(f.units.get(1).supplied,100);G.settle(0);assert.equal(city.grain,0);G.settle(0);assert.equal(city.grain,0);
 context.round++;city.grain=0;f=G.forecast(0);assert.equal(f.units.get(0).supplied,87.5);assert.equal(f.units.get(1).supplied,12.5);G.settle(0);assert.equal(a.hungry,1);assert.equal(a.org,98.75);

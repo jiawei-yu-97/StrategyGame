@@ -49,10 +49,10 @@ function test(designSrc){
  city.gear[1]=6000;assert.equal(cargoRoom(city,u,1,'in'),5000,'each gear type has its own 100 per soldier limit');
  assert(!moveCargo(city,u,1,'in',5001));
  city.cash=1e6;assert(moveCargo(city,u,'cash','in',1000000),'cash is unlimited');assert.equal(u.carriedCash,1e6);
- // 卸粮：不超过本城仓储（pop 100 × capacity 5 = 500）；卸兵装不设上限。
- city.grain=0;
+ // 卸粮：不超过本城仓储（pop 100 × capacity 10 = 1000）；卸兵装不设上限。
+ city.grain=500;
  assert.equal(cargoRoom(city,u,'grain','out'),500);
- assert(!moveCargo(city,u,'grain','out',501));assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,500);
+ assert(!moveCargo(city,u,'grain','out',501));assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,1000);
  assert.equal(cargoRoom(city,u,'grain','out'),0);
  assert(moveCargo(city,u,0,'out',300));assert.equal(city.gear[0],300);assert.deepEqual(u.carriedGear,[0,0,0]);
  // 4. 车上货物：兵员减少时保留；被消灭后清空。
