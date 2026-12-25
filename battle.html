@@ -367,7 +367,7 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui15"></script><script src="game-data.js?v=ui2"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui28"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui10"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui28"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui11"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=ui3"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui3"></script>
 <script src="domestic.js?v=ui15"></script><script src="siege.js?v=ui15"></script>
@@ -1112,7 +1112,7 @@ function terrainInfo(i,k){
  const tile=rules.terrain[land[i]];
  if(!tile)return '不可通行';
  const pct=v=>(v>1?'+':'')+Math.round((v-1)*100)+'%';
- const attack=k==null?tile[2].map((v,j)=>'步骑弓'[j]+pct(v)).join(' '):'步骑弓'[k]+pct(tile[2][k]);
+ const attack=k==null?tile[2].slice(0,3).map((v,j)=>'步骑弓'[j]+pct(v)).join(' '):'步骑弓运'[k]+pct(tile[2][k]);
  return ' · 攻入 '+attack+' · 防守 '+pct(tile[1])
 }
 // 部队卡的横条（兵力、组织度、经验）和朱印数字（攻防力移射控）。

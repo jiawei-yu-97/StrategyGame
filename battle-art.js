@@ -44,11 +44,10 @@ function paintedLandscape(x,y){
   let water='',grid='',forts='';
   for(const i of cells){
    const left=x(i)-31,top=y(i)-27;
-   if(land[i]==='水域'||land[i]==='渡口')water+=`<rect x="${left}" y="${top}" width="62" height="54" fill="url(#ground-water)" opacity=".8"/>`;
    if(['关隘','城寨','营垒','渡口'].includes(land[i]))forts+='<g data-fort="'+i+'" transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
    if(pass(i))grid+=tileOutline(left,top);
   }
-  return fieldDefs+`<image href="${battleMap.background}" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
+  return fieldDefs+`<image href="${battleMap.background}?v=r2" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
  }
 function terrainTile(t,i,v){
  if(t==='汉水')t='水域';

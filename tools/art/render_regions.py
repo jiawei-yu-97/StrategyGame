@@ -33,16 +33,23 @@ import stitch_map as sm  # noqa: E402
 W, H = 2448, 2160
 rt.W, rt.H = W, H  # region_terrain noise helpers use these globals
 CACHE = os.path.expanduser("~/Documents/Personal/ArtAssets/L3A-dev/region-tiles")
-VERSION = "regions-v1"
+VERSION = "regions-v2"
+# Base colours: hills light ochre, mountains dark green, sheer peaks grey rock, far apart so the model keeps them apart.
+WHERE = dict(rt.WHERE, hills="the light ochre bumpy area", mountains="the olive-brown ridged area",
+             peaks="the grey rugged area with pale rock crests")
+COL = dict(rt.COL, hills=(192, 168, 108), mountains=(92, 88, 60), peaks=(128, 125, 118))
 PROMPT = (
     "Image 1 is a rough top-down terrain render, one tile of a larger strategy game map. Repaint it as a finished "
     "painted map tile: painterly realism with soft visible brush texture, muted jade greens and warm ochres, light from "
     "the north-west, seen straight from above like a satellite view, no perspective, no horizon, no sky. Keep every "
     "zone, ridge, valley, river and lake exactly where it is in image 1, with the same framing, so the tile joins its "
-    "neighbours. {region} The zones of image 1, by their colour in the render: {legend}. Keep the six terrain types "
+    "neighbours. Water appears only where image 1 is blue: add no lake, pond, river or stream anywhere else, and keep "
+    "every blue river and lake with its width and shoreline. Every river keeps the width it has in image 1, wide "
+    "blue reaches stay wide open water, and no pale gravel beds or sandbars are added beside a river. {region} The zones of image 1, by their colour in the render: {legend}. Keep the six terrain types "
     "clearly different: plains flat with no shadows, forest a continuous canopy of individual tree crowns, hills many "
-    "small low rounded mounds with short soft shadows, mountains large dark massifs with long ridges and deep valleys, "
-    "sheer peaks bare pale rock with cliffs, spires and snow and the deepest shadows. Borders between zones blend "
+    "small low rounded mounds in light ochre and tan with short soft shadows and no ridges, mountains dark forested "
+    "massifs with long continuous ridges and deep valleys, sheer peaks the highest and most rugged ground with bare grey "
+    "rock crests, cliffs and the deepest shadows. A viewer must tell hills, mountains and sheer peaks apart at a glance. Borders between zones blend "
     "naturally. No text, labels, numbers, legend, frame, paper edge, buildings, roads, armies or interface."
 )
 
@@ -61,8 +68,19 @@ def robust_drift(a, b):
     return float(np.mean(moved)) if moved else 0.0
 
 
+def added_water(a, b):
+    """Largest blob (px) of water in the painted tile b where the base tile a has none: the model must not invent lakes."""
+    def wet(im):
+        x = np.asarray(im, float)
+        return (x[..., 2] - x[..., 0]) > 25
+    extra = wet(b) & ~ndimage.binary_dilation(wet(a), iterations=8)
+    extra = ndimage.binary_opening(extra, iterations=2)
+    lab, n = ndimage.label(extra)
+    return int(np.bincount(lab.ravel())[1:].max()) if n else 0
+
+
 def tile_ok(a, b):
-    return robust_drift(a, b) <= 0.25
+    return robust_drift(a, b) <= 0.25 and added_water(a, b) <= 1500
 
 
 def lonlat(x, y):
@@ -95,10 +113,14 @@ def base_render(map_path, seed=11):
         json.dump(data, open(p, "w"), ensure_ascii=False)
         subprocess.run([edit_map.PY, os.path.join(ROOT, "tools/build_battle_map.py"), p, os.path.join(tmp, "o")],
                        check=True, capture_output=True)
-        cells = [edit_map.art_class(c) for c in json.load(open(os.path.join(tmp, "o", "m.cells.json")))]
+        # The art follows the battle rules: closed mountain cells (battle class 险峰) are painted as sheer peaks, so
+        # passable 山地 never looks like the impassable massifs around it. Closed plain, hill and forest cells keep
+        # their own look (a rock massif in the middle of the Wei plain would be wrong).
+        cells = [("险峰" if c[6] == "险峰" and edit_map.art_class(c) == "山地" else edit_map.art_class(c))
+                 for c in json.load(open(os.path.join(tmp, "o", "m.cells.json")))]
     kidx, dx, dy = edit_map.cell_index(data, W, H)
     # Warp the cell lookup so class borders are organic.
-    amp = dx * 0.4
+    amp = dx * 0.3
     wy = rt.noise(rng, dx * 0.7, (H, W)) * amp
     wx = rt.noise(rng, dx * 0.7, (H, W)) * amp
     yy, xx = np.mgrid[0:H, 0:W].astype(float)
@@ -115,35 +137,68 @@ def base_render(map_path, seed=11):
     reach = np.array([c == "水域" and bool(has_river[k]) for k, c in enumerate(cells)])
     in_reach = (kw >= 0) & reach[np.clip(kw, 0, len(cells) - 1)]
     cls = np.where(in_reach & (cls == 0), 1, cls)
-    riv = np.maximum(riv, ndimage.gaussian_filter((ndimage.binary_dilation(riv > 0.3, iterations=3) & in_reach).astype(float), 1.0))
-    wgt = np.stack([ndimage.gaussian_filter((cls == i).astype(float), dx * 0.3) for i in range(6)])
+    riv = np.maximum(riv, ndimage.gaussian_filter((ndimage.binary_dilation(riv > 0.3, iterations=int(dx * 0.25)) & in_reach).astype(float), 1.5))
+    wgt = np.stack([ndimage.gaussian_filter((cls == i).astype(float), dx * 0.18) for i in range(6)])
     dem, _ = pt.load_dem()
     dem = dem.astype(float)
     rel = lambda s: ndimage.gaussian_filter(dem, s)  # noqa: E731
     flat = rel(30)
+    # Relief per class is set by the class, not by the local DEM, so the same class reads the same everywhere:
+    # real detail (dem minus its 30 px trend) is normalised and only shapes the ridge direction of mountains.
+    detail = dem - flat
+    detail = detail / (np.percentile(np.abs(detail), 90) + 1e-6)
     hgt = np.stack([
         flat - 15,
         flat + 3 * rt.noise(rng, 20, (H, W)),
-        rel(5) + 8 * rt.noise(rng, 2, (H, W)),
-        rel(4) * 0.6 + flat * 0.4 + 60 * np.maximum(rt.noise(rng, 4, (H, W)), -0.3),
-        dem + 260 * rt.fbm_ridged(rng, 40, 5, 2.0),
-        flat + (dem - flat) * 1.6 + 700 * rt.fbm_ridged(rng, 24, 5, 3.0) ** 1.5,
+        flat + 8 * rt.noise(rng, 2, (H, W)),
+        flat + 220 * np.maximum(rt.noise(rng, 4, (H, W)), -0.2) + 15 * np.clip(detail, -1, 1),
+        flat + 550 * np.clip(detail, -2, 2) + 800 * rt.fbm_ridged(rng, 22, 5, 2.0),
+        flat + 1000 * np.clip(detail, -2.5, 2.5) + 900 * rt.fbm_ridged(rng, 20, 5, 2.5) ** 1.3,
     ])
     h = (wgt * hgt).sum(0) / wgt.sum(0)
     gy, gx = np.gradient(h / 290.0)
     shade = np.clip(0.82 + (-gx - gy) / np.sqrt(2) / np.sqrt(1 + gx ** 2 + gy ** 2) * 0.9, 0.2, 1.3)
-    col = sum(wgt[i][..., None] * np.array(rt.COL[c], float) for i, c in enumerate(rt.ORDER)) / wgt.sum(0)[..., None]
+    col = sum(wgt[i][..., None] * np.array(COL[c], float) for i, c in enumerate(rt.ORDER)) / wgt.sum(0)[..., None]
+    crest = wgt[5] * np.clip((h - flat - 900) / 700, 0, 0.85)
+    col = col * (1 - crest[..., None]) + np.array((178, 172, 160), float) * crest[..., None]
     gy2, gx2 = np.mgrid[0:H, 0:W]
     cell = ((gy2 + 6 * rt.noise(rng, 15, (H, W))) // 14).astype(int) * 997 + ((gx2 + 6 * rt.noise(rng, 15, (H, W))) // 19).astype(int)
     fields = (np.random.default_rng(seed + 1).random(cell.max() + 1)[cell] - 0.5) * 30
     col += (wgt[1] * fields)[..., None]
     crowns = ndimage.gaussian_filter(rng.random((H, W)), 1.0)
     col *= (1 - 0.35 * wgt[2] * (crowns > 0.52))[..., None]
-    snow = np.clip((h - 3200) / 400, 0, 1) * wgt[5]
+    snow = np.clip((h - 3900) / 400, 0, 1) * wgt[5]
     col = col * (1 - snow[..., None]) + 245 * snow[..., None]
     img = np.clip(col * shade[..., None], 0, 255)
     img = img * (1 - riv[..., None]) + np.array(rt.COL["water"], float) * 1.1 * riv[..., None]
-    return Image.fromarray(img.astype(np.uint8)), cls
+    # Lakes: the water cells smoothed and cut with smooth noise, so shores are organic and neighbouring cells merge.
+    lake = ndimage.gaussian_filter((cls == 0).astype(float), dx * 0.3) + 0.22 * rt.noise(rng, dx * 0.25, (H, W))
+    lake = ndimage.gaussian_filter((lake > 0.5).astype(float), 1.2)
+    wet = np.clip(np.maximum(riv, lake), 0, 1)
+    return Image.fromarray(img.astype(np.uint8)), wet
+
+
+def paint_water(img, wet, seed=5):
+    """Draw every water cell and mapped river on the finished painting, so water always sits exactly where the
+    battle data has it (the model drops or invents water). Muted river colour, darker in deep water, a lighter
+    shallow rim, a damp darker bank just outside, soft low-frequency ripples; feathered so it sits in the paint."""
+    rng = np.random.default_rng(seed)
+    x = np.asarray(img.convert("RGB"), float)
+    core = wet > 0.5
+    depth = np.clip(ndimage.distance_transform_edt(core) / 10.0, 0, 1)
+    ripple = ndimage.gaussian_filter(rng.standard_normal(wet.shape), 6)
+    ripple = ripple / (ripple.std() + 1e-9)
+    shallow, deep = np.array((104, 136, 128), float), np.array((62, 98, 104), float)
+    water = shallow * (1 - depth[..., None]) + deep * depth[..., None]
+    water = water + (ripple * 4)[..., None]
+    # Keep a little of the painted light and shade under the water so it is not a flat cut-out.
+    lum = x.mean(2, keepdims=True)
+    water = water * (0.85 + 0.15 * lum / (ndimage.gaussian_filter(lum[..., 0], 20)[..., None] + 1e-6))
+    a = np.clip(ndimage.gaussian_filter(wet, 0.8), 0, 1)[..., None]
+    bank = np.clip(ndimage.gaussian_filter(ndimage.binary_dilation(core, iterations=2).astype(float), 1.2) - a[..., 0], 0, 1)
+    x = x * (1 - 0.22 * bank[..., None])
+    x = x * (1 - a) + water * a
+    return Image.fromarray(np.clip(x, 0, 255).astype(np.uint8))
 
 
 def tile_prompt(reg, ids, cfg, r, c):
@@ -154,12 +209,18 @@ def tile_prompt(reg, ids, cfg, r, c):
     main = regions[ids[order[0]]]
     text = f"Region: {main['en']}. {main['summary']}"
     legend_src = dict(main["classes"])
+    # Mountains must read as ridges, not as a forest: the regional text names their trees, so say what dominates.
+    legend_src["mountains"] = ("steep ridged massifs where sharp ridge lines and deep V-shaped valleys with strong light and "
+                               "shadow dominate; trees only as fine texture on the slopes, never a canopy of tree crowns. "
+                               + legend_src["mountains"])
+    legend_src["peaks"] = ("the impassable high range, clearly greyer, higher and more rugged than the mountains: bare grey "
+                           "rock crests, cliffs and scree above steep dark slopes. " + legend_src["peaks"])
     if cnt[order[1]] >= 0.25:
         sec = regions[ids[order[1]]]
         ys, xs = np.nonzero(sub == order[1])
         side = ("north" if ys.mean() < sm.TH / 2 else "south") if abs(ys.mean() - sm.TH / 2) > abs(xs.mean() - sm.TW / 2) else ("west" if xs.mean() < sm.TW / 2 else "east")
         text += f" Toward the {side} the tile passes into {sec['en']}: {sec['summary']}"
-    legend = "; ".join(f"{rt.WHERE[k]} is {rt.ZH[k]}: {legend_src[k]}" for k in rt.ORDER)
+    legend = "; ".join(f"{WHERE[k]} is {rt.ZH[k]}: {legend_src[k]}" for k in rt.ORDER)
     return PROMPT.format(region=text, legend=legend), main["id"]
 
 
@@ -168,13 +229,22 @@ def main():
     ap.add_argument("map")
     ap.add_argument("--out")
     ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--tiles", help="comma list of tiles (RC) to paint, for a test; others are skipped")
+    ap.add_argument("--water-only", nargs=2, metavar=("IN", "OUT"), help="draw the water on a finished painting and stop")
+    ap.add_argument("--base-only", help="write the base render to this file and stop (no image calls)")
     a = ap.parse_args()
     stem = os.path.splitext(os.path.basename(a.map))[0]
     cfg = json.load(open(os.path.join(HERE, "regions.json")))
     cdir = os.path.join(CACHE, stem)
     tiles, raw = os.path.join(cdir, "src"), os.path.join(cdir, "raw")
     os.makedirs(raw, exist_ok=True)
-    base, _ = base_render(a.map)
+    base, wet = base_render(a.map)
+    if a.water_only:
+        paint_water(Image.open(a.water_only[0]), wet).save(a.water_only[1], quality=92)
+        return
+    if a.base_only:
+        base.save(a.base_only)
+        return
     bp = os.path.join(cdir, "base.png")
     base.save(bp)
     sm.cut(bp, tiles)
@@ -205,7 +275,8 @@ def main():
                 if not os.path.exists(path):
                     continue
                 ai = Image.open(path).convert("RGB").resize((sm.TW, sm.TH), Image.LANCZOS)
-                d = robust_drift(Image.open(src).convert("RGB"), ai)
+                s0 = Image.open(src).convert("RGB")
+                d = robust_drift(s0, ai) + (1.0 if added_water(s0, ai) > 1500 else 0.0)
                 if best is None or d < best[0]:
                     best = (d, path)
                 if d <= 0.25:
@@ -216,6 +287,12 @@ def main():
         shutil.copy(hit, os.path.join(raw, f"map-tile-{r}{c}.png"))
         return r, c, hit
 
+    if a.tiles:
+        jobs = [j for j in jobs if f"{j[0]}{j[1]}" in a.tiles.split(",")]
+        with ThreadPoolExecutor(8) as ex:
+            for r, c, p in ex.map(run, jobs):
+                print("tile", f"{r}{c}", p)
+        return
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(run, jobs))
     missing = [f"{r}{c}" for r, c, p in res if p is None]
@@ -227,6 +304,9 @@ def main():
     sm.drift = lambda a, b: 0.0 if tile_ok(a, b) else 99.0
     sys.argv = ["stitch_map.py", bp, tiles, raw, out]
     sm.main()
+    painted = Image.open(out).convert("RGB")
+    assert painted.size == (W, H), painted.size
+    paint_water(painted, wet).save(out, quality=92)
 
 
 if __name__ == "__main__":
