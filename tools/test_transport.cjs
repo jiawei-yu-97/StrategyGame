@@ -14,7 +14,7 @@ function test(designSrc){
  const city=cities()[0];
  const place=(u,p,k)=>Object.assign(u,{home:null,p,k,org:100,cap:100,used:false,moved:false});
  // 1. 数值：攻防为步兵一半，移动与地形同步兵，对所有地形攻击为 1，无克制。
- assert.equal(rules.attack[3],.5);assert.equal(rules.defense[3],.56);assert.equal(rules.move[3],10);assert.equal(rules.march[3],2);assert.equal(rules.range[3],1);
+ assert.equal(rules.attack[3],rules.attack[0]/2);assert.equal(rules.defense[3],rules.defense[0]/2);assert.equal(rules.move[3],10);assert.equal(rules.march[3],2);assert.equal(rules.range[3],1);
  for(const [name,[move,def,atk]] of Object.entries(rules.terrain)){
   assert.equal(move[3],move[0],name+' move');assert.equal(atk[3],1,name+' attack');
  }

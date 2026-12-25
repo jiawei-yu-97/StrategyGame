@@ -124,7 +124,7 @@ const AIPlan=(()=>{
       if(taken.has(i)||at(i)&&at(i)!==u)continue;
       const flank=ring===2&&u.k===1;
       const value=-Math.abs((screen!=null?dist(i,screen)+1:distance(goal,i))-Math.max(1,ring-Number(u.k===2)))*1.2
-       -approach[i]*.65-dist(i,u.p)*.16+rules.terrain[land[i]][1]+Math.min(2,map.traffic[i])*(flank?-.3:1)
+       -approach[i]*.65-dist(i,u.p)*.16+terrainDefense(rules.terrain[land[i]],u.k)+Math.min(2,map.traffic[i])*(flank?-.3:1)
        +Math.min(map.support[i],4)*.12-map.focus[i]*(u.k===2?.52:.18)+(lines[s][i]?.4:0)
        +(flank&&map.movement[i]>.2?.9:0)+(v.besieged&&ring===1?1.5:0);
       row.set(i,value);if(!used.has(i)&&value>best){best=value;slot=i}

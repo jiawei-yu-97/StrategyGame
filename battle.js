@@ -296,7 +296,7 @@ const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
  const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
- return {...st,atk:st.atk*attackTerrain*match,def:st.def*tile[1],match,attackTerrain}
+ return {...st,atk:st.atk*attackTerrain*match,def:st.def*terrainDefense(tile,u.k),match,attackTerrain}
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
@@ -576,7 +576,7 @@ function ai(u){
   const probe={...u,p},power=stats(probe);
   const distance=goal===null?0:cityRoutes.get(goal)[p]??100;
   return -d*120-distance*190+(distance===1?1200:0)
-   +Math.min(3,support)*30+power.def*rules.terrain[land[p]][1]*120+power.atk*60
+   +Math.min(3,support)*30+power.def*terrainDefense(rules.terrain[land[p]],u.k)*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(lines[u.s][p]?150:0)
  };
  const base=position(u.p);

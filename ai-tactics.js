@@ -80,7 +80,7 @@ const AITactics=(()=>{
      if(m.type==='GARRISON')parts.objective-=.2;
      if(p===slot)parts.position+=1.15;
      if(reserved.has(p)&&reserved.get(p)!==u.id)parts.formation-=1.4;
-     parts.position+=rules.terrain[land[p]][1]-1+(m.defend?Math.min(.8,map.traffic[p]):0);
+     parts.position+=terrainDefense(rules.terrain[land[p]],u.k)-1+(m.defend?Math.min(.8,map.traffic[p]):0);
      parts.formation+=Math.min(.6,map.support[p]*.09);
      parts.threat=-Math.min(1.8,map.attack[p]*.12+Math.max(0,map.focus[p]-1)*.15)*(1.4-ag)*(m.urgent?.25:1);
      const linked=lines[u.s][p]||near[p].some(i=>lines[u.s][i]);

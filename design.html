@@ -431,7 +431,7 @@ const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
  const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
  const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
- return {...st,atk:st.atk*attackTerrain*match,def:st.def*tile[1],match,attackTerrain}
+ return {...st,atk:st.atk*attackTerrain*match,def:st.def*terrainDefense(tile,u.k),match,attackTerrain}
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
@@ -530,13 +530,17 @@ function simSide(s,title,d){
   num('hp','兵力',20000)+num('xp','经验 XP',500)+num('org','组织度',115)+
   '<label class="sim-field"><span>所在地形</span><select id="sim'+s+'-tile">'+opt(simTerrains.map(t=>[t,t]),d.tile)+'</select></label></fieldset>'
 }
+function defenseLabel(t){
+ const tile=rules.terrain[t];
+ return tile[3]?['步','骑','弓','运'].map((name,k)=>name+terrainDefense(tile,k)).join(' / '):tile[1]
+}
 function simTerrainTable(){
- return table([['地形','移动（步 / 骑 / 弓 / 运）','守方防御','攻击倍率（步 / 骑 / 弓 / 运）'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,c.join(' / '),b,a.join(' / ')])])+
+ return table([['地形','移动（步 / 骑 / 弓 / 运）','守方防御','攻击倍率（步 / 骑 / 弓 / 运）'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,c.join(' / '),defenseLabel(t),a.join(' / ')])])+
   '<p>移动力：步兵 '+rules.move[0]+'、骑兵 '+rules.move[1]+'、弓兵 '+rules.move[2]+'、运输队 '+rules.move[3]+'。急行军多走：步 '+rules.march[0]+'、骑 '+rules.march[1]+'、弓 '+rules.march[2]+'、运 '+rules.march[3]+' 点，组织度须高于 '+rules.fatigue+'。</p>'
 }
 function simSection(){
  const pick=n=>({off:n,t:officers[n].command,w:officers[n].strength,i:officers[n].intelligence,p:officers[n].politics});
- const A={...pick('马超'),k:1,hp:9000,xp:6,org:100,tile:'古道'},D={...pick('马岱'),k:1,hp:4000,xp:3,org:100,tile:'平原'};
+ const A={...pick('马超'),k:1,hp:9000,xp:6,org:100,tile:'平原'},D={...pick('马岱'),k:1,hp:4000,xp:3,org:100,tile:'平原'};
  return '<p>选定主将后，统帅、武力、智力、政治自动填入；其余数字可直接改。智力未参与本页计算。两队按所在格结算，交锋连续进行五次。</p>'+
   '<div class="sim-cols">'+simSide('A','攻方',A)+simSide('D','守方',D)+'</div>'+
   '<div class="sim-global"><label>行动 <select id="simAct">'+simActs.map(a=>'<option>'+a.name+'</option>').join('')+'</select></label>'+
@@ -579,7 +583,7 @@ function simRender(){
   ['组织修正 攻 / 防',f(A.orgA)+' / '+f(A.orgD),f(D.orgA)+' / '+f(D.orgD)],
   ['攻击地形（对方所在格）',m(fA.attackTerrain),m(fD.attackTerrain)],
   ['克制（对方在平原时）',m(fA.match),m(fD.match)],
-  ['防御地形（本格）',m(rules.terrain[rawA.tile][1]),m(rules.terrain[rawD.tile][1])],
+  ['防御地形（本格）',m(terrainDefense(rules.terrain[rawA.tile],rawA.k)),m(terrainDefense(rules.terrain[rawD.tile],rawD.k))],
   ['有效攻击',f(fA.atk),f(fD.atk)],
   ['有效防御',f(fA.def),f(fD.def)]]);
  if(first.legal)html+=table([['第一次交锋','数值'],
@@ -652,7 +656,7 @@ function combat(){
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 '+difficulties[1].cap+'，电脑按初、中、高级分别为 '+difficulties.map(d=>d.cap).join('、')+'。零组织仍可普通移动和反击。'+eq('攻击修正 = '+rules.org.attack[0]+' + '+rules.org.attack[1]+' × O　　防御修正 = '+rules.org.defence[0]+' + '+rules.org.defence[1]+' × O（2026-12-24 起影响减半）')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
  table([['收支','变化'],['原地休整','+'+rules.org.rest+'，乘 ('+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−'+rules.costs[2]+' / −'+rules.costs[4]+' / −'+rules.costs[5]+'，须高于费用'],['急行军','额外步 '+rules.march[0]+' / 骑 '+rules.march[1]+' / 弓 '+rules.march[2]+' 点移动力，实际超出常规预算扣 '+rules.fatigue+'，须高于 '+rules.fatigue],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
- add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,b,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),b])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
+ add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方兵种和所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),defenseLabel(t)])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
  add('match','兵种克制','行是攻击者，列是目标。反击交换行列。只在守方站平原时生效，其他地形按 1 计。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
  add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，只在守方站平原时生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
  const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
@@ -688,12 +692,12 @@ function combat(){
  '<p>暴击时播放切入画面：21:9 横带，按部队兵种（步、骑、弓）选用三张美术之一，布幅按攻方势力色重染，铜色边线从左扫过揭开横幅，停留时画面缓慢平移，横幅上写攻方武将的姓（复姓上下叠排）。只为本方部队播放。点击即可跳过。</p>'+
  '<div class="crit-bands">'+bands+'</div>');
  add('examples','战斗示例',fold('等条件普攻',example(100))+fold('组织度差异',example(50)));
- const alphas=[.7,.75,.8,.85,1],sum=a=>[20000,19200,18400,17600].reduce((s,n)=>s+hit(n,a),0);
+ const alphas=[.5,.6,.7,.8,.9],sum=a=>[20000,19200,18400,17600].reduce((s,n)=>s+hit(n,a),0);
  add('split','分兵与连续反击','固定总兵力 2 万、攻防比 1。每队普攻一次，逐队取整后合计，不计反击、站位和目标上限。'+table([['编制',...alphas.map(a=>'α '+a)],...[1,2,4,5].map(m=>[m+' × '+20000/m,...alphas.map(a=>m*hit(20000/m,a))])])+
  '反击对照：四支 5000 人依次进攻同一支 2 万人部队。固定攻防比 1，仅更新伤亡。大队共损 3200 人，每次按受击前人数反击。'+table([['反击前兵力',...alphas],...[20000,19200,18400,17600].map(n=>[n,...alphas.map(a=>hit(n,a))]),['小队总损失',...alphas.map(sum)]])+'小队主动输出与大队多次反击都可能占优。实战还需观察残兵亲卫加成、组织度和可用攻击位置。');
  const army=fieldLab.opening;
  add('walls','攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役按无主将一级步兵计'],['城防','加权防御 × '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
- add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),(u.def*rules.terrain[u.tile][1]).toFixed(3)])]));
+ add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),(u.def*terrainDefense(rules.terrain[u.tile],u.k)).toFixed(3)])]));
  const labSide=(s,title,name,k,hp,l)=>{
   const o=officers[name],num=(key,label,v,min,max,step=1)=>'<label class="sim-field"><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" inputmode="numeric" value="'+v+'"></label>';
   const factions=[...new Set(Object.values(officers).map(o=>o.faction))];
@@ -703,7 +707,7 @@ function combat(){
    '<div class="lab-attrs">'+attr('t','统帅',o.command)+attr('w','武力',o.strength)+attr('i','智力',o.intelligence)+attr('p','政治',o.politics)+'</div>'+
    '<label class="sim-field"><span>兵种</span><select id="lab'+s+'-k">'+types.map((t,i)=>'<option value="'+i+'"'+(i===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
    num('hp','兵力',hp,1,rules.unitCap)+num('l','等级',l,1,30)+num('org','组织度',100,0,115)+
-   '<label class="sim-field"><span>所在地形</span><select id="lab'+s+'-tile">'+Object.keys(rules.terrain).filter(t=>t!=='城池').map(t=>'<option'+(t===(s==='A'?'古道':'平原')?' selected':'')+'>'+t+'</option>').join('')+'</select></label></fieldset>'
+   '<label class="sim-field"><span>所在地形</span><select id="lab'+s+'-tile">'+Object.keys(rules.terrain).filter(t=>t!=='城池').map(t=>'<option'+(t===('平原')?' selected':'')+'>'+t+'</option>').join('')+'</select></label></fieldset>'
  };
  add('lab','交锋试算','<p>选择武将后自动填入统帅、武力、智力、政治，也可手动改。兵力、等级、组织度直接输入。两队单独摆放，无友军光环。智力未参与计算。调整只影响本表。</p>'+
  '<div id="duelInputs"><div class="sim-cols">'+labSide('A','攻方','刘备',0,9000,3)+labSide('D','守方','夏侯渊',1,9000,4)+'</div>'+
@@ -763,13 +767,13 @@ function march(){
  ['目标',['攻城','从射程内攻击城墙','siege'],['出入城','出征、委托和回城','return']],
  ['补给',['粮源','由可达城市供应','food'],['短缺','缺粮产生损失','control']]
  ],[
- ['move','移动力','步兵和弓兵有 '+rules.move[0]+' 点移动力，骑兵有 '+rules.move[1]+' 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、古道、关隘、城池、营垒 '+rules.terrain.平原[0][0]+'，林地、丘陵、渡口 '+rules.terrain.林地[0][0]+'，山地 '+rules.terrain.山地[0][0]+'。组织度高于 '+rules.fatigue+' 可急行军，步兵和弓兵多走 '+rules.march[0]+' 点，骑兵多走 '+rules.march[1]+' 点；超出常规预算消耗 '+rules.fatigue+' 组织度。','移动后可攻击射程内的敌人。'],
+ ['move','移动力','步兵和弓兵有 '+rules.move[0]+' 点移动力，骑兵有 '+rules.move[1]+' 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、关隘、城池、营垒 '+rules.terrain.平原[0][0]+'，林地、丘陵、渡口 '+rules.terrain.林地[0][0]+'，山地 '+rules.terrain.山地[0][0]+'。组织度高于 '+rules.fatigue+' 可急行军，步兵和弓兵多走 '+rules.march[0]+' 点，骑兵多走 '+rules.march[1]+' 点；超出常规预算消耗 '+rules.fatigue+' 组织度。','移动后可攻击射程内的敌人。'],
  ['zoc','控制区','进入新格后，若本队军力低于相邻敌军总军力的两倍，本次移动不能继续。起点不受此限制。','军力为兵力乘组织度比例。'],
  ['control','控制与缺粮','双方控制力决定粮路可否通过；控制力相同的格子为中立。粮路连通仍需粮源有足够库存。','缺粮损失按短缺比例与连续缺粮轮数计算；补足后计数清零。'],
  ['siege','攻城与占领','两版均可攻击射程内的城墙；驻军和预备役共同防御。守军耗尽后城关易主，空城也须下令占领。','需要坚守时，从下一完整轮次开始计数，失城清零。<a href="#map">查看城关 →</a>'],
  ['food','粮源与配给','先供本城，再向缺粮友城调运，随后供应野战部队和关隘。断路时可动用携粮。','封锁使城市停产停购。有可达外围仍能调粮。运量上限默认为源城余粮的 '+Grain.config.shareDefault+'%，每格损耗 '+(Grain.config.lossPerStep*100)+'%，最多 '+(Grain.config.lossCap*100)+'%。携粮上限为 '+Grain.config.carryDays+' 天野战口粮（骑兵耗粮双倍，上限按同一倍率计）。'],
  ['return','出征与回城','城关驻军和野战部队确认委托后立即行军。未抵达时保留目标，后续回合结束时继续，手动行动可接管。','可穿过己方关隘。选友城或友关为终点时进驻并结束行动。<a href="#domestic/army">查看整编 →</a>']
- ])+fold('地形与损耗',table([['地形','步骑弓运消耗','步骑弓运攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,b,a]])=>[t,c.join(' / '),a.join(' / '),b])])+table([['连续缺粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])+'<p>表中为完全缺粮损失，部分缺粮按短缺比例计算。</p>');
+ ])+fold('地形与损耗',table([['地形','步骑弓运消耗','步骑弓运攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,,a]])=>[t,c.join(' / '),a.join(' / '),defenseLabel(t)])])+table([['连续缺粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])+'<p>表中为完全缺粮损失，部分缺粮按短缺比例计算。</p>');
 }
 function talent(query=''){
  body.innerHTML=overview('武将与能力',[
@@ -939,7 +943,7 @@ function cartography(){
 
  const sites=m.sites, names=sites.map(s=>s.name);
  const hues={平原:'#dfdbb4',林地:'#8eb393',丘陵:'#bcb78f',山地:'#948269',险峰:'#554f47',水域:'#649aba',城池:'#ab4529',关隘:'#e4ad32'};
- const rows=['平原','林地','丘陵','山地'].map(t=>{const [c,b,a]=rules.terrain[t];return [t,c.join(' / '),a.join(' / '),b]});
+ const rows=['平原','林地','丘陵','山地'].map(t=>{const [c,,a]=rules.terrain[t];return [t,c.join(' / '),a.join(' / '),defenseLabel(t)]});
  body.innerHTML='<article id="geography"><canvas id="relief" width="1024" height="1064" aria-label="当前地图地形图，可用城关列表定位"></canvas><div><div class="tag">示例地图：秦川 v2　/　'+m.n+' × '+m.m+' 格</div><h2>当前地图的地形与通行</h2><p>图层可切换为地形分布或陆路通行。城关列表用于定位。换成新地图后，本页数据随之更新。</p>'+
  pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>s.displayName))+
  '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">查看剧本目标 →</a></p></div></article>'+

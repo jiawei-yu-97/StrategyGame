@@ -1106,7 +1106,8 @@ function terrainInfo(i,k){
  if(!tile)return '不可通行';
  const pct=v=>(v>1?'+':'')+Math.round((v-1)*100)+'%';
  const attack=k==null?tile[2].slice(0,3).map((v,j)=>'步骑弓'[j]+pct(v)).join(' '):'步骑弓运'[k]+pct(tile[2][k]);
- return ' · 攻入 '+attack+' · 防守 '+pct(tile[1])
+ const defense=k==null&&tile[3]?[0,1,2].map(j=>'步骑弓'[j]+pct(terrainDefense(tile,j))).join(' '):pct(terrainDefense(tile,k));
+ return ' · 攻入 '+attack+' · 防守 '+defense
 }
 // 部队卡的横条（兵力、组织度、经验）和朱印数字（攻防力移射控）。
 const uRow=(label,v,max,color)=>`<div class="urow"><small>${label}</small><span class="ubar"><i style="width:${max>0?Math.max(0,Math.min(100,v/max*100)):0}%;background:${color}"></i></span></div>`;
