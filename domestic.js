@@ -55,7 +55,7 @@ function assign(u,name){
 function startRealm(player=0,difficulty=1){
  transfers=[];generals.length=roster.length;
  // Each city sets its own tax, draft and grain sharing (Charlie, 2026-12-23). Old saves get these in campaign-save.js.
- for(const c of towns.values()){c.tax??=20;c.draft??=5;c.grainShare??=50}
+ for(const c of towns.values()){c.tax??=20;c.draft??=5;c.grainShare??=Grain.config.shareDefault}
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0

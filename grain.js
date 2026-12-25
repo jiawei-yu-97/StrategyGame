@@ -2,11 +2,11 @@
 // 粮草数值均为每人每轮，参数为尚待平衡的首版建议值。
 const Grain=(()=>{
  // 一轮为一日。departure: 部队离城时每人领取的行粮。骑兵的驻军与野战口粮按两倍计。
- const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:10,granary:.25,initial:2.5,price:50,buyLimit:.5};
+ const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:10,granary:.25,initial:2.5,price:50,buyLimit:.5,cavalry:2,carryDays:3,shareDefault:50,lossPerStep:.01,lossCap:.4};
  // 骑兵耗粮加倍（驻军与野战）。
- const rations=u=>u.k===1?2:1;
+ const rations=u=>u.k===1?config.cavalry:1;
   // 载粮上限（粮草的携带量）。野战军为三日口粮；运输队（k=3）为每人 rules.cargo，装在车上，不从城市领行粮。
-  const carryLimit=u=>u.k===3?u.hp*rules.cargo:u.hp*config.field*rations(u)*3;
+  const carryLimit=u=>u.k===3?u.hp*rules.cargo:u.hp*config.field*rations(u)*config.carryDays;
  const cap=c=>Math.max(0,c.pop*config.capacity*(1+(c.build?.[4]||0)*config.granary));
  const besieged=c=>!isGate(c.p)&&army.some(u=>u.hp>0&&u.s!==c.s&&u.home==null&&perimeter(c.p).includes(u.p));
  function distances(c,s){
@@ -33,7 +33,7 @@ const Grain=(()=>{
   const reports=[...results.values()];
   for(const r of reports){
    // 外调上限: the share of this city's surplus that friendly cities may draw this round (default 50%).
-   r.transferBudget=r.remaining*(r.city.grainShare??50)/100;
+   r.transferBudget=r.remaining*(r.city.grainShare??config.shareDefault)/100;
    r.imports=[];r.exports=[];r.blocked=false
   }
   for(const dest of reports){
@@ -48,7 +48,7 @@ const Grain=(()=>{
    for(const {src,distance} of paths){
     if(need<=1e-9)break;
     if(src.transferBudget<=0)continue;
-    const rate=1-Math.min(.4,distance*.01);
+    const rate=1-Math.min(config.lossCap,distance*config.lossPerStep);
     const sent=Math.min(src.transferBudget,need/rate),received=sent*rate;
     src.transferBudget-=sent;src.remaining-=sent;
     dest.localSupplied+=received;need-=received;
