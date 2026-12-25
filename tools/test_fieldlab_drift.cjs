@@ -1,0 +1,37 @@
+// 设计工作台的 fieldLab 保留了一份交锋公式（stats、fieldStats、hit、duel）。它读取 battle.js 的 army、land 等状态，
+// 暂不共用，因此用本测试比较两者在同一组交锋上的结果。任何一处改动公式而另一处未改，本测试失败。
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const root=path.join(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const html=read('design.html');
+const startMarker='const fieldLab=(function(location,rules,roster){',endMarker='})(location,structuredClone(rules),structuredClone(roster));';
+const start=html.indexOf(startMarker),end=html.indexOf(endMarker,start);
+assert(start>=0&&end>start,'design.html fieldLab block not found');
+const fieldLabSource=html.slice(start,end+endMarker.length);
+const designCode=read('officers.js')+'\n'+read('maps/qinchuan-10km-v2.js')+'\n'+read('game-data.js')+'\n'+fieldLabSource+'\nreturn fieldLab;';
+const design=new Function('location',designCode)({search:''});
+
+// 两边使用同一组交锋：兵种 0-3 两两组合，组织度 0/50/100，战法 2/4/5，距离 1-2，兵力 500/5000/20000，地形与指数各轮换。
+const battleCode=read('officers.js')+'\n'+require('./battle_source.cjs')()+'\n'+battleProbe.toString()+'\nreturn battleProbe;';
+function battleProbe(a,b,kind,alpha,distance){
+ const unit=(x,id,p)=>({...x,id,s:id,p,max:x.hp,cap:Math.max(100,x.org),hungry:0,used:false,moved:false});
+ const u=unit(a,0,pos(8,8)),v=unit(b,1,pos(8+distance,8));
+ army=[u,v];land[u.p]=a.tile;land[v.p]=b.tile;
+ rules.troopExponent=alpha;
+ return [fieldStats(u,v),fieldStats(v,u),duel(u,v,kind),canCounter(u,v)]
+}
+const battle=new Function(battleCode)();
+
+const tiles=['平原','林地','丘陵','关隘','渡口'];
+const troops=[500,5000,20000],kinds=[2,4,5],alphas=[.75,1],orgs=[0,50,100],distances=[1,2];
+let cases=0;
+for(let ka=0;ka<4;ka++)for(let kd=0;kd<4;kd++)for(const org of orgs)for(const kind of kinds)for(const distance of distances)for(const hp of troops){
+ const i=cases++;
+ const alpha=alphas[i%alphas.length];
+ const a={k:ka,hp,t:(i*7)%100,w:(i*13)%100,int:50,poli:(i*11)%100,xp:i%7,org,tile:tiles[i%tiles.length]};
+ const b={k:kd,hp:troops[(i+1)%troops.length],t:(i*5+20)%100,w:(i*17+3)%100,int:50,poli:(i*3+40)%100,xp:(i+2)%7,org:100-org/2,tile:tiles[(i+2)%tiles.length]};
+ const want=JSON.stringify(battle(a,b,kind,alpha,distance)),got=JSON.stringify(design.trial(a,b,kind,alpha,distance));
+ assert.equal(got,want,'case '+i+' k'+ka+'/'+kd+' org '+org+' kind '+kind+' dist '+distance+' hp '+hp+' alpha '+alpha);
+}
+console.log('fieldLab drift ok: '+cases+' duels match battle.js');

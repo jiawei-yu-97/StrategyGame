@@ -1,23 +1,4 @@
 'use strict';
-// 汉中试玩参数
-const rules={
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
- // 运输队（k=3）每人载粮 cargo，兵装每种每人 cargo，载钱不限。
- cargo:100,
- hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
- // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
- crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
- // k=3 运输队：攻防为步兵的一半，移动与地形同步兵，对所有地形攻击倍率为 1，无克制。
- move:[10,15,10,10], range:[1,1,2,1], attack:[1,1.12,.91,.5], defense:[1.12,1,.88,.56],
- // 兵种匹配只在守方位于平原时生效（见 fieldStats）。
- match:[[1,1.1,1,1],[.9,1,1.3,1],[1.1,.9,1,1],[1,1,1,1]], costs:{2:10,4:20,5:15},
- // 移动消耗（三兵种相同）、守方防御、攻方攻击
- terrain:{
- 平原:[[2,2,2,2],1,[1,1.14,1,1]],古道:[[2,2,2,2],1,[1,1,1,1]],
- 林地:[[3,3,3,3],1.2,[1.05,.8,1,1]],丘陵:[[3,3,3,3],1.1,[1,.9,1.1,1]],
- 山地:[[4,4,4,4],1.25,[1.1,.9,1.2,1]],渡口:[[3,3,3,3],.9,[1,1,1,1]],
- 关隘:[[2,2,2,2],1.4,[1,1,1,1]],城池:[[2,2,2,2],1.35,[1,1,1,1]],营垒:[[2,2,2,2],1.2,[1,1,1,1]]}
-};
 const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
 const W=battleMap.n,H=battleMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
@@ -34,99 +15,6 @@ function anchor(name,type){
  return site.tiles[0]
 }
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
-const actingGovernor='代理太守';
-// 关中、陇右与汉中的补充战役。
-const extraScenarios={
-  guanzhong:{title:'渭南之战',year:'211 年',intro:'借长安至冀县推演潼关战后的渭南西线。张鲁、刘璋各自守土。',bases:['长安','冀县'],target:'长安',names:['曹军','关中联军'],hold:1,objectiveMode:'elimination',status:'全歼对方军队',objectiveText:'全歼对方野战军、驻军及预备役即胜，无需占领都城。',
-   districts:{子午关:[0,actingGovernor],南郑:[2,'张鲁'],阳平关:[2,'张卫'],成都:[3,'刘璋'],涪县:[3,'张任'],江州:[3,'严颜'],剑门关:[3,actingGovernor]},guards:{阳平关:1500,剑门关:1000,子午关:1000},locals:['张鲁军','刘璋军'],
-   troops:['曹操 曹仁 徐晃 许褚 张郃','马超 韩遂 庞德 马岱'],defenders:[],units:{曹操:[0,15000,6],曹仁:[0,8500,3],徐晃:[0,8500,3],许褚:[0,8500,6],张郃:[1,8500,3],韩遂:[0,11500,6],马超:[1,19500,6],庞德:[1,11500,3],马岱:[1,7500,3]},governors:['张既','代理太守'],free:['','']},
-  jieting:{title:'街亭之战',year:'228 年',intro:'马谡、王平扼守街亭，阻击张郃援军。在冀县以东设置一格街亭城寨。',bases:['长安','南郑'],target:'街亭',names:['魏军','蜀军'],hold:1,limit:20,objectiveMode:'reliefDefense',status:'街亭阻援 · 限20轮',objectiveText:'魏军攻下街亭据点即胜。蜀军守至第20轮末或提前全歼魏军即胜。',
-   districts:{冀县:[1,actingGovernor],成都:[1,'蒋琬'],江州:[1,'李严'],涪县:[1,'费祎'],阳平关:[1,actingGovernor],剑门关:[1,actingGovernor],子午关:[0,actingGovernor]},guards:{街亭:1200,子午关:1000},
-   troops:['张郃 郭淮 费曜','马谡 王平 高翔'],defenders:['马谡','王平'],units:{张郃:[1,14500,6],郭淮:[0,9500,6],费曜:[0,5000,3],马谡:[0,11800,1],王平:[0,10000,3],高翔:[2,7000,1]},governors:['曹真','诸葛亮','代理太守'],free:['','']},
-  caozhen:{title:'曹真伐蜀',year:'230 年',intro:'曹真、司马懿分道伐蜀，蜀军据险迎击。',bases:['长安','南郑'],target:'南郑',names:['魏军','蜀军'],hold:1,limit:24,objectiveMode:'captureDefense',status:'争夺南郑 · 限24轮',objectiveText:'魏军攻下南郑即胜。蜀军守至第24轮末或提前全歼魏军即胜。',
-   districts:{成都:[1,'费祎'],江州:[1,'李严'],涪县:[1,'董允'],阳平关:[1,actingGovernor],剑门关:[1,actingGovernor],冀县:[0,'游楚'],子午关:[0,actingGovernor]},guards:{阳平关:2000,子午关:1500},
-   troops:['曹真 司马懿 张郃 郭淮 费曜','诸葛亮 魏延 吴懿 王平 陈式'],defenders:['诸葛亮','魏延','王平'],units:{曹真:[0,19500,6],司马懿:[0,17000,6],张郃:[1,17000,6],郭淮:[0,14000,6],费曜:[0,11000,3],诸葛亮:[0,19500,6],魏延:[0,19000,6],吴懿:[0,16000,3],王平:[0,13000,3],陈式:[2,10500,1]},governors:['陈群','蒋琬'],free:['','']}
-};
-const scenarios={
-  ...extraScenarios,
-  qishan:{captureBase:true,requireBase:true,title:'出师北伐',year:'228 年',intro:'诸葛亮出祁山，赵云、邓芝佯攻褒斜道。关兴、张苞按演义登场。',
-   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:3, detours:{'赵云':'褒斜道','邓芝':'褒斜道','曹真':'褒斜道','王双':'褒斜道'},
-   troops:["诸葛亮 魏延 赵云 关兴 张苞 马岱 马谡 王平 高翔 邓芝 吴懿","张郃 曹真 郭淮 曹洪 王双 费曜 郝昭 游楚 马遵"],
-   defenders:["郭淮","马遵","游楚"],units:{
-    诸葛亮:[0,15500,6],魏延:[0,10000,6],赵云:[1,7500,6],关兴:[1,5000,3],张苞:[0,5000,3],马岱:[1,5000,3],马谡:[0,8500,1],王平:[0,6000,3],高翔:[2,5000,1],邓芝:[2,6000,3],吴懿:[0,5000,3],陈式:[2,3500,1],廖化:[0,4000,3],张翼:[2,4000,3],
-    张郃:[1,14000,6],曹真:[0,14500,6],郭淮:[0,12000,6],曹洪:[1,7500,3],王双:[1,6000,3],费曜:[0,7500,3],郝昭:[2,7500,6],戴陵:[0,3500,1],孙礼:[0,5000,3],游楚:[2,5000,1],马遵:[2,5000,0]},
-   governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎 廖化','司马懿']},
-  shu:{captureBase:true,holdVictory:false,title:'刘备入蜀',year:'建安十九年（214 年）',intro:'张鲁据汉中，曹操据关中，两军只守本土。刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
-   bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},locals:['张鲁军','曹军'],names:['刘备军','刘璋军'],hold:2,
-   // 刘备 212 年已取涪县（三国志·先主传），开局由陈到驻守，免得刘璋一两回合拿下空城。
-   garrisons:{陈到:'涪县'},
-   troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云 陈到","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
-   defenders:["张任","刘璝","冷苞","邓贤","严颜"],units:{
-    刘备:[0,9000,3],庞统:[2,3000,1],黄忠:[2,4500,6],魏延:[0,4500,3],刘封:[1,5000,1],卓膺:[0,2500,1],诸葛亮:[2,4500,3],张飞:[0,7500,6],赵云:[1,6500,6],简雍:[2,2000,0],陈到:[0,3000,3],
-    刘璋:[0,1200,0],张任:[0,8500,6],严颜:[2,10000,6],李严:[0,7000,3],黄权:[2,3000,1],刘璝:[0,5500,1],冷苞:[1,4000,3],邓贤:[0,4000,1],吴懿:[0,3000,3],费观:[2,2500,1],吴兰:[1,3000,3],雷铜:[0,3000,3],刘循:[2,2000,1]},
-   governors:['法正','许靖','董和'],free:['伊籍','刘巴']},
-  jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，夏侯霸为推演增援。',
-   bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:2,detours:{'夏侯霸':'子午关','张翼':'子午关','邓艾':'子午关','陈泰':'子午关'},limit:24,objectiveText:'蜀军守住冀县连续 2 个完整轮次即胜；魏军攻占南郑，或守至第 24 轮即胜。',
-   troops:["姜维 夏侯霸 张嶷 廖化 张翼 胡济 傅佥","郭淮 陈泰 徐质 邓艾 王经 司马昭 钟会"],
-   defenders:["徐质","王经"],units:{
-    姜维:[0,16500,6],夏侯霸:[1,8500,6],张嶷:[0,7000,6],廖化:[1,5500,3],张翼:[2,5500,3],胡济:[0,4000,3],傅佥:[2,3000,1],句扶:[0,4000,3],柳隐:[2,3500,3],霍弋:[0,3000,3],
-    郭淮:[0,11000,6],陈泰:[0,8500,6],徐质:[1,7500,3],邓艾:[0,6000,3],王经:[2,6000,1],陈骞:[2,3500,3],司马昭:[1,6000,3],钟会:[2,3500,1]},
-   governors:['罗宪','司马师','王基'],free:['','司马孚']}
-};
-// 城市数据（真实人口，口数基础）。未列出的城市沿用默认值。grain 为开局粮的人口倍数（2.5 为默认，5 以上为屯粮；粮仓上限为 10 倍人口，超过上限的屯粮只在开局有效）。
-const cityFigures=s=>({pop:s.pop,pros:s.pros,cash:s.cash,gear:[...s.gear],res:s.res,grainStart:s.grain});
-const cityData={
-  guanzhong:{
-    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:4000,grain:12},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:15},
-    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:2000,grain:2.5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:2.5}},
-  shu:{
-    // 刘璋资给刘备「米二十万斛」（三国志·先主传）：涪县屯粮按刘备军 50,000 人（每人每日 1 粮）加涪县平民与驻军（每日 0.25 与 0.5 粮）被围 25 天计，约 168 万，取 26 倍人口（约 172 万）。开局屯粮可超过粮仓上限，产粮不能。
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1200,grain:26},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2000,grain:2.5},
-    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:1500,grain:2.5},
-    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:2000,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:2.5}},
-  hanzhong:{
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:1000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1000,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:10},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:1000,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:2.5}},
-  qishan:{
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:3000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:15}},
-  jieting:{
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:2000,grain:2.5},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:5}},
-  caozhen:{
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:10},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:2.5}},
-  jiang:{
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:3500,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:15}}
-};
 const scenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
 const scenario=Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null;
 const northern=scenario===scenarios.qishan;
@@ -267,35 +155,6 @@ function fieldDeployment(){
   }
  }
 }
-// 开局名单：姓名、势力、出发城、兵种、兵力、经验。统帅、武力、智力、政治从 officers.js 读取。
-const roster=[
- ['刘备',0,'成都',0,19500,3],['赵云',0,'成都',1,13000,6],
- ['黄忠',0,'成都',2,13000,6],['张飞',0,'成都',0,13500,3],
- ['马超',0,'成都',1,11000,3],['魏延',0,'成都',0,11000,1],
- ['严颜',0,'成都',2,8500,3],['刘封',0,'成都',1,8500,1],
- ['夏侯渊',1,'长安',1,19500,6],['张郃',1,'长安',0,16000,6],
- ['郭淮',1,'长安',2,11000,3],['徐晃',1,'长安',0,13000,3],
- ['曹洪',1,'长安',1,13500,3],['曹休',1,'长安',1,11000,1],
- ['王平',1,'长安',0,13000,1]
-].map(([name,s,home,k,hp,xp])=>{const o=officers[name];return [name,s,home,k,hp,o.command,o.strength,o.intelligence,o.politics,xp]});
-// 城关配置为战役推演，未参与主战的将领分任地方长官。
-// 固定守军以驻军部队表示。未列出的关隘没有固定守军。
-const gateGuards={
- hanzhong:{阳平关:3000,剑门关:2000},
- qishan:{阳平关:1500,子午关:1000},
- shu:{剑门关:2500,雒城:1800,阳平关:1800,子午关:1200},
- jiang:{子午关:1500}
-};
-const districts={
- hanzhong:{江州:[0,'陈式'],涪县:[0,'高翔'],剑门关:[0,'马岱'],南郑:[1,'杜袭'],冀县:[1,'张既'],阳平关:[1,'夏侯尚'],子午关:[1,actingGovernor]},
- qishan:{成都:[0,'董允'],江州:[0,'李严'],涪县:[0,'张翼'],阳平关:[0,'陈式'],剑门关:[0,actingGovernor],子午关:[1,'戴陵']},
- shu:{江州:[1,'费观'],涪县:[0,'简雍'],南郑:[2,'张鲁'],阳平关:[2,'张卫'],长安:[3,'曹操'],冀县:[3,'夏侯渊'],子午关:[3,'张既']},
- jiang:{成都:[0,'霍弋'],江州:[0,'柳隐'],涪县:[0,'句扶'],阳平关:[0,actingGovernor],剑门关:[0,actingGovernor],子午关:[1,'陈骞']}
-};
-for(const [id,v] of Object.entries(extraScenarios)){
- districts[id]=v.districts;
- gateGuards[id]=v.guards
-}
 if(scenario){
  roster.length=0;
  scenario.troops.forEach((list,s)=>list.split(' ').forEach(name=>{
@@ -340,11 +199,6 @@ let towns,caps,army,area,lines,round,side,historyLog,held,secured,continuous;
 const living=s=>army.filter(u=>u.hp&&u.home==null&&u.s===s),at=i=>army.find(u=>u.hp&&u.home==null&&u.p===i),
  strength=u=>u.hp*u.org/100,radius=u=>strength(u)>=8000?2:strength(u)>=3000?1:0,
  zoc=(u,i)=>living(1-u.s).reduce((n,v)=>n+(near[i].includes(v.p)?strength(v):0),0);
-const difficulties=[
- {name:'初级',troops:.8,xp:-2,cap:85},
- {name:'中级',troops:1,xp:0,cap:100},
- {name:'高级',troops:1.2,xp:3,cap:115}
-];
 const capital=s=>towns.get(sources[s])?.s===s?sources[s]:[...towns.values()].find(c=>c.s===s)?.p;
 function init(player=0,difficulty=1){
  initField(player,difficulty);startRealm(player,difficulty);Grain.init();refresh();globalThis.BattleLog?.start();begin(0)
@@ -496,8 +350,6 @@ function duel(u,v,kind){
  // 反击不削减攻方组织度；攻方只付出招式费用。
  return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
 }
-// 运输队（k=3）没有战法，tactics[3] 为空。
-const tactics=[['奋击','震慑'],['突击','冲阵'],['强射','扰射'],[]];
 function moves(u){
  const budget=rules.move[u.k],extra=u.org>rules.fatigue?rules.march[u.k]:0;
  const best=[],paths=[],queue=[u.p];best[u.p]=0;paths[u.p]=[u.p];

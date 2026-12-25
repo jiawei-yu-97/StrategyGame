@@ -1,7 +1,10 @@
 'use strict';
 // Store only aggregated, paired results. Never embed local manifests, paths or raw logs.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const history=path.resolve(__dirname,'../docs/ai/benchmark-history.json');
+// 历史为 .js（设计工作台以 <script> 加载，file:// 下不能 fetch JSON）。
+const history=path.resolve(__dirname,'../docs/ai/benchmark-history.js');
+const readHistory=()=>new Function(fs.readFileSync(history,'utf8').replace(/^\uFEFF/,'')+'\nreturn aiHistory;')();
+const writeHistory=data=>fs.writeFileSync(history,'// 版本评测历史（tools/record_ai.cjs 维护）。设计工作台直接加载此文件，避免 file:// 下 fetch 失败。\nconst aiHistory='+JSON.stringify(data,null,2)+';\n');
 function summarize(report,kind,date,version,baseline){
  assert(['baseline','training'].includes(kind));
  assert(/^\d{4}-\d\d-\d\d$/.test(date));
@@ -43,8 +46,8 @@ function summarize(report,kind,date,version,baseline){
 if(require.main===module){
  const [file,kind,date,version,baseline]=process.argv.slice(2);
  const record=summarize(JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')),kind,date,version,baseline);
- const data=JSON.parse(fs.readFileSync(history,'utf8'));
+ const data=readHistory();
  assert(!data.some(r=>r.version===version&&r.baseline===baseline&&r.kind===kind&&r.date===date&&r.rules===record.rules&&r.difficulty===record.difficulty&&r.seed===record.seed&&r.maxRounds===record.maxRounds&&r.aggression===record.aggression),'Duplicate evaluation');
- data.unshift(record);fs.writeFileSync(history,JSON.stringify(data,null,2)+'\n');
+ data.unshift(record);writeHistory(data);
 }
 module.exports=summarize;

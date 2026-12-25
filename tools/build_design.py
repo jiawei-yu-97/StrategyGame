@@ -1,3 +1,4 @@
+# RETIRED (D60): 本脚本已停用，不再生成 design.html。design.html 直接编辑，数据从 game-data.js 等来源文件读取。运行本脚本会覆盖 design.html。
 from pathlib import Path
 import json, re, ast
 root = Path(__file__).absolute().parents[1]

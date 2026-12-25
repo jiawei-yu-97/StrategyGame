@@ -1,4 +1,5 @@
-[
+// 版本评测历史（tools/record_ai.cjs 维护）。设计工作台直接加载此文件，避免 file:// 下 fetch 失败。
+const aiHistory=[
   {
     "date": "2026-12-21",
     "kind": "baseline",
@@ -667,4 +668,4 @@
       }
     ]
   }
-]
+];

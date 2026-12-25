@@ -1,6 +1,7 @@
 const assert=require('assert'),vm=require('vm'),fs=require('fs');
+const HUNGER=new Function(require('node:fs').readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+require('node:fs').readFileSync(require.resolve('../game-data.js'),'utf8')+'\nreturn rules.hunger;')();
 const src=fs.readFileSync('grain.js','utf8');
-const context={console,Map,Set,Math,Number,round:1,side:0,army:[],towns:new Map(),area:Array.from({length:6},()=>({owner:-1})),rules:{hunger:[[10,0],[15,.01],[20,.03],[20,.05]]},historyLog:[],isGate:p=>p===4,perimeter:p=>p===0?[1]:[2],roadLinks:(p,s)=>({0:[1],1:[0,2,4],2:[1,3],3:[2],4:[1]})[p]||[],place:p=>String(p)};
+const context={console,Map,Set,Math,Number,round:1,side:0,army:[],towns:new Map(),area:Array.from({length:6},()=>({owner:-1})),rules:{hunger:HUNGER},historyLog:[],isGate:p=>p===4,perimeter:p=>p===0?[1]:[2],roadLinks:(p,s)=>({0:[1],1:[0,2,4],2:[1,3],3:[2],4:[1]})[p]||[],place:p=>String(p)};
 context.stationed=c=>context.army.filter(u=>u.hp&&u.home===c.p);
 vm.createContext(context);vm.runInContext(src+'\nthis.G=Grain',context);const G=context.G;
 const city={p:0,s:0,pop:100,res:0,reserveOrg:100,grain:0,cash:100,build:[0,0,0,0,0,0]};context.towns.set(0,city);G.init();assert.equal(city.grain,250);assert.equal(G.cap(city),1000);

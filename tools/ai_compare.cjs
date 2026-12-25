@@ -28,7 +28,7 @@ function run(opts,versions,seed,snapshot){
   if(!Number.isInteger(map.n)||!Number.isInteger(map.m)||map.n<1||map.m<1||map.land?.length!==map.n*map.m||
      !Array.isArray(map.sites)||!Array.isArray(map.labels)||map.sites.some(site=>!site.tiles?.length||site.tiles.some(p=>!Number.isInteger(p)||p<0||p>=map.land.length)))throw Error('Invalid map dimensions or sites');
   if(snapshot)throw Error('Custom map requires a fresh game');
-  field='const battleMap='+JSON.stringify(map)+';\n'+read('battle.js')
+  field='const battleMap='+JSON.stringify(map)+';\n'+read('game-data.js')+'\n'+read('battle.js')
  }
  const source=read('officers.js')+'\n'+field+'\n'+['grain','domestic','siege','policy'].map(f=>read(f+'.js')).join('\n');
  const clock={now:()=>0};

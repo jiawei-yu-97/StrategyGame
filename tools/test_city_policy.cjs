@@ -1,4 +1,5 @@
 // Per-city tax, draft and 外调上限 (grain sharing), Charlie 2026-12-23.
+const HUNGER=new Function(require('node:fs').readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+require('node:fs').readFileSync(require.resolve('../game-data.js'),'utf8')+'\nreturn rules.hunger;')();
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const code=['officers','grain','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
@@ -22,7 +23,7 @@ function test(){
 // Grain sharing: a city with 外调上限 0 sends nothing; 25 sends at most a quarter of its surplus.
 const src=fs.readFileSync('grain.js','utf8');
 function forecastWith(share){
- const context={console,Map,Set,Math,Number,round:1,side:0,army:[],towns:new Map(),area:Array.from({length:3},()=>({owner:-1})),rules:{hunger:[[10,0],[15,.01]]},historyLog:[],isGate:()=>false,perimeter:p=>[p],roadLinks:p=>({0:[1],1:[0,2],2:[1]})[p]||[],place:p=>String(p)};
+ const context={console,Map,Set,Math,Number,round:1,side:0,army:[],towns:new Map(),area:Array.from({length:3},()=>({owner:-1})),rules:{hunger:HUNGER.slice(0,2)},historyLog:[],isGate:()=>false,perimeter:p=>[p],roadLinks:p=>({0:[1],1:[0,2],2:[1]})[p]||[],place:p=>String(p)};
  context.stationed=c=>context.army.filter(u=>u.hp&&u.home===c.p);
  vm.createContext(context);vm.runInContext(src+'\nthis.G=Grain',context);
  const giver={p:0,s:0,pop:1000,res:0,reserveOrg:100,grain:1000,cash:0,build:[0,0,0,0,0,0],grainShare:share};

@@ -141,10 +141,8 @@ function test(designSrc){
  }
  assert(steps>0,'AI took steps');
  assert(cartAI.hp>=0);
- // 设计工作台的粮草常数（design.html 的 grainConfig）须与 grain.js 的 Grain.config 相同。
- const copy=designSrc.match(/const grainConfig=(\{[^}]*\});/);
- assert(copy,'design.html has grainConfig');
- const mirror=new Function('return '+copy[1])();
- for(const key of ['production','civilian','garrison','field','capacity','granary'])assert.equal(mirror[key],Grain.config[key],'grainConfig.'+key);
+ // 设计工作台的粮草常数来自 grain.js 的 Grain.config（D60），不另存副本。
+ assert(!/const\s+grainConfig\s*=/.test(designSrc),'design.html must not copy grainConfig');
+ assert(/const g=Grain\.config,/.test(designSrc),'design.html calculator reads Grain.config');
  console.log('transport checks ok');
 }
