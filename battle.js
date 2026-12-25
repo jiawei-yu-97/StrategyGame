@@ -58,9 +58,11 @@ const scenarios={
    governors:['蒋琬','陈群','梁习'],free:['杨仪 费祎 廖化','司马懿']},
   shu:{captureBase:true,holdVictory:false,title:'刘备入蜀',year:'建安十九年（214 年）',intro:'张鲁据汉中，曹操据关中，两军只守本土。刘备由剑阁南下攻雒城；诸葛亮、张飞、赵云进击江州，严颜拒守。' ,
    bases:['剑门关','成都'],target:'雒城',fronts:{'诸葛亮':'江州','张飞':'江州','赵云':'江州','严颜':'江州'},locals:['张鲁军','曹军'],names:['刘备军','刘璋军'],hold:2,
-   troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
+   // 刘备 212 年已取涪县（三国志·先主传），开局由陈到驻守，免得刘璋一两回合拿下空城。
+   garrisons:{陈到:'涪县'},
+   troops:["刘备 庞统 黄忠 魏延 刘封 诸葛亮 张飞 赵云 陈到","刘璋 张任 严颜 李严 黄权 刘璝 冷苞 邓贤 吴懿 刘循"],
    defenders:["张任","刘璝","冷苞","邓贤","严颜"],units:{
-    刘备:[0,9000,3],庞统:[2,3000,1],黄忠:[2,6000,6],魏延:[0,6000,3],刘封:[1,5000,1],卓膺:[0,2500,1],诸葛亮:[2,4500,3],张飞:[0,7500,6],赵云:[1,6500,6],简雍:[2,2000,0],陈到:[0,3000,3],
+    刘备:[0,9000,3],庞统:[2,3000,1],黄忠:[2,4500,6],魏延:[0,4500,3],刘封:[1,5000,1],卓膺:[0,2500,1],诸葛亮:[2,4500,3],张飞:[0,7500,6],赵云:[1,6500,6],简雍:[2,2000,0],陈到:[0,3000,3],
     刘璋:[0,1200,0],张任:[0,8500,6],严颜:[2,10000,6],李严:[0,7000,3],黄权:[2,3000,1],刘璝:[0,5500,1],冷苞:[1,4000,3],邓贤:[0,4000,1],吴懿:[0,3000,3],费观:[2,2500,1],吴兰:[1,3000,3],雷铜:[0,3000,3],刘循:[2,2000,1]},
    governors:['法正','许靖','董和'],free:['伊籍','刘巴']},
   jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，夏侯霸为推演增援。',
@@ -270,7 +272,7 @@ const roster=[
  ['黄忠',0,'成都',2,13000,85,91,69,52,6],['张飞',0,'成都',0,13500,87,96,67,36,3],
  ['马超',0,'成都',1,11000,83,94,57,37,3],['魏延',0,'成都',0,11000,84,89,77,54,1],
  ['严颜',0,'成都',2,8500,74,78,66,63,3],['刘封',0,'成都',1,8500,70,80,54,45,1],
- ['夏侯渊',1,'长安',1,19500,86,86,69,63,6],['张郃',1,'长安',0,16000,90,86,84,69,6],
+ ['夏侯渊',1,'长安',1,19500,86,86,69,63,6],['张郃',1,'长安',0,16000,88,86,84,69,6],
  ['郭淮',1,'长安',2,11000,85,72,85,81,3],['徐晃',1,'长安',0,13000,87,87,77,60,3],
  ['曹洪',1,'长安',1,13500,74,81,57,60,3],['曹休',1,'长安',1,11000,77,77,68,61,1],
  
@@ -297,7 +299,7 @@ for(const [id,v] of Object.entries(extraScenarios)){
 if(scenario){
  roster.length=0;
  scenario.troops.forEach((list,s)=>list.split(' ').forEach(name=>{
-  const v=officers[name],home=(scenario.fronts?.[name]==='江州'&&s===1)?'江州':scenario.defenders.includes(name)?scenario.target:scenario.bases[s];
+  const v=officers[name],home=scenario.garrisons?.[name]??((scenario.fronts?.[name]==='江州'&&s===1)?'江州':scenario.defenders.includes(name)?scenario.target:scenario.bases[s]);
   const [kind,hp,xp]=scenario.units[name];
   roster.push([name,s,home,kind,hp,v.command,v.strength,v.intelligence,v.politics,xp])
  }))
@@ -307,6 +309,7 @@ function deployColumns(){
  const taken=new Set();
  const supply=sources.map(p=>distances(exits.get(p)));
  for(const [id,[name,s,homeName]] of roster.entries()){
+  if(scenario.garrisons?.[name]){deploymentCells[id]=anchor(homeName);taken.add(deploymentCells[id]);continue}
   const east=scenario.fronts?.[name],diversion=scenario.detours?.[name];
   let center;
   if(scenarioId==='guanzhong')center=s?pos(33,5):pos(40,6);
@@ -373,6 +376,7 @@ function initField(player=0,difficulty=1){
   hp=Math.round(hp*d.troops);
   return {id,s,p:campaign?anchor(home):deploymentCells[id],k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
  });
+ for(const u of army)if(scenario?.garrisons?.[roster[u.id][0]]&&cities.has(u.p))u.home=u.p;
  round=1;side=held=0;secured=continuous=false;historyLog=[scenario?.intro??'金牛道攻阳平关，米仓道直取南郑']
 }
 function refresh(){

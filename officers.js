@@ -32,7 +32,7 @@ const officers={
 "曹操":{"faction": "魏", "command": 95, "strength": 70, "intelligence": 96, "politics": 96, "domestic_skill": {"skill_id": "屯田", "level": 3}, "military_skill": {"skill_id": "同心", "level": 3}},
 "司马懿":{"faction": "魏", "command": 93, "strength": 54, "intelligence": 94, "politics": 91, "domestic_skill": {"skill_id": "兴业", "level": 2}, "military_skill": {"skill_id": "治军", "level": 3}},
 "张辽":{"faction": "魏", "command": 90, "strength": 91, "intelligence": 82, "politics": 65, "domestic_skill": null, "military_skill": {"skill_id": "破阵", "level": 3}},
-"张郃":{"faction": "魏", "command": 90, "strength": 86, "intelligence": 84, "politics": 69, "domestic_skill": null, "military_skill": {"skill_id": "山战", "level": 3}},
+"张郃":{"faction": "魏", "command": 88, "strength": 86, "intelligence": 84, "politics": 69, "domestic_skill": null, "military_skill": {"skill_id": "山战", "level": 3}},
 "徐晃":{"faction": "魏", "command": 87, "strength": 87, "intelligence": 77, "politics": 60, "domestic_skill": null, "military_skill": {"skill_id": "治军", "level": 2}},
 "曹仁":{"faction": "魏", "command": 88, "strength": 84, "intelligence": 76, "politics": 66, "domestic_skill": null, "military_skill": {"skill_id": "坚守", "level": 3}},
 "夏侯惇":{"faction": "魏", "command": 79, "strength": 86, "intelligence": 65, "politics": 79, "domestic_skill": {"skill_id": "兴业", "level": 1}, "military_skill": {"skill_id": "治军", "level": 1}},

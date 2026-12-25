@@ -136,7 +136,7 @@ function test(){
 // 六个秦川入口共用同一份脚本，分别创建独立战局。
 for(let id of ['qishan','shu','jiang'])for(let full of ['', '&full'])new Function('location','assert',code+`
 init();
-const expected={qishan:[[11,78500],[9,79000]],shu:[[8,47500],[10,48200]],jiang:[[7,50000],[7,48500]]};
+const expected={qishan:[[11,78500],[9,79000]],shu:[[9,47500],[10,48200]],jiang:[[7,50000],[7,48500]]};
 const people=[...generals,...[...towns.values()].flatMap(c=>[c.gov,...c.free].filter(n=>n!==actingGovernor))];
 assert.equal(new Set(people).size,people.length);
 assert(people.every(n=>officers[n]));
@@ -153,7 +153,7 @@ for(const c of towns.values()){
   assert.equal(stationed(c).filter(u=>u.id>=roster.length).reduce((n,u)=>n+u.hp,0),campaign&&!exits.get(c.p).length?0:gateGuards[scenarioId][place(c.p)]??0)
  }
 }
-assert(army.filter(u=>u.id<roster.length).every(u=>campaign===(u.home!=null)));
+assert(army.filter(u=>u.id<roster.length).every(u=>campaign===(u.home!=null)||scenario?.garrisons?.[roster[u.id][0]]));
 if(!invasion)for(const name of ['成都','涪县','江州','阳平关'])assert.equal(towns.get(anchor(name)).s,0);
 assert(army.every(u=>u.home!=null?towns.get(u.home)?.s===u.s:lines[u.s][u.p]));
 assert(!result());
