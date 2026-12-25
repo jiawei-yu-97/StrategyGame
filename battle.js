@@ -90,9 +90,9 @@ for(const site of siteByName.values()){
  const p=site.tiles[0];
  siteAt.set(p,site);locations[p]=site.name;
  cities.set(p,site.tiles);
- for(const i of site.tiles)land[i]=site.type==='city'?'城池':'关隘';
+ for(const i of site.tiles)land[i]=site.type==='city'?'城池':site.type==='fort'?'城寨':'关隘';
 }
-const isGate=i=>land[i]==='关隘';
+const isGate=i=>land[i]==='关隘'||land[i]==='城寨';
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
@@ -149,7 +149,7 @@ function fieldDeployment(){
    if(i==null)throw Error('粮源周围可用格不足，无法部署');
    deploymentCells[id]=pick(i)
   }
-  const rear=candidates.filter(i=>!taken.has(i)&&land[i]!=='关隘'&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
+  const rear=candidates.filter(i=>!taken.has(i)&&!isGate(i)&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
   for(const i of rear.slice(0,2)){
    depots.push(pick(i));land[i]='营垒';locations[i]=names[s]+'粮栈'
   }

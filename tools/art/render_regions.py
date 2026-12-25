@@ -5,7 +5,7 @@ regional proposals (tools/art/region_terrain.py).
 
 1. Base: the land type per pixel comes from the cells (warped and feathered, so no cell edges show).
    Relief per type: 平原 and 水域 flatten the DEM, 林地 smooths it, 丘陵 adds small mounds, 山地 adds
-   branching ridges, 险峰 exaggerates the DEM and adds sharp ridges and snow. Rivers from rivers.js.
+   branching ridges; 险峰 (山地 that cannot be entered) is painted as 山地. Rivers from rivers.js.
    Colour and texture cues per type (fields, tree crowns, snow) as in region_terrain.py.
 2. The base is cut into the 20 tiles of stitch_map.py. Each tile is repainted by one edit call with
    only its base tile as reference; the prompt names the tile's region (largest share, plus the second
@@ -33,8 +33,8 @@ import stitch_map as sm  # noqa: E402
 W, H = 2448, 2160
 rt.W, rt.H = W, H  # region_terrain noise helpers use these globals
 CACHE = os.path.expanduser("~/Documents/Personal/ArtAssets/L3A-dev/region-tiles")
-VERSION = "regions-v2"
-# Base colours: hills light ochre, mountains dark green, sheer peaks grey rock, far apart so the model keeps them apart.
+VERSION = "regions-v3"
+# Base colours: hills light ochre, mountains olive-brown, far apart so the model keeps them apart.
 WHERE = dict(rt.WHERE, hills="the light ochre bumpy area", mountains="the olive-brown ridged area",
              peaks="the grey rugged area with pale rock crests")
 COL = dict(rt.COL, hills=(192, 168, 108), mountains=(92, 88, 60), peaks=(128, 125, 118))
@@ -45,11 +45,11 @@ PROMPT = (
     "zone, ridge, valley, river and lake exactly where it is in image 1, with the same framing, so the tile joins its "
     "neighbours. Water appears only where image 1 is blue: add no lake, pond, river or stream anywhere else, and keep "
     "every blue river and lake with its width and shoreline. Every river keeps the width it has in image 1, wide "
-    "blue reaches stay wide open water, and no pale gravel beds or sandbars are added beside a river. {region} The zones of image 1, by their colour in the render: {legend}. Keep the six terrain types "
+    "blue reaches stay wide open water, and no pale gravel beds or sandbars are added beside a river. {region} The zones of image 1, by their colour in the render: {legend}. Keep the five terrain types "
     "clearly different: plains flat with no shadows, forest a continuous canopy of individual tree crowns, hills many "
     "small low rounded mounds in light ochre and tan with short soft shadows and no ridges, mountains dark forested "
-    "massifs with long continuous ridges and deep valleys, sheer peaks the highest and most rugged ground with bare grey "
-    "rock crests, cliffs and the deepest shadows. A viewer must tell hills, mountains and sheer peaks apart at a glance. Borders between zones blend "
+    "massifs with long continuous ridges and deep valleys, bare rock and snow only on the highest crests. A viewer must "
+    "tell plains, hills and mountains apart at a glance. Borders between zones blend "
     "naturally. No text, labels, numbers, legend, frame, paper edge, buildings, roads, armies or interface."
 )
 
@@ -113,10 +113,9 @@ def base_render(map_path, seed=11):
         json.dump(data, open(p, "w"), ensure_ascii=False)
         subprocess.run([edit_map.PY, os.path.join(ROOT, "tools/build_battle_map.py"), p, os.path.join(tmp, "o")],
                        check=True, capture_output=True)
-        # The art follows the battle rules: closed mountain cells (battle class 险峰) are painted as sheer peaks, so
-        # passable 山地 never looks like the impassable massifs around it. Closed plain, hill and forest cells keep
-        # their own look (a rock massif in the middle of the Wei plain would be wrong).
-        cells = [("险峰" if c[6] == "险峰" and edit_map.art_class(c) == "山地" else edit_map.art_class(c))
+        # 险峰 is 山地 that cannot be entered (Charlie, 2026-12-25); the grid outline shows what can be entered, so the
+        # art paints both as mountains.
+        cells = [{"险峰": "山地"}.get(edit_map.art_class(c), edit_map.art_class(c))
                  for c in json.load(open(os.path.join(tmp, "o", "m.cells.json")))]
     kidx, dx, dy = edit_map.cell_index(data, W, H)
     # Warp the cell lookup so class borders are organic.
@@ -172,8 +171,9 @@ def base_render(map_path, seed=11):
     img = np.clip(col * shade[..., None], 0, 255)
     img = img * (1 - riv[..., None]) + np.array(rt.COL["water"], float) * 1.1 * riv[..., None]
     # Lakes: the water cells smoothed and cut with smooth noise, so shores are organic and neighbouring cells merge.
-    lake = ndimage.gaussian_filter((cls == 0).astype(float), dx * 0.3) + 0.22 * rt.noise(rng, dx * 0.25, (H, W))
-    lake = ndimage.gaussian_filter((lake > 0.5).astype(float), 1.2)
+    near = ndimage.gaussian_filter((cls == 0).astype(float), dx * 0.3)
+    lake = (near + 0.22 * rt.noise(rng, dx * 0.25, (H, W)) > 0.5) & (near > 0.25)
+    lake = ndimage.gaussian_filter(lake.astype(float), 1.2)
     wet = np.clip(np.maximum(riv, lake), 0, 1)
     return Image.fromarray(img.astype(np.uint8)), wet
 
@@ -185,6 +185,20 @@ def paint_water(img, wet, seed=5):
     rng = np.random.default_rng(seed)
     x = np.asarray(img.convert("RGB"), float)
     core = wet > 0.5
+    # Water the model painted where the data has none (a lake on hill cells) is filled from the land around it.
+    blue = (x[..., 2] - x[..., 0]) > 15
+    extra = blue & ~ndimage.binary_dilation(core, iterations=4)
+    lab, n = ndimage.label(extra)
+    big = np.bincount(lab.ravel()) >= 40
+    big[0] = False
+    extra = ndimage.binary_dilation(big[lab], iterations=4) & ~core
+    if extra.any():
+        keep = (~(extra | ndimage.binary_dilation(blue, iterations=2))).astype(float)
+        fill = np.stack([ndimage.gaussian_filter(x[..., k] * keep, 14) for k in range(3)], -1)
+        fill /= (ndimage.gaussian_filter(keep, 14)[..., None] + 1e-6)
+        grain = ndimage.gaussian_filter(rng.standard_normal(wet.shape), 1.5)[..., None] * 6
+        m = ndimage.gaussian_filter(extra.astype(float), 3)[..., None]
+        x = x * (1 - m) + (fill + grain) * m
     depth = np.clip(ndimage.distance_transform_edt(core) / 10.0, 0, 1)
     ripple = ndimage.gaussian_filter(rng.standard_normal(wet.shape), 6)
     ripple = ripple / (ripple.std() + 1e-9)
@@ -213,14 +227,12 @@ def tile_prompt(reg, ids, cfg, r, c):
     legend_src["mountains"] = ("steep ridged massifs where sharp ridge lines and deep V-shaped valleys with strong light and "
                                "shadow dominate; trees only as fine texture on the slopes, never a canopy of tree crowns. "
                                + legend_src["mountains"])
-    legend_src["peaks"] = ("the impassable high range, clearly greyer, higher and more rugged than the mountains: bare grey "
-                           "rock crests, cliffs and scree above steep dark slopes. " + legend_src["peaks"])
     if cnt[order[1]] >= 0.25:
         sec = regions[ids[order[1]]]
         ys, xs = np.nonzero(sub == order[1])
         side = ("north" if ys.mean() < sm.TH / 2 else "south") if abs(ys.mean() - sm.TH / 2) > abs(xs.mean() - sm.TW / 2) else ("west" if xs.mean() < sm.TW / 2 else "east")
         text += f" Toward the {side} the tile passes into {sec['en']}: {sec['summary']}"
-    legend = "; ".join(f"{WHERE[k]} is {rt.ZH[k]}: {legend_src[k]}" for k in rt.ORDER)
+    legend = "; ".join(f"{WHERE[k]} is {rt.ZH[k]}: {legend_src[k]}" for k in rt.ORDER if k != "peaks")
     return PROMPT.format(region=text, legend=legend), main["id"]
 
 
