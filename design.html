@@ -104,7 +104,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
 .sim-field{display:grid;grid-template-columns:minmax(0,6.5em) minmax(0,1fr);gap:8px;align-items:center;margin:7px 0;color:#f1e4c6}
 .sim-field input,.sim-field select,.sim-global select{width:100%;min-width:0;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 8px}
 .sim-global{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:6px 0;color:#f1e4c6}
-.sim-global select{width:auto}.sim-global input[type=number]{width:5.5em;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 8px}.lab-attrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:7px 0}.lab-attrs label{display:grid;gap:2px;color:#cdb98f;font-size:13px;min-width:0}.lab-attrs input{width:100%;min-width:0;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 6px}#lab .sim-global label{color:#f1e4c6}
+.sim-global select{width:auto}.sim-global input[type=number]{width:5.5em;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 8px}.sim-field input[list]::-webkit-calendar-picker-indicator{filter:invert(.8)}.lab-attrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:7px 0}.lab-attrs label{display:grid;gap:2px;color:#cdb98f;font-size:13px;min-width:0}.lab-attrs input{width:100%;min-width:0;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 6px}#lab .sim-global label{color:#f1e4c6}
 .sim-global input[type=checkbox]{accent-color:#b8914f;width:16px;height:16px}
 @media(max-width:760px){.sim-cols{grid-template-columns:minmax(0,1fr)}.sim-field{grid-template-columns:minmax(0,5em) minmax(0,1fr)}}
 </style>
@@ -878,8 +878,8 @@ function combat(){
   const o=officers[name],num=(key,label,v,min,max,step=1)=>'<label class="sim-field"><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" inputmode="numeric" value="'+v+'"></label>';
   const factions=[...new Set(Object.values(officers).map(o=>o.faction))];
   const attr=(key,label,v)=>'<label><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="0" max="150" step="1" inputmode="numeric" value="'+v+'"></label>';
-  return '<fieldset class="sim-side"><legend>'+title+'</legend><label class="sim-field"><span>武将</span><select id="lab'+s+'-off">'+
-   factions.map(f=>'<optgroup label="'+f+'">'+Object.keys(officers).filter(n=>officers[n].faction===f).map(n=>'<option'+(n===name?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
+  return '<fieldset class="sim-side"><legend>'+title+'</legend><label class="sim-field"><span>武将</span><input id="lab'+s+'-off" list="labOfficers" value="'+name+'" placeholder="输入姓名或势力检索" autocomplete="off"></label>'+
+   (s==='A'?'<datalist id="labOfficers">'+factions.map(f=>Object.keys(officers).filter(n=>officers[n].faction===f).map(n=>'<option value="'+n+'" label="'+f+'"></option>').join('')).join('')+'</datalist>':'')+
    '<div class="lab-attrs">'+attr('t','统帅',o.command)+attr('w','武力',o.strength)+attr('i','智力',o.intelligence)+attr('p','政治',o.politics)+'</div>'+
    '<label class="sim-field"><span>兵种</span><select id="lab'+s+'-k">'+types.map((t,i)=>'<option value="'+i+'"'+(i===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
    num('hp','兵力',hp,1,rules.unitCap)+num('l','等级',l,1,30)+num('org','组织度',100,0,115)+
@@ -892,7 +892,7 @@ function combat(){
  body.innerHTML='<div class="notes combat">'+entries.join('')+'</div>';
  const side=s=>{
   const n=key=>Math.max(0,+$('#lab'+s+'-'+key).value||0),l=Math.max(1,Math.floor(n('l')));
-  return {name:$('#lab'+s+'-off').value,k:+$('#lab'+s+'-k').value,hp:Math.round(n('hp')),t:n('t'),w:n('w'),int:n('i'),poli:n('p'),xp:l*(l-1)/2,org:n('org'),tile:$('#lab'+s+'-tile').value}
+  return {name:$('#lab'+s+'-off').value.trim()||'无名',k:+$('#lab'+s+'-k').value,hp:Math.round(n('hp')),t:n('t'),w:n('w'),int:n('i'),poli:n('p'),xp:l*(l-1)/2,org:n('org'),tile:$('#lab'+s+'-tile').value}
  };
  function update(){
   const a=side('A'),b=side('D'),kind=kinds[idx('kind')],d=Math.max(1,Math.round(+$('#distance').value||1)),alphaValue=+$('#alpha').value||alpha,out=$('#outcome');
@@ -903,8 +903,9 @@ function combat(){
   out.innerHTML=table([['部队','有效 A / D','损兵','剩余兵力','组织度'],...[[a,sa,r.counter,r.self],[b,sb,r.damage,r.loss]].map(([x,st,hp,loss])=>
    [x.name+' · '+types[x.k],st.atk.toFixed(3)+' / '+st.def.toFixed(3),hp,x.hp-hp,x.org+' → '+(x.org-loss)])])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
  }
- for(const s of ['A','D'])$('#lab'+s+'-off').onchange=e=>{
-  const o=officers[e.target.value];
+ for(const s of ['A','D'])$('#lab'+s+'-off').oninput=e=>{
+  const o=officers[e.target.value.trim()];
+  if(!o)return;
   $('#lab'+s+'-t').value=o.command;$('#lab'+s+'-w').value=o.strength;$('#lab'+s+'-i').value=o.intelligence;$('#lab'+s+'-p').value=o.politics;update()
  };
  $('#duelInputs').oninput=update;$('#duelInputs').onchange=update;update();
