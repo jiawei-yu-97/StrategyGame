@@ -89,13 +89,13 @@ nav .sub{display:grid;max-height:max(150px,calc(100dvh - 530px));overflow:auto;s
 .crit-bands img{display:block;width:100%;height:auto;aspect-ratio:21/9;object-fit:cover;border-radius:6px;border:1px solid #cfd9cb}
 .crit-bands figcaption{font-size:14px;color:#376155;margin-top:4px}
 @media(max-width:760px){.crit-bands{grid-template-columns:minmax(0,1fr)}}
-article#sim{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;border:1px solid #b8914f;box-shadow:inset 0 0 0 1px #00000066}
-#sim h3,#sim h4{color:#e2c182}
-#sim small{color:#cdb98f}
-#sim a{color:#f0d79a}
-#sim td,#sim th{border-bottom-color:#6b4a2a;color:#f1e4c6}
-#sim tr:first-child{color:#e2c182;background:#00000040}
-#sim aside{background:#00000038;border-left:3px solid #b8914f;color:#f1e4c6}
+article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;border:1px solid #b8914f;box-shadow:inset 0 0 0 1px #00000066}
+#sim h3,#sim h4,#lab h3,#lab h4{color:#e2c182}
+#sim small,#lab small{color:#cdb98f}
+#sim a,#lab a{color:#f0d79a}
+#sim td,#sim th,#lab td,#lab th{border-bottom-color:#6b4a2a;color:#f1e4c6}
+#sim tr:first-child,#lab tr:first-child{color:#e2c182;background:#00000040}
+#sim aside,#lab aside{background:#00000038;border-left:3px solid #b8914f;color:#f1e4c6}
 #sim svg{max-height:none;height:auto}
 .sim-terr td:first-child{white-space:nowrap}
 .sim-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
@@ -104,7 +104,7 @@ article#sim{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;border
 .sim-field{display:grid;grid-template-columns:minmax(0,6.5em) minmax(0,1fr);gap:8px;align-items:center;margin:7px 0;color:#f1e4c6}
 .sim-field input,.sim-field select,.sim-global select{width:100%;min-width:0;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 8px}
 .sim-global{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:6px 0;color:#f1e4c6}
-.sim-global select{width:auto}
+.sim-global select{width:auto}.sim-global input[type=number]{width:5.5em;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 8px}.lab-attrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:7px 0}.lab-attrs label{display:grid;gap:2px;color:#cdb98f;font-size:13px;min-width:0}.lab-attrs input{width:100%;min-width:0;background:#1d100c;color:#f1e4c6;border:1px solid #8a6a3a;border-radius:5px;padding:4px 6px}#lab .sim-global label{color:#f1e4c6}
 .sim-global input[type=checkbox]{accent-color:#b8914f;width:16px;height:16px}
 @media(max-width:760px){.sim-cols{grid-template-columns:minmax(0,1fr)}.sim-field{grid-template-columns:minmax(0,5em) minmax(0,1fr)}}
 </style>
@@ -623,10 +623,11 @@ const tactics=[['奋击','震慑'],['突击','冲阵'],['强射','扰射'],[]];
 
  initField();refresh();
  const opening=army.map(u=>({...u,...stats(u),tile:land[u.p]}));
- function trial(i,j,org,enemyOrg,tile,kind,alpha,distance,hp,enemyHp){
-  const u={...opening[i],t:roster[i][5],hp,p:pos(8,8),org};
-  const v={...opening[j],t:roster[j][5],hp:enemyHp,p:pos(8+distance,8),org:enemyOrg};
-  army=[u,v];land[u.p]='古道';land[v.p]=tile;
+ // a、b 为交锋试算输入的两队：{k,hp,t,w,int,poli,xp,org,tile}。单独摆放，无友军光环。
+ function trial(a,b,kind,alpha,distance){
+  const unit=(x,id,p)=>({...x,id,s:id,p,max:x.hp,cap:Math.max(100,x.org),hungry:0,used:false,moved:false});
+  const u=unit(a,0,pos(8,8)),v=unit(b,1,pos(8+distance,8));
+  army=[u,v];land[u.p]=a.tile;land[v.p]=b.tile;
   rules.troopExponent=alpha;
   return [fieldStats(u,v),fieldStats(v,u),duel(u,v,kind),canCounter(u,v)]
  }
@@ -873,26 +874,40 @@ function combat(){
  const army=fieldLab.opening;
  add('walls','攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役按无主将一级步兵计'],['城防','加权防御 × '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
  add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),(u.def*rules.terrain[u.tile][1]).toFixed(3)])]));
- const sizes=["开局",100,500,1000,2000,4000,5000,8000,10000,15000,20000];
- const split=army.findIndex(u=>u.s===1),names=army.map(u=>roster[u.id][0]+' · '+types[u.k]+' '+u.hp);
- add('lab','交锋试算','使用汉中开局武将与 XP，兵力可调整，单独摆放两队，无友军光环。攻方在古道，守方地形可选。调整只影响本表。'+
- '<div class="grid" id="duelInputs">'+pick('刘军 ','red',names.slice(0,split))+pick('曹军 ','blue',names.slice(split))+pick('攻方兵力 ','redHp',sizes)+pick('守方兵力 ','blueHp',sizes)+pick('攻方组织 ','redOrg',[100,75,50,25,10,0])+pick('守方组织 ','blueOrg',[100,75,50,25,10,0])+pick('受击地形 ','ground',Object.keys(rules.terrain).filter(t=>t!=='城池'))+pick('距离 ','distance',[1,2])+pick('主动战法 ','kind',actions)+pick('兵力指数 ','alpha',alphas,alphas.indexOf(alpha))+'</div><div aria-live="polite" id="outcome"></div>');
+ const labSide=(s,title,name,k,hp,l)=>{
+  const o=officers[name],num=(key,label,v,min,max,step=1)=>'<label class="sim-field"><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" inputmode="numeric" value="'+v+'"></label>';
+  const factions=[...new Set(Object.values(officers).map(o=>o.faction))];
+  const attr=(key,label,v)=>'<label><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="0" max="150" step="1" inputmode="numeric" value="'+v+'"></label>';
+  return '<fieldset class="sim-side"><legend>'+title+'</legend><label class="sim-field"><span>武将</span><select id="lab'+s+'-off">'+
+   factions.map(f=>'<optgroup label="'+f+'">'+Object.keys(officers).filter(n=>officers[n].faction===f).map(n=>'<option'+(n===name?' selected':'')+'>'+n+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+
+   '<div class="lab-attrs">'+attr('t','统帅',o.command)+attr('w','武力',o.strength)+attr('i','智力',o.intelligence)+attr('p','政治',o.politics)+'</div>'+
+   '<label class="sim-field"><span>兵种</span><select id="lab'+s+'-k">'+types.map((t,i)=>'<option value="'+i+'"'+(i===k?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+   num('hp','兵力',hp,1,rules.unitCap)+num('l','等级',l,1,30)+num('org','组织度',100,0,115)+
+   '<label class="sim-field"><span>所在地形</span><select id="lab'+s+'-tile">'+Object.keys(rules.terrain).filter(t=>t!=='城池').map(t=>'<option'+(t===(s==='A'?'古道':'平原')?' selected':'')+'>'+t+'</option>').join('')+'</select></label></fieldset>'
+ };
+ add('lab','交锋试算','<p>选择武将后自动填入统帅、武力、智力、政治，也可手动改。兵力、等级、组织度直接输入。两队单独摆放，无友军光环。智力未参与计算。调整只影响本表。</p>'+
+ '<div id="duelInputs"><div class="sim-cols">'+labSide('A','攻方','刘备',0,9000,3)+labSide('D','守方','夏侯渊',1,9000,4)+'</div>'+
+ '<div class="sim-global">'+pick('主动战法 ','kind',actions)+'<label>距离 <input id="distance" type="number" min="1" max="3" step="1" value="1"></label><label>兵力指数 <input id="alpha" type="number" min="0.1" max="1" step="0.05" value="'+alpha+'"></label></div></div><div aria-live="polite" id="outcome"></div>');
  add('sim','战斗模拟',simSection());
  body.innerHTML='<div class="notes combat">'+entries.join('')+'</div>';
+ const side=s=>{
+  const n=key=>Math.max(0,+$('#lab'+s+'-'+key).value||0),l=Math.max(1,Math.floor(n('l')));
+  return {name:$('#lab'+s+'-off').value,k:+$('#lab'+s+'-k').value,hp:Math.round(n('hp')),t:n('t'),w:n('w'),int:n('i'),poli:n('p'),xp:l*(l-1)/2,org:n('org'),tile:$('#lab'+s+'-tile').value}
+ };
  function update(){
-  const value=id=>$('#'+id).value,i=idx('red'),j=split+idx('blue'),o=+value('redOrg'),p=+value('blueOrg'),kind=kinds[idx('kind')],d=+value('distance'),out=$('#outcome');
-  if(o<=rules.costs[kind]||d>rules.range[army[i].k]){
-   out.textContent=o<=rules.costs[kind]?'无法发动，组织度须高于 '+rules.costs[kind]+'。':'目标超出攻方射程。';return
-  }
-  const hp0=+value('redHp')||army[i].hp,hp1=+value('blueHp')||army[j].hp;
-  const test=a=>fieldLab.trial(i,j,o,p,value('ground'),kind,a,d,hp0,hp1);
-  const [a,b,r,c]=test(+value('alpha')),linear=test(1)[2];
-  out.innerHTML=table([['部队','有效 A / D','损兵','剩余兵力','组织度'],...[a,b].map((s,n)=>{
-   const id=n?j:i,hp=n?r.damage:r.counter,org=n?p:o;
-   return [roster[id][0],s.atk.toFixed(3)+' / '+s.def.toFixed(3),hp,(n?hp1:hp0)-hp,org+' → '+(org-(n?r.loss:r.self))]
-  })])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
+  const a=side('A'),b=side('D'),kind=kinds[idx('kind')],d=Math.max(1,Math.round(+$('#distance').value||1)),alphaValue=+$('#alpha').value||alpha,out=$('#outcome');
+  const why=!(a.hp>0&&b.hp>0)?'兵力须大于 0。':a.k===3&&kind!==2?'运输队没有战法，只能普攻。':a.org<=rules.costs[kind]?'无法发动，组织度须高于 '+rules.costs[kind]+'。':d>rules.range[a.k]?'目标超出攻方射程（'+rules.range[a.k]+'）。':'';
+  if(why){out.textContent=why;return}
+  const test=x=>fieldLab.trial(a,b,kind,x,d);
+  const [sa,sb,r,c]=test(alphaValue),linear=test(1)[2];
+  out.innerHTML=table([['部队','有效 A / D','损兵','剩余兵力','组织度'],...[[a,sa,r.counter,r.self],[b,sb,r.damage,r.loss]].map(([x,st,hp,loss])=>
+   [x.name+' · '+types[x.k],st.atk.toFixed(3)+' / '+st.def.toFixed(3),hp,x.hp-hp,x.org+' → '+(x.org-loss)])])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
  }
- $('#duelInputs').onchange=update;update();
+ for(const s of ['A','D'])$('#lab'+s+'-off').onchange=e=>{
+  const o=officers[e.target.value];
+  $('#lab'+s+'-t').value=o.command;$('#lab'+s+'-w').value=o.strength;$('#lab'+s+'-i').value=o.intelligence;$('#lab'+s+'-p').value=o.politics;update()
+ };
+ $('#duelInputs').oninput=update;$('#duelInputs').onchange=update;update();
  simWire()
 }
 function domestic(){
