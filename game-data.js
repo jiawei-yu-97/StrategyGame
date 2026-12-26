@@ -158,3 +158,134 @@ const difficulties=[
 const tactics=[['奋击','震慑'],['突击','冲阵'],['强射','扰射'],[]];
 // 图鉴分组：不在开局名单中、但属于某方的武将。来源与 docs/03-characters.md 的「增补」一致。
 const officerExtras={"刘备军": ["诸葛亮", "法正", "黄权", "刘巴", "马岱", "陈到", "孟达", "高翔", "陈式"], "曹军": ["曹操", "曹真", "许褚", "司马懿", "张既", "夏侯尚"]};
+
+// 战场和工作台共用的交战计算。地形、光环位置由调用方提供。
+const CombatFormula={
+ stats(r,u,t,p,l){
+  const [g,res,b]=r.guards;
+  const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(res,Math.max(0,u.hp-g)));
+  const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
+  return {t,p,l,bonus,atk:r.attack[u.k]*quality*(r.org.attack[0]+r.org.attack[1]*u.org),def:r.defense[u.k]*quality*(r.org.defence[0]+r.org.defence[1]*u.org)}
+ },
+ field(r,st,k,tile,enemyK,enemyTile,enemyPlain){
+  const match=enemyPlain?r.match[k][enemyK]:1,attackTerrain=enemyTile?enemyTile[2][k]:1;
+  return {...st,atk:st.atk*attackTerrain*match,def:st.def*(tile[3]?.[k===3?0:k]??tile[1]),match,attackTerrain}
+ },
+ troops(r,n){return !(n>0)?0:r.troopExponent===1?n:r.troopReference*(n/r.troopReference)**r.troopExponent},
+ hit(r,u,v,a,b,kind=2,crit=1){
+  if(!(u.hp>0)||!(v.hp>0))return [0,0];
+  const n=Math.min(v.hp,Math.max(0,Math.round(r.damage*CombatFormula.troops(r,u.hp)*a.atk/b.def*(kind===4?r.assault:kind===5?r.disrupt.damage:1)*crit)));
+  const loss=kind===5?(r.disrupt.base+r.disrupt.loss*n/v.hp)*(r.disrupt.politics[0]-r.disrupt.politics[1]*b.p):0;
+  return [n,Math.min(v.org,Math.round(loss))]
+ }
+};
+
+// 本地编辑器保存的剧本差异。
+const studioScenarios={};
+
+// 剧本覆盖只保存相对来源数据的变化。数组作为整体替换。
+(function(root){
+ 'use strict';
+ const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+ const ids=Object.keys(cityData);
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function diff(base,value){
+  if(same(base,value))return undefined;
+  if(!base||!value||typeof base!=='object'||typeof value!=='object'||Array.isArray(base)||Array.isArray(value))return copy(value);
+  const out={};
+  for(const k of Object.keys(value)){const d=diff(base[k],value[k]);if(d!==undefined)out[k]=d}
+  for(const k of Object.keys(base))if(!Object.hasOwn(value,k))out[k]={$delete:true};
+  return out
+ }
+ function merge(base,patch){
+  if(patch===undefined)return copy(base);
+  if(patch&&typeof patch==='object'&&!Array.isArray(patch)){
+   const out=base&&typeof base==='object'&&!Array.isArray(base)?copy(base):{};
+   for(const [k,v] of Object.entries(patch)){
+    if(v&&v.$delete===true)delete out[k];
+    else out[k]=merge(out[k],v)
+   }
+   return out
+  }
+  return copy(patch)
+ }
+ function base(id){
+  const s=id==='hanzhong'?{
+   title:'汉中之战',year:'217–219 年',intro:'金牛道攻阳平关，米仓道直取南郑',
+   bases:['成都','长安'],target:'南郑',names:['刘备军','曹军'],hold:3,
+   governors:['诸葛亮','曹操','司马懿'],free:['法正 黄权 刘巴 陈到 孟达','许褚 曹真',''],
+   defenders:[],troops:[],units:{},captureBase:true,legacyHanzhong:true
+  }:scenarios[id];
+  if(!s)throw Error('未知剧本 '+id);
+  let rows;
+  if(id==='hanzhong')rows=roster.map(([n,side,home,k,hp,,,,,xp])=>[n,side,home,k,hp,xp]);
+  else rows=s.troops.flatMap((list,side)=>list.split(' ').filter(Boolean).map(n=>{
+   const home=s.garrisons?.[n]??(s.fronts?.[n]==='江州'&&side===1?'江州':s.defenders.includes(n)?s.target:s.bases[side]);
+   const [k,hp,xp]=s.units[n];return [n,side,home,k,hp,xp]
+  }));
+  return {scenario:copy(s),districts:copy(districts[id]||{}),guards:copy(gateGuards[id]||{}),
+   cities:copy(cityData[id]||{}),roster:rows,deployment:{},stationed:{}}
+ }
+ function resolve(id,patch,mode){
+  const source=patch?.$base||id, changes=copy(patch);
+  if(changes){delete changes.$base;delete changes.$modes}
+  const shared=merge(base(source),changes);
+  return mode?merge(shared,patch?.$modes?.[mode]):shared
+ }
+ function apply(id,patch,mode){
+  const v=resolve(id,patch,mode);
+  scenarios[id]=copy(v.scenario);
+  districts[id]=copy(v.districts);gateGuards[id]=copy(v.guards);cityData[id]=copy(v.cities);
+  return v
+ }
+ function validate(v){
+  const errors=[],s=v.scenario||{},sites=typeof battleMap!=='undefined'?new Set(battleMap.sites.map(x=>x.name)):null;
+  // 两座城寨由战斗初始化时按剧本添加。
+  if(sites){sites.add('雒城');sites.add('街亭')}
+  const checkSite=n=>{if(!n||sites&&!sites.has(n))errors.push('未知城关：'+(n||'空'))};
+  [...(s.bases||[]),s.target].forEach(checkSite);
+  if(!Number.isInteger(s.hold)||s.hold<1)errors.push('连续轮次必须为正整数');
+  if(s.limit!=null&&(!Number.isInteger(s.limit)||s.limit<1))errors.push('期限必须为正整数');
+  const seen=new Set();
+  for(const [n,side,home,k,hp,xp] of v.roster){
+   if(seen.has(n))errors.push('重复武将：'+n);seen.add(n);
+   if(typeof officers!=='undefined'&&!officers[n])errors.push('未知武将：'+n);
+   if(!Number.isInteger(side)||side<0||side>1)errors.push('部队势力无效：'+n);
+   checkSite(home);
+   if(!Number.isInteger(k)||k<0||k>3||!Number.isInteger(hp)||hp<1||hp>rules.unitCap||!Number.isInteger(xp)||xp<0)errors.push('部队数据无效：'+n)
+  }
+  for(const group of s.free||[])for(const n of String(group).split(/\s+/).filter(Boolean)){
+   if(seen.has(n))errors.push('重复武将：'+n);seen.add(n);
+   if(typeof officers!=='undefined'&&!officers[n])errors.push('未知武将：'+n)
+  }
+  for(const [n,entry] of Object.entries(v.stationed||{})){
+   if(seen.has(n))errors.push('重复武将：'+n);seen.add(n);
+   if(typeof officers!=='undefined'&&!officers[n])errors.push('未知武将：'+n);
+   if(!Array.isArray(entry)||!Number.isInteger(entry[0])||entry[0]<0||entry[0]>=2+(s.locals?.length||0)){errors.push('驻城势力无效：'+n);continue}
+   checkSite(entry[1]);
+   if(sites&&!Object.hasOwn(v.cities,entry[1]))errors.push('驻城须选择有资源配置的城市：'+n);
+   const owner=v.districts[entry[1]]?.[0]??(s.bases?.includes(entry[1])?s.bases.indexOf(entry[1]):entry[1]===s.target?1:-1);
+   if(owner!==entry[0])errors.push('驻城归属不符：'+n)
+  }
+  for(const [n,p] of Object.entries(v.deployment?.battle||{})){
+   if(!v.roster.some(r=>r[0]===n))errors.push('部署武将不存在：'+n);
+   if(!Number.isInteger(p)||p<0||typeof battleMap!=='undefined'&&(p>=battleMap.n*battleMap.m||
+     !rules.terrain[battleMap.land[p]]||battleMap.sites.some(site=>site.tiles.includes(p))))errors.push('部署格无效：'+n)
+  }
+  const deployed=Object.values(v.deployment?.battle||{});
+  if(new Set(deployed).size!==deployed.length)errors.push('部署格重复');
+  for(const [n,d] of Object.entries(v.districts)){
+   checkSite(n);
+   if(!Number.isInteger(d[0])||d[0]<-1||d[0]>=2+(s.locals?.length||0))errors.push('城关归属无效：'+n);
+   if(d[1]&&d[1]!==actingGovernor&&!officers[d[1]])errors.push('太守不存在：'+d[1])
+  }
+  for(const [n,c] of Object.entries(v.cities)){
+   checkSite(n);
+   for(const k of ['pop','pros','cash','res','grain'])if(!Number.isFinite(c[k])||c[k]<0)errors.push(n+' 的 '+k+' 无效');
+   if(c.pros>100||!Array.isArray(c.gear)||c.gear.length!==3||c.gear.some(x=>!Number.isFinite(x)||x<0))errors.push(n+' 的资源数据无效')
+  }
+  for(const [n,hp] of Object.entries(v.guards)){checkSite(n);if(!Number.isFinite(hp)||hp<0)errors.push('驻军无效：'+n)}
+  return [...new Set(errors)]
+ }
+ root.StudioScenarioRuntime={ids,base,resolve,apply,diff,merge,validate,copy}
+})(globalThis);

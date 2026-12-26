@@ -1,0 +1,143 @@
+(()=>{
+ 'use strict';
+ if(location.hostname!=='127.0.0.1')return;
+ const el=id=>document.getElementById(id),json=JSON.stringify,copy=structuredClone;
+ const labels={officers:'武将',scenarios:'剧本',rules:'规则',grain:'粮草',command:'统率',strength:'武力',politics:'政治',intelligence:'智力',attack:'攻击',defense:'防御',terrain:'地形',match:'克制',pop:'人口'};
+ let revision,original,past=[],future=[],last,page,scenario='hanzhong',full=true;
+ const key='studio.draft.v1';
+ const message=s=>el('status').textContent=s;
+ const api={changed,play,selectScenario(id,mode){
+  scenario=id;full=mode;
+  el('target').textContent='试玩 · '+StudioScenarioRuntime.resolve(id,api.data.scenarios[id]).scenario.title+' / '+(mode?'完全版':'战斗版')
+ }};
+ function diff(a,b,path=[],out=[]){
+  if(a===b)return out;
+  if(a&&b&&typeof a==='object'&&typeof b==='object'){
+   for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diff(a[k],b[k],path.concat(labels[k]||k),out)
+  }else out.push(path.join(' / ')+'　'+(json(a)??'未设置')+' → '+(json(b)??'移除'));
+  return out
+ }
+ async function request(action,body){
+  const res=await fetch('/api/'+action,body?{method:'POST',headers:{'Content-Type':'application/json'},body:json(body)}:{});
+  const result=await res.json();if(!res.ok)throw Error(result.error);return result
+ }
+ function sync(){
+  const count=diff(original,api.data).length;
+  el('undo').disabled=!past.length;el('redo').disabled=!future.length;
+  el('save').disabled=el('write').disabled=!count;
+  message(count?count+' 项改动 · 草稿已保存在本机浏览器':'与项目文件一致');
+  if(count)localStorage.setItem(key,json({revision,data:api.data}));else localStorage.removeItem(key);
+  if(!api.data.scenarios[scenario]&&!StudioScenarioRuntime.ids.includes(scenario))scenario='hanzhong';
+  api.selectScenario(scenario,full)
+ }
+ function changed(){
+  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;
+  const next=json(api.data);if(next===last)return;
+  past.push(last);if(past.length>80)past.shift();future=[];last=next;sync()
+ }
+ function linkMap(frame){
+  const win=frame.contentWindow,doc=frame.contentDocument;
+  const hint=doc.getElementById('siteHint'),links=doc.createElement('div');
+  if(!hint)return;
+  hint.after(links);
+  let matches=[];
+  win.addEventListener('site-selected',event=>{
+   const name=event.detail;links.replaceChildren();matches=[];
+   if(!name)return;
+   const rt=StudioScenarioRuntime;
+   for(const id of new Set([...rt.ids,...Object.keys(api.data.scenarios)])){
+    const v=rt.resolve(id,api.data.scenarios[id]);
+    if(![v.scenario.target,...v.scenario.bases].includes(name)&&
+     ![v.cities,v.districts,v.guards].some(table=>Object.hasOwn(table,name))&&
+     !v.roster.some(row=>row[2]===name))continue;
+    const b=doc.createElement('button');b.textContent=v.scenario.title;
+    b.onclick=()=>{
+     show('scenarios');
+     for(const [action,value] of [['scenario',id],['site',name]]){
+      const field=document.querySelector('[data-action="'+action+'"]');
+      field.value=value;field.dispatchEvent(new Event('change',{bubbles:true}))
+     }
+     document.querySelector('[data-action="site"]').scrollIntoView({block:'center'})
+    };
+    matches.push(b.textContent);links.append(b)
+   }
+   if(matches.length)links.prepend('关联剧本 ')
+  });
+  for(const id of ['deleteSite','moveSite'])doc.getElementById(id).addEventListener('click',e=>{
+   if(matches.length&&!confirm('这些剧本引用了该城关：'+matches.join('、')+'。重新编译地图前请检查关联配置。继续操作？'))e.stopImmediatePropagation()
+  },true)
+ }
+ function show(tab){
+  const embedded=['colors','map'].includes(tab);
+  page=tab;history.replaceState(null,'','?tab='+tab);
+  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===tab)));
+  el('actions').style.display=embedded?'none':'flex';
+  const panel=el('panel');panel.replaceChildren();sync();
+  if(embedded){
+   message('请使用面板中的保存功能。切换模块会保留当前页面。');
+   for(const f of document.querySelectorAll('body > iframe'))f.hidden=true;
+   let frame=el('frame-'+tab);
+   if(!frame){
+    frame=document.createElement('iframe');frame.id='frame-'+tab;
+    if(tab==='map')frame.onload=()=>linkMap(frame);
+    frame.src='editor.html?tab='+tab+'&embedded=1';document.body.append(frame)
+   }
+   frame.hidden=false;panel.hidden=true;return
+  }
+  panel.hidden=false;
+  for(const f of document.querySelectorAll('body > iframe'))f.hidden=true;
+  const root=document.createElement('div');panel.append(root);
+  ({officers:renderOfficers,rules:renderRules,scenarios:renderScenarios})[tab](root,api)
+ }
+ function step(from,to){
+  if(!from.length)return;to.push(last);last=from.pop();api.data=JSON.parse(last);show(page)
+ }
+ async function play(){
+  const win=window.open('about:blank','_blank');
+  try{
+   const {id}=await request('preview',{revision,data:api.data});
+   const url='battle.html?studio='+id+(scenario==='hanzhong'?'':'&scenario='+encodeURIComponent(scenario))+(full?'&full':'');
+   if(win)win.location.replace(url);else message('请允许本地编辑器打开试玩窗口')
+  }catch(e){win?.close();message(e.message)}
+ }
+ async function init(){
+  const state=await request('state');revision=state.revision;original=state.data;
+  const draft=JSON.parse(localStorage.getItem(key)||'null');
+  if(draft&&draft.revision!==revision)localStorage.setItem(key+'.previous.'+draft.revision,json(draft));
+  api.data=draft?.revision===revision?draft.data:copy(original);
+  last=json(api.data);
+  document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
+  el('undo').onclick=()=>step(past,future);el('redo').onclick=()=>step(future,past);
+  el('play').onclick=play;
+  el('export').onclick=()=>{
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([json({revision,data:api.data})],{type:'application/json'}));
+   a.download='山河志-草稿.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  };
+  el('import').onclick=()=>el('file').click();
+  el('file').onchange=async()=>{
+   const file=el('file').files[0];if(!file)return;
+   try{
+    const draft=JSON.parse(await file.text());
+    if(draft.revision!==revision)throw Error('草稿与当前项目版本不同，请用匹配的项目版本打开');
+    await request('preview',draft);
+    api.data=draft.data;changed();show(page);el('changes').close()
+   }catch(e){alert(e.message)}finally{el('file').value=''}
+  };
+  el('review').onclick=el('save').onclick=()=>{
+   el('changes').querySelector('pre').textContent=diff(original,api.data).join('\n')||'没有待保存的修改';
+   el('changes').showModal()
+  };
+  el('discard').onclick=()=>{
+   if(confirm('放弃所有未保存的武将、规则和剧本修改？')){localStorage.removeItem(key);location.reload()}
+  };
+  el('write').onclick=async()=>{
+   el('write').disabled=true;
+   try{await request('save',{revision,data:api.data});localStorage.removeItem(key);location.reload()}
+   catch(e){el('changes').close();message(e.message);el('write').disabled=false}
+  };
+  const t=new URLSearchParams(location.search).get('tab');
+  show(['map','colors','rules','scenarios'].includes(t)?t:'officers')
+ }
+ init().catch(e=>message('启动失败 · '+e.message))
+})();

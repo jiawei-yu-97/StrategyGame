@@ -15,20 +15,26 @@ function anchor(name,type){
  return site.tiles[0]
 }
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
-const scenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
+const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
+const studioId=requestedScenarioId||'hanzhong';
+const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
+const scenarioFamily=studioPatch?.$base||studioId;
+const studioSnapshot=studioPatch&&typeof StudioScenarioRuntime!=='undefined'?StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
+const legacyScenario=StudioScenarioRuntime.base('hanzhong').scenario;
+const scenarioId=studioSnapshot?studioId:requestedScenarioId;
 const scenario=Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null;
-const northern=scenario===scenarios.qishan;
-const invasion=scenario===scenarios.shu;
+const northern=scenarioFamily==='qishan';
+const invasion=scenarioFamily==='shu';
 if(invasion){
  // 雒城位于涪县至成都之间，仅在入蜀剧本增设。
  const p=pos(12,43);
  siteByName.set('雒城',{name:'雒城',type:'fort',displayName:'雒城 · 城寨',tiles:[p]})
 }
-if(scenarioId==='jieting')siteByName.set('街亭',{name:'街亭',type:'fort',displayName:'街亭 · 城寨',tiles:[pos(28,4)]});
+if(scenarioFamily==='jieting')siteByName.set('街亭',{name:'街亭',type:'fort',displayName:'街亭 · 城寨',tiles:[pos(28,4)]});
 if(scenario)rules.hold=scenario.hold;
-const city=anchor(scenario?.target??'南郑'),sources=(scenario?.bases??['成都','长安']).map(n=>anchor(n));
-const gate=scenario?city:anchor('阳平关','pass');
-const names=[...(scenario?.names??['刘备军','曹军']),...(scenario?.locals??[])];
+const city=anchor(scenario?.target??legacyScenario.target),sources=(scenario?.bases??legacyScenario.bases).map(n=>anchor(n));
+const gate=scenario&&scenarioFamily!=='hanzhong'?city:anchor('阳平关','pass');
+const names=[...(scenario?.names??legacyScenario.names),...(scenario?.locals??[])];
 const objectiveText=scenario?.objectiveText||scenario&&(invasion?'刘备军攻占成都，或刘璋军攻占剑门关即胜。':
  northern?'蜀军守住南郑并连续占领冀县三个完整轮次，或守住南郑并攻占长安。魏军攻占南郑即胜。':
  '蜀军连续占领冀县'+rules.hold+'个完整轮次获胜，魏军攻占南郑即胜。')+
@@ -123,6 +129,7 @@ function distances(start,blocked=new Set()){
 const depots=[],deploymentCells=[];
 function fieldDeployment(){
  const front=distances(exits.get(gate)),taken=new Set();
+ const reserved=new Set(Object.values(studioSnapshot?.deployment?.battle||{}));
  for(const s of [1,0]){
   // 后部署的一方不能穿过敌阵到达关隘另一侧。
   const blocked=new Set(deploymentCells.flatMap(i=>[i,...near[i]]));
@@ -141,21 +148,31 @@ function fieldDeployment(){
   ids.sort((a,b)=>Number(roster[b][0]==='张郃')-Number(roster[a][0]==='张郃'));
   const opponents=new Set(deploymentCells.filter(Number.isInteger));
   for(const id of ids){
+   const custom=studioSnapshot?.deployment?.battle?.[roster[id][0]];
+   if(Number.isInteger(custom)&&pass(custom)&&!taken.has(custom)){
+    deploymentCells[id]=pick(custom);continue
+   }
    const routeCenter=s?null:['马超','魏延','刘封'].includes(roster[id][0])?pos(38,28):pos(29,22);
    const route=routeCenter?distances([routeCenter]):null;
    const available=route?candidates.slice().sort((a,b)=>(route[a]??999)-(route[b]??999)):candidates;
-   const i=available.find(i=>!taken.has(i)&&(s||front[i]>=3||front[i]==null)&&
-     (s||!near[i].some(j=>opponents.has(j))))??candidates.find(i=>!taken.has(i));
+   const i=available.find(i=>!taken.has(i)&&!reserved.has(i)&&(s||front[i]>=3||front[i]==null)&&
+     (s||!near[i].some(j=>opponents.has(j))))??candidates.find(i=>!taken.has(i)&&!reserved.has(i));
    if(i==null)throw Error('粮源周围可用格不足，无法部署');
    deploymentCells[id]=pick(i)
   }
-  const rear=candidates.filter(i=>!taken.has(i)&&!isGate(i)&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
+  const rear=candidates.filter(i=>!taken.has(i)&&!reserved.has(i)&&!isGate(i)&&!locations[i]&&home[i]<home[deploymentCells[ids[0]]]);
   for(const i of rear.slice(0,2)){
    depots.push(pick(i));land[i]='营垒';locations[i]=names[s]+'粮栈'
   }
  }
 }
-if(scenario){
+if(studioSnapshot){
+ roster.length=0;
+ for(const [name,s,home,kind,hp,xp] of studioSnapshot.roster){
+  const v=officers[name];
+  roster.push([name,s,home,kind,hp,v.command,v.strength,v.intelligence,v.politics,xp])
+ }
+}else if(scenario){
  roster.length=0;
  scenario.troops.forEach((list,s)=>list.split(' ').forEach(name=>{
   const v=officers[name],home=scenario.garrisons?.[name]??((scenario.fronts?.[name]==='江州'&&s===1)?'江州':scenario.defenders.includes(name)?scenario.target:scenario.bases[s]);
@@ -166,14 +183,19 @@ if(scenario){
 // 战斗版各路军团的集结区域，按可通行距离取最近空格。
 function deployColumns(){
  const taken=new Set();
+ const reserved=new Set(Object.values(studioSnapshot?.deployment?.battle||{}));
  const supply=sources.map(p=>distances(exits.get(p)));
  for(const [id,[name,s,homeName]] of roster.entries()){
+  const custom=studioSnapshot?.deployment?.battle?.[name];
+  if(Number.isInteger(custom)&&pass(custom)&&!taken.has(custom)){
+   deploymentCells[id]=custom;taken.add(custom);continue
+  }
   if(scenario.garrisons?.[name]){deploymentCells[id]=anchor(homeName);taken.add(deploymentCells[id]);continue}
   const east=scenario.fronts?.[name],diversion=scenario.detours?.[name];
   let center;
-  if(scenarioId==='guanzhong')center=s?pos(33,5):pos(40,6);
-  else if(scenarioId==='jieting')center=s?city:pos(35,5);
-  else if(scenarioId==='caozhen')center=s?city:['曹真','张郃'].includes(name)?pos(50,12):pos(39,12);
+  if(scenarioFamily==='guanzhong')center=s?pos(33,5):pos(40,6);
+  else if(scenarioFamily==='jieting')center=s?city:pos(35,5);
+  else if(scenarioFamily==='caozhen')center=s?city:['曹真','张郃'].includes(name)?pos(50,12):pos(39,12);
   else if(s===1&&scenario.defenders.includes(name))center=anchor(homeName);
   else if(invasion)center=east?pos(36,57):s?sources[1]:pos(23,32);
   else if(diversion==='褒斜道')center=s?pos(40,10):pos(37,14);
@@ -181,13 +203,13 @@ function deployColumns(){
   else center=s?pos(34,5):pos(26,12);
   const start=exits.get(center)??[center];
   const d=distances(start),home=supply[s];
-  const choices=cells.filter(i=>pass(i)&&!taken.has(i)&&home[i]!=null);
+  const choices=cells.filter(i=>pass(i)&&!taken.has(i)&&!reserved.has(i)&&home[i]!=null);
   choices.sort((a,b)=>(d[a]??100+dist(a,center))-(d[b]??100+dist(b,center))||home[a]-home[b]||a-b);
   if(!choices.length)throw Error('无法部署'+name);
   deploymentCells[id]=choices[0];taken.add(choices[0])
  }
 }
-if(scenario)deployColumns();else fieldDeployment();
+if(scenario&&scenarioFamily!=='hanzhong')deployColumns();else fieldDeployment();
 const generals=roster.map(a=>a[0]),types=['步','骑','弓','运输'];
 // 兵种全称：步、骑、弓加「兵」，运输队为 k=3。
 const kindName=k=>k===3?'运输队':types[k]+'兵';
@@ -208,7 +230,7 @@ function initField(player=0,difficulty=1){
  campaignSide=player;achieved=[];
  towns=new Map();
  caps=names.map((_,s)=>difficulties[s===player?1:difficulty].cap);
- for(const [p,s,gov,free] of scenario?[...sources,city].map((p,i)=>[p,i?1:0,scenario.governors[i],scenario.free[i]]):[[sources[0],0,'诸葛亮','法正 黄权 刘巴 陈到 孟达'],[sources[1],1,'曹操','许褚 曹真'],[city,1,'司马懿','']]){
+ for(const [p,s,gov,free] of [...sources,city].map((p,i)=>[p,i?1:0,(scenario??legacyScenario).governors[i],(scenario??legacyScenario).free[i]])){
   if(towns.has(p))continue;
   const poor=p===city&&!sources.includes(p);
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
@@ -225,13 +247,17 @@ function initField(player=0,difficulty=1){
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]});
   else if(cityData[key]?.[name])Object.assign(c,cityFigures(cityData[key][name]));
  }
+ for(const [name,[s,home]] of Object.entries(studioSnapshot?.stationed||{})){
+  const p=siteByName.get(home)?.tiles[0],town=towns.get(p);
+  if(town&&town.s===s&&!town.free.includes(name))town.free.push(name)
+ }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
   const d=difficulties[s===player?1:difficulty];
   hp=Math.round(hp*d.troops);
   return {id,s,p:campaign?anchor(home):deploymentCells[id],k,hp,max:hp,t,w,int,poli,xp:Math.max(0,xp+d.xp),org:d.cap,cap:d.cap,hungry:0,used:false,moved:false}
  });
- for(const u of army)if(scenario?.garrisons?.[roster[u.id][0]]&&cities.has(u.p))u.home=u.p;
- round=1;side=held=0;secured=continuous=false;historyLog=[scenario?.intro??'金牛道攻阳平关，米仓道直取南郑']
+  for(const u of army)if(scenario?.garrisons?.[roster[u.id][0]]&&cities.has(u.p))u.home=u.p;
+ round=1;side=held=0;secured=continuous=false;historyLog=[scenario?.intro??legacyScenario.intro]
 }
 function refresh(){
   for(const u of army)if(u.k===3&&!(u.hp>0)&&hasCargo(u))clearCargo(u);
@@ -269,10 +295,7 @@ function auraEffect(u,key){
 }
 const effective=(u,key)=>auraEffect(u,key).value;
 function stats(u){
- const t=effective(u,'t'),p=effective(u,'poli'),l=level(u.xp),[g,r,b]=rules.guards;
- const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
- const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
- return {t,p,l,bonus,atk:rules.attack[u.k]*quality*(rules.org.attack[0]+rules.org.attack[1]*u.org),def:rules.defense[u.k]*quality*(rules.org.defence[0]+rules.org.defence[1]*u.org)}
+ return CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp))
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
@@ -294,9 +317,7 @@ function merge(u,v){
 }
 const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
- const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
- const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
- return {...st,atk:st.atk*attackTerrain*match,def:st.def*terrainDefense(tile,u.k),match,attackTerrain}
+ return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null,!!v&&land[v.p]==='平原')
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
@@ -304,17 +325,11 @@ function starvation(u){
 }
 const canCounter=(u,v)=>!(u.k===2&&v.k===2)&&dist(u.p,v.p)<=rules.range[v.k];
 function effectiveTroops(n){
- if(!(n>0))return 0;
- if(rules.troopExponent===1)return n;
- return rules.troopReference*(n/rules.troopReference)**rules.troopExponent
+ return CombatFormula.troops(rules,n)
 }
 function hit(u,v,kind=2,crit=1){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
- const a=fieldStats(u,v),b=fieldStats(v);
- const n=Math.min(v.hp,Math.max(0,Math.round(rules.damage*effectiveTroops(u.hp)*a.atk/b.def*(kind===4?rules.assault:kind===5?rules.disrupt.damage:1)*crit)));
- // 只有震慑削减目标组织度；普攻和强攻不削减。
- const loss=kind===5?(rules.disrupt.base+rules.disrupt.loss*n/v.hp)*(rules.disrupt.politics[0]-rules.disrupt.politics[1]*b.p):0;
- return [n,Math.min(v.org,Math.round(loss))]
+ return CombatFormula.hit(rules,u,v,fieldStats(u,v),fieldStats(v),kind,crit)
 }
 // 暴击只作用于普攻（攻方对守方的直接伤害）。反击、战法、攻城和行军不掷骰。
 // 普攻和战法（奋击、震慑）都可暴击；反击、攻城、行军不暴击。
@@ -549,6 +564,7 @@ function result(end=false){
   }
   return
  }
+ if(scenario?.legacyHanzhong)return campaignResult(end);
  if(scenario)return scenarioResult(end);
  return campaignResult(end)
 }

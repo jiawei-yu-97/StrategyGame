@@ -1,0 +1,186 @@
+// Local file editor. Only fixed project data paths are writable.
+const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
+const {randomUUID,createHash}=require('node:crypto');
+const root=path.resolve(__dirname,'..'), port=Number(process.env.STUDIO_PORT||8792);
+const host='127.0.0.1:'+port, base='http://'+host;
+const files=['officers.js','game-data.js','grain.js'];
+const read=name=>fs.readFileSync(path.join(root,name),'utf8');
+const source=()=>Object.fromEntries(files.map(f=>[f,read(f)]));
+const revision=s=>createHash('sha256').update(JSON.stringify(s)).digest('hex');
+const json=JSON.stringify, same=(a,b)=>json(a)===json(b);
+const previews=new Map();
+function check(ok,msg){if(!ok)throw Error(msg)}
+function inspect(src){
+ const context=vm.createContext({});
+ const run=code=>vm.runInContext(code,context,{timeout:3000});
+ for(const f of files)run(src[f]);
+ run(read('maps/qinchuan-10km-v2.js'));
+ return {data:run('({officers,rules,grain:Grain.config,scenarios:studioScenarios})'),run}
+}
+function numeric(a,b,k){
+ if(typeof b==='number'){
+  check(Number.isFinite(a)&&a>=0&&a<=1e9,k+' 数值无效');return
+ }
+ check(a&&typeof a==='object'&&Array.isArray(a)===Array.isArray(b)&&same(Object.keys(a),Object.keys(b)),k+' 结构不符');
+ for(const key of Object.keys(b))numeric(a[key],b[key],k+'.'+key)
+}
+// Replace only the changed fields in a numeric JS data table. Keep comments
+// and formatting of every untouched field. Re-evaluation below checks the result.
+function updateTable(text,variable,before,after){
+ const start=text.indexOf('const '+variable+'={');
+ check(start>=0,'无法定位 '+variable);
+ for(const [key,value] of Object.entries(after)){
+  if(same(value,before[key]))continue;
+  const begin=text.indexOf('{',start)+1;
+  let depth=0,field=-1,i=begin;
+  for(;i<text.length;i++){
+   const c=text[i];
+   if(text.startsWith('//',i)){i=text.indexOf('\n',i);if(i<0)break;continue}
+   if(!depth&&field<0&&text.startsWith(key+':',i)&&!/[\w$]/.test(text[i-1])){
+    field=i+key.length+1;i=field-1;continue
+   }
+   if(!depth&&(c===','||c==='}')){
+    if(field>=0||c==='}')break
+   }
+   if(c==='['||c==='{')depth++;
+   if(c===']'||c==='}')depth--
+  }
+  check(field>=0&&i>field,'无法更新 '+key);
+  text=text.slice(0,field)+json(value)+text.slice(i)
+ }
+ return text
+}
+function compile(src,d){
+ const {data:old}=inspect(src);
+ const out={...src};
+ for(const n of Object.keys(old.officers))check(Object.hasOwn(d.officers,n),'不能移除已有武将');
+ for(const [n,o] of Object.entries(d.officers)){
+  if(same(o,old.officers[n]))continue;
+  check(/^[\p{L}\p{N}·_-]{1,30}$/u.test(n)&&typeof o.faction==='string'&&!/[<>&]/.test(o.faction),'武将姓名或势力无效');
+  for(const k of ['command','strength','intelligence','politics'])check(Number.isInteger(o[k])&&o[k]>=0&&o[k]<=100,n+' 能力须为 0 至 100 的整数')
+ }
+ if(!same(old.officers,d.officers)){
+  const text=src['officers.js'], newline=text.includes('\r\n')?'\r\n':'\n';
+  const lines=new Map(text.split(/\r?\n/).filter(s=>s.startsWith('"')).map(s=>[s.split('"')[1],s.replace(/,\s*$/,'')]));
+  const rows=Object.entries(d.officers).map(([n,o])=>same(o,old.officers[n])&&lines.has(n)?lines.get(n):json(n)+':'+json(o)).join(','+newline);
+  out['officers.js']=text.replace(/const officers=\{[\s\S]*?\n\};/,()=> 'const officers={'+newline+rows+newline+'};')
+ }
+ let game=src['game-data.js'];
+ if(!same(d.rules,old.rules)){
+  d.rules.terrain.城寨=d.rules.terrain.城池;
+  const r=structuredClone(d.rules),ref=structuredClone(old.rules);
+  delete r.terrain.城寨;delete ref.terrain.城寨;
+  for(const [t,tile] of Object.entries(r.terrain)){
+   if(tile[3])for(const [k,v] of Object.entries(tile[3]))check(/^[012]$/.test(k)&&Number.isFinite(v)&&v>0,'分兵种防御无效');
+   check(tile[0].every(x=>Number.isInteger(x)&&x>0)&&tile[1]>0&&tile.length<=4,'地形消耗或防御无效');
+   ref.terrain[t]=ref.terrain[t].slice(0,3);
+   if(tile[3])ref.terrain[t].push(tile[3])
+  }
+  numeric(r,ref,'规则');
+  check([r.troopReference,r.unitCap,r.crit.span,...r.defense,...r.move].every(x=>x>0),'兵力基准、上限、暴击跨度、防御和移动力须为正');
+  delete old.rules.terrain.城寨;
+  game=updateTable(game,'rules',old.rules,r)
+ }
+ if(!same(d.scenarios,old.scenarios)){
+  game=game.replace(/const studioScenarios=.*?;\r?$/m,()=> 'const studioScenarios='+json(d.scenarios)+';')
+ }
+ out['game-data.js']=game;
+ if(!same(d.grain,old.grain)){
+  numeric(d.grain,old.grain,'粮草');
+  check(d.grain.price>0&&d.grain.capacity>0,'粮价与容量须为正');
+  out['grain.js']=updateTable(src['grain.js'],'config',old.grain,d.grain)
+ }
+ const next=inspect(out);
+ for(const k of Object.keys(old))check(same(next.data[k],d[k]),k+' 写入校验失败');
+ next.run(`for(const [id,patch] of Object.entries(studioScenarios)){
+   for(const mode of [null,'full','battle']){
+    const value=StudioScenarioRuntime.resolve(id,patch,mode);
+    const errors=StudioScenarioRuntime.validate(value);
+    if(errors.length)throw Error(errors.join('、'))
+   }
+ }`);
+ return out
+}
+function commit(entries){
+ const dir=path.join(root,'.studio-backups',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,6));
+ const pending=[];
+ try{
+  for(const [name,data] of entries){
+   const dest=path.join(root,name),backup=path.join(dir,name),tmp=dest+'.'+randomUUID()+'.tmp';
+   fs.mkdirSync(path.dirname(backup),{recursive:true});
+   fs.mkdirSync(path.dirname(dest),{recursive:true});
+   if(fs.existsSync(dest))fs.copyFileSync(dest,backup);
+   pending.push({dest,tmp,backup});fs.writeFileSync(tmp,data)
+  }
+  for(const item of pending){fs.renameSync(item.tmp,item.dest);item.done=true}
+ }catch(e){
+  for(const {dest,tmp,backup,done} of pending){
+   if(done){if(fs.existsSync(backup))fs.copyFileSync(backup,dest);else fs.unlinkSync(dest)}
+   if(fs.existsSync(tmp))fs.unlinkSync(tmp)
+  }
+  throw e
+ }
+}
+const types={html:'text/html',js:'text/javascript',css:'text/css',jpg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2',ttf:'font/ttf',json:'application/json',map:'application/octet-stream'};
+const server=require('node:http').createServer(async(req,res)=>{
+ const send=(data,type='application/json',status=200)=>{
+  res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+  res.end(type==='application/json'&&!Buffer.isBuffer(data)?json(data):data)
+ };
+ try{
+  check(req.headers.host===host,'请从本地地址打开');
+  const url=new URL(req.url,base),p=decodeURIComponent(url.pathname);
+  if(req.method==='POST'){
+   check(req.headers.origin===base&&req.headers['content-type']==='application/json','仅允许本地编辑器写入');
+   let body='';req.setEncoding('utf8');
+   for await(const chunk of req){body+=chunk;check(body.length<5000000,'数据过大')}
+   const payload=JSON.parse(body,(k,v)=>{
+    check(!['__proto__','constructor','prototype'].includes(k),'非法字段');
+    if(typeof v==='string')check(!/[<>]/.test(v),'文字中不能包含尖括号');
+    return v
+   });
+   const src=source();
+   if(p==='/api/portrait'){
+    const {name,small,full}=payload;
+    check(Object.hasOwn(inspect(src).data.officers,name)&&/^[\p{L}\p{N}·_-]+$/u.test(name),'请先保存武将');
+    const jpeg=x=>{check(/^data:image\/jpeg;base64,\/9j\//.test(x),'仅接受 JPEG');return Buffer.from(x.split(',')[1],'base64')};
+    commit([['assets/portraits/'+name+'.jpg',jpeg(small)],['assets/portraits/full/'+name+'.jpg',jpeg(full)]]);
+    return send({ok:true})
+   }
+   check(payload.revision===revision(src),'数据文件已改变，请导出草稿后刷新');
+   const out=compile(src,payload.data);
+   if(p==='/api/preview'){
+    const id=randomUUID();previews.set(id,out);
+    if(previews.size>12)previews.delete(previews.keys().next().value);
+    return send({id})
+   }
+   check(p==='/api/save','未知操作');
+   commit(files.filter(f=>src[f]!==out[f]).map(f=>[f,out[f]]));
+   return send({revision:revision(out)})
+  }
+  check(req.method==='GET','请求无效');
+  if(p==='/api/state'){
+   const src=source();return send({revision:revision(src),data:inspect(src).data})
+  }
+  const file=p==='/'?'studio.html':p.slice(1),ext=file.split('.').pop();
+  check(!file.includes('\\')&&!file.includes(':')&&!file.split('/').some(s=>s.startsWith('.'))&&Object.hasOwn(types,ext)&&(!file.includes('/')||/^(maps|assets|fonts)\//.test(file)),'文件未开放');
+  const token=url.searchParams.get('studio');
+  if(token){
+   check(previews.has(token),'试玩已过期，请重新启动');
+   if(files.includes(file))return send(previews.get(token)[file],types.js);
+   if(file==='battle.html')return send(read(file).replace(/src="((?:officers|game-data|grain)\.js[^"]*)"/g,(_,s)=>'src="'+s.split('?')[0]+'?studio='+token+'"'),types.html)
+  }
+  fs.readFile(path.join(root,file),(err,b)=>err?send({error:'文件不存在'},'application/json',404):send(b,types[ext]))
+ }catch(e){send({error:e.message},'application/json',400)}
+});
+if(require.main===module){
+ const open=()=>{
+  const url=base+'/studio.html';
+  console.log('山河志 · 本地编辑器 '+url);
+  if(process.argv.includes('--open')&&process.platform==='win32')
+   require('node:child_process').execFile('rundll32.exe',['url.dll,FileProtocolHandler',url])
+ };
+ server.on('error',e=>{if(e.code==='EADDRINUSE'&&process.argv.includes('--open'))open();else throw e});
+ server.listen(port,'127.0.0.1',open)
+}
+module.exports={compile,source,inspect,server};

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>山河志 · 本地编辑器</title>
+<link rel="stylesheet" href="studio.css">
+<header>
+ <div class="bar"><strong>山河志 <small>本地编辑器</small></strong>
+ <nav><button data-page="officers">武将</button><button data-page="map">地图</button><button data-page="rules">游戏机制</button><button data-page="scenarios">剧本</button><button data-page="colors">势力</button></nav>
+ <div id="actions"><button id="undo">撤销</button><button id="redo">重做</button><button id="review">修改记录</button><button id="play">试玩</button><button id="save">保存到项目</button></div></div>
+ <div class="bar sub"><span id="status" role="status">请运行 node tools/studio.cjs 后从本机打开。</span><span id="target"></span></div>
+</header>
+<main id="panel"></main>
+<dialog id="changes"><h2>本次修改</h2><pre></pre>
+<p>保存会更新本地项目文件，原文件备份在 .studio-backups 目录。头像、地图和势力使用各自的保存操作。</p>
+<form method="dialog"><button>返回</button><button id="export" type="button">导出草稿</button><button id="import" type="button">导入草稿</button><input id="file" type="file" accept=".json" hidden><button id="discard" type="button">放弃全部草稿</button><button id="write" type="button">确认保存</button></form></dialog>
+<script src="officers.js"></script><script src="game-data.js"></script><script src="grain.js"></script>
+<script src="maps/qinchuan-10km-v2.js"></script>
+<script src="studio-officers.js"></script><script src="studio-rules.js"></script><script src="studio-scenarios.js"></script>
+<script src="studio.js"></script></html>

@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const key=(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
+ const key=(new URLSearchParams(location.search).has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
   return {version:2,achieved,legacy,scenarioId,campaign,player,round,side,held,secured,continuous,

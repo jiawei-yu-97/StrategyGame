@@ -3,7 +3,7 @@
 // 武将属性见 tools/test_officer_source.cjs；粮草常数用 grain.js 的 Grain.config。
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.join(__dirname,'..');
-const skipDirs=new Set(['.git','node_modules','.venv','venv','__pycache__','ai-baselines']);
+const skipDirs=new Set(['.git','node_modules','.venv','venv','__pycache__','ai-baselines','dist']);
 const self=path.basename(__filename);
 // 声明形式：const/let/var 名称 = ，或解构。关键字放在字符串拼接里，避免本文件自身命中。
 const decl=name=>new RegExp('(?:const|let|var)\\s+'+name+'\\s*=\\s*[\\[{]');

@@ -387,6 +387,9 @@ function siteControls(){
   return;
  }
  const site=grid.occupied.get(selection)?.site;
+ if(document.documentElement.classList.contains('embedded')&&window.parent!==window){
+  window.dispatchEvent(new CustomEvent('site-selected',{detail:site?.name}))
+ }
  $('addCity').disabled=$('addPass').disabled=selection<0||!!site||!!movingSite;
  $('deleteSite').disabled=!site||!!movingSite;
  $('moveSite').disabled=!site&&!movingSite;

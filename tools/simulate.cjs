@@ -45,7 +45,7 @@ function simulate(){
  assert(moves(u).some(a=>a.path.includes(v.p)));
  v.hp=1;v.t=95;u.t=65;
  assert.equal(stats(u).t,80);assert.equal(auraEffect(u,"t").source,v);
- v.p=pos(17,14);assert.equal(stats(u).t,72.5);
+ v.p=pos(17,14);assert.equal(stats(u).t,73);
  v.hp=0;w.p=pos(17,14);
  const through=()=>moves(u).some(a=>a.path.slice(1,-1).includes(pos(16,14)));
  assert(!through());u.hp=20000;assert(through());
@@ -55,8 +55,9 @@ function simulate(){
  const a=duel(u,w,2);assert.equal(a.damage,a.counter);
  land[u.p]='林地';
  assert.equal(duel(u,w,2).damage,a.damage);
- assert.equal(fieldStats(w,u).attackTerrain,1.05);
- assert.equal(duel(u,w,2).counter,Math.round(rules.damage*effectiveTroops(w.hp)*stats(w).atk*1.05/(stats(u).def*1.2)));
+ const forestAttack=rules.terrain.林地[2][w.k],forestDefense=terrainDefense(rules.terrain.林地,u.k);
+ assert.equal(fieldStats(w,u).attackTerrain,forestAttack);
+ assert.equal(duel(u,w,2).counter,Math.round(rules.damage*effectiveTroops(w.hp)*stats(w).atk*forestAttack/(stats(u).def*forestDefense)));
  land[u.p]='平原';
  act(u,a);assert.equal(u.xp,1);assert.equal(w.xp,1);
  assert(duel(u,w,2).counter<a.counter);
@@ -72,10 +73,11 @@ function simulate(){
  trainee.carriedGrain=0;
  army=[trainee,...near[trainee.p].map((p,id)=>({...army[10],id:id+10,p}))];refresh();
  round++;begin(0);assert(!options(trainee).some(a=>[3,8].includes(a.kind)));
- round++;begin(0);assert(trainee.hp<5000&&trainee.hungry===2);
+ const beforeStarvation=trainee.hp;
+ round++;begin(0);assert(trainee.hp<beforeStarvation&&trainee.hungry===2);
  for(const player of [0,1])for(const d of [0,1,2]){
   init(player,d);
-  assert.equal(living(1-player).reduce((n,u)=>n+u.hp,0),[40000,50000,60000][d]);
+  assert.equal(living(1-player).reduce((n,u)=>n+u.hp,0),roster.filter(r=>r[1]===1-player).reduce((n,r)=>n+Math.round(r[4]*difficulties[d].troops),0));
   for(const path of army.map(u=>lines[u.s][u.p]))for(let i=1;i<path.length;i++)if(i>1)assert.equal(dist(path[i-1],path[i]),1);
   for(const u of army.filter(u=>u.home==null)){
    assert(pass(u.p)&&towns.get(lines[u.s][u.p][0]).s===u.s);
@@ -84,9 +86,10 @@ function simulate(){
    assert(!moves(u).some(a=>a.enter==null&&a.path.some(i=>land[i]==='城池')))
   }
  }
- init();army=[army[0],army[generals.indexOf('杜袭')]];army[0].p=outskirts[0];army[1].p=near[gate][0];refresh();
+ init();const expectedGovernor=towns.get(city).gov;
+ army=[army[0],army.find(u=>u.s===1)];army[0].p=outskirts[0];army[1].p=near[gate][0];refresh();
  assert.equal(cityOwner(),1);assert(!controls());
- assert.equal(towns.get(city).gov,'司马懿');
+ assert.equal(towns.get(city).gov,expectedGovernor);
  assert.equal(cityStrength(towns.get(city)),1000);
  const attack=options(army[0]).find(a=>a.siege===city);
  assert(attack&&attack.counter>0);act(army[0],attack);

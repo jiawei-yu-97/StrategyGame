@@ -2,7 +2,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>游戏编辑器 · 山河志</title>
+<script>if(new URLSearchParams(location.search).get('embedded')==='1')document.documentElement.classList.add('embedded');</script>
 <style>
+.embedded #gameTabs,.embedded header>b{display:none}
 @font-face{font-family:MapBrush;src:url("fonts/mashanzheng/MaShanZheng-Regular.ttf") format("truetype");font-display:swap}
 #nameList{width:100%}#nameText{font:20px MapBrush,serif;width:100%}
 *{box-sizing:border-box}body{margin:0;background:#102524;color:#efe9d7;font:14px/1.55 system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}
@@ -35,7 +37,17 @@ aside{width:340px;scrollbar-gutter:stable}
 </style></head>
 <body>
 <header><b>游戏编辑器</b><small id="mapSub">地图编辑器 · 0.7</small>
-<div id="gameTabs" role="tablist" aria-label="编辑器页签"><button type="button" role="tab" data-game-tab="map">地图</button><button type="button" role="tab" data-game-tab="colors">势力颜色</button><button type="button" id="portraitTab" title="武将头像编辑器，需要本地服务器 python3 tools/art/portrait_editor.py" onclick="location.href='portrait-editor.html'">武将头像</button></div>
+<div id="gameTabs" role="tablist" aria-label="编辑器页签"><button type="button" role="tab" data-game-tab="map">地图</button><button type="button" role="tab" data-game-tab="colors">势力颜色</button><button type="button" id="portraitTab" onclick="location.href='portrait-editor.html'">武将头像</button><a id="studioLink" hidden href="studio.html?tab=map">编辑工作台</a></div>
+<script>
+if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
+ fetch('/api/state').then(r=>{if(!r.ok)throw Error();return r.json()}).then(s=>{
+  if(!s.data?.officers)return;
+  const button=document.getElementById('portraitTab');
+  button.textContent='武将';button.onclick=()=>location.href='studio.html?tab=officers';
+  document.getElementById('studioLink').hidden=false;
+ }).catch(()=>{});
+}
+</script>
 <span class="grow"></span>
 <span id="mapActions"><button id="help">指南</button><button id="fresh">新建</button><button id="openMap">打开</button><input type="file" id="file" hidden accept=".map,.json">
 <button id="save" class="gold" title="保存增量文件">保存</button><button id="full">完整导出</button></span></header>

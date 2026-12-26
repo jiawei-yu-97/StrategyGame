@@ -53,4 +53,24 @@ summary{display:flex;align-items:center;gap:20px;padding:14px 20px}summary small
 <details><summary><small>254 年</small><h3>姜维北伐 <span>⌄</span></h3></summary><a href="battle.html?scenario=jiang"><img src="assets/field/v03/gate.png" alt=""><div><h3>战斗版</h3><p>野战与攻城</p></div><span>→</span></a><a href="battle.html?scenario=jiang&amp;full"><img src="assets/field/v03/city.png" alt=""><div><h3>完全版</h3><p>内政与攻城</p></div><span>→</span></a></details>
 </section>
 </main>
+<script src="officers.js"></script><script src="game-data.js"></script>
+<script>
+(()=>{
+ const list=document.querySelector('section'),template=list.querySelector('details');
+ if(location.hostname==='127.0.0.1'&&location.port==='8792'){
+  const link=document.querySelector('a[href="editor.html"]');
+  link.href='studio.html';link.textContent='本地游戏编辑器 ↗'
+ }
+ for(const [id,patch] of Object.entries(studioScenarios)){
+  const s=StudioScenarioRuntime.resolve(id,patch).scenario;
+  let card=[...list.children].find(d=>(new URL(d.querySelector('a').href).searchParams.get('scenario')||'hanzhong')===id);
+  if(!card){
+   card=template.cloneNode(true);list.append(card);
+   card.querySelectorAll('a').forEach((a,i)=>a.href='battle.html?scenario='+encodeURIComponent(id)+(i?'&full':''))
+  }
+  card.querySelector('small').textContent=s.year;
+  card.querySelector('summary h3').firstChild.textContent=s.title+' '
+ }
+})();
+</script>
 </html>

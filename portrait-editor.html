@@ -93,7 +93,14 @@ img.zoom{cursor:zoom-in}
 }
 </style></head>
 <body>
-<header><h1>武将头像编辑器</h1><small>一次处理一个武将：剧照或提示词生成新头像，看过再接受或拒绝</small><a href="editor.html">返回游戏编辑器</a></header>
+<header><h1>武将头像编辑器</h1><small>一次处理一个武将：剧照或提示词生成新头像，看过再接受或拒绝</small><a id="backEditor" href="editor.html">返回游戏编辑器</a></header>
+<script>
+if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
+ fetch('/api/state').then(r=>{if(!r.ok)throw Error();return r.json()}).then(s=>{
+  if(s.data?.officers){const a=document.getElementById('backEditor');a.href='studio.html?tab=officers';a.textContent='返回武将编辑'}
+ }).catch(()=>{});
+}
+</script>
 <div id="fake" class="fake" hidden>测试模式：不调用图片生成，结果是候选 2</div>
 <div id="offline" class="offline" hidden>需要本地服务器：在项目目录运行 python3 tools/art/portrait_editor.py，然后打开 http://127.0.0.1:8791/portrait-editor.html</div>
 <div id="app" class="layout" hidden>
@@ -528,6 +535,9 @@ async function init(){
   renderChips();
   renderGrid();
   bind();
+  const requested = new URLSearchParams(location.search).get('name');
+  const initial = S.officers.find(o => o.name === requested);
+  if (initial) select(initial.name);
 }
 
 init();

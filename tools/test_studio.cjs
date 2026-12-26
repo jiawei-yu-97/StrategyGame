@@ -1,0 +1,182 @@
+// 保存服务在临时项目副本中运行，测试不会写入项目数据。
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const assert=require('node:assert/strict'),net=require('node:net'),vm=require('node:vm');
+const {spawn}=require('node:child_process');
+const root=path.resolve(__dirname,'..');
+const files=['tools/studio.cjs','officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle.html','studio-rules.js'];
+if(process.argv.includes('--browser'))files.push('studio.html','studio.css','studio.js','studio-officers.js','studio-scenarios.js');
+const clone=x=>JSON.parse(JSON.stringify(x));
+async function main(){
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'strategy-studio-test-'));
+ let child;
+ try{
+  for(const f of files){const dest=path.join(temp,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,f),dest)}
+  const port=await new Promise((resolve,reject)=>{const s=net.createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p))})});
+  const base='http://127.0.0.1:'+port;
+  child=spawn(process.execPath,[path.join(temp,'tools/studio.cjs')],{env:{...process.env,STUDIO_PORT:String(port)},stdio:['ignore','pipe','pipe']});
+  let logs='';child.stdout.on('data',b=>logs+=b);child.stderr.on('data',b=>logs+=b);
+  let state;
+  for(let i=0;i<100;i++){
+   try{state=await (await fetch(base+'/api/state')).json();break}catch{}
+   if(child.exitCode!==null)throw Error(logs);
+   await new Promise(r=>setTimeout(r,50));
+  }
+  assert(state?.data,'服务启动失败：'+logs);
+  const post=async(route,payload,origin=base)=>{
+   const res=await fetch(base+route,{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(payload)});
+   return {status:res.status,body:await res.json()};
+  };
+  const get=async p=>(await fetch(base+p)).text();
+  const original=await get('/game-data.js');
+  const draft=clone(state.data);draft.rules.damage+=.05;draft.grain.production+=.1;
+  draft.rules.terrain.林地[1]+=.1;
+  draft.rules.terrain.平原[3]={'0':1.05};
+  draft.rules.terrain.城池[1]+=.1;
+  draft.rules.terrain.城寨=draft.rules.terrain.城池;
+  const officerName=Object.keys(draft.officers)[0];
+  draft.officers[officerName].command=draft.officers[officerName].command===100?99:100;
+  const payload={revision:state.revision,data:draft};
+  const preview=await post('/api/preview',payload);
+  assert.equal(preview.status,200,JSON.stringify(preview.body));
+  const token=preview.body.id;assert(token);
+  const previewSource=await get('/game-data.js?studio='+token);
+  assert.notEqual(previewSource,original);
+  assert.equal(await get('/game-data.js'),original,'试玩不得覆盖正式文件');
+  assert.equal((await (await fetch(base+'/api/state')).json()).revision,state.revision);
+  assert.match(await get('/battle.html?studio='+token),new RegExp('game-data\\.js\\?studio='+token));
+  assert.equal((await fetch(base+'/game-data.js?studio=missing')).status,400);
+  assert.equal((await post('/api/save',payload,'https://example.com')).status,400);
+  assert.equal((await post('/api/save',{...payload,revision:'stale'})).status,400);
+  const invalid=clone(draft);invalid.rules.damage=-1;
+  assert.equal((await post('/api/save',{...payload,data:invalid})).status,400);
+  const invalidOfficer=clone(draft);Object.values(invalidOfficer.officers)[0].command=101;
+  assert.equal((await post('/api/save',{...payload,data:invalidOfficer})).status,400);
+  const invalidShape=clone(draft);invalidShape.rules.move.pop();
+  assert.equal((await post('/api/save',{...payload,data:invalidShape})).status,400);
+  assert.equal(await get('/game-data.js'),original);
+  const saved=await post('/api/save',payload);
+  assert.equal(saved.status,200,JSON.stringify(saved.body));
+  const reread=await (await fetch(base+'/api/state')).json();
+  assert.equal(reread.revision,saved.body.revision);
+  assert.equal(reread.data.rules.damage,draft.rules.damage);
+  assert.equal(reread.data.grain.production,draft.grain.production);
+  assert.equal(reread.data.officers[officerName].command,draft.officers[officerName].command);
+  assert.equal(reread.data.rules.terrain.林地[1],draft.rules.terrain.林地[1]);
+  assert.equal(reread.data.rules.terrain.平原[3][0],1.05);
+  assert.deepEqual(reread.data.rules.terrain.城寨,reread.data.rules.terrain.城池);
+  const second=clone(reread.data);second.rules.terrain.平原[3]={};second.rules.damage+=.01;
+  const savedAgain=await post('/api/save',{revision:reread.revision,data:second});
+  assert.equal(savedAgain.status,200,JSON.stringify(savedAgain.body));
+  const rereadAgain=await (await fetch(base+'/api/state')).json();
+  assert.equal(rereadAgain.data.rules.damage,second.rules.damage);
+  assert.deepEqual(rereadAgain.data.rules.terrain.平原[3],{});
+  assert.equal((await post('/api/save',payload)).status,400,'旧版本不得覆盖新版本');
+  assert.equal(await get('/game-data.js?studio='+token),previewSource,'试玩快照应保持独立');
+  testPanel();
+  if(process.argv.includes('--browser'))await testBrowser(base,temp);
+  console.log('studio ok · 保存重读、试玩隔离、非法值、冲突、跨源与规则试算');
+ }finally{
+  if(child&&child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r))}
+  fs.rmSync(temp,{recursive:true,force:true});
+ }
+}
+async function testBrowser(base,temp){
+ const {chromium}=require('playwright');
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{
+  const page=await browser.newPage({acceptDownloads:true}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/studio.html?tab=rules');
+  const damage=page.locator('input[data-group="rules"][data-path=\'["damage"]\']');
+  await damage.waitFor();
+  const before=await page.locator('.sr-results').innerText();
+  await damage.fill('0.456');
+  assert.notEqual(await page.locator('.sr-results').innerText(),before);
+  const state=await (await page.request.get(base+'/api/state')).json();
+  const name=Object.keys(state.data.officers)[0];
+  await page.locator('select[data-officer="0"]').selectOption(name);
+  assert.equal(await page.locator('input[data-trial="0:t"]').inputValue(),String(state.data.officers[name].command));
+  await page.locator('#save').click();
+  await page.locator('#write').click();
+  await page.waitForLoadState('networkidle');
+  const saved=await (await page.request.get(base+'/api/state')).json();
+  assert.equal(saved.data.rules.damage,.456);
+  await page.locator('[data-page="officers"]').click();
+  const officer=await page.locator('.oe-detail h2').innerText();
+  const jpeg=await page.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#9b6032';ctx.fillRect(0,0,900,1200);
+   return canvas.toDataURL('image/jpeg',.9).split(',')[1];
+  });
+  const image=Buffer.from(jpeg,'base64');
+  const small=path.join(temp,'assets','portraits',officer+'.jpg'),full=path.join(temp,'assets','portraits','full',officer+'.jpg');
+  for(const dest of [small,full]){fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,image)}
+  await page.locator('.oe-file').setInputFiles({name:'portrait.jpg',mimeType:'image/jpeg',buffer:image});
+  await page.locator('.oe-upload').click();
+  await page.locator('.oe-upload-status').getByText('头像已保存。').waitFor();
+  for(const [dest,w,h] of [[small,240,320],[full,600,800]]){
+   const current=fs.readFileSync(dest);assert.notDeepEqual(current,image);
+   const dimensions=await page.evaluate(async b64=>{
+    const img=new Image();img.src='data:image/jpeg;base64,'+b64;await img.decode();return [img.naturalWidth,img.naturalHeight];
+   },current.toString('base64'));
+   assert.deepEqual(dimensions,[w,h]);
+  }
+  const backups=path.join(temp,'.studio-backups');
+  const portraitBackup=fs.readdirSync(backups).map(d=>path.join(backups,d,'assets','portraits')).find(d=>fs.existsSync(path.join(d,'full',officer+'.jpg')));
+  assert(portraitBackup,'应备份两种头像');
+  assert.deepEqual(fs.readFileSync(path.join(portraitBackup,officer+'.jpg')),image);
+  assert.deepEqual(fs.readFileSync(path.join(portraitBackup,'full',officer+'.jpg')),image);
+  for(const [key,value] of Object.entries({command:81,strength:82,intelligence:83,politics:84})){
+   const input=page.locator('[data-num="'+key+'"]');await input.fill(String(value));await input.blur();
+  }
+  const skill=page.locator('[data-skill="military_skill"]');
+  const choices=await skill.locator('option').evaluateAll(els=>els.map(e=>e.value).filter(Boolean));
+  assert(choices.length);await skill.selectOption(choices[0]);await page.locator('[data-level="military_skill"]').selectOption('2');
+  page.once('dialog',d=>d.accept('验收测试复制武将'));await page.locator('.oe-copy').click();
+  assert.equal(await page.locator('.oe-detail h2').innerText(),'验收测试复制武将');
+  await page.locator('#review').click();
+  const downloadPromise=page.waitForEvent('download');await page.locator('#export').click();
+  const draft=JSON.parse(fs.readFileSync(await (await downloadPromise).path(),'utf8'));
+  assert.equal(draft.data.officers['验收测试复制武将'].strength,82);
+  assert.equal(draft.data.officers['验收测试复制武将'].military_skill.level,2);
+  await page.locator('#changes button').first().click();
+  await page.locator('#undo').click();
+  await page.locator('#file').setInputFiles({name:'draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(draft))});
+  await page.waitForFunction(()=>!!JSON.parse(localStorage.getItem('studio.draft.v1')||'{}').data?.officers['验收测试复制武将']);
+  const popupPromise=page.waitForEvent('popup');await page.locator('#play').click();
+  const popup=await popupPromise;await popup.waitForURL('**/battle.html?studio=*');
+  const token=new URL(popup.url()).searchParams.get('studio');
+  const preview=await (await page.request.get(base+'/officers.js?studio='+token)).text();
+  assert(preview.includes('验收测试复制武将'));await popup.close();
+  const after=await (await page.request.get(base+'/api/state')).json();
+  assert(!after.data.officers['验收测试复制武将']);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+}
+function testPanel(){
+ const context=vm.createContext({window:{}});
+ const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+ for(const f of ['officers.js','game-data.js','grain.js','studio-rules.js'])vm.runInContext(read(f),context);
+ const data=clone(vm.runInContext('({rules,grain:Grain.config,officers})',context));
+ const result={innerHTML:''},rootEl={innerHTML:'',querySelector:()=>result};
+ let changes=0;
+ context.window.renderRules(rootEl,{data,changed:()=>changes++});
+ const before=result.innerHTML;
+ rootEl.oninput({target:{dataset:{group:'rules',path:'["damage"]'},value:'0.32',valueAsNumber:.32,validity:{valid:true}}});
+ assert.equal(data.rules.damage,.32);assert.equal(changes,1);
+ assert.notEqual(result.innerHTML,before,'试算应随伤害系数实时变化');
+ const expected=vm.runInContext(`(()=>{const r=rules,a={k:0,hp:10000,org:100,t:80,w:75,p:75,l:1},b={...a,k:1};
+ const tile=r.terrain.平原,st=u=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l),u.k,tile,1,tile,true);
+ return CombatFormula.hit({...r,damage:.32},a,b,st(a),st(b))[0]})()`,context);
+ const row=result.innerHTML.match(/<tr><th>目标减兵<\/th><td>[^<]*<\/td><td>([^<]*)<\/td><\/tr>/);
+ assert(row);assert.equal(Number(row[1]),expected);
+ rootEl.oninput({target:{dataset:{group:'rules',path:'["damage"]'},value:'-1',valueAsNumber:-1,validity:{valid:false},hasAttribute:()=>false}});
+ assert.equal(data.rules.damage,.32);
+ const name=Object.keys(data.officers)[0];
+ rootEl.oninput({target:{dataset:{officer:'0'},value:name}});
+ assert(rootEl.innerHTML.includes('value="'+name+'" selected'),'武将选择应保留');
+ assert(rootEl.innerHTML.includes('data-trial="0:t" value="'+data.officers[name].command+'"'),'应填入武将统率');
+ rootEl.onclick({target:{closest:()=>({dataset:{reset:'rules'}})}});
+ assert.equal(data.rules.damage,vm.runInContext('rules.damage',context));
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
