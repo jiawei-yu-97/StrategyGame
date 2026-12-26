@@ -651,7 +651,7 @@ function combat(){
  table([['统帅 85 → 65','相邻','两格'],['来源组织 100','+10','+5'],['来源组织 50','+5','+2.5']]))+'单项低于 75 无常规光环。三格须该属性有特殊配置。六角环仅示意距离。');
  const xp=l=>l**Math.log10(1.5);
  add('experience','部队经验','经验 XP 累计至 L × (L − 1) / 2 时达到 L 级。野战双方各得 1 XP，击破对手改得 2。攻占城市得 2。'+grid(curve('等级与经验系数',10,1.6,[['等级 → 经验系数',l=>xp(Math.max(1,l))]]),table([['等级','累计 XP','质量中的经验系数'],...[1,2,3,4,5,10].map(l=>[l,l*(l-1)/2,xp(l).toFixed(3)])]))+'补给充足且未移动时，野外训练每次 +⅓ XP，上限 '+rules.training+' XP。实战可继续升级。补员和合并按实际人数加权 XP，新兵按 0 计。');
- add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。运输队（k=3）攻防为步兵一半，移动与地形同步兵，无克制、无战法，可普攻、补给、行军、休整和收兵；每人可载粮 '+rules.cargo+'、每种兵装 '+rules.cargo+'，载钱不限，车上货物须在城中装卸。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
+ add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。运输队（k=3）攻防为步兵一半，移动与地形同步兵，无克制、无战法，可普攻、补给、行军、休整和收兵；每人可载粮 '+rules.cargo+'、每种兵装 '+rules.cargo+'，载钱不限，在城中一次确认各项装卸，入己方城市自动卸货，仓满时余粮留车。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
  const atk=o=>rules.org.attack[0]+rules.org.attack[1]*o,def=o=>rules.org.defence[0]+rules.org.defence[1]*o;
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 '+difficulties[1].cap+'，电脑按初、中、高级分别为 '+difficulties.map(d=>d.cap).join('、')+'。零组织仍可普通移动和反击。'+eq('攻击修正 = '+rules.org.attack[0]+' + '+rules.org.attack[1]+' × O　　防御修正 = '+rules.org.defence[0]+' + '+rules.org.defence[1]+' × O（2026-12-24 起影响减半）')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
@@ -783,7 +783,7 @@ function talent(query=''){
  ],[
  ['stats','四维属性','统帅影响单兵质量与训练效率，武力强化亲卫，政治影响战场恢复和受击组织损失。统帅与政治可通过光环影响友军。','<a href="#combat">查看战斗加成</a>　·　<button data-go="atlas">查询武将四维 ↓</button>'],
  ['skills','候选特技','图鉴中的候选特技列出适用对象、触发条件和效果限制。它们属于设计提案，尚未计入汉中战斗。协同攻击仍是候选机制，普通交锋只结算主动攻击与反击。','V3 以生涯巅峰评定四维。王平在名册中归蜀，汉中归曹军，出师北伐归蜀军。'],
- ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。太守可选本城闲置武将或驻军主将；主将带队出城后，本城改由代理太守。武将按地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
+ ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。太守可选本城闲置武将或驻军主将，也可兼任本城一队主将；主将带队出城后，本城改由代理太守。武将按地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
  '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',['汉中之战',...Object.values(fieldLab.scenarios).map(v=>v.title)])+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力预留。政治使休整恢复倍率为 '+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治，受击组织损失倍率为 '+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');

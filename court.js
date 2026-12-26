@@ -242,10 +242,10 @@ function openCity(p,tab=0,keep=false){
   const select=(parent,label,items,value,fn)=>{parent.append(gameSelect(label,items,value,v=>{fn(v);again()}))};
   const choose=(parent,label,items,value,fn)=>{parent.append(gameSelect(label,items,value,v=>{fn(v);view()}))};
   const offices=n=>{
-   const names=[n,...c.free].filter(Boolean).sort((a,b)=>officers[b].command-officers[a].command);
+   const names=[...new Set([n,...commanderCandidates(c)])].filter(Boolean).sort((a,b)=>officers[b].command-officers[a].command);
    return [...names.map(x=>{
     const o=officers[x];
-    return [x,x+' · 统'+o.command+' 政'+o.politics+' 武'+o.strength]
+    return [x,x+' · 统'+o.command+' 政'+o.politics+' 武'+o.strength+(x===c.gov?' · 太守':'')]
    }),[n?'':n,n?'卸任':'空缺']]
   };
   const shell=add(box,'div','','court2');
@@ -425,32 +425,47 @@ function openCity(p,tab=0,keep=false){
      if(u.k===3)add(facts,'div',[['grain',u.carriedGrain||0],['cash',u.carriedCash||0],[0,u.carriedGear[0]],[1,u.carriedGear[1]],[2,u.carriedGear[2]]].map(([k,v])=>'<span>'+resourceIcon(k)+' '+Math.round(v).toLocaleString()+'</span>').join(''),'courtStats');
      if(formState.cargo===u.id&&u.k===3)pendingCargo=cargoDialog(u);
      function cargoDialog(u){
-      // 装卸：车上与城中之间转运粮、钱和三种兵装。每行两个固定按钮：装入（城到车）、卸下（车到城）。不花费行动。
       const d=add(box,'dialog','','cargoDialog');
       d.setAttribute('aria-label','装卸');
       add(d,'h2','装卸 · '+(generals[u.id]||'无主将')+' · 运输队 '+u.hp+' 人');
-      add(d,'small','粮与每种兵装最多 '+rules.cargo+' 每人（上限 '+cargoLimit(u)+'），钱不限。卸粮不超过本城仓储。','cargoNote');
+      add(d,'small','粮与每种兵装最多 '+rules.cargo+' 每人（上限 '+cargoLimit(u)+'），钱不限。入城自动卸货，仓满时余粮留车。','cargoNote');
       const msg=add(d,'small','','cargoMsg');
       const list=add(d,'div','','cargoRows');
       const stock=item=>Math.floor(Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash);
-      for(const [item,label] of [['grain','粮'],['cash','钱'],[0,'步装'],[1,'战马'],[2,'弓装']]){
+      const changes={},controls=[];
+      add(list,'small','向左卸下，向右装入。输入框可精确设置车上数量。','cargoNote');
+      for(const item of cargoItems){
+       const label=({grain:'粮',cash:'钱',0:'步装',1:'战马',2:'弓装'})[item];
        const row=add(list,'div','','cargoRow');
        add(row,'span',resourceIcon(item)+' <b>'+label+'</b>','cargoName');
        const info=add(row,'small','','cargoInfo');
-       const amount=add(row,'input');
-       amount.type='number';amount.min=1;amount.step=1;amount.inputMode='numeric';amount.setAttribute('aria-label',label+'装卸数量');
-       const load=button(row,'装入',()=>{if(moveCargo(c,u,item,'in',amount.valueAsNumber))again();else msg.textContent='请检查数量：城中库存与车上上限。'});
-       const unload=button(row,'卸下',()=>{if(moveCargo(c,u,item,'out',amount.valueAsNumber))again();else msg.textContent='请检查数量：车上货物与城中仓储。'});
+       const slider=add(row,'input'),amount=add(row,'input'),held=cargoHeld(u,item);
+       slider.type='range';amount.type='number';amount.inputMode='numeric';
+       for(const el of [slider,amount]){
+        el.min=held-cargoRoom(c,u,item,'out');el.max=held+cargoRoom(c,u,item,'in');
+        el.step=1;el.value=held;el.disabled=el.min===el.max;
+        el.setAttribute('aria-label',label+'车上数量');
+       }
+       amount.required=true;
        const update=()=>{
-        const n=amount.valueAsNumber,valid=Number.isInteger(n)&&n>=1;
-        info.textContent='车上 '+Math.round(cargoHeld(u,item)).toLocaleString()+' · 城中 '+stock(item).toLocaleString()+' · 可装 '+cargoRoom(c,u,item,'in').toLocaleString()+' · 可卸 '+cargoRoom(c,u,item,'out').toLocaleString();
-        load.disabled=!valid||n>cargoRoom(c,u,item,'in');unload.disabled=!valid||n>cargoRoom(c,u,item,'out');
+        const n=Math.round(amount.valueAsNumber-held);
+        changes[item]=n;
+        if(!amount.validity.valid){info.textContent='请输入 '+amount.min+' 至 '+amount.max;return}
+        slider.value=amount.value;
+        info.textContent='城中 '+(stock(item)-n).toLocaleString()+' · '+(n>0?'装入 '+n:n<0?'卸下 '+(-n):'不变');
         msg.textContent=''
        };
-       amount.oninput=update;update();
+       slider.oninput=()=>{amount.value=slider.value;update()};
+       amount.oninput=update;update();controls.push(amount);
       }
       const foot=add(d,'div','','row');
-      button(foot,'关闭',()=>d.close());
+      button(foot,'全部卸下',()=>{for(const el of controls){el.value=el.min;el.oninput()}});
+      button(foot,'取消',()=>d.close());
+      button(foot,'确认装卸',()=>{
+       if(!controls.every(el=>el.reportValidity()))return;
+       if(!applyCargo(c,u,changes)){msg.textContent='库存或容量已变化，请重新打开装卸面板。';return}
+       formState.cargo=undefined;d.close();again()
+      },false,'gold');
       d.onclose=()=>{if(formState.cargo===u.id)formState.cargo=undefined;d.remove()};
       return d
      }
@@ -465,7 +480,7 @@ function openCity(p,tab=0,keep=false){
      const list=add(fieldBox,'div','','pickList');
      for(const u of field)button(list,tag(u)+' · '+u.hp+' 人'+(u.used||u.moved?' · 已行动':''),()=>{formState.field=u.id;view()},false,formState.field===u.id?'on':'');
      const fu=field.find(u=>u.id===formState.field);
-     button(fieldBox,'入城',()=>{delete fu.delegation;if(!isGate(p)&&fu.k!==3){c.grain+=fu.carriedGrain||0;fu.carriedGrain=0}fu.home=fu.p=p;fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
+     button(fieldBox,'入城',()=>{delete fu.delegation;fu.home=fu.p=p;receiveCargo(c,fu);fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
     }
     // Toolbar: one compact row. 组建部队 opens a popup; the rest sets city policy and sort.
     const mode=c.training??2;

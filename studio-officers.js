@@ -20,6 +20,31 @@ window.renderOfficers = function(root, api) {
   }
   let selected = Object.keys(data)[0] || '', query = '', faction = '', sort = 'name';
   const portraitVersions = new Map();
+  function portraitPrompts(name, faction) {
+    const frame='三国策略游戏武将头像，竖幅 3:4，输出 600 × 800 像素，缩小到 240 × 320 像素时五官仍清晰。头部和上胸的近景。头部连同帽子或头盔占画面高度约一半，帽顶接近上边缘，不露腰、手和手臂。只有一个人，无文字、边框和水印。';
+    const style='精细的写实数字油画，明确的笔触，暖色面部高光和深冷阴影，服饰色彩浓郁，背景为蓝紫和暖褐色的柔和云雾笔触。表情沉稳，嘴自然闭合。东汉末年中国人的东亚面孔和自然肤色。';
+    const person='人物为'+name+'，所属势力为'+faction+'。';
+    return [
+      frame+style+person+'有参考图时保留脸型、五官、年龄、胡须和服饰，去除字幕与台标。无参考图时按人物身份设计符合时代的服饰和头饰。',
+      person+'请以上一步生成的图像为准，只放大并调整为头肩像，保持脸型、五官、年龄、胡须、服饰、光线、背景和画风不变。'+frame
+    ];
+  }
+  function bindPrompts(box) {
+    box.querySelectorAll('.oe-prompt-copy').forEach(button=>{
+      button.onclick=async()=>{
+        const field=box.querySelector('[data-prompt="'+button.dataset.index+'"]');
+        const status=box.querySelector('.oe-prompt-status');
+        try {
+          if(!navigator.clipboard?.writeText)throw new Error('clipboard unavailable');
+          await navigator.clipboard.writeText(field.value);
+          status.textContent='提示词已复制。';
+        } catch(e) {
+          field.focus();field.select();
+          status.textContent='已选中提示词，请按 Ctrl/Cmd+C 复制。';
+        }
+      };
+    });
+  }
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   root.innerHTML = `<style>
     .oe{color:inherit;display:grid;gap:14px}.oe *{box-sizing:border-box}
@@ -39,6 +64,7 @@ window.renderOfficers = function(root, api) {
     .oe .oe-skill{display:grid;grid-template-columns:1fr 80px;gap:8px;margin:5px 0}
     .oe a{color:#edc987}.oe .oe-note{font-size:13px;color:#c3cfbd}
     .oe .oe-crop{display:grid;gap:8px}.oe .oe-crop canvas{width:180px;max-width:100%;aspect-ratio:3/4;touch-action:none;cursor:move;border:1px solid #a88c59}
+    .oe .oe-prompts{display:grid;gap:8px}.oe .oe-prompts textarea{width:100%;min-height:110px;resize:vertical;font:inherit;color:inherit;background:#20352e;border:1px solid #64746a;border-radius:5px;padding:8px}
     @media(max-width:700px){.oe .oe-layout{grid-template-columns:1fr}.oe .oe-list{max-height:35vh;grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}}
   </style><section class="oe"><div class="oe-tools">
     <input type="search" class="oe-search" placeholder="搜索姓名、势力或特技" aria-label="搜索武将">
@@ -146,8 +172,11 @@ window.renderOfficers = function(root, api) {
     const related=scenariosByName(selected);
     box.innerHTML = `<div class="oe-head"><img alt="武将头像"><div><h2>${esc(selected)}</h2>
       <label>势力 <input class="oe-edit-faction" value="${esc(o.faction)}" maxlength="30"></label>
-      <p><a class="oe-portrait" target="_blank" rel="noopener" href="http://127.0.0.1:8791/portrait-editor.html?name=${encodeURIComponent(selected)}">AI 头像生成</a></p>
-      <small>AI 生成需要单独启动头像服务器。</small></div></div>
+      </div></div>
+      <div class="oe-block oe-prompts"><h3>头像提示词</h3>
+      <p class="oe-note">游戏头像为 240 × 320 像素，高清头像为 600 × 800 像素，均为 3:4。生成后可在下方裁切导入。</p>
+      ${portraitPrompts(selected,o.faction).map((p,i)=>`<label>${i?'第二步 · 头肩构图':'第一步 · 生成或改绘'}</label><textarea readonly data-prompt="${i}" aria-label="${i?'头肩构图':'生成或改绘'}提示词">${esc(p)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制${i?'构图':'生成'}提示词</button>`).join('')}
+      <small class="oe-prompt-status" role="status"></small></div>
       <div class="oe-block oe-crop"><h3>本地头像</h3>
       <input type="file" accept="image/*" class="oe-file" aria-label="选择头像图片">
       <div class="oe-crop-controls" hidden><canvas width="240" height="320" class="oe-canvas" aria-label="头像裁切预览"></canvas>
@@ -159,8 +188,9 @@ window.renderOfficers = function(root, api) {
       <div class="oe-block"><h3>剧本关联</h3><p class="oe-note">${related.length?related.map(([,s])=>esc(s.title)).join('、'):'暂无开局名单关联'}</p></div>
       <div class="oe-block oe-actions"><button type="button" class="oe-copy">复制武将</button><button type="button" class="oe-restore" ${original[selected]?'':'disabled'}>恢复原值</button></div>`;
     const img=box.querySelector('img'); img.src=image(selected); img.onerror=()=>{img.onerror=null;img.style.visibility='hidden';};
+    bindPrompts(box);
     bindCrop(box, selected);
-    box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;changed();factions();list();};
+    box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const prompts=portraitPrompts(selected,o.faction);box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
     for(const [k] of fields) {
       const range=box.querySelector('[data-range="'+k+'"]'), num=box.querySelector('[data-num="'+k+'"]');
       const set=v=>{o[k]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));range.value=num.value=o[k];changed();if(sort===k)list();};

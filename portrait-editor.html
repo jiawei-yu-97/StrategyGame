@@ -93,7 +93,7 @@ img.zoom{cursor:zoom-in}
 }
 </style></head>
 <body>
-<header><h1>武将头像编辑器</h1><small>一次处理一个武将：剧照或提示词生成新头像，看过再接受或拒绝</small><a id="backEditor" href="editor.html">返回游戏编辑器</a></header>
+<header><h1>武将头像编辑器</h1><small>复制提示词到自选图像工具，生成后在工作台导入头像</small><a id="backEditor" href="editor.html">返回游戏编辑器</a></header>
 <script>
 if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
  fetch('/api/state').then(r=>{if(!r.ok)throw Error();return r.json()}).then(s=>{
@@ -128,8 +128,8 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
         <input type="file" id="file" accept="image/*" hidden>
         <div class="row"><button type="button" id="pick">选择图片</button></div>
         <img id="stillImg" class="still zoom" alt="剧照" title="点击放大" hidden>
-        <div class="row"><button type="button" class="gold" id="runStill" disabled>AI 处理 · 约 $0.13</button></div>
-        <details>
+        <div class="row"><button type="button" hidden id="runStill" disabled>AI 处理 · 约 $0.13</button></div>
+        <details open>
           <summary>两步提示词（只读）</summary>
           <p>第 1 步（重绘，保留剧照的脸）</p>
           <pre id="cPrompt"></pre>
@@ -141,7 +141,7 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
         <textarea id="prompt" aria-label="提示词"></textarea>
         <div class="row">
           <button type="button" id="restore">恢复原 prompt</button>
-          <button type="button" class="gold" id="genAi">生成 · 约 $0.07</button>
+          <button type="button" hidden id="genAi">生成 · 约 $0.07</button>
         </div>
       </div>
       <div class="progress" id="progress" role="status" hidden></div>
@@ -433,7 +433,7 @@ function loadFile(file){
   const reader = new FileReader();
   reader.onload = () => {
     S.stills[name] = reader.result;
-    if (S.sel && S.sel.name === name) { renderStill(); msg('剧照已放入，可以点「AI 处理」。'); }
+    if (S.sel && S.sel.name === name) { renderStill(); msg('请将剧照和提示词一起交给自选图像工具。'); }
   };
   reader.readAsDataURL(file);
 }
@@ -497,7 +497,7 @@ function bind(){
     run({mode: 'ai', prompt: p}, p);
   });
   $('restore').addEventListener('click', () => {
-    if (S.sel) { $('prompt').value = S.sel.originalPrompt; msg('已恢复原 prompt，还没有保存；点「生成」才会保存。'); }
+    if (S.sel) { $('prompt').value = S.sel.originalPrompt; msg('已恢复原提示词。'); }
   });
   $('tabAi').addEventListener('click', () => $('prompt').focus({preventScroll: true}));
   $('accept').addEventListener('click', accept);
@@ -530,8 +530,9 @@ async function init(){
   }
   $('app').hidden = false;
   if (S.cfg.fake) $('fake').hidden = false;
-  $('cPrompt').textContent = S.cfg.stillPrompts.c;
-  $('freePrompt').textContent = S.cfg.stillPrompts.free;
+  const sizeHint=' 竖幅 3:4，输出 600 × 800 像素，适配游戏头像 240 × 320 像素。';
+  $('cPrompt').textContent = S.cfg.stillPrompts.c + sizeHint;
+  $('freePrompt').textContent = S.cfg.stillPrompts.free + sizeHint;
   renderChips();
   renderGrid();
   bind();

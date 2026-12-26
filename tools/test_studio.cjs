@@ -103,6 +103,14 @@ async function testBrowser(base,temp){
   assert.equal(saved.data.rules.damage,.456);
   await page.locator('[data-page="officers"]').click();
   const officer=await page.locator('.oe-detail h2').innerText();
+  assert.equal(await page.locator('.oe-detail [data-prompt]').count(),2);
+  for(const field of await page.locator('.oe-detail [data-prompt]').all()){
+   assert((await field.inputValue()).includes(officer));
+   assert.match(await field.inputValue(),/600 × 800.*240 × 320/);
+  }
+  assert((await page.locator('.oe-prompts').innerText()).includes('240 × 320'));
+  await page.locator('.oe-prompt-copy').first().click();
+  await page.locator('.oe-prompt-status').getByText(/提示词已复制|已选中提示词/).waitFor();
   const jpeg=await page.evaluate(()=>{
    const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
    const ctx=canvas.getContext('2d');ctx.fillStyle='#9b6032';ctx.fillRect(0,0,900,1200);

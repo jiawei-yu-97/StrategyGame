@@ -144,9 +144,11 @@ function recruit(c,k,n,u){
 // A commander who is also governor keeps both posts until the unit leaves the city.
 const commandersIn=c=>stationed(c).map(u=>generals[u.id]).filter(Boolean);
 const governorCandidates=c=>[...c.free,...commandersIn(c)];
+const commanderCandidates=c=>[...new Set([...c.free,c.gov])].filter(n=>n&&n!==actingGovernor&&!commandersIn(c).includes(n));
 function changeOffice(c,name,u){
  const commanding=n=>commandersIn(c).includes(n);
- if(name&&!c.free.includes(name)&&(u||!commanding(name)))return;
+ if(name&&!c.free.includes(name)&&!(u?commanderCandidates(c).includes(name):commanding(name)))return;
+ if(u&&name&&commanding(name)&&generals[u.id]!==name)return;
  const old=u?generals[u.id]:c.gov;
  if(name&&c.free.includes(name))c.free.splice(c.free.indexOf(name),1);
  if(old&&old!==actingGovernor&&(u?old!==c.gov:!commanding(old)))c.free.push(old);
@@ -215,6 +217,22 @@ function moveCargo(c,u,item,dir,amount){
   else if(item==='grain'){c.grain-=sign*amount;u.carriedGrain=(u.carriedGrain||0)+sign*amount}
   else{c.cash-=sign*amount;u.carriedCash=(u.carriedCash||0)+sign*amount}
   return true
+}
+const cargoItems=['grain','cash',0,1,2];
+function applyCargo(c,u,deltas){
+ const moves=cargoItems.map(item=>[item,deltas[item]??0]);
+ if(moves.some(([item,n])=>!Number.isInteger(n)||Math.abs(n)>cargoRoom(c,u,item,n>0?'in':'out')))return false;
+ for(const [item,n] of moves)if(n)moveCargo(c,u,item,n>0?'in':'out',Math.abs(n));
+ return true
+}
+function receiveCargo(c,u){
+ if(!c||isGate(c.p)||c.s!==u.s)return;
+ if(u.k!==3){c.grain+=u.carriedGrain||0;u.carriedGrain=0;return}
+ // 拆分部队后货物可能有小数，入库时连同尾数一起交接。
+ const grain=Math.min(u.carriedGrain||0,Math.max(0,storage(c)-c.grain));
+ c.grain+=grain;u.carriedGrain=(u.carriedGrain||0)-grain;
+ c.cash+=u.carriedCash||0;u.carriedCash=0;
+ for(const [i,n] of (u.carriedGear||[]).entries()){c.gear[i]+=n;u.carriedGear[i]=0}
 }
 function trainUnit(c,u){
  const fraction=Math.max(0,1-(Grain.info(u).shortage||0));

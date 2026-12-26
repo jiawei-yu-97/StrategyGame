@@ -329,16 +329,15 @@ body.immersive header{display:none}
 /* 将旗字（2026-12-24 Charlie 选定方案 5+4）：字色取势力色 80% 与褪色墨 #7a5a40 混合，透明度 0.8，字内透出旗面照片的明暗，墨边轻微晕染。 */
 .critName{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:MapBrush,serif;line-height:1;pointer-events:none;white-space:nowrap;color:transparent;background-image:linear-gradient(color-mix(in srgb,var(--dye) 80%,#7a5a40),color-mix(in srgb,var(--dye) 80%,#7a5a40)),var(--img);background-repeat:repeat,no-repeat;background-size:100cqw 42.857cqw,100cqw 42.857cqw;background-position:0 0,var(--bx) var(--by);background-blend-mode:multiply;-webkit-background-clip:text;background-clip:text;opacity:.85;filter:url(#critBleed)}
 @media (prefers-reduced-motion: reduce){.critBand{transform:translateY(-50%)}}
-/* 装卸对话框：每种货物一行，名称、库存说明、数量框、装入、卸下；窄屏时说明换行，不横向滚动。 */
-.cargoDialog{width:min(92vw,430px)}
+.cargoDialog{width:min(94vw,480px);max-height:90dvh;overflow:auto}
 .cargoRows{display:grid;gap:8px;margin:10px 0}
-.cargoRow{display:grid;grid-template-columns:minmax(0,4.4em) minmax(0,1fr) 5.2em auto auto;gap:6px 8px;align-items:center}
-.cargoRow .cargoName{display:flex;align-items:center;gap:4px;white-space:nowrap}
-.cargoRow .cargoInfo{min-width:0;overflow-wrap:anywhere;color:#e2c182}
+.cargoRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(5em,30%);gap:6px 8px;align-items:center}
+.cargoRow .cargoName{grid-column:1;grid-row:1;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.cargoRow .cargoInfo{grid-column:1/-1;grid-row:1;text-align:right;padding-left:5em;min-width:0;overflow-wrap:anywhere;color:#e2c182}
 .cargoRow input{width:100%;min-width:0}
 .cargoNote,.cargoMsg{display:block;color:#cdb98f;overflow-wrap:anywhere}
 .cargoRule{margin:8px 0 0;font-size:14px;color:#e2c182;overflow-wrap:anywhere}
-@media(max-width:520px){.cargoRow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cargoRow .cargoInfo{grid-column:1/-1}}
+.cargoRow input[type=range]{accent-color:#e2b965;min-height:30px;padding:0}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
@@ -367,11 +366,11 @@ body.immersive header{display:none}
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
 <link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=ui15"></script><script src="game-data.js?v=ui3"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui29"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui12"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=ui30"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=ui12"></script>
 <link rel="stylesheet" href="game-ui.css?v=ui12"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=ui3"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui3"></script>
-<script src="domestic.js?v=ui15"></script><script src="siege.js?v=ui15"></script>
-<script src="game-ui.js?v=ui17"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui16"></script>
+<script src="domestic.js?v=ui16"></script><script src="siege.js?v=ui15"></script>
+<script src="game-ui.js?v=ui17"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui17"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);

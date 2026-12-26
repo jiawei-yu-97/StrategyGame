@@ -55,6 +55,21 @@ function test(designSrc){
  assert(!moveCargo(city,u,'grain','out',501));assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,1000);
  assert.equal(cargoRoom(city,u,'grain','out'),0);
  assert(moveCargo(city,u,0,'out',300));assert.equal(city.gear[0],300);assert.deepEqual(u.carriedGear,[0,0,0]);
+ // 批量调整先验证全部项目。入城时保留放不下的粮，钱与兵装全部入库。
+ city.grain=900;city.cash=50;
+ assert(!applyCargo(city,u,{cash:20,2:401}));assert.equal(city.cash,50);
+ assert(applyCargo(city,u,{grain:-50,cash:20,0:1,1:2,2:3}));
+ assert.deepEqual(u.carriedGear,[1,2,3]);assert.equal(city.cash,30);
+ assert.equal(u.carriedGrain,4450);
+ receiveCargo(city,u);
+ assert.equal(city.grain,1000);assert.equal(u.carriedGrain,4400);
+ assert.equal(city.cash,1000050);assert.deepEqual(city.gear,[300,6000,400]);
+ assert.equal(u.carriedCash,0);assert.deepEqual(u.carriedGear,[0,0,0]);
+ city.grain=0;u.carriedGrain=30;u.carriedGear=[0.5,0,0];
+ place(u,exits.get(city.p)[0],3);
+ act(u,{kind:0,to:city.p,path:[u.p,city.p],enter:city.p});
+ assert.equal(u.home,city.p);assert.equal(city.gear[0],300.5);
+ assert.equal(city.grain,30);assert(!hasCargo(u));
  // 4. 车上货物：兵员减少时保留；被消灭后清空。
  Object.assign(u,{hp:50,carriedGrain:800,carriedCash:40,carriedGear:[10,20,30]});
  u.hp=5;refresh();assert.equal(u.carriedGrain,800,'cargo stays when soldiers die');assert.deepEqual(u.carriedGear,[10,20,30]);
