@@ -24,13 +24,13 @@ window.renderOfficers = function(root, api) {
     const frame='三国策略游戏武将头像，竖幅 3:4，输出 600 × 800 像素，缩小到 240 × 320 像素时五官仍清晰。头部和上胸的近景。头部连同帽子或头盔占画面高度约一半，帽顶接近上边缘，不露腰、手和手臂。只有一个人，无文字、边框和水印。';
     const style='精细的写实数字油画，明确的笔触，暖色面部高光和深冷阴影，服饰色彩浓郁，背景为蓝紫和暖褐色的柔和云雾笔触。表情沉稳，嘴自然闭合。东汉末年中国人的东亚面孔和自然肤色。';
     const person='人物为'+name+'，所属势力为'+faction+'。';
-    return {
-      reference: [
-        frame+style+person+'编辑提供的剧照，保留演员的脸型、五官、年龄、胡须、帽子和服饰，去除字幕、台标和水印。参考图没有胡须就保持无须，绝不添加、加长或加浓胡须。',
-        person+'编辑第一步的结果，只放大并调整为头肩像。保持脸型、五官、年龄、胡须、服饰、光线、背景和画风完全不变，不要重画或美化。'+frame
-      ],
-      direct: [frame+style+person+'根据人物的身份、年龄、性格和生平设计符合东汉末年时代的服饰与头饰。胡须依人物描述绘制，未描述胡须时保持无须。']
-    };
+    const preserve='编辑提供的剧照，保留演员的脸型、五官、年龄、胡须、帽子和服饰，去除字幕、台标和水印。参考图没有胡须就保持无须，绝不添加、加长或加浓胡须。';
+    return [
+      ['有参考图 · 一段版',frame+style+person+preserve+'一次完成改绘和头肩取景，直接输出最终头像。原图人物较远时，放大主体并裁去多余背景，保持帽顶完整。'],
+      ['有参考图 · 两段版 1/2 改绘',frame+style+person+preserve],
+      ['有参考图 · 两段版 2/2 头肩构图',person+'编辑第一步的结果，只放大并调整为头肩像。保持脸型、五官、年龄、胡须、服饰、光线、背景和画风完全不变，不要重画或美化。'+frame],
+      ['无参考图 · 直接生成',frame+style+person+'根据人物的身份、年龄、性格和生平设计符合东汉末年时代的服饰与头饰。胡须依人物描述绘制，未描述胡须时保持无须。']
+    ];
   }
   function bindPrompts(box) {
     box.querySelectorAll('.oe-prompt-copy').forEach(button=>{
@@ -181,9 +181,8 @@ window.renderOfficers = function(root, api) {
       </div></div>
       <div class="oe-block oe-prompts"><h3>头像提示词</h3>
       <p class="oe-note">游戏头像为 240 × 320 像素，高清头像为 600 × 800 像素，均为 3:4。生成后可在下方裁切导入。</p>
-      ${(()=>{const p=portraitPrompts(selected,o.faction);return [
-        ['有参考图 · 第一步改绘',p.reference[0]],['有参考图 · 第二步头肩构图',p.reference[1]],['无参考图 · 直接生成',p.direct[0]]
-      ].map(([label,value],i)=>`<label>${label}</label><textarea readonly data-prompt="${i}" aria-label="${label}提示词">${esc(value)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制此提示词</button>`).join('')})()}
+      <small>一段版随原图发送一次。两段版先随原图发送第 1 段，再对生成图发送第 2 段。</small>
+      ${portraitPrompts(selected,o.faction).map(([label,value],i)=>`<label>${label}</label><textarea readonly data-prompt="${i}" aria-label="${label}提示词">${esc(value)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制${label.split(' · ').pop()}</button>`).join('')}
       <small class="oe-prompt-status" role="status"></small></div>
       <div class="oe-block oe-crop"><h3>本地头像</h3>
       <input type="file" accept="image/*" class="oe-file" aria-label="选择头像图片">
@@ -198,7 +197,7 @@ window.renderOfficers = function(root, api) {
     const img=box.querySelector('img'); img.src=image(selected); img.onerror=()=>{img.onerror=null;img.style.visibility='hidden';};
     bindPrompts(box);
     bindCrop(box, selected);
-    box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const p=portraitPrompts(selected,o.faction),prompts=[...p.reference,...p.direct];box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
+    box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const prompts=portraitPrompts(selected,o.faction).map(([,value])=>value);box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
     for(const [k] of fields) {
       const range=box.querySelector('[data-range="'+k+'"]'), num=box.querySelector('[data-num="'+k+'"]');
       const set=v=>{o[k]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));range.value=num.value=o[k];changed();if(sort===k)list();};
