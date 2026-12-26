@@ -16,35 +16,42 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 </header>
 <main><div id="viewport">
 <div class="tools" aria-label="地图视图"><span>东亚主地图</span><button id="fit" title="显示完整东亚主地图">全图</button><button id="qin">秦川</button><button id="central">中原</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<div class="quickLayers"><label>快速图层 <select id="quickLayer" aria-label="快速切换图层"></select></label>
+<label><input type="checkbox" id="shade" checked>阴影</label><label><input type="checkbox" id="showGrid" checked>格网</label>
+<label>等高线 <select id="contour"><option value="0">关闭</option><option value="100">100 m</option><option value="250">250 m</option><option value="500">500 m</option></select></label></div>
 <canvas id="map" aria-label="东亚地图"></canvas>
 <output id="position">拖动平移 · 滚轮缩放</output></div>
 <aside>
-<section><h2>操作</h2><div class="row" id="modes">
+<nav id="panelTabs" aria-label="地图工具页签"><button data-panel="edit" class="active">编辑</button><button data-panel="layers">图层</button><button data-panel="sites">城关</button><button data-panel="profiles">朝代</button><button data-panel="crop">裁切</button><button data-panel="history">历史</button><button data-panel="trial">试玩</button></nav>
+<section data-panel-body="edit"><h2>操作</h2><div class="row" id="modes">
 <button data-mode="pan" class="active">浏览</button><button data-mode="edit">编辑格</button><button data-mode="crop">裁切</button></div>
-<label>显示图层<select id="layer"><option value="terrain">地形</option><option value="height">海拔</option><option value="cover">地表覆盖</option><option value="access">通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
+<p id="cell" aria-live="polite">点击地图查看格子。</p></section>
+<section data-panel-body="layers" hidden><h2>地理图层</h2>
+<label>显示图层<select id="layer"><option value="height">原始海拔设色</option><option value="surface">地表覆盖</option><option value="landform">格子地貌</option><option value="slope">坡度</option><option value="flat">平坦占比</option><option value="suggest">通行建议</option><option value="terrain" selected>游戏地形</option><option value="access">人工通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
 <label><input type="checkbox" id="showSites" checked> 城关和地名</label>
 <label><input type="checkbox" id="showReview"> 标记待检查</label>
 <p id="legend"></p><div class="row"><button id="previousReview">上一项</button><button id="nextReview">下一项</button></div><p id="reviewInfo"></p></section>
-<section><h2>格子属性</h2><p id="cell">点击地图查看格子。</p>
+<section data-panel-body="edit"><h2>格子属性</h2>
 <label>地形<select id="terrain"><option value="">保持原值</option></select></label>
 <label>海拔（米）<input id="height" type="number" min="-500" max="9000" placeholder="保持原值"></label>
 <label>通行<select id="access"><option value="">保持原值</option><option value="auto">自动</option><option value="1">可通行</option><option value="0">不可通行</option></select></label>
 <label>水域<select id="water"><option value="">保持原值</option><option value="remove">移除</option><option value="set">设置</option></select></label>
 <label>水域名称<input id="waterName" placeholder="河流或水域名称"></label>
-<div class="row"><button id="apply">应用格子</button><button id="undo">撤销</button></div>
+<p>Ctrl 点击可增减选格。</p>
+<div class="row"><button id="apply">应用选格</button><button id="clearSelection">清除选择</button><button id="undo">撤销</button><button id="redo">重做</button></div>
 <label>检查说明<input id="reason" placeholder="待检查原因"></label><div class="row"><button id="mark">标记检查</button><button id="unmark">移除标记</button></div></section>
-<section><h2>城关</h2><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
+<section data-panel-body="sites" hidden><h2>城关</h2><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
 <label>名称<input id="siteName" maxlength="30"></label><label>类型<select id="siteType"><option value="city">城市</option><option value="pass">关隘</option><option value="fort">城寨</option></select></label>
 <div class="row"><button id="siteSave">保存到选格</button><button id="siteDelete">删除</button></div></section>
-<section><h2>朝代配置</h2><label>配置<select id="profile"></select></label>
+<section data-panel-body="profiles" hidden><h2>朝代配置</h2><label>配置<select id="profile"></select></label>
 <label>名称<input id="profileName" maxlength="40"></label><label>配置内容（JSON）<textarea id="profileData" rows="5"></textarea></label>
 <label>城关<select id="renameSite"></select></label><label>此朝代名称<input id="dynastyName" maxlength="30" placeholder="留空使用原名"></label>
 <div class="row"><button id="profileSave">保存配置</button><button id="profileCopy">复制配置</button></div></section>
-<section><h2>战役裁切</h2><p id="bounds">选择裁切后，在地图拖出范围。</p>
+<section data-panel-body="crop" hidden><h2>战役裁切</h2><p id="bounds">选择裁切后，在地图拖出范围。</p>
 <label>战役名称<input id="cropName" value="新战役"></label><label>朝代配置<select id="cropProfile"></select></label>
 <div class="row"><button id="export">导出战役</button><button id="clearCrop">清除范围</button></div>
 <small>为保持错列格邻接，奇数起始列会向左补一列。边缘不完整的城墙不会导出。</small></section>
-<section><h2>历史地理参考</h2>
+<section data-panel-body="history" hidden><h2>历史地理参考</h2>
 <label>年份<input id="historyYear" type="number" min="-500" max="1000" value="220"></label>
 <label><input type="checkbox" id="showHistory">城关参考点</label>
 <label><input type="checkbox" id="showRoads">示意道路</label>
@@ -53,14 +60,16 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <div class="row"><button id="historyLocate">定位</button><button id="historyAdd">加入主图</button></div>
 <div class="row"><button id="historyBase0">设为第一方基地</button><button id="historyBase1">设为第二方基地</button></div>
 <p id="historyNote"></p><small>道路为示意，现代河流仅供核对。设为基地会加入主图并调整裁切范围。</small></section>
-<section><h2>直接试玩</h2><p>先裁切包含两座城市的范围，再配置双方。试玩使用现有战斗规则。</p>
+<section data-panel-body="trial" hidden><h2>直接试玩</h2><p>先裁切包含两座城市的范围，再配置双方。试玩使用现有战斗规则。</p>
 <div id="trialSides"></div>
 <label>胜负条件<select id="trialMode"><option value="capture">互夺基地或全歼</option><option value="elimination">全歼敌军</option></select></label>
 <label>期限（轮）<input id="trialLimit" type="number" min="1" max="200" value="40"></label>
 <small>到期仍未分胜负时第二方获胜。试玩暂不支持战局存档。</small>
 <div class="row"><button id="trialLaunch" class="active">打开试玩</button></div></section>
-<section><h2>数据来源</h2><p id="credits"></p></section>
+<section data-panel-body="layers" hidden><h2>数据来源</h2><p id="credits"></p>
+<p>秦川精细底图覆盖东经 103–109.8°、北纬 29–35°。</p>
+<p>Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></section>
 </aside></main>
-<script src="officers.js"></script><script src="asia-trial.js"></script>
+<script src="officers.js"></script><script src="asia-trial.js"></script><script src="asia-detail.js"></script>
 <script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js"></script>
 </body></html>

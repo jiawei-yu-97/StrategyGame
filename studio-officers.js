@@ -9,7 +9,7 @@ window.renderOfficers = function(root, api) {
     for(const id of new Set([...rt.ids,...Object.keys(patches)])){
       for(const mode of ['full','battle']){
         const v=rt.resolve(id,patches[id],mode),s=v.scenario;
-        if(v.roster.some(row=>row[0]===name)||Object.hasOwn(v.stationed||{},name)||
+        if(v.roster.some(row=>row[0]===name)||Object.hasOwn(v.stationed||{},name)||Object.hasOwn(v.unaffiliated||{},name)||
           s.governors.includes(name)||s.free.some(t=>String(t).split(/\s+/).includes(name))||
           Object.values(v.districts).some(d=>d[1]===name)){
           related.push([id,s]);break
@@ -24,10 +24,13 @@ window.renderOfficers = function(root, api) {
     const frame='三国策略游戏武将头像，竖幅 3:4，输出 600 × 800 像素，缩小到 240 × 320 像素时五官仍清晰。头部和上胸的近景。头部连同帽子或头盔占画面高度约一半，帽顶接近上边缘，不露腰、手和手臂。只有一个人，无文字、边框和水印。';
     const style='精细的写实数字油画，明确的笔触，暖色面部高光和深冷阴影，服饰色彩浓郁，背景为蓝紫和暖褐色的柔和云雾笔触。表情沉稳，嘴自然闭合。东汉末年中国人的东亚面孔和自然肤色。';
     const person='人物为'+name+'，所属势力为'+faction+'。';
-    return [
-      frame+style+person+'有参考图时保留脸型、五官、年龄、胡须和服饰，去除字幕与台标。无参考图时按人物身份设计符合时代的服饰和头饰。',
-      person+'请以上一步生成的图像为准，只放大并调整为头肩像，保持脸型、五官、年龄、胡须、服饰、光线、背景和画风不变。'+frame
-    ];
+    return {
+      reference: [
+        frame+style+person+'编辑提供的剧照，保留演员的脸型、五官、年龄、胡须、帽子和服饰，去除字幕、台标和水印。参考图没有胡须就保持无须，绝不添加、加长或加浓胡须。',
+        person+'编辑第一步的结果，只放大并调整为头肩像。保持脸型、五官、年龄、胡须、服饰、光线、背景和画风完全不变，不要重画或美化。'+frame
+      ],
+      direct: [frame+style+person+'根据人物的身份、年龄、性格和生平设计符合东汉末年时代的服饰与头饰。胡须依人物描述绘制，未描述胡须时保持无须。']
+    };
   }
   function bindPrompts(box) {
     box.querySelectorAll('.oe-prompt-copy').forEach(button=>{
@@ -45,17 +48,21 @@ window.renderOfficers = function(root, api) {
       };
     });
   }
+  const nameOrder = new Intl.Collator('zh-CN', {collation:'pinyin', sensitivity:'base'});
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   root.innerHTML = `<style>
     .oe{color:inherit;display:grid;gap:14px}.oe *{box-sizing:border-box}
     .oe button,.oe input,.oe select{font:inherit;color:inherit;border:1px solid #64746a;background:#20352e;border-radius:5px;padding:7px 9px;min-width:0}
     .oe button{cursor:pointer}.oe button:hover,.oe button[aria-pressed=true]{border-color:#e3bd79;color:#f3d397}
     .oe .oe-tools,.oe .oe-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .oe .oe-layout{display:grid;grid-template-columns:minmax(190px,1fr) minmax(280px,1.55fr);gap:16px}
+    .oe .oe-layout{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:16px;align-items:start}
     .oe .oe-list,.oe .oe-detail{border:1px solid #53645a;border-radius:8px;padding:12px;background:#172721}
-    .oe .oe-list{display:grid;align-content:start;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;max-height:72vh;overflow:auto}
-    .oe .oe-tile{display:grid;text-align:center;gap:3px;padding:5px;overflow:hidden}
-    .oe .oe-tile img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#354238;border-radius:3px}
+    .oe .oe-list{display:grid;align-content:start;gap:4px;max-height:72vh;overflow:auto}
+    .oe .oe-list-title{font-weight:700;color:#ebca8a;padding:2px 4px 7px;display:grid;grid-template-columns:1fr auto;gap:8px}
+    .oe .oe-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px;text-align:left;width:100%;padding:7px 9px}
+    .oe .oe-row span,.oe .oe-row small{overflow-wrap:anywhere}
+    .oe .oe-row[aria-pressed=true]{background:#3a4938;border-color:#e3bd79}
+    .oe .oe-detail{min-width:0}
     .oe small{color:#b6c4b8}.oe h2,.oe h3{color:#ebca8a;margin:0 0 8px}
     .oe .oe-head{display:flex;gap:12px;align-items:flex-start}.oe .oe-head img{width:100px;aspect-ratio:3/4;object-fit:cover;background:#354238}
     .oe .oe-stat{display:grid;grid-template-columns:44px minmax(45px,1fr) 62px;gap:8px;align-items:center;margin:8px 0}
@@ -65,7 +72,7 @@ window.renderOfficers = function(root, api) {
     .oe a{color:#edc987}.oe .oe-note{font-size:13px;color:#c3cfbd}
     .oe .oe-crop{display:grid;gap:8px}.oe .oe-crop canvas{width:180px;max-width:100%;aspect-ratio:3/4;touch-action:none;cursor:move;border:1px solid #a88c59}
     .oe .oe-prompts{display:grid;gap:8px}.oe .oe-prompts textarea{width:100%;min-height:110px;resize:vertical;font:inherit;color:inherit;background:#20352e;border:1px solid #64746a;border-radius:5px;padding:8px}
-    @media(max-width:700px){.oe .oe-layout{grid-template-columns:1fr}.oe .oe-list{max-height:35vh;grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}}
+    @media(max-width:700px){.oe .oe-layout{grid-template-columns:1fr}.oe .oe-list{max-height:32vh}}
   </style><section class="oe"><div class="oe-tools">
     <input type="search" class="oe-search" placeholder="搜索姓名、势力或特技" aria-label="搜索武将">
     <select class="oe-faction" aria-label="势力筛选"></select>
@@ -86,13 +93,12 @@ window.renderOfficers = function(root, api) {
     const term = query.trim().toLowerCase();
     const entries = Object.entries(data).filter(([name,o])=>(!faction || o.faction===faction) &&
       (!term || [name,o.faction,o.domestic_skill?.skill_id,o.military_skill?.skill_id].some(v=>String(v||'').toLowerCase().includes(term))));
-    entries.sort(([a,x],[b,y])=> (sort==='name'?0:(y[sort]||0)-(x[sort]||0)) || a.localeCompare(b,'zh-CN'));
+    entries.sort(([a,x],[b,y])=> (sort==='name'?0:(y[sort]||0)-(x[sort]||0)) || nameOrder.compare(a,b));
     q('.oe-count').textContent = entries.length+' / '+Object.keys(data).length+' 人';
-    q('.oe-list').innerHTML = entries.map(([name,o],i)=>'<button type="button" class="oe-tile" data-index="'+i+'" aria-pressed="'+(selected===name)+'"><img loading="lazy" alt=""><span>'+esc(name)+'</span><small>'+esc(o.faction)+'</small></button>').join('');
+    q('.oe-list').innerHTML = '<div class="oe-list-title"><span>姓名</span><span>势力</span></div>' + (entries.length ? entries.map(([name,o],i)=>'<button type="button" class="oe-row" data-index="'+i+'" aria-pressed="'+(selected===name)+'"><span>'+esc(name)+'</span><small>'+esc(o.faction)+'</small></button>').join('') : '<small>没有符合条件的武将。</small>');
     q('.oe-list').querySelectorAll('button').forEach((b,i)=>{
-      const name=entries[i][0], img=b.querySelector('img');
-      img.src=image(name); img.onerror=()=>{img.onerror=null;img.style.visibility='hidden';};
-      b.onclick=()=>{selected=name;list();detail();};
+      const name=entries[i][0];
+      b.onclick=()=>{selected=name;list();detail();q('.oe-row[aria-pressed="true"]')?.focus({preventScroll:true});};
     });
   }
   function skillControl(o,key,category,label) {
@@ -175,7 +181,9 @@ window.renderOfficers = function(root, api) {
       </div></div>
       <div class="oe-block oe-prompts"><h3>头像提示词</h3>
       <p class="oe-note">游戏头像为 240 × 320 像素，高清头像为 600 × 800 像素，均为 3:4。生成后可在下方裁切导入。</p>
-      ${portraitPrompts(selected,o.faction).map((p,i)=>`<label>${i?'第二步 · 头肩构图':'第一步 · 生成或改绘'}</label><textarea readonly data-prompt="${i}" aria-label="${i?'头肩构图':'生成或改绘'}提示词">${esc(p)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制${i?'构图':'生成'}提示词</button>`).join('')}
+      ${(()=>{const p=portraitPrompts(selected,o.faction);return [
+        ['有参考图 · 第一步改绘',p.reference[0]],['有参考图 · 第二步头肩构图',p.reference[1]],['无参考图 · 直接生成',p.direct[0]]
+      ].map(([label,value],i)=>`<label>${label}</label><textarea readonly data-prompt="${i}" aria-label="${label}提示词">${esc(value)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制此提示词</button>`).join('')})()}
       <small class="oe-prompt-status" role="status"></small></div>
       <div class="oe-block oe-crop"><h3>本地头像</h3>
       <input type="file" accept="image/*" class="oe-file" aria-label="选择头像图片">
@@ -190,7 +198,7 @@ window.renderOfficers = function(root, api) {
     const img=box.querySelector('img'); img.src=image(selected); img.onerror=()=>{img.onerror=null;img.style.visibility='hidden';};
     bindPrompts(box);
     bindCrop(box, selected);
-    box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const prompts=portraitPrompts(selected,o.faction);box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
+    box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const p=portraitPrompts(selected,o.faction),prompts=[...p.reference,...p.direct];box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
     for(const [k] of fields) {
       const range=box.querySelector('[data-range="'+k+'"]'), num=box.querySelector('[data-num="'+k+'"]');
       const set=v=>{o[k]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));range.value=num.value=o[k];changed();if(sort===k)list();};

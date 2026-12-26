@@ -50,3 +50,13 @@ aside{flex:none;width:320px;background:#19332e}
  .embedded header{padding:4px 8px}
  .embedded header button{font-size:12px;padding:5px 7px}
 }
+[hidden]{display:none!important}
+#panelTabs,.quickLayers{display:flex;align-items:center;gap:5px}
+#panelTabs{position:sticky;top:0;z-index:1;background:#19332e;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+#panelTabs button{padding:5px 9px;font-size:13px}
+#panelTabs button.active{background:var(--gold);color:#18312a}
+.quickLayers{flex:none;flex-wrap:wrap;padding:3px 10px;background:#20372e;border-bottom:1px solid var(--line);font-size:13px}
+.quickLayers label{margin:2px 0;flex-wrap:nowrap}
+.quickLayers select{padding:4px 7px}
+.quickLayers input{accent-color:var(--gold)}
+@media(max-width:760px){#panelTabs{flex-wrap:nowrap;overflow-x:auto}#panelTabs button{white-space:nowrap;padding:5px 7px}.quickLayers{padding:3px 6px;font-size:11px;gap:5px}}

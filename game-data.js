@@ -226,7 +226,7 @@ const studioScenarios={};
    const [k,hp,xp]=s.units[n];return [n,side,home,k,hp,xp]
   }));
   return {scenario:copy(s),districts:copy(districts[id]||{}),guards:copy(gateGuards[id]||{}),
-   cities:copy(cityData[id]||{}),roster:rows,deployment:{},stationed:{}}
+   cities:copy(cityData[id]||{}),roster:rows,deployment:{},stationed:{},unaffiliated:{}}
  }
  function resolve(id,patch,mode){
   const source=patch?.$base||id, changes=copy(patch);
@@ -268,6 +268,13 @@ const studioScenarios={};
    if(sites&&!Object.hasOwn(v.cities,entry[1]))errors.push('驻城须选择有资源配置的城市：'+n);
    const owner=v.districts[entry[1]]?.[0]??(s.bases?.includes(entry[1])?s.bases.indexOf(entry[1]):entry[1]===s.target?1:-1);
    if(owner!==entry[0])errors.push('驻城归属不符：'+n)
+  }
+  for(const [n,home] of Object.entries(v.unaffiliated||{})){
+   if(seen.has(n))errors.push('重复武将：'+n);seen.add(n);
+   if(typeof officers!=='undefined'&&!officers[n])errors.push('未知武将：'+n);
+   checkSite(home);
+   if(Object.values(v.districts||{}).some(d=>d[1]===n)||
+      (s.governors||[]).some((g,i)=>g===n&&!v.districts?.[[...(s.bases||[]),s.target][i]]))errors.push('在野武将兼任太守：'+n)
   }
   for(const [n,p] of Object.entries(v.deployment?.battle||{})){
    if(!v.roster.some(r=>r[0]===n))errors.push('部署武将不存在：'+n);

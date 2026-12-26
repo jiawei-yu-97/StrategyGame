@@ -34,6 +34,19 @@ assert.deepEqual(ids,plain(run(ref,'Object.keys(cityData)')));
  const errors=plain(run(ref,'StudioScenarioRuntime.validate('+JSON.stringify(invalid)+')'));
  assert.ok(errors.some(e=>e.includes('重复武将')));
  assert.ok(errors.some(e=>e.includes('部署格无效')));
+ const free=plain(run(ref,'Object.keys(officers)')).find(name=>
+  !invalid.roster.some(r=>r[0]===name)&&!(invalid.scenario.free||[]).some(g=>String(g).split(/\s+/).includes(name))&&
+  !Object.values(invalid.districts).some(d=>d[1]===name)&&!invalid.scenario.governors.includes(name));
+ const reserved=plain(run(ref,'StudioScenarioRuntime.base("hanzhong")'));
+ reserved.unaffiliated[free]=reserved.scenario.bases[0];
+ const patch=plain(run(ref,'StudioScenarioRuntime.diff(StudioScenarioRuntime.base("hanzhong"),'+JSON.stringify(reserved)+')'));
+ const resolved=plain(run(ref,'StudioScenarioRuntime.resolve("hanzhong",'+JSON.stringify(patch)+')'));
+ assert.equal(resolved.unaffiliated[free],reserved.scenario.bases[0]);
+ assert.deepEqual(plain(run(ref,'StudioScenarioRuntime.validate('+JSON.stringify(resolved)+')')),[]);
+ resolved.unaffiliated[resolved.roster[0][0]]='不存在的城';
+ const bad=plain(run(ref,'StudioScenarioRuntime.validate('+JSON.stringify(resolved)+')'));
+ assert.ok(bad.some(e=>e.includes('重复武将')));
+ assert.ok(bad.some(e=>e.includes('未知城关')));
 }
 let count=0;
 for(const id of ids){
@@ -120,11 +133,13 @@ async function browserCheck(){
   await page.locator('[data-action="separate"]').check();
   const pop=page.locator('[data-field="city.pop"]');
   await pop.fill('123456');await pop.dispatchEvent('change');
+  await page.locator('[data-action="openAdd"]').click();
   const options=await page.locator('[data-action="addOfficer"] option').allTextContents();
   assert.ok(options.length>=2);
   await page.locator('[data-action="addOfficer"]').selectOption(options.slice(0,2));
   await page.locator('[data-action="addHp"]').fill('1000');
   await page.locator('[data-action="add"]').click();
+  await page.locator('[data-action="openAdd"]').click();
   const stationNames=(await page.locator('[data-action="addOfficer"] option').allTextContents()).slice(0,2);
   await page.locator('[data-action="addOfficer"]').selectOption(stationNames);
   await page.locator('[data-action="addRole"]').selectOption('station');
@@ -135,6 +150,17 @@ async function browserCheck(){
   const resolved=await page.evaluate(id=>StudioScenarioRuntime.resolve(id,JSON.parse(localStorage.getItem('studio.draft.v1')).data.scenarios[id],'full'),id);
   assert.ok(options.slice(0,2).every(n=>resolved.roster.some(r=>r[0]===n)));
   assert.ok(stationNames.every(n=>resolved.stationed[n]?.[1]===stationCity));
+  const convertible=options.slice(0,2).find(n=>!Object.values(resolved.districts).some(d=>d[1]===n)&&!resolved.scenario.governors.includes(n));
+  assert.ok(convertible);
+  await page.locator('[data-role="'+convertible+'"]').selectOption('unaffiliated');
+  await page.locator('[data-action="rosterCity"]').selectOption(stationCity);
+  await page.locator('[data-move="'+convertible+'"]').selectOption(stationCity);
+  const after=await page.evaluate(id=>StudioScenarioRuntime.resolve(id,JSON.parse(localStorage.getItem('studio.draft.v1')).data.scenarios[id],'full'),id);
+  assert.equal(after.unaffiliated[convertible],stationCity);
+  assert.ok(!after.roster.some(r=>r[0]===convertible));
+  assert.equal(await page.locator('[data-role="'+convertible+'"]').count(),1);
+  await page.locator('[data-action="rosterCity"]').selectOption('');
+  await page.locator('[data-role="'+convertible+'"]').selectOption('troop');
   assert.ok(draft[id].$modes.full);
   await page.locator('[data-action="mode"]').selectOption('battle');
   await page.locator('[data-action="separate"]').check();

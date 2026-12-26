@@ -82,7 +82,9 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    const mobile=viewport.width<=760;
    const page=await browser.newPage({viewport,acceptDownloads:true,hasTouch:mobile,isMobile:mobile});
    if(mock)await page.addInitScript(()=>{
-    globalThis.AsiaTerrain={height:new Int16Array(642005),terrain:new Uint8Array(642005)};
+    globalThis.AsiaTerrain={height:new Int16Array(642005),terrain:new Uint8Array(642005),
+     slope:new Uint8Array(642005).fill(12),flat:new Uint8Array(642005).fill(45),
+     surface:new Uint8Array(642005).fill(10),surfaceNames:Array.from({length:11},(_,i)=>i===10?'耕地测试':'未知')};
     globalThis.AsiaQinchuan={lookup:[300000,300001],sites:[{k:300000,name:'城',type:'pass'}],
      review:[{k:300000,reason:'检查'}],mapNames:[]};
    });
@@ -91,6 +93,16 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    await page.goto(url);await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('主图已载入'));
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    console.log(viewport.width+'px 主图首帧 '+(Date.now()-start)+' ms');
+   await page.locator('#panelTabs [data-panel="layers"]').click();
+   await page.locator('#quickLayer').selectOption('slope');
+   assert.equal(await page.locator('#layer').inputValue(),'slope');
+   await page.locator('#quickLayer').selectOption('flat');
+   await page.locator('#contour').selectOption('250');
+   await page.locator('#shade').uncheck();await page.locator('#shade').check();
+   await page.locator('#showGrid').uncheck();await page.locator('#showGrid').check();
+   await page.locator('#quickLayer').selectOption('terrain');
+   await page.locator('#nextReview').click();
+   await page.locator('#panelTabs [data-panel="edit"]').click();
    if(process.argv.includes('--visual')){
     const dest=path.join(__dirname,'..','dist',viewport.width>760?'asia-desktop.png':'asia-mobile.png');
     await page.screenshot({path:dest});console.log('全图截图 '+dest);
@@ -100,7 +112,6 @@ if(process.argv.includes('--browser')||mock) (async()=>{
     const dest=path.join(__dirname,'..','dist',viewport.width>760?'asia-desktop.png':'asia-mobile.png');
     await page.screenshot({path:dest});console.log('秦川截图 '+dest);
    }
-   await page.locator('#nextReview').click();
    if(mobile){
     const r=await page.locator('#map').boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
     const cdp=await page.context().newCDPSession(page);
@@ -116,13 +127,47 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    assert.ok((await page.locator('#cell').textContent()).includes('格 '));
    await page.locator('#height').fill('1234');await page.locator('#apply').click();
    assert.ok((await page.locator('#cell').textContent()).includes('1234'));
+   await page.locator('#undo').click();assert.match(await page.locator('#status').textContent(),/已撤销/);
+   await page.locator('#redo').click();assert.match(await page.locator('#status').textContent(),/已重做/);
+   await page.locator('#panelTabs [data-panel="sites"]').click();
+   await page.locator('#siteList').selectOption('0');
+   await page.locator('#panelTabs [data-panel="edit"]').click();
+   const multi=await page.locator('#map').boundingBox();
+   await page.keyboard.down('Control');
+   await page.mouse.click(multi.x+multi.width/2+20,multi.y+multi.height/2);
+   await page.keyboard.up('Control');
+   assert.match(await page.locator('#cell').textContent(),/已选 2 格/);
+   await page.locator('#water').selectOption('set');await page.locator('#apply').click();
+   assert.match(await page.locator('#status').textContent(),/跳过城关水域/);
+   await page.locator('#undo').click();await page.locator('#water').selectOption('');
+   await page.locator('#terrain').selectOption('5');await page.locator('#apply').click();
+   assert.match(await page.locator('#status').textContent(),/跳过城关水域/);
+   await page.locator('#undo').click();await page.locator('#terrain').selectOption('');
+   assert.equal(await page.locator('#redo').isEnabled(),true);
    const saved=page.waitForEvent('download');await page.locator('#save').click();
    const savedPath=await (await saved).path(),body=fs.readFileSync(savedPath);
    await page.locator('#file').setInputFiles({name:'test.asia',mimeType:'application/json',buffer:body});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('已打开'));
+   assert.equal(await page.locator('#undo').isDisabled(),true);
+   assert.equal(await page.locator('#redo').isDisabled(),true);
+   assert.match(await page.locator('#cell').textContent(),/点击地图/);
+   const legacy=JSON.parse(body.toString());
+   assert.ok(legacy.base.surfaceNames);
+   for(const key of ['slope','flat','surface','surfaceNames'])delete legacy.base[key];
+   await page.locator('#file').setInputFiles({name:'legacy.asia',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(legacy))});
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('已打开 legacy'));
+   await page.locator('#panelTabs [data-panel="layers"]').click();
+   await page.locator('#quickLayer').selectOption('surface');
+   assert.ok((await page.locator('#legend').textContent()).length>10);
+   await page.locator('#panelTabs [data-panel="edit"]').click();
+   const reopened=await page.locator('#map').boundingBox();
+   await page.mouse.click(reopened.x+reopened.width/2,reopened.y+reopened.height/2);
+   assert.match(await page.locator('#cell').textContent(),/坡度 \d+°.*平坦 \d+%/);
+   await page.locator('#panelTabs [data-panel="profiles"]').click();
    await page.locator('#profileCopy').click();
    await page.locator('#renameSite').selectOption('0');
    await page.locator('#dynastyName').fill('新名');await page.locator('#profileSave').click();
+   await page.locator('#panelTabs [data-panel="edit"]').click();
    await page.locator('[data-mode="crop"]').click();
    const rect=await page.locator('#map').boundingBox();
    await page.mouse.move(rect.x+rect.width*.45,rect.y+rect.height*.45);
@@ -130,15 +175,18 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    await page.mouse.move(rect.x+rect.width*.55,rect.y+rect.height*.55,{steps:5});
    await page.mouse.up();
    assert.ok((await page.locator('#bounds').textContent()).includes('列'));
+   await page.locator('#panelTabs [data-panel="crop"]').click();
    const download=page.waitForEvent('download');await page.locator('#export').click();
    assert.match((await download).suggestedFilename(),/\.js$/);
    if(!mock){
     await page.locator('#central').click();
+    await page.locator('#panelTabs [data-panel="history"]').click();
     await page.locator('#historyBase0').click();
     await page.locator('#historySite').selectOption({label:'许'});
     await page.locator('#historyBase1').click();
     assert.match(await page.locator('#status').textContent(),/已设置第二方基地/);
     const popup=page.waitForEvent('popup',{timeout:5000}).catch(()=>null);
+    await page.locator('#panelTabs [data-panel="trial"]').click();
     await page.locator('#trialLaunch').click();
     const battle=await popup;
     assert.ok(battle,'试玩未打开 · '+await page.locator('#status').textContent());
