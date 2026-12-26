@@ -23,6 +23,8 @@
  }
  function sync(){
   const count=diff(original,api.data).length;
+  el('draftCount').hidden=false;
+  el('draftCount').textContent='未保存 '+count;
   el('undo').disabled=!past.length;el('redo').disabled=!future.length;
   el('save').disabled=el('write').disabled=!count;
   message(count?count+' 项改动 · 草稿已保存在本机浏览器':'与项目文件一致');
@@ -69,6 +71,7 @@
  }
  function show(tab){
   const embedded=['colors','map','qin'].includes(tab);
+  if(page!==tab)document.documentElement?.scrollTo(0,0);
   page=tab;history.replaceState(null,'','?tab='+tab);
   document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===(tab==='qin'?'map':tab))));
   el('mapNavigation').hidden=!['map','qin'].includes(tab);
@@ -76,7 +79,7 @@
   el('actions').style.visibility=embedded?'hidden':'visible';
   el('actions').inert=embedded;
   el('target').hidden=embedded;
-  const panel=el('panel');panel.replaceChildren();sync();
+  const panel=el('panel');panel.firstElementChild?.dispose?.();panel.replaceChildren();sync();
   if(embedded){
    message(tab==='map'?'全国地图 · 使用地图面板保存主图。':tab==='qin'?
     '秦川旧图 · 使用地图面板保存旧图。':'势力颜色 · 使用面板中的保存功能。');
@@ -107,21 +110,56 @@
    if(win)win.location.replace(url);else message('请允许本地编辑器打开试玩窗口')
   }catch(e){win?.close();message(e.message)}
  }
+ function downloadDraft(raw,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+ function recovery(){
+  const box=el('draftRecovery');box.replaceChildren();
+  const keys=Object.keys(localStorage).filter(k=>k.startsWith(key+'.previous.'));
+  if(!keys.length){box.hidden=true;return}
+  box.hidden=false;
+  const text=document.createElement('p');text.textContent='发现与当前项目版本不匹配的旧草稿。请先导出备份，再用对应版本打开。';box.append(text);
+  keys.forEach((k,i)=>{
+   const b=document.createElement('button');b.type='button';b.textContent='导出旧草稿 '+(i+1);
+   b.title=k.slice((key+'.previous.').length, (key+'.previous.').length+10);
+   b.onclick=()=>downloadDraft(localStorage.getItem(k),'山河志-旧草稿-'+(i+1)+'.json');box.append(b)
+  })
+ }
+ function shortcut(e){
+  if(el('changes').open)return;
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing)return;
+  const k=e.key.toLowerCase(),editable=e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if(['map','qin','colors'].includes(page))return;
+  if(k==='s'){e.preventDefault();el('save').click();return}
+  if(k==='f'){
+   const selector=page==='officers'?'.oe-search':page==='scenarios'?'[data-action="rosterSearch"]':page==='rules'?'.sr-search':null;
+   const search=selector&&document.querySelector(selector);
+   if(search){e.preventDefault();search.focus();search.select()}return
+  }
+  if(editable)return;
+  if(k==='z'||k==='y'){
+   e.preventDefault();if(k==='y'||e.shiftKey)step(future,past);else step(past,future)
+  }
+ }
  async function init(){
   const state=await request('state');revision=state.revision;original=state.data;
+  api.portraitNames=state.portraitNames||[];
   const draft=JSON.parse(localStorage.getItem(key)||'null');
-  if(draft&&draft.revision!==revision)localStorage.setItem(key+'.previous.'+draft.revision,json(draft));
+  if(draft&&draft.revision!==revision){
+   let oldKey=key+'.previous.'+draft.revision, n=1;
+   while(localStorage.getItem(oldKey)&&localStorage.getItem(oldKey)!==json(draft))oldKey=key+'.previous.'+draft.revision+'.'+n++;
+   localStorage.setItem(oldKey,json(draft))
+  }
+  recovery();
   api.data=draft?.revision===revision?draft.data:copy(original);
   last=json(api.data);
   document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
   document.querySelectorAll('[data-map-page]').forEach(b=>b.onclick=()=>show(b.dataset.mapPage));
   el('undo').onclick=()=>step(past,future);el('redo').onclick=()=>step(future,past);
   el('play').onclick=play;
-  el('export').onclick=()=>{
-   const a=document.createElement('a');
-   a.href=URL.createObjectURL(new Blob([json({revision,data:api.data})],{type:'application/json'}));
-   a.download='山河志-草稿.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-  };
+  el('export').onclick=()=>downloadDraft(json({revision,data:api.data}),'山河志-草稿.json');
   el('import').onclick=()=>el('file').click();
   el('file').onchange=async()=>{
    const file=el('file').files[0];if(!file)return;
@@ -134,8 +172,10 @@
   };
   el('review').onclick=el('save').onclick=()=>{
    el('changes').querySelector('pre').textContent=diff(original,api.data).join('\n')||'没有待保存的修改';
-   el('changes').showModal()
+   if(!el('changes').open)el('changes').showModal()
   };
+  el('draftCount').onclick=el('review').onclick;
+  document.addEventListener('keydown',shortcut);
   el('discard').onclick=()=>{
    if(confirm('放弃所有未保存的武将、规则和剧本修改？')){localStorage.removeItem(key);location.reload()}
   };

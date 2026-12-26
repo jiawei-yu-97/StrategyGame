@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),net=require('node:net'),vm=require('n
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const files=['tools/studio.cjs','officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle.html','studio-rules.js'];
-if(process.argv.includes('--browser'))files.push('studio.html','studio.css','studio.js','studio-officers.js','studio-scenarios.js');
+if(process.argv.includes('--browser'))files.push('studio.html','studio.css','studio-scenarios.css','studio-ridges.svg','studio.js','studio-officers.js','studio-scenarios.js');
 const clone=x=>JSON.parse(JSON.stringify(x));
 async function main(){
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'strategy-studio-test-'));
@@ -99,7 +99,14 @@ async function testBrowser(base,temp){
   const name=Object.keys(state.data.officers)[0];
   await page.locator('select[data-officer="0"]').selectOption(name);
   assert.equal(await page.locator('input[data-trial="0:t"]').inputValue(),String(state.data.officers[name].command));
-  await page.locator('#save').click();
+  await page.locator('[data-swap]').click();
+  assert.equal(await page.locator('select[data-officer="1"]').inputValue(),name);
+  await page.keyboard.press('Control+f');
+  assert(await page.locator('.sr-search').evaluate(el=>el===document.activeElement));
+  await page.locator('.sr-search').fill('伤害系数');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.sr-match').innerText(),'伤害系数');
+  await page.keyboard.press('Control+s');
   await page.locator('#write').click();
   await page.waitForLoadState('networkidle');
   const saved=await (await page.request.get(base+'/api/state')).json();
@@ -120,14 +127,26 @@ async function testBrowser(base,temp){
    const desktop=page.viewportSize();
    for(const viewport of [desktop,{width:390,height:844}]){
     await page.setViewportSize(viewport);
-    for(const button of await page.locator('.oe-prompt-copy').all()){
+    for(const tab of await page.locator('.oe-tabs button').all()){
+     await tab.click();
+     for(const button of await page.locator('.oe-prompt-copy:visible').all()){
      await button.click();
      const rect=await button.boundingBox();
      assert(rect.x>=0 && rect.x+rect.width<=viewport.width);
      await page.locator('.oe-prompt-status').getByText(/提示词已复制|已选中提示词/).waitFor();
+     }
     }
    }
    await page.setViewportSize(desktop);
+  await page.locator('.oe-view').click();
+  assert.equal(await page.locator('.oe-row').first().locator('meter').count(),4);
+  await page.locator('.oe-view').click();
+  await page.locator('.oe-row').first().click();await page.keyboard.press('ArrowDown');
+  assert.equal(await page.locator('.oe-row').nth(1).getAttribute('aria-pressed'),'true');
+  await page.locator('.oe-search').fill(officer);await page.locator('.oe-row').first().click();
+  await page.locator('.oe-bulk summary').click();await page.locator('.oe-select-visible').click();
+  await page.locator('.oe-bulk-stat').selectOption('command');await page.locator('.oe-bulk-value').fill('87');
+  await page.locator('.oe-apply').click();assert.equal(await page.locator('[data-num="command"]').inputValue(),'87');
   const jpeg=await page.evaluate(()=>{
    const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
    const ctx=canvas.getContext('2d');ctx.fillStyle='#9b6032';ctx.fillRect(0,0,900,1200);
@@ -136,7 +155,14 @@ async function testBrowser(base,temp){
   const image=Buffer.from(jpeg,'base64');
   const small=path.join(temp,'assets','portraits',officer+'.jpg'),full=path.join(temp,'assets','portraits','full',officer+'.jpg');
   for(const dest of [small,full]){fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,image)}
+  await page.locator('.oe-drop').evaluate((el,base64)=>{
+   const data=new DataTransfer();
+   data.items.add(new File([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],'test.jpg',{type:'image/jpeg'}));
+   el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,clipboardData:data}));
+  },jpeg);
+  await page.locator('.oe-crop-controls').waitFor();
   await page.locator('.oe-file').setInputFiles({name:'portrait.jpg',mimeType:'image/jpeg',buffer:image});
+  await page.locator('.oe-tabs button').first().click();
   await page.locator('.oe-upload').click();
   await page.locator('.oe-upload-status').getByText('头像已保存。').waitFor();
   for(const [dest,w,h] of [[small,240,320],[full,600,800]]){
@@ -174,6 +200,7 @@ async function testBrowser(base,temp){
   const preview=await (await page.request.get(base+'/officers.js?studio='+token)).text();
   assert(preview.includes('验收测试复制武将'));await popup.close();
   const after=await (await page.request.get(base+'/api/state')).json();
+  assert(after.portraitNames.includes(officer));
   assert(!after.data.officers['验收测试复制武将']);
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}

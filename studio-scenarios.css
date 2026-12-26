@@ -1,0 +1,33 @@
+/* 剧本筹划面板：桌面战表与移动端将领卡共用同一组数据。 */
+.studio-scenarios { --scenario-gold:#d4b36c; --scenario-ink:#172e29; }
+.studio-scenarios > h2 { color:var(--scenario-gold); letter-spacing:.08em; }
+.studio-scenarios > h3 { margin-top:2rem; padding-bottom:.55rem; border-bottom:1px solid #806f48; color:var(--scenario-gold); }
+.studio-scenarios .studio-roster-header { gap:.75rem; }
+.studio-scenarios .scenario-section-heading { align-items:center; margin-top:1.5rem; padding:1rem; border:1px solid #6f6547; background:linear-gradient(115deg,#223c34,#182d28); }
+.scenario-section-heading h3 { margin:.15rem 0; color:#f2dfb2; }
+.scenario-section-heading small,.scenario-eyebrow { color:#c9b98f; }
+.scenario-eyebrow { font-size:.72rem; letter-spacing:.18em; }
+.studio-scenarios .studio-roster-tools { padding:.6rem 1rem; background:#20362f; border:1px solid #536451; border-top:0; }
+.studio-scenarios .studio-roster-tools p { margin:.5rem 0; }
+.studio-scenarios .studio-roster-table th { background:#34493a; color:#ebd9ad; }
+.studio-scenarios .studio-roster-table td { border-color:#506253; }
+.studio-scenarios .studio-roster-table tbody tr:nth-child(even) { background:rgba(176,153,100,.07); }
+.scenario-cards { display:none; }
+@media (max-width: 700px) {
+ .studio-scenarios .studio-roster-wrap { display:none; }
+ .scenario-cards { display:grid; gap:.6rem; margin-top:.8rem; }
+ .scenario-card { border:1px solid #6d7053; border-radius:6px; background:#1d342d; overflow:hidden; }
+ .scenario-card summary { cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem .7rem; padding:.8rem 1rem; color:#f2dfb2; }
+ .scenario-card summary::after { content:'＋'; color:#d4b36c; }
+ .scenario-card[open] summary::after { content:'−'; }
+ .scenario-card-name { font-weight:700; }
+ .scenario-card-name small { font-weight:400; color:#d4b36c; }
+ .scenario-card-meta { margin-left:auto; color:#bdc8b7; font-size:.85rem; }
+ .scenario-card-body { padding:.8rem 1rem 1rem; border-top:1px solid #566551; }
+ .scenario-card-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin:.8rem 0; }
+ .scenario-card-fields label { display:flex; flex-direction:column; gap:.3rem; color:#c9d0bd; }
+ .scenario-card-fields select { max-width:100%; width:100%; }
+ .scenario-card-detail { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+ .scenario-card-detail strong { width:100%; color:#d4b36c; }
+ .scenario-card-detail input { max-width:6rem; }
+}

@@ -60,3 +60,7 @@ aside{flex:none;width:320px;background:#19332e}
 .quickLayers select{padding:4px 7px}
 .quickLayers input{accent-color:var(--gold)}
 @media(max-width:760px){#panelTabs{flex-wrap:nowrap;overflow-x:auto}#panelTabs button{white-space:nowrap;padding:5px 7px}.quickLayers{padding:3px 6px;font-size:11px;gap:5px}}
+.embedded aside{background:linear-gradient(165deg,#203c32,#132c26);border-left:1px solid #536351}
+.embedded aside h2{font-family:KaiTi,"Songti SC",serif;font-size:17px;letter-spacing:1px}
+.embedded #panelTabs button.active{background:#783b29;border-color:#b16b47;color:#ffe1af}
+.embedded .quickLayers{background:#162e27}

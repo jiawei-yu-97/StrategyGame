@@ -11,6 +11,13 @@
  const select=(label,key,options)=>'<label>'+esc(label)+' <select data-field="'+esc(key)+'">'+options+'</select></label>';
  const list=(values,active)=>values.map(x=>option(x,x,active)).join('');
  function render(rootNode,api){
+  if(!rootNode._scenarioMedia && root.matchMedia){
+   rootNode._scenarioMedia=root.matchMedia('(max-width: 700px)');
+   const resize=()=>render(rootNode,api);
+   rootNode._scenarioMedia.addEventListener('change',resize);
+   rootNode.dispose=()=>rootNode._scenarioMedia.removeEventListener('change',resize);
+  }
+  const openCards=new Set([...rootNode.querySelectorAll('.scenario-card[open]')].map(el=>el.dataset.officer));
   const previousWrap=rootNode.querySelector('.studio-roster-wrap');
   const rosterScroll=previousWrap?{top:previousWrap.scrollTop,left:previousWrap.scrollLeft}:null;
   const rt=R(), patches=api.data.scenarios;
@@ -104,7 +111,7 @@
    .sort(([a,x],[b,y])=>x.home.localeCompare(y.home,'zh-CN')||a.localeCompare(b,'zh-CN'));
   const visibleNames=new Set(visibleAssignments.map(([n])=>n));
   for(const n of checked)if(!visibleNames.has(n))checked.delete(n);
-  const rosterTable=()=>'<div class="studio-roster-wrap"><table class="studio-roster-table"><thead><tr><th>选</th><th>武将</th><th>城市 / 城关</th><th>归属势力</th><th>归属该城势力</th><th>开局安排</th><th>部队设置</th></tr></thead><tbody>'+
+  const rosterRows=()=>
    visibleAssignments.map(([n,a])=>{
     const gov=governors.get(n)||[],side=a.side,owner=cityOwner(a.home);
     const homes=a.role==='station'?names.filter(n=>Object.hasOwn(v.cities,n)&&cityOwner(n)>=0):names;
@@ -116,8 +123,12 @@
      '<label>经验 <input type="number" min="0" data-unit="'+esc(n)+'" data-col="5" aria-label="经验" value="'+r[5]+'"></label> <button data-locate="'+esc(n)+'">定位</button>':'—';
     const roleCell=a.role==='governor'?esc(roleNames[a.role]):'<select data-role="'+esc(n)+'" aria-label="开局安排">'+
      (a.role==='free'?option('free',roleNames.free,'free'):'')+['troop','station','unaffiliated'].map(k=>option(k,roleNames[k],a.role)).join('')+'</select>';
-    return '<tr><td><input type="checkbox" data-check="'+esc(n)+'" '+(checked.has(n)?'checked':'')+(a.role==='governor'?' disabled':'')+'></td><td>'+esc(n)+(gov.length?' <small>太守 '+esc(gov.join('、'))+'</small>':'')+'</td><td>'+city+'</td><td>'+sideCell+'</td><td>'+(side>=0&&side===owner?'是':'否')+'</td><td>'+roleCell+'</td><td>'+detail+'</td></tr>';
-   }).join('')+'</tbody></table></div>';
+    return {n,a,gov,side,owner,city,sideCell,detail,roleCell};
+   });
+  const rosterTable=()=>rootNode._scenarioMedia?.matches ?
+   '<div class="scenario-cards">'+rosterRows().map(({n,a,gov,side,owner,city,sideCell,detail,roleCell})=>'<details class="scenario-card" data-officer="'+esc(n)+'" '+(openCards.has(n)?'open':'')+'><summary><span class="scenario-card-name">'+esc(n)+(gov.length?' <small>太守 '+esc(gov.join('、'))+'</small>':'')+'</span><span class="scenario-card-meta">'+esc(a.home)+' · '+esc(roleNames[a.role])+'</span></summary><div class="scenario-card-body"><label class="scenario-card-check"><input type="checkbox" data-check="'+esc(n)+'" '+(checked.has(n)?'checked':'')+(a.role==='governor'?' disabled':'')+'> 选择武将</label><div class="scenario-card-fields"><label>城市 / 城关 '+city+'</label><label>归属势力 '+sideCell+'</label><label>归属该城势力 <span>'+(side>=0&&side===owner?'是':'否')+'</span></label><label>开局安排 '+roleCell+'</label></div><div class="scenario-card-detail"><strong>部队设置</strong> '+detail+'</div></div></details>').join('')+'</div>' :
+   '<div class="studio-roster-wrap"><table class="studio-roster-table"><thead><tr><th>选</th><th>武将</th><th>城市 / 城关</th><th>归属势力</th><th>归属该城势力</th><th>开局安排</th><th>部队设置</th></tr></thead><tbody>'+
+   rosterRows().map(({n,a,gov,side,owner,city,sideCell,detail,roleCell})=>'<tr><td><input type="checkbox" data-check="'+esc(n)+'" '+(checked.has(n)?'checked':'')+(a.role==='governor'?' disabled':'')+'></td><td>'+esc(n)+(gov.length?' <small>太守 '+esc(gov.join('、'))+'</small>':'')+'</td><td>'+city+'</td><td>'+sideCell+'</td><td>'+(side>=0&&side===owner?'是':'否')+'</td><td>'+roleCell+'</td><td>'+detail+'</td></tr>').join('')+'</tbody></table></div>';
   const officerOptions=active=>option('','代理太守',active==='代理太守'?'':active)+list(officers,active);
   const initialIndex=[...s.bases,s.target].indexOf(site);
   const d=v.districts[site]||(initialIndex>=0?[initialIndex?1:0,s.governors[initialIndex]||'代理太守']:[-1,'代理太守']);
@@ -139,7 +150,7 @@
    '<span><label><input type="checkbox" data-action="separate" '+(separate?'checked':'')+'> 只修改'+modeLabel+'</label>'+
    (patches[selected]?.$modes?.[mode]?' <button data-action="inherit">清除'+modeLabel+'独立设置</button>':'')+'</span>'+
    '</div>'+
-   '<div class="studio-roster-header"><h3>武将配属</h3><button data-action="openAdd">加入武将</button></div><div class="studio-roster-tools"><p><label>城市 / 城关 <select data-action="rosterCity">'+option('','全部',rosterCity)+names.map(n=>option(n,n,rosterCity)).join('')+'</select></label> '+
+   '<div class="studio-roster-header scenario-section-heading"><div><span class="scenario-eyebrow">战役部署</span><h3>武将配属</h3><small>共 '+visibleAssignments.length+' 人 · 按城关布置开局</small></div><button data-action="openAdd">加入武将</button></div><div class="studio-roster-tools"><p><label>城市 / 城关 <select data-action="rosterCity">'+option('','全部',rosterCity)+names.map(n=>option(n,n,rosterCity)).join('')+'</select></label> '+
    '<label>开局安排 <select data-action="rosterRole">'+option('','全部',rosterRole)+Object.entries(roleNames).map(([k,n])=>option(k,n,rosterRole)).join('')+'</select></label> '+
    '<label>武将 <input data-action="rosterSearch" value="'+esc(rosterSearch)+'"></label></p>'+
    '<p><button data-action="checkVisible">选择筛选结果</button> '+(checked.size?'<button data-action="uncheck">取消选择</button> · 已选 '+checked.size+' 人':'')+'</p>'+

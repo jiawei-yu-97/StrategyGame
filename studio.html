@@ -2,14 +2,25 @@
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>山河志 · 本地编辑器</title>
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio-scenarios.css">
 <header>
- <div class="bar"><strong>山河志 <small>本地编辑器</small></strong>
- <nav><button data-page="officers">武将</button><button data-page="map">地图</button><button data-page="rules">游戏机制</button><button data-page="scenarios">剧本</button><button data-page="colors">势力</button></nav>
- <div id="actions"><button id="undo">撤销</button><button id="redo">重做</button><button id="review">修改记录</button><button id="play">试玩</button><button id="save">保存到项目</button></div></div>
+ <div class="bar mast"><strong>山河志 <small>创作坊</small></strong>
+ <nav aria-label="编辑器">
+  <button data-page="officers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14Q4 6 12 5Q20 6 20 14L12 12Z M9 5L8 2H16L15 5M6 14L4 20L8 21L9 16M18 14L20 20L16 21L15 16M12 6V12"/></svg>武将</button>
+  <button data-page="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 19L10 4L15 12L18 8L23 19ZM6 11L10 13L13 10M12 17L15 12"/></svg>地图</button>
+  <button data-page="rules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3L7 4L19 16L16 19L4 7ZM14 21L21 14M18 18L22 22M14 8L18 4L22 3L21 7L17 11M3 14L10 21M3 22L9 16"/></svg>游戏机制</button>
+  <button data-page="scenarios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17V5A2 2 0 014 3H19A2 2 0 0121 5V7H17V19A2 2 0 0115 21H4A2 2 0 014 17H13Q13 21 15 21M17 7V5Q17 3 19 3M8 8H14M8 12H13"/></svg>剧本</button>
+  <button data-page="colors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V2M4 5Q8 2 13 5T22 5L18 10L21 15Q17 17 12 15T4 15"/></svg>势力</button>
+ </nav>
+ <div id="actions"><button id="undo" title="撤销 Ctrl / ⌘ Z">撤销</button><button id="redo" title="重做 Ctrl / ⌘ Shift Z">重做</button><button id="review">修改记录</button><button id="play">试玩</button><button id="save" title="审阅并保存 Ctrl / ⌘ S">保存到项目</button></div></div>
  <div class="sub map-nav" id="mapNavigation" hidden><nav aria-label="地图编辑器">
   <button data-map-page="map">全国地图</button><button data-map-page="qin">秦川旧图</button></nav></div>
- <div class="bar sub"><span id="status" role="status">请运行 node tools/studio.cjs 后从本机打开。</span><span id="target"></span></div>
+ <div class="bar sub"><button id="draftCount" title="查看修改记录" hidden></button><span id="status" role="status">请运行 node tools/studio.cjs 后从本机打开。</span><span id="target"></span></div>
+ <div id="draftRecovery" hidden></div>
 </header>
+<script>
+new ResizeObserver(([entry])=>document.documentElement.style.setProperty('--mast-height',entry.target.offsetHeight+'px')).observe(document.querySelector('header'));
+</script>
 <main id="panel"></main>
 <dialog id="changes"><h2>本次修改</h2><pre></pre>
 <p>保存会更新本地项目文件，原文件备份在 .studio-backups 目录。头像、地图和势力使用各自的保存操作。</p>

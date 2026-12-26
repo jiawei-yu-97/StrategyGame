@@ -169,7 +169,9 @@ const server=require('node:http').createServer(async(req,res)=>{
   }
   check(req.method==='GET','请求无效');
   if(p==='/api/state'){
-   const src=source();return send({revision:revision(src),data:inspect(src).data})
+   const src=source(),dir=path.join(root,'assets','portraits');
+   const portraitNames=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.jpg')).map(f=>f.slice(0,-4)):[];
+   return send({revision:revision(src),data:inspect(src).data,portraitNames})
   }
   const file=p==='/'?'studio.html':p.slice(1),ext=file.split('.').pop();
   check(!file.includes('\\')&&!file.includes(':')&&!file.split('/').some(s=>s.startsWith('.'))&&Object.hasOwn(types,ext)&&(!file.includes('/')||/^(maps|assets|fonts)\//.test(file)),'文件未开放');

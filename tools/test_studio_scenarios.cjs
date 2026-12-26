@@ -195,7 +195,7 @@ async function browserCheck(){
   assert.deepEqual(errors,[]);
   await page.locator('[data-page="map"]').click();
   assert.ok(await page.locator('header nav').first().isVisible());
-  assert.equal(await page.locator('header strong').first().textContent(),'山河志 本地编辑器');
+  assert.equal(await page.locator('header strong').first().textContent(),'山河志 创作坊');
   assert.ok(await page.locator('[data-map-page="map"]').isVisible());
   const national=page.frameLocator('#frame-map');
   await national.locator('#status').filter({hasText:'主图已载入'}).waitFor({state:'visible',timeout:30000});
@@ -220,6 +220,16 @@ async function browserCheck(){
   await linked.click();
   assert.equal(await page.locator('[data-action="site"]').inputValue(),'成都');
   await page.setViewportSize({width:390,height:844});
+  const card=page.locator('.scenario-card').filter({has:page.locator('[data-check]:not(:disabled)')}).first();
+  await card.locator('summary').click();
+  const cardName=await card.getAttribute('data-officer');
+  await card.locator('[data-check]').check();
+  const selectedCard=page.locator('.scenario-card').filter({has:page.locator('[data-check="'+cardName+'"]')});
+  assert.equal(await selectedCard.getAttribute('open'),'');
+  assert.ok(await selectedCard.locator('[data-check]').isChecked());
+  assert.ok(await page.locator('[data-action="bulkCityApply"]').isVisible());
+  await page.locator('[data-action="uncheck"]').click();
+  assert.equal(await page.locator('.studio-roster-table').count(),0);
   await page.locator('[data-page="map"]').click();
   await page.locator('[data-map-page="qin"]').click();
   await sites.waitFor({state:'visible'});

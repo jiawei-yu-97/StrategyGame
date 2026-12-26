@@ -18,7 +18,9 @@ window.renderOfficers = function(root, api) {
     }
     return related
   }
-  let selected = Object.keys(data)[0] || '', query = '', faction = '', sort = 'name';
+  let selected = Object.keys(data)[0] || '', query = '', faction = '', sort = 'name', promptTab = 0, gallery = false, missingOnly = false;
+  const checked = new Set(), portraits = new Set(api.portraitNames || []);
+  let visibleEntries = [];
   const portraitVersions = new Map();
   function portraitPrompts(name, faction) {
     const frame='三国策略游戏武将头像，竖幅 3:4，输出 600 × 800 像素，缩小到 240 × 320 像素时五官仍清晰。头部和上胸的近景。头部连同帽子或头盔占画面高度约一半，帽顶接近上边缘，不露腰、手和手臂。只有一个人，无文字、边框和水印。';
@@ -62,7 +64,7 @@ window.renderOfficers = function(root, api) {
     .oe .oe-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:8px;text-align:left;width:100%;padding:7px 9px}
     .oe .oe-row span,.oe .oe-row small{overflow-wrap:anywhere}
     .oe .oe-row[aria-pressed=true]{background:#3a4938;border-color:#e3bd79}
-    .oe .oe-detail{min-width:0}
+    .oe .oe-detail{min-width:0;display:grid;grid-template-columns:minmax(240px,1fr) minmax(260px,1fr);gap:16px}.oe-main,.oe-portrait{min-width:0}.oe-list-item{display:flex;align-items:center}.oe-list-item .oe-row{flex:1}.oe-gallery .oe-row img{width:42px;height:56px;object-fit:cover}.oe-tabs,.oe-bulk{display:flex;gap:6px;flex-wrap:wrap}.oe-bulk{display:block;padding:10px 0}.oe-bulk summary{cursor:pointer;color:#ebca8a}.oe-bulk-fields{display:grid;gap:7px;margin-top:8px}.oe-bulk-fields label{display:grid;gap:4px}.oe .oe-gallery{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}.oe-gallery .oe-list-item{align-items:start}.oe-gallery .oe-row{display:flex;flex-direction:column;align-items:stretch}.oe-gallery .oe-row img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}.oe-mini-stats{display:grid;gap:2px;font-size:11px}.oe-mini-stats span{display:flex;align-items:center;gap:3px}.oe-mini-stats meter{width:100%;min-width:20px}.oe-tabs button[aria-pressed=true]{border-color:#e3bd79}
     .oe small{color:#b6c4b8}.oe h2,.oe h3{color:#ebca8a;margin:0 0 8px}
     .oe .oe-head{display:flex;gap:12px;align-items:flex-start}.oe .oe-head img{width:100px;aspect-ratio:3/4;object-fit:cover;background:#354238}
     .oe .oe-stat{display:grid;grid-template-columns:44px minmax(45px,1fr) 62px;gap:8px;align-items:center;margin:8px 0}
@@ -70,15 +72,15 @@ window.renderOfficers = function(root, api) {
     .oe .oe-block{border-top:1px solid #53645a;margin-top:14px;padding-top:12px}
     .oe .oe-skill{display:grid;grid-template-columns:1fr 80px;gap:8px;margin:5px 0}
     .oe a{color:#edc987}.oe .oe-note{font-size:13px;color:#c3cfbd}
-    .oe .oe-crop{display:grid;gap:8px}.oe .oe-crop canvas{width:180px;max-width:100%;aspect-ratio:3/4;touch-action:none;cursor:move;border:1px solid #a88c59}
+    .oe .oe-crop{display:grid;gap:8px}.oe .oe-compare{display:flex;gap:12px;align-items:start}.oe .oe-compare figure{margin:0;min-width:0}.oe .oe-current{width:120px;max-width:100%;aspect-ratio:3/4;object-fit:cover;background:#354238}.oe .oe-crop canvas{width:180px;max-width:100%;aspect-ratio:3/4;touch-action:none;cursor:move;border:1px solid #a88c59}
     .oe .oe-prompts{display:grid;gap:8px}.oe .oe-prompts textarea{width:100%;min-height:110px;resize:vertical;font:inherit;color:inherit;background:#20352e;border:1px solid #64746a;border-radius:5px;padding:8px}
-    @media(max-width:700px){.oe .oe-layout{grid-template-columns:1fr}.oe .oe-list{max-height:32vh}}
+    @media(max-width:1000px){.oe .oe-detail{grid-template-columns:1fr}}@media(max-width:700px){.oe .oe-layout{grid-template-columns:1fr}.oe .oe-list{max-height:32vh}}
   </style><section class="oe"><div class="oe-tools">
     <input type="search" class="oe-search" placeholder="搜索姓名、势力或特技" aria-label="搜索武将">
     <select class="oe-faction" aria-label="势力筛选"></select>
     <select class="oe-sort" aria-label="排序"><option value="name">姓名排序</option>${fields.map(([k,n])=>'<option value="'+k+'">'+n+'降序</option>').join('')}</select>
-    <button class="oe-new" type="button">新建武将</button><small class="oe-count"></small>
-  </div><div class="oe-layout"><div class="oe-list"></div><div class="oe-detail"></div></div></section>`;
+    <button class="oe-new" type="button">新建武将</button><button type="button" class="oe-view">画廊</button><label><input type="checkbox" class="oe-missing">缺失头像</label><small class="oe-count"></small>
+  </div><div class="oe-layout"><div><details class="oe-bulk"><summary>批量修改（已选 <span class="oe-selected-count"></span>）</summary><div class="oe-bulk-fields"><button type="button" class="oe-select-visible">全选结果</button><button type="button" class="oe-clear">清空</button><input class="oe-bulk-faction" placeholder="势力（留空不修改）"><select class="oe-bulk-stat"><option value="">不修改属性</option>${fields.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')}</select><input class="oe-bulk-value" type="number" min="0" max="100" placeholder="属性值"><select class="oe-bulk-skill"><option value="">不修改特技</option><option value="domestic_skill">内政特技</option><option value="military_skill">军事特技</option></select><label>特技内容 <select class="oe-bulk-skill-value"><option value="">清空该类特技</option></select></label><label>特技等级 <select class="oe-bulk-level"><option>1</option><option>2</option><option>3</option></select></label><button type="button" class="oe-apply">应用到已选武将</button></div></details><div class="oe-list"></div></div><div class="oe-detail"></div></div></section>`;
   const q = s => root.querySelector(s);
   function image(name) {
     return 'assets/portraits/' + encodeURIComponent(name) + '.jpg' + (portraitVersions.has(name)?'?v='+portraitVersions.get(name):'');
@@ -87,19 +89,46 @@ window.renderOfficers = function(root, api) {
   function factions() {
     const vals = [...new Set(Object.values(data).map(o=>o.faction).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
     q('.oe-faction').innerHTML = '<option value="">全部势力</option>' + vals.map(f=>'<option value="'+esc(f)+'">'+esc(f)+'</option>').join('');
+    if(!vals.includes(faction))faction='';
     q('.oe-faction').value = faction;
   }
   function list() {
     const term = query.trim().toLowerCase();
-    const entries = Object.entries(data).filter(([name,o])=>(!faction || o.faction===faction) &&
+    const entries = Object.entries(data).filter(([name,o])=>(!faction || o.faction===faction) && (!missingOnly || !portraits.has(name)) &&
       (!term || [name,o.faction,o.domestic_skill?.skill_id,o.military_skill?.skill_id].some(v=>String(v||'').toLowerCase().includes(term))));
     entries.sort(([a,x],[b,y])=> (sort==='name'?0:(y[sort]||0)-(x[sort]||0)) || nameOrder.compare(a,b));
+    visibleEntries = entries;
     q('.oe-count').textContent = entries.length+' / '+Object.keys(data).length+' 人';
-    q('.oe-list').innerHTML = '<div class="oe-list-title"><span>姓名</span><span>势力</span></div>' + (entries.length ? entries.map(([name,o],i)=>'<button type="button" class="oe-row" data-index="'+i+'" aria-pressed="'+(selected===name)+'"><span>'+esc(name)+'</span><small>'+esc(o.faction)+'</small></button>').join('') : '<small>没有符合条件的武将。</small>');
-    q('.oe-list').querySelectorAll('button').forEach((b,i)=>{
-      const name=entries[i][0];
-      b.onclick=()=>{selected=name;list();detail();q('.oe-row[aria-pressed="true"]')?.focus({preventScroll:true});};
+    const container=q('.oe-list'); container.classList.toggle('oe-gallery',gallery);
+    container.innerHTML=entries.length?entries.map(([name,o],i)=>{
+      const picture=portraits.has(name)?'<img loading="lazy" alt="" src="'+image(name)+'">':'<span class="oe-empty">暂无头像</span>';
+      const stats=gallery&&fields.map(([key,label])=>'<span>'+label[0]+'<meter min="0" max="100" value="'+o[key]+'"></meter>'+o[key]+'</span>').join('');
+      return '<div class="oe-list-item"><input type="checkbox" data-check="'+i+'" aria-label="选择 '+esc(name)+'" '+(checked.has(name)?'checked':'')+'>'+
+        '<button type="button" class="oe-row" data-index="'+i+'" aria-pressed="'+(selected===name)+'">'+
+        (gallery?picture:'')+'<span>'+esc(name)+'</span><small>'+esc(o.faction)+'</small>'+
+        (gallery?'<span class="oe-mini-stats">'+stats+'</span>':'')+'</button></div>';
+    }).join(''):'<small>没有符合条件的武将。</small>';
+    container.querySelectorAll('.oe-row').forEach(b=>{
+      b.onclick=()=>{
+        selected=entries[Number(b.dataset.index)][0];
+        container.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+        b.setAttribute('aria-pressed','true');detail();
+      };
+      b.onkeydown=e=>{
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSelection(e.key==='ArrowDown'?1:-1,true)}
+      };
     });
+    container.querySelectorAll('[data-check]').forEach(b=>b.onchange=()=>{const name=entries[Number(b.dataset.check)][0];b.checked?checked.add(name):checked.delete(name);q('.oe-selected-count').textContent=checked.size+' 人';});
+    container.querySelectorAll('img').forEach(img=>img.onerror=()=>{img.style.visibility='hidden';});
+    q('.oe-selected-count').textContent=checked.size+' 人';q('.oe-select-visible').onclick=()=>{entries.forEach(([name])=>checked.add(name));list();};
+  }
+  function moveSelection(delta, focus=false) {
+    if(!visibleEntries.length)return;
+    const index=visibleEntries.findIndex(([name])=>name===selected);
+    const next=index<0?(delta>0?0:visibleEntries.length-1):Math.max(0,Math.min(visibleEntries.length-1,index+delta));
+    selected=visibleEntries[next][0];list();detail();
+    const row=q('.oe-row[aria-pressed="true"]');
+    if(row){row.scrollIntoView({block:'nearest'});if(focus)row.focus({preventScroll:true});}
   }
   function skillControl(o,key,category,label) {
     const current=o[key], choices=skills.filter(s=>s.category===category);
@@ -127,10 +156,23 @@ window.renderOfficers = function(root, api) {
       const r=rect();
       target.getContext('2d').drawImage(picture,...r,0,0,target.width,target.height);
     }
-    file.onchange=()=>{
-      const f=file.files[0], id=++loadId;
+    const drop=box.querySelector('.oe-drop');
+    drop.onclick=()=>file.click();
+    drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+    drop.ondragleave=()=>drop.classList.remove('over');
+    drop.ondrop=e=>{
+      e.preventDefault();drop.classList.remove('over');
+      loadImage(e.dataTransfer.files[0]);
+    };
+    box.onpaste=e=>{
+      const f=Array.from(e.clipboardData.files).find(item=>item.type.startsWith('image/'));
+      if(f){e.preventDefault();loadImage(f)}
+    };
+    file.onchange=()=>loadImage(file.files[0]);
+    function loadImage(f){
+      if(!f||upload.disabled)return;
+      const id=++loadId;
       picture=null; controls.hidden=true; status.textContent='';
-      if(!f)return;
       const url=URL.createObjectURL(f), img=new Image();
       img.onload=()=>{
         URL.revokeObjectURL(url);
@@ -164,9 +206,9 @@ window.renderOfficers = function(root, api) {
           body:JSON.stringify({name,small:canvas.toDataURL('image/jpeg',.92),full:full.toDataURL('image/jpeg',.94)})});
         const result=await response.json();
         if(!response.ok||!result.ok)throw new Error(result.error||'上传失败');
-        portraitVersions.set(name,Date.now());
-        const head=box.querySelector('.oe-head img');
-        if(head){head.style.visibility='';head.src=image(name);}
+        portraitVersions.set(name,Date.now()); portraits.add(name);
+        if(Array.isArray(api.portraitNames) && !api.portraitNames.includes(name)) api.portraitNames.push(name);
+        if(selected===name)box.querySelectorAll('.oe-head img,.oe-current').forEach(img=>{img.style.visibility='';img.src=image(name)});
         list(); status.textContent='头像已保存。'; controls.hidden=true; file.value=''; picture=null;
       } catch(e){status.textContent='上传失败：'+e.message;}
       finally{upload.disabled=false;}
@@ -176,26 +218,35 @@ window.renderOfficers = function(root, api) {
     const box=q('.oe-detail'), o=data[selected];
     if(!o){box.textContent='请选择武将。';return;}
     const related=scenariosByName(selected);
-    box.innerHTML = `<div class="oe-head"><img alt="武将头像"><div><h2>${esc(selected)}</h2>
+    box.innerHTML = `<div class="oe-main"><div class="oe-head"><img alt="武将头像"><div><h2>${esc(selected)}</h2>
       <label>势力 <input class="oe-edit-faction" value="${esc(o.faction)}" maxlength="30"></label>
       </div></div>
-      <div class="oe-block oe-prompts"><h3>头像提示词</h3>
-      <p class="oe-note">游戏头像为 240 × 320 像素，高清头像为 600 × 800 像素，均为 3:4。生成后可在下方裁切导入。</p>
-      <small>一段版随原图发送一次。两段版先随原图发送第 1 段，再对生成图发送第 2 段。</small>
-      ${portraitPrompts(selected,o.faction).map(([label,value],i)=>`<label>${label}</label><textarea readonly data-prompt="${i}" aria-label="${label}提示词">${esc(value)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制${label.split(' · ').pop()}</button>`).join('')}
-      <small class="oe-prompt-status" role="status"></small></div>
-      <div class="oe-block oe-crop"><h3>本地头像</h3>
-      <input type="file" accept="image/*" class="oe-file" aria-label="选择头像图片">
-      <div class="oe-crop-controls" hidden><canvas width="240" height="320" class="oe-canvas" aria-label="头像裁切预览"></canvas>
-      <p class="oe-note">拖动预览调整位置，滑动缩放裁切区域。</p>
-      <label>缩放 <input class="oe-zoom" type="range" min="1" max="4" step=".01" value="1"></label>
-      <button type="button" class="oe-upload">确认裁切并上传</button></div><small class="oe-upload-status" role="status"></small></div>
       <div class="oe-block"><h3>四维属性</h3>${fields.map(([k,n])=>`<label class="oe-stat"><span>${n}</span><input type="range" min="0" max="100" data-range="${k}" value="${o[k]}"><input type="number" min="0" max="100" data-num="${k}" value="${o[k]}"></label>`).join('')}</div>
       <div class="oe-block"><h3>特技</h3>${skillControl(o,'domestic_skill','domestic','内政特技')}${skillControl(o,'military_skill','military','军事特技')}</div>
       <div class="oe-block"><h3>剧本关联</h3><p class="oe-note">${related.length?related.map(([,s])=>esc(s.title)).join('、'):'暂无开局名单关联'}</p></div>
-      <div class="oe-block oe-actions"><button type="button" class="oe-copy">复制武将</button><button type="button" class="oe-restore" ${original[selected]?'':'disabled'}>恢复原值</button></div>`;
+      <div class="oe-block oe-actions"><button type="button" class="oe-copy">复制武将</button><button type="button" class="oe-restore" ${original[selected]?'':'disabled'}>恢复原值</button><button type="button" class="oe-prev">上一位</button><button type="button" class="oe-next">下一位</button></div></div><div class="oe-portrait">      <div class="oe-block oe-prompts"><h3>头像提示词</h3>
+      <p class="oe-note">游戏头像为 240 × 320 像素，高清头像为 600 × 800 像素，均为 3:4。生成后可在下方裁切导入。</p>
+      <small>一段版随原图发送一次。两段版先随原图发送第 1 段，再对生成图发送第 2 段。</small>
+      <div class="oe-tabs">${["一段版","两段版","无参考图"].map((label,i)=>`<button type="button" data-tab="${i}" aria-pressed="${promptTab===i}">${label}</button>`).join("")}</div>${portraitPrompts(selected,o.faction).map(([label,value],i)=>`<div data-prompt-panel="${i}" ${((promptTab===0&&i===0)||(promptTab===1&&(i===1||i===2))||(promptTab===2&&i===3))?"":"hidden"}><label>${label}</label><textarea readonly data-prompt="${i}" aria-label="${label}提示词">${esc(value)}</textarea><button type="button" class="oe-prompt-copy" data-index="${i}">复制${label.split(' · ').pop()}</button></div>`).join('')}
+      <small class="oe-prompt-status" role="status"></small></div>
+      <div class="oe-block oe-crop"><h3>本地头像</h3>
+      <button type="button" class="oe-drop">选择图片或拖到这里<small>也可在武将详情中粘贴图片</small></button>
+      <input hidden type="file" accept="image/*" class="oe-file" aria-label="选择头像图片">
+      <div class="oe-crop-controls" hidden><div class="oe-compare"><figure><img class="oe-current" alt="当前头像"><figcaption>当前头像</figcaption></figure><figure><canvas width="240" height="320" class="oe-canvas" aria-label="头像裁切预览"></canvas><figcaption>新头像预览</figcaption></figure></div>
+      <p class="oe-note">拖动预览调整位置，滑动缩放裁切区域。</p>
+      <label>缩放 <input class="oe-zoom" type="range" min="1" max="4" step=".01" value="1"></label>
+      <button type="button" class="oe-upload">确认裁切并上传</button></div><small class="oe-upload-status" role="status"></small></div>
+</div>`;
     const img=box.querySelector('img'); img.src=image(selected); img.onerror=()=>{img.onerror=null;img.style.visibility='hidden';};
     bindPrompts(box);
+    box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+      promptTab=Number(b.dataset.tab);
+      box.querySelector('.oe-prompt-status').textContent='';
+      box.querySelectorAll('[data-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(Number(tab.dataset.tab)===promptTab)));
+      box.querySelectorAll('[data-prompt-panel]').forEach(panel=>{const i=Number(panel.dataset.promptPanel);panel.hidden=!((promptTab===0&&i===0)||(promptTab===1&&(i===1||i===2))||(promptTab===2&&i===3));});
+    });
+    box.querySelector('.oe-prev').onclick=()=>moveSelection(-1);box.querySelector('.oe-next').onclick=()=>moveSelection(1);
+    const current=box.querySelector('.oe-current');current.src=image(selected);current.onerror=()=>{current.style.visibility='hidden';};
     bindCrop(box, selected);
     box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const prompts=portraitPrompts(selected,o.faction).map(([,value])=>value);box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
     for(const [k] of fields) {
@@ -215,11 +266,44 @@ window.renderOfficers = function(root, api) {
     if(Object.hasOwn(data,name)){alert('该姓名已存在');return;}
     if(['__proto__','constructor','prototype'].includes(name)){alert('请使用其他姓名');return;}
     data[name]=source?JSON.parse(JSON.stringify(source)):{faction:'中立',command:50,strength:50,intelligence:50,politics:50,domestic_skill:null,military_skill:null};
-    selected=name;query='';faction='';q('.oe-search').value='';changed();factions();list();detail();
+    selected=name;query='';faction='';missingOnly=false;q('.oe-missing').checked=false;q('.oe-search').value='';changed();factions();list();detail();
   }
   q('.oe-search').oninput=e=>{query=e.target.value;list();};
   q('.oe-faction').onchange=e=>{faction=e.target.value;list();};
   q('.oe-sort').onchange=e=>{sort=e.target.value;list();};
   q('.oe-new').onclick=()=>add(null);
+  q('.oe-view').onclick=e=>{
+    gallery=!gallery;e.target.textContent=gallery?'名单':'画廊';list();alignSelection();
+  };q('.oe-missing').onchange=e=>{missingOnly=e.target.checked;list();};q('.oe-clear').onclick=()=>{checked.clear();list();};
+  const bulkSkill=q('.oe-bulk-skill'),bulkChoice=q('.oe-bulk-skill-value'),bulkLevel=q('.oe-bulk-level');
+  bulkChoice.onchange=()=>{bulkLevel.disabled=!bulkChoice.value||bulkChoice.value==='-'};
+  bulkSkill.onchange=()=>{
+    const category=bulkSkill.value==='domestic_skill'?'domestic':'military';
+    bulkChoice.disabled=!bulkSkill.value;
+    bulkChoice.innerHTML='<option value="" disabled selected>请选择特技</option><option value="-">清空该类特技</option>'+
+      skills.filter(s=>s.category===category).map(s=>'<option value="'+esc(s.name)+'">'+esc(s.name)+'</option>').join('');
+    bulkLevel.disabled=true;
+  };
+  bulkSkill.onchange();
+  q('.oe-apply').onclick=()=>{
+    if(!checked.size){alert('请先勾选武将');return}
+    const f=q('.oe-bulk-faction').value.trim(),k=q('.oe-bulk-stat').value,v=q('.oe-bulk-value');
+    const sk=bulkSkill.value,sv=bulkChoice.value,level=Number(bulkLevel.value);
+    if(!f&&!k&&!sk){alert('请选择要修改的内容');return}
+    if(k&&(!v.value||!v.reportValidity())){v.focus();return}
+    if(sk&&!sv){bulkChoice.focus();return}
+    checked.forEach(name=>{
+      const o=data[name];if(!o)return;
+      if(f)o.faction=f;
+      if(k)o[k]=v.valueAsNumber;
+      if(sk)o[sk]=sv==='-'?null:{skill_id:sv,level};
+    });
+    changed();factions();list();detail();
+  };
   factions();list();detail();
+  function alignSelection(){
+    const active=q('.oe-row[aria-pressed=true]'),container=q('.oe-list');
+    if(active)container.scrollTop+=active.getBoundingClientRect().top-container.getBoundingClientRect().top-6;
+  }
+  alignSelection();
 };
