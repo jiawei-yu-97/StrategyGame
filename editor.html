@@ -37,7 +37,7 @@ aside{width:340px;scrollbar-gutter:stable}
 </style></head>
 <body>
 <header><b>游戏编辑器</b><small id="mapSub">地图编辑器 · 0.7</small>
-<div id="gameTabs" role="tablist" aria-label="编辑器页签"><button type="button" role="tab" data-game-tab="map">地图</button><button type="button" role="tab" data-game-tab="colors">势力颜色</button><button type="button" id="portraitTab" onclick="location.href='portrait-editor.html'">武将头像</button><a id="studioLink" hidden href="studio.html?tab=map">编辑工作台</a></div>
+<div id="gameTabs" role="tablist" aria-label="编辑器页签"><button type="button" role="tab" data-game-tab="map">地图</button><button type="button" role="tab" data-game-tab="colors">势力颜色</button><a href="asia.html">东亚主地图</a><button type="button" id="portraitTab" onclick="location.href='portrait-editor.html'">武将头像</button><a id="studioLink" hidden href="studio.html?tab=map">编辑工作台</a></div>
 <script>
 if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
  fetch('/api/state').then(r=>{if(!r.ok)throw Error();return r.json()}).then(s=>{

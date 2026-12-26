@@ -29,6 +29,18 @@ AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾
 
 工作台由 tools/dashboard_template.html 和 tools/build_design.py 生成。汉中参数与名册读取 battle.js，地图系统读取 battle.html 指定的战役地图，V3 人物与候选特技读取 officers.js，增补名册读取 docs/03-characters.md。调整规则时同步检查模板中的示意与函数。docs 内的 UTF-8 Markdown 保留首行标题、状态、关联编号、摘要和末尾待决问题。项目根目录运行 Python 3.9+ 命令 `python tools/build_design.py`，再刷新页面。
 
+### 东亚主地图与战役裁切
+
+从 [地图编辑器](editor.html) 打开「东亚主地图」，或直接打开 [东亚主地图](asia.html)。主图采用约 10 公里格网，覆盖东经 60–145°、北纬 10–57°。投影矩形为 1105 × 581 格，地理范围内有 462,813 个格心。投影与邻接由 `asia-grid.js` 统一提供，地形与高程读取 `asia-terrain.js`。
+
+打开时可载入秦川迁移数据。使用图层查看待检查格，逐格核对合并、断流、道路连接、城关占地和地形差异，核对后可移除标记。保存与打开使用下载的 `.asia` 文件。拖框裁切战役范围后可导出 battleMap JS，包含地形、通行、水域、城关、地名、朝代配置及主图与局部格号映射。奇数列起始的裁切会向左补一列以保持错列邻接。导出提供地图数据，接入游戏仍需配置剧本开局和胜负条件。
+
+修改 `qinchuan-10km-v2.map` 后，在项目根目录运行 `node tools/migrate_asia.cjs` 重建迁移结果，再运行 `node tools/test_asia_migration.cjs` 核对。主图迁移后的自动定位需要人工检查。
+
+地形由 [Mapzen Terrain Tiles / AWS Open Data](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium z5 瓦片生成。源数据和署名信息见该目录。每格取中心与周围六点，按高程和局部高差估计地貌。海域依据与瓦片边界连通的负高程识别，林地和沙漠尚未分类。低缩放级别的采样可能遗漏细小地形。
+
+重建需要 Python 3、numpy、scipy、Pillow 和 Node.js。将 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/21/9.png)下载至 `dist/geo/asia/5/{x}/{y}.png`，其中 x 为 21–28，y 为 9–15。运行 `python tools/build_asia.py` 生成 `asia-terrain.js`，再运行迁移命令。缓存仅用于本地重建。运行 `node tools/test_asia_grid.cjs` 检查投影、边界和邻接。
+
 ### 汉中之战换图
 
 两个版本共用 battle.html 中的 `<script id="scenario-map" src="maps/qinchuan-10km-v2.js"></script>`。离线保留 maps 内对应的 JS 与 WebP。换已编译地图只改这一行的 src。新存档先用安装了 Playwright 的 Python 和本机 Chrome 运行 `python tools/build_battle_map.py 新地图.map`。使用 64 × 66 格，保留同名城关和连通的行军路线。地图提供逐格通行，格边难度尚未参与战斗。运行 `python tools/build_design.py` 同步离线工作台的开局示例。

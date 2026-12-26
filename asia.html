@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>东亚主地图 · 山河志</title><link rel="stylesheet" href="asia.css"></head>
+<body>
+<header><strong>东亚主地图</strong><a href="editor.html">旧地图编辑器</a><a href="#credits">数据来源</a><span class="spacer"></span>
+<button id="save">保存主图</button><button id="open">打开主图</button><input id="file" type="file" accept=".json,.asia" hidden></header>
+<main><div id="viewport"><canvas id="map" aria-label="东亚地图"></canvas>
+<div class="tools"><button id="fit">全图</button><button id="qin">秦川</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<output id="position">拖动平移 · 滚轮缩放</output></div>
+<aside>
+<section><h2>操作</h2><div class="row" id="modes">
+<button data-mode="pan" class="active">浏览</button><button data-mode="edit">编辑格</button><button data-mode="crop">裁切</button></div>
+<label>显示图层<select id="layer"><option value="terrain">地形</option><option value="height">海拔</option><option value="access">通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
+<label><input type="checkbox" id="showSites" checked> 城关和地名</label>
+<label><input type="checkbox" id="showReview"> 标记待检查</label>
+<p id="legend"></p><div class="row"><button id="previousReview">上一项</button><button id="nextReview">下一项</button></div><p id="reviewInfo"></p></section>
+<section><h2>格子属性</h2><p id="cell">点击地图查看格子。</p>
+<label>地形<select id="terrain"><option value="">保持原值</option></select></label>
+<label>海拔（米）<input id="height" type="number" min="-500" max="9000" placeholder="保持原值"></label>
+<label>通行<select id="access"><option value="">保持原值</option><option value="auto">自动</option><option value="1">可通行</option><option value="0">不可通行</option></select></label>
+<label>水域<select id="water"><option value="">保持原值</option><option value="remove">移除</option><option value="set">设置</option></select></label>
+<label>水域名称<input id="waterName" placeholder="河流或水域名称"></label>
+<div class="row"><button id="apply">应用格子</button><button id="undo">撤销</button></div>
+<label>检查说明<input id="reason" placeholder="待检查原因"></label><div class="row"><button id="mark">标记检查</button><button id="unmark">移除标记</button></div></section>
+<section><h2>城关</h2><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
+<label>名称<input id="siteName" maxlength="30"></label><label>类型<select id="siteType"><option value="city">城市</option><option value="pass">关隘</option><option value="fort">城寨</option></select></label>
+<div class="row"><button id="siteSave">保存到选格</button><button id="siteDelete">删除</button></div></section>
+<section><h2>朝代配置</h2><label>配置<select id="profile"></select></label>
+<label>名称<input id="profileName" maxlength="40"></label><label>配置内容（JSON）<textarea id="profileData" rows="5"></textarea></label>
+<label>城关<select id="renameSite"></select></label><label>此朝代名称<input id="dynastyName" maxlength="30" placeholder="留空使用原名"></label>
+<div class="row"><button id="profileSave">保存配置</button><button id="profileCopy">复制配置</button></div></section>
+<section><h2>战役裁切</h2><p id="bounds">选择裁切后，在地图拖出范围。</p>
+<label>战役名称<input id="cropName" value="新战役"></label><label>朝代配置<select id="cropProfile"></select></label>
+<div class="row"><button id="export">导出战役</button><button id="clearCrop">清除范围</button></div>
+<small>为保持错列格邻接，奇数起始列会向左补一列。边缘不完整的城墙不会导出。</small></section>
+<section><h2>数据来源</h2><p id="credits"></p></section>
+</aside></main>
+<footer id="status" role="status">正在加载主图…</footer>
+<script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-editor.js"></script>
+</body></html>
