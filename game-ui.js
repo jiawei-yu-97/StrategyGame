@@ -35,9 +35,11 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
   const row=document.createElement('div');row.className='gui-stats gui-aptitudes';
   for(const type of aptitudeTypes.filter(Boolean)){
    const cell=document.createElement('div'),grade=o.aptitude[type];
-   cell.textContent=type+' '+grade;
+   const seal=document.createElement('span');
+   seal.textContent=type[0];
+   seal.setAttribute('aria-label',type);
+   cell.append(seal,grade);
    cell.title=type==='水军'?'水军适性预留':'攻防 ×'+rules.aptitude[grade];
-   if(unit&&type===aptitudeTypes[unit.k])cell.className='gui-aura-bonus';
    row.append(cell)
   }
   text.append(row)
