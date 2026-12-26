@@ -5,12 +5,12 @@
 <header><strong>东亚主地图</strong><a href="editor.html">旧地图编辑器</a><a href="#credits">数据来源</a><span class="spacer"></span>
 <button id="save">保存主图</button><button id="open">打开主图</button><input id="file" type="file" accept=".json,.asia" hidden></header>
 <main><div id="viewport"><canvas id="map" aria-label="东亚地图"></canvas>
-<div class="tools"><button id="fit">全图</button><button id="qin">秦川</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<div class="tools"><button id="fit">全图</button><button id="qin">秦川</button><button id="central">中原</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
 <output id="position">拖动平移 · 滚轮缩放</output></div>
 <aside>
 <section><h2>操作</h2><div class="row" id="modes">
 <button data-mode="pan" class="active">浏览</button><button data-mode="edit">编辑格</button><button data-mode="crop">裁切</button></div>
-<label>显示图层<select id="layer"><option value="terrain">地形</option><option value="height">海拔</option><option value="access">通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
+<label>显示图层<select id="layer"><option value="terrain">地形</option><option value="height">海拔</option><option value="cover">地表覆盖</option><option value="access">通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
 <label><input type="checkbox" id="showSites" checked> 城关和地名</label>
 <label><input type="checkbox" id="showReview"> 标记待检查</label>
 <p id="legend"></p><div class="row"><button id="previousReview">上一项</button><button id="nextReview">下一项</button></div><p id="reviewInfo"></p></section>
@@ -33,8 +33,24 @@
 <label>战役名称<input id="cropName" value="新战役"></label><label>朝代配置<select id="cropProfile"></select></label>
 <div class="row"><button id="export">导出战役</button><button id="clearCrop">清除范围</button></div>
 <small>为保持错列格邻接，奇数起始列会向左补一列。边缘不完整的城墙不会导出。</small></section>
+<section><h2>历史地理参考</h2>
+<label>年份<input id="historyYear" type="number" min="-500" max="1000" value="220"></label>
+<label><input type="checkbox" id="showHistory">城关参考点</label>
+<label><input type="checkbox" id="showRoads">示意道路</label>
+<label><input type="checkbox" id="showRivers">现代河流参考</label>
+<label>参考城关<select id="historySite"></select></label>
+<div class="row"><button id="historyLocate">定位</button><button id="historyAdd">加入主图</button></div>
+<div class="row"><button id="historyBase0">设为第一方基地</button><button id="historyBase1">设为第二方基地</button></div>
+<p id="historyNote"></p><small>道路为示意，现代河流仅供核对。设为基地会加入主图并调整裁切范围。</small></section>
+<section><h2>直接试玩</h2><p>先裁切包含两座城市的范围，再配置双方。试玩使用现有战斗规则。</p>
+<div id="trialSides"></div>
+<label>胜负条件<select id="trialMode"><option value="capture">互夺基地或全歼</option><option value="elimination">全歼敌军</option></select></label>
+<label>期限（轮）<input id="trialLimit" type="number" min="1" max="200" value="40"></label>
+<small>到期仍未分胜负时第二方获胜。试玩暂不支持战局存档。</small>
+<div class="row"><button id="trialLaunch" class="active">打开试玩</button></div></section>
 <section><h2>数据来源</h2><p id="credits"></p></section>
 </aside></main>
 <footer id="status" role="status">正在加载主图…</footer>
-<script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-editor.js"></script>
+<script src="officers.js"></script><script src="asia-trial.js"></script>
+<script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js"></script>
 </body></html>

@@ -1,5 +1,11 @@
 'use strict';
 (()=>{
+ if(globalThis.AsiaTrial){
+  $('saveGame').hidden=true;$('resumeGame').hidden=true;
+  BattleLog.configure(()=>({scenarioId,campaign,player,round,side,held,secured,continuous,
+   towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}));
+  return
+ }
  const key=(new URLSearchParams(location.search).has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){

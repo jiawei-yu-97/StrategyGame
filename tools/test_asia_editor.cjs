@@ -124,6 +124,39 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    assert.ok((await page.locator('#bounds').textContent()).includes('列'));
    const download=page.waitForEvent('download');await page.locator('#export').click();
    assert.match((await download).suggestedFilename(),/\.js$/);
+   if(!mock){
+    await page.locator('#central').click();
+    await page.locator('#historyBase0').click();
+    await page.locator('#historySite').selectOption({label:'许'});
+    await page.locator('#historyBase1').click();
+    assert.match(await page.locator('#status').textContent(),/已设置第二方基地/);
+    const popup=page.waitForEvent('popup',{timeout:5000}).catch(()=>null);
+    await page.locator('#trialLaunch').click();
+    const battle=await popup;
+    assert.ok(battle,'试玩未打开 · '+await page.locator('#status').textContent());
+    const battleErrors=[];battle.on('pageerror',e=>battleErrors.push(e.message));
+    await battle.waitForSelector('#setup[open]',{timeout:30000});
+    await battle.locator('#launch').click();
+    await battle.waitForFunction(()=>document.querySelector('#setup')&&!document.querySelector('#setup').open);
+    assert.equal(await battle.evaluate(()=>!!globalThis.AsiaTrial),true);
+    assert.equal(await battle.evaluate(()=>activeMap.sites.some(s=>s.name==='洛阳')&&activeMap.sites.some(s=>s.name==='许')),true);
+    if(await battle.locator('#enemyPlan[open]').count())await battle.locator('#enemyPlan button').click();
+    await battle.locator('#queue button').first().click();
+    assert.equal(await battle.evaluate(()=>!!selected),true);
+    const move=await battle.evaluate(()=>options(selected).find(a=>a.path&&a.enter==null&&!cityCells.has(a.to)&&a.to!==selected.p)?.to);
+    assert.equal(Number.isInteger(move),true);
+    await battle.evaluate(i=>tap(i),move);
+    await battle.evaluate(i=>tap(i),move);
+    await battle.waitForFunction(()=>!busy);
+    assert.equal(await battle.evaluate(()=>army[0].p),move);
+    const winners=await battle.evaluate(()=>{
+     const a=towns.get(sources[0]),b=towns.get(sources[1]),oldA=a.s,oldB=b.s;
+     b.s=0;const first=result()?.[0];b.s=oldB;a.s=1;const second=result()?.[0];a.s=oldA;
+     return [first,second];
+    });
+    assert.deepEqual(winners,[0,1]);
+    assert.deepEqual(battleErrors,[]);await battle.close();
+   }
    assert.deepEqual(errors,[]);await page.close();
   }
   console.log('桌面与手机浏览器测试通过');

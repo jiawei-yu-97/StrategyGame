@@ -24,6 +24,16 @@
 
 迁移保留通行、水域、格子修改、格边和地名。合并冲突、河道断裂、城关占地变化及地形差异进入待检查列表。原格到主图格的映射供编辑器定位。主图与旧档的分辨率和格心可能不同，自动映射结果仍需核验。
 
+主图还提供 `AsiaTerrain.cover`，与 `height`、`terrain` 共用格索引。0 表示其他或未知，4 表示林地，6 表示裸地。来源为 [ESA CCI / Copernicus 2020 土地覆盖](https://cds.climate.copernicus.eu/datasets/satellite-land-cover)，采用 300 米分类栅格。林地取树木覆盖类别 50–90、160、170，裸地取 200、202。类别 201 的固结裸地与 220 的永久冰雪不归入裸地。裸地类别不能用于判断沙漠，现代土地覆盖也不能还原三国时期植被。
+
+构建器将分类栅格最近邻重采样到 0.01°，按每格中心和两圈共 19 个点取过半类别。海域不使用覆盖类别。平坦且林地占优的格子使用林地地形，其余格子的地形依高程起伏判定，覆盖类别仍可单独读取。采样会遗漏小片林地，格内并非精细边界。
+
+离线重建运行 `python tools/build_asia.py`，需要 numpy、Pillow、rasterio 和 Node.js。缓存位于 `dist/geo/asia/5/` 和 `dist/geo/asia/landcover.tif`。高程瓦片来自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)，土地覆盖栅格由 [Stanford 数据平台](https://data.naturalcapitalalliance.stanford.edu/dataset/sts-1fbca90a60162980aa8b3c4fb9881f47b5281f40ddf1277cc2293ae1e64d9068) 托管。运行 `python tools/test_asia_cover.py` 检查类别、过半规则和内陆低地的海域判定。
+
+### 自定义战役试玩
+
+主图编辑器将裁切地图与双方配置通过新窗口交给 `asia-trial.js` 校验。战斗版复用原有规则和 AI，按基地周围的可通行格部署。历史地点经手动确认加入，现代河流与示意道路只作参考。试玩限定四万格，两座基地必须连通。试玩暂不保存战局，旧战役存档保持原有位置。
+
 YAML 表达嵌套规则，CSV 维护人物和城市等批量属性，构建时校验引用并导出 JSON。存档包含格式版本、内容包版本、回合、当前阵营和随机种子。未知版本保留原档并说明原因。
 
 ## 验证

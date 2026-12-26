@@ -33,13 +33,17 @@ AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾
 
 从 [地图编辑器](editor.html) 打开「东亚主地图」，或直接打开 [东亚主地图](asia.html)。主图采用约 10 公里格网，覆盖东经 60–145°、北纬 10–57°。投影矩形为 1105 × 581 格，地理范围内有 462,813 个格心。投影与邻接由 `asia-grid.js` 统一提供，地形与高程读取 `asia-terrain.js`。
 
-打开时可载入秦川迁移数据。使用图层查看待检查格，逐格核对合并、断流、道路连接、城关占地和地形差异，核对后可移除标记。保存与打开使用下载的 `.asia` 文件。拖框裁切战役范围后可导出 battleMap JS，包含地形、通行、水域、城关、地名、朝代配置及主图与局部格号映射。奇数列起始的裁切会向左补一列以保持错列邻接。导出提供地图数据，接入游戏仍需配置剧本开局和胜负条件。
+打开时载入秦川迁移数据。使用图层查看待检查格，逐格核对合并、断流、道路连接、城关占地和地形差异，核对后可移除标记。保存与打开使用下载的 `.asia` 文件。拖框裁切战役范围后可导出 battleMap JS，包含地形、通行、水域、城关、地名、朝代配置及主图与局部格号映射。奇数列起始的裁切会向左补一列以保持错列邻接。
+
+点击「中原」定位并裁切参考范围，在「历史地理参考」选择洛阳、许等城市，分别点「设为第一方基地」「设为第二方基地」。编辑双方势力、武将、兵种和兵力，选择互夺基地或全歼条件并设置期限，点击「打开试玩」进入现有战斗版。期限届满由第二方获胜。两座基地需连通，试玩范围最多四万格。自定义试玩不保存战局，也不覆盖旧战役存档。历史道路和现代河流仅供参考，城关需手动加入。
+
+运行 `node tools/test_asia_editor.cjs --browser` 检查桌面、手机、保存重开与试玩，运行 `node tools/test_asia_trial.cjs` 检查试玩配置。
 
 修改 `qinchuan-10km-v2.map` 后，在项目根目录运行 `node tools/migrate_asia.cjs` 重建迁移结果，再运行 `node tools/test_asia_migration.cjs` 核对。主图迁移后的自动定位需要人工检查。
 
-地形由 [Mapzen Terrain Tiles / AWS Open Data](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium z5 瓦片生成。源数据和署名信息见该目录。每格取中心与周围六点，按高程和局部高差估计地貌。海域依据与瓦片边界连通的负高程识别，林地和沙漠尚未分类。低缩放级别的采样可能遗漏细小地形。
+地形由 [Mapzen Terrain Tiles / AWS Open Data](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium z5 瓦片生成。源数据和署名信息见该目录。每格取中心与周围六点，按高程和局部高差估计地貌。海域依据与瓦片边界连通的负高程识别。地表覆盖另用 [ESA CCI / Copernicus 2020 分类](https://cds.climate.copernicus.eu/datasets/satellite-land-cover)，林地占优的平原映射为林地，一般裸地单独显示，不能据此判为沙漠。现代覆盖仅供参考，低分辨率采样可能遗漏细小地形。
 
-重建需要 Python 3、numpy、scipy、Pillow 和 Node.js。将 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/21/9.png)下载至 `dist/geo/asia/5/{x}/{y}.png`，其中 x 为 21–28，y 为 9–15。运行 `python tools/build_asia.py` 生成 `asia-terrain.js`，再运行迁移命令。缓存仅用于本地重建。运行 `node tools/test_asia_grid.cjs` 检查投影、边界和邻接。
+重建需要 Python 3、numpy、Pillow、rasterio 和 Node.js。将 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/21/9.png)下载至 `dist/geo/asia/5/{x}/{y}.png`，其中 x 为 21–28，y 为 9–15。将 [ESA CCI 土地覆盖栅格](https://data.naturalcapitalalliance.stanford.edu/dataset/sts-1fbca90a60162980aa8b3c4fb9881f47b5281f40ddf1277cc2293ae1e64d9068)保存为 `dist/geo/asia/landcover.tif`。运行 `python tools/build_asia.py` 生成 `asia-terrain.js`，再运行迁移命令。缓存仅用于本地重建。运行 `node tools/test_asia_grid.cjs` 检查投影、边界和邻接。
 
 ### 汉中之战换图
 

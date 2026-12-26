@@ -47,6 +47,18 @@ function paintedLandscape(x,y){
    if(['关隘','城寨','营垒','渡口'].includes(land[i]))forts+='<g data-fort="'+i+'" transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
    if(pass(i))grid+=tileOutline(left,top);
   }
+  if(globalThis.AsiaTrial){
+   const fills={平原:'#c1b27b',林地:'#829267',丘陵:'#b29c68',山地:'#92836a',险峰:'#68736a',水域:'#65969a'};
+   const paths={};
+   for(const i of cells){
+    const t=land[i],left=x(i)-31,top=y(i)-27;
+    (paths[t]??=[]).push('M'+left+' '+top+'h62v54h-62Z');
+    if(['山地','林地','丘陵','险峰'].includes(t)&&i%4===0)
+     forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(t,i)+'</g>';
+   }
+   const ground=Object.entries(paths).map(([t,p])=>'<path fill="'+(fills[t]||fills.平原)+'" d="'+p.join('')+'"/>').join('');
+   return fieldDefs+ground+forts+'<path d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".35" stroke-width="1.5"/>';
+  }
   return fieldDefs+`<image href="${battleMap.background}?v=r3" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
  }
 function terrainTile(t,i,v){

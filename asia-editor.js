@@ -30,7 +30,7 @@ globalThis.AsiaEditor = (() => {
   const e=s.edits[k]||{},terrain=e.terrain??t.terrain[k],height=e.height??t.height[k];
   const water=s.waters[k]??(terrain===5?'水域':null);
   const access=s.access[k]??(water||terrain===3?0:1);
-  return {terrain,height,water,access};
+  return {terrain,height,water,access,cover:t.cover?.[k]??0};
  }
  function footprint(site,g){
   if(site.type!=='city')return [site.k];
@@ -52,18 +52,19 @@ globalThis.AsiaEditor = (() => {
  function crop(s,t,g,box,name,profileIndex=0){
   const {left,top,right,bottom}=box;
   if(![left,top,right,bottom].every(Number.isInteger)||left<0||top<0||right>=g.n||bottom>=g.m||right<left||bottom<top||(left&1))throw Error('裁切范围无效');
-  const n=right-left+1,m=bottom-top+1,localLookup=[],globalLookup={},land=[],access={},waters={},height=[];
+  const n=right-left+1,m=bottom-top+1,localLookup=[],globalLookup={},land=[],access={},waters={},height=[],cover=[];
   for(let r=top;r<=bottom;r++)for(let c=left;c<=right;c++){
    const k=r*g.n+c,i=localLookup.length,v=cell(s,t,k);
    localLookup.push(k);globalLookup[k]=i;
    // The battle engine recognizes five traversable terrain types. Sand is
    // represented as plains, matching the old compiler's open-ground rule.
    const battleTerrain=v.terrain===3?'山地':v.terrain===6?'平原':landNames[v.terrain]||'平原';
-   land.push(!g.inside(k)?'险峰':v.water?'水域':!v.access?'险峰':battleTerrain);height.push(v.height);
+   land.push(!g.inside(k)?'险峰':v.water?'水域':!v.access?'险峰':battleTerrain);height.push(v.height);cover.push(v.cover);
    if(s.access[k]!==undefined)access[i]=s.access[k];
    if(v.water)waters[i]=v.water;
   }
   const sites=[],omitted=[];
+  const usedNames=new Set();
   for(const site of s.sites){
    if(globalLookup[site.k]===undefined)continue;
    const parts=footprint(site,g);
@@ -72,6 +73,8 @@ globalThis.AsiaEditor = (() => {
    const {k,...rest}=site,profile=s.profiles[profileIndex]||s.profiles[0];
    const renamed=profile.data?.siteNames?.[site.name];
    const name=typeof renamed==='string'&&renamed.trim()?renamed.trim():site.name;
+   if(usedNames.has(name))throw Error('裁切城关名称重复 · '+name);
+   usedNames.add(name);
    sites.push({...rest,name,displayName:name!==site.name?name:(site.displayName||site.name),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])});
   }
   const labels=[];
@@ -84,15 +87,28 @@ globalThis.AsiaEditor = (() => {
    const [a,b]=key.split('-').map(Number),x=globalLookup[a],y=globalLookup[b];
    if(x!==undefined&&y!==undefined)edges[Math.min(x,y)+'-'+Math.max(x,y)]=v;
   }
-  return {n,m,sites,labels,land,credits:s.credits||'东亚主地图裁切',height,access,waters,edges,
+  return {n,m,sites,labels,land,credits:s.credits||'东亚主地图裁切',height,cover,access,waters,edges,
    localLookup,globalLookup,profile:clone(s.profiles[profileIndex]||s.profiles[0]),title:name,omitted};
  }
  function validateSave(s,g){
+  const dict=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
   if(!s||s.version!==1||s.n!==g.n||s.m!==g.m||!s.edits||!s.access||!s.waters||
    !Array.isArray(s.sites)||!Array.isArray(s.mapNames)||!Array.isArray(s.review)||!Array.isArray(s.profiles)||!s.profiles.length)throw Error('主图文件格式或尺寸不匹配');
-  for(const key of ['edits','access','waters'])for(const k of Object.keys(s[key]))if(String(+k)!==k||!valid(+k,g))throw Error('格子编号无效');
-  for(const [k,e] of Object.entries(s.edits))if(!e||e.terrain!==undefined&&(!Number.isInteger(e.terrain)||e.terrain<0||e.terrain>6)||e.height!==undefined&&(!Number.isInteger(e.height)||e.height< -500||e.height>9000))throw Error('格子属性无效');
+  for(const key of ['edits','access','waters','coveredWaters'])if(s[key]!==undefined){
+   if(!dict(s[key]))throw Error('格子记录格式无效');
+   for(const k of Object.keys(s[key]))if(String(+k)!==k||!valid(+k,g))throw Error('格子编号无效');
+  }
+  for(const [k,e] of Object.entries(s.edits))if(!dict(e)||e.terrain!==undefined&&(!Number.isInteger(e.terrain)||e.terrain<0||e.terrain>6)||e.height!==undefined&&(!Number.isInteger(e.height)||e.height< -500||e.height>9000))throw Error('格子属性无效');
   for(const v of Object.values(s.access))if(v!==0&&v!==1)throw Error('通行属性无效');
+  for(const v of [...Object.values(s.waters),...Object.values(s.coveredWaters||{})])if(typeof v!=='string'||!v.length||v.length>100)throw Error('水域记录无效');
+  for(const p of s.profiles){
+   if(!dict(p)||typeof p.name!=='string'||!p.name.trim()||p.name.length>40||!dict(p.data)||
+    p.data.siteNames!==undefined&&(!dict(p.data.siteNames)||Object.values(p.data.siteNames).some(v=>typeof v!=='string'||!v.trim()||v.length>30)))
+    throw Error('朝代配置无效');
+  }
+  for(const p of s.mapNames)if(!dict(p)||typeof (p.text||p.name)!=='string'||
+   !(valid(p.k,g)||Number.isFinite(p.lon)&&Number.isFinite(p.lat)))throw Error('地名记录无效');
+  for(const r of s.review)if(!dict(r)||(!valid(r.k,g)&&r.k!==-1)||typeof r.reason!=='string')throw Error('检查记录无效');
   // Migration can contain overlapping or unmapped sites. Keep them available
   // for repair in the editor when reopening a saved map.
   for(const site of s.sites)if(!site||(!valid(site.k,g)&&site.k!==-1)||!['city','pass','fort'].includes(site.type)||typeof site.name!=='string'||!site.name.trim())throw Error('城关数据无效');
@@ -118,6 +134,7 @@ if(typeof document!=='undefined') (() => {
  const tones=colors.map(c=>Array.from({length:9},(_,i)=>ink(c,1+(i-4)*.045)));
  const dark=ink('#263c36'),open=ink('#789f73'),closed=ink('#a65e51'),wet=ink('#4b9cb4'),
   dry=ink('#899578'),marked=ink('#f8bb55'),unmarked=ink('#62766a');
+ const coverColors={0:dry,4:ink('#638561'),6:ink('#d4b57b')};
  const elevation=Array.from({length:65},(_,i)=>{
   const t=i/64,h=110-100*t,l=(58+20*t)/100,sat=.32;
   const a=sat*Math.min(l,1-l);
@@ -162,6 +179,7 @@ if(typeof document!=='undefined') (() => {
    return elevation[Math.round(z*64)];
   }
   if(layer==='access')return v.access?open:closed;
+  if(layer==='cover')return coverColors[v.cover]||dry;
   if(layer==='water')return v.water?wet:dry;
   if(layer==='review')return reviewSet.has(k)?marked:unmarked;
   return tones[v.water?5:v.terrain] [shade[k]]||tones[0][4];
@@ -214,6 +232,28 @@ if(typeof document!=='undefined') (() => {
    polygon(x,y);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2/scale;ctx.stroke();ctx.restore();
   }
   if($('showReview').checked)for(const r of s.review)mark(r.k,'#ffb94588','#ffcf72');
+  const history=globalThis.AsiaHistory;
+  if(history){
+   const year=+$('historyYear').value,dated=v=>(v.from==null||year>=v.from)&&(v.to==null||year<=v.to);
+   function lines(items,color,dash){
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash(dash);
+    for(const item of items)if(dated(item)){
+     ctx.beginPath();let active=false;
+     for(const k of historyPath(item)){
+      if(k<0){active=false;continue}
+      const [x,y]=screen(...center(k));
+      if(active)ctx.lineTo(x,y);else ctx.moveTo(x,y);active=true;
+     }
+     ctx.stroke();
+    }
+    ctx.setLineDash([]);
+   }
+   if($('showRivers').checked)lines(history.rivers,'#62d8edaa',[]);
+   if($('showRoads').checked)lines(history.roads,'#ffe09c', [5,4]);
+   if($('showHistory').checked)for(const site of history.sites)if(dated(site)&&site.k>=0){
+    const [x,y]=screen(...center(site.k));ctx.strokeStyle='#ffe099';ctx.lineWidth=2;ctx.strokeRect(x-4,y-4,8,8);
+   }
+  }
   if($('showSites').checked){
    ctx.font='bold 12px system-ui';ctx.textBaseline='middle';
    const labels=[];
@@ -280,6 +320,7 @@ if(typeof document!=='undefined') (() => {
    if(+old<s.profiles.length)$(id).value=old||'0';
   }
   profile=+$('profile').value;showProfile();showCell();
+  updateTrialSites();
   $('undo').disabled=!past.length;
  }
  function showCell(){
@@ -297,6 +338,26 @@ if(typeof document!=='undefined') (() => {
  function setBox(a,b){
   box=E.bounds(a,b,g);
   $('bounds').textContent='列 '+(box.left+1)+'–'+(box.right+1)+' · 行 '+(box.top+1)+'–'+(box.bottom+1)+' · '+(box.right-box.left+1)+' × '+(box.bottom-box.top+1);
+  updateTrialSites();
+ }
+ const historyPaths=new WeakMap();
+ function historyPath(item){
+  if(!historyPaths.has(item))historyPaths.set(item,(item.points||[]).map(([lon,lat])=>g.at(lon,lat)));
+  return historyPaths.get(item);
+ }
+ function fitBox(){
+  if(!box)return;
+  const left=box.left*dx-rx,right=box.right*dx+rx,top=box.top-.5,bottom=box.bottom+1;
+  scale=limit(Math.min((w-24)/(right-left),(h-24)/(bottom-top)),.02,100);
+  ox=w/2-(left+right)/2*scale;oy=h/2-(top+bottom)/2*scale;request();
+ }
+ function boxForSites(sites){
+  const keys=sites.flatMap(site=>E.footprint(site,g));
+  let left=g.n-1,right=0,top=g.m-1,bottom=0;
+  for(const k of keys){const c=k%g.n,r=Math.floor(k/g.n);left=Math.min(left,c);right=Math.max(right,c);top=Math.min(top,r);bottom=Math.max(bottom,r)}
+  const a=Math.max(0,top-5)*g.n+Math.max(0,left-5);
+  const b=Math.min(g.m-1,bottom+5)*g.n+Math.min(g.n-1,right+5);
+  setBox(a,b);fitBox();
  }
  function locate(k){
   select(k);scale=Math.max(scale,14);const [x,y]=center(k);
@@ -344,6 +405,15 @@ if(typeof document!=='undefined') (() => {
   scale=Math.min((w-30)/Math.max(1,r-l+2),(h-30)/Math.max(1,bot-top+2));
   ox=w/2-(l+r)/2*scale;oy=h/2-(top+bot)/2*scale;request();status('已定位秦川。');
  };
+ $('central').onclick=()=>{
+  const k=g.at(112.65,34.73);if(k<0)return status('中原不在底图内。');
+  const a=g.at(108.89,36),b=g.at(115,32);
+  if(a<0||b<0)return status('无法定位中原。');
+  setBox(a,b);fitBox();$('showHistory').checked=true;
+  const luoyang=globalThis.AsiaHistory?.sites.findIndex(s=>s.name==='洛阳');
+  if(luoyang>=0){$('historyYear').value='220';historySelect();$('historySite').value=String(luoyang);historyNote()}
+  request();status('已定位中原，可在历史地理参考中设置双方基地。');
+ };
  $('modes').onclick=e=>{
   const b=e.target.closest('[data-mode]');if(!b)return;
   mode=b.dataset.mode;for(const el of $('modes').children)el.classList.toggle('active',el===b);
@@ -379,7 +449,7 @@ if(typeof document!=='undefined') (() => {
  $('nextReview').onclick=()=>reviewStep(1);
  $('previousReview').onclick=()=>{if(reviewIndex<0)reviewIndex=0;reviewStep(-1)};
  $('undo').onclick=()=>{if(!past.length)return;s=JSON.parse(past.pop());changed('已撤销。')};
- const legend={terrain:'平原 · 丘陵 · 山地 · 险峰 · 林地 · 水域 · 沙漠',height:'由绿到褐表示海拔升高',access:'绿色可通行，红色不可通行',water:'蓝色表示水域',review:'黄色表示待检查'};
+ const legend={terrain:'平原 · 丘陵 · 山地 · 险峰 · 林地 · 水域 · 沙漠',height:'由绿到褐表示海拔升高',cover:'绿色为林地覆盖，浅褐为裸地，灰绿为其他或未知',access:'绿色可通行，红色不可通行',water:'蓝色表示水域',review:'黄色表示待检查'};
  function layer(){
   cache=null;reviewSet=new Set(s.review.map(r=>r.k));
   const value=$('layer').value,el=$('legend');el.replaceChildren();
@@ -442,13 +512,117 @@ if(typeof document!=='undefined') (() => {
   s.profiles.push({name,data:JSON.parse(JSON.stringify(p.data))});changed('已复制配置。');
   $('profile').value=String(s.profiles.length-1);profile=+$('profile').value;showProfile();
  };
- $('clearCrop').onclick=()=>{box=null;$('bounds').textContent='选择裁切后，在地图拖出范围。';request()};
+ $('clearCrop').onclick=()=>{box=null;$('bounds').textContent='选择裁切后，在地图拖出范围。';updateTrialSites();request()};
+ const trialBases=[],trialUnits=[];
+ function updateTrialSites(){
+  if(!trialBases.length)return;
+  const p=s.profiles[+$('cropProfile').value]||s.profiles[0];
+  const cities=box?s.sites.filter(site=>site.type==='city'&&site.k>=0&&E.footprint(site,g).every(k=>{
+   const c=k%g.n,r=Math.floor(k/g.n);return c>=box.left&&c<=box.right&&r>=box.top&&r<=box.bottom&&g.inside(k);
+  })).map(site=>p.data?.siteNames?.[site.name]?.trim()||site.name):[];
+  const assigned=new Set();
+  trialBases.forEach((el,i)=>{
+   const old=el.value;el.replaceChildren(new Option('选择基地',''));
+   cities.forEach(name=>el.add(new Option(name,name)));
+   const selected=cities.includes(old)&&!assigned.has(old)?old:cities.find(name=>!assigned.has(name))||'';
+   el.value=selected;if(selected)assigned.add(selected);
+  });
+ }
+ function createTrialControls(){
+  if(typeof officers==='undefined'||!globalThis.AsiaTrialTools)return;
+  for(let side=0;side<2;side++){
+   const group=document.createElement('div');group.className='trialSide';
+   const title=document.createElement('h3');title.textContent=side?'第二方':'第一方';group.append(title);
+   const label=(text,element)=>{const el=document.createElement('label');el.append(text,element);group.append(el)};
+   const name=document.createElement('input');name.id='trialName'+side;name.value=side?'守备军':'进攻军';name.maxLength=30;label('势力',name);
+   const base=document.createElement('select');trialBases.push(base);label('基地',base);
+   const units=[];
+   for(let j=0;j<2;j++){
+    const row=document.createElement('div');row.className='row trialUnit';group.append(row);
+    const officer=document.createElement('select');officer.add(new Option(j?'不设置第二队':'选择武将',''));
+    Object.keys(officers).sort((a,b)=>a.localeCompare(b,'zh-CN')).forEach(n=>officer.add(new Option(n,n)));
+    const defaults=[['刘备','魏延'],['曹操','张郃']];officer.value=defaults[side][j];
+    const kind=document.createElement('select');['步兵','骑兵','弓兵','运输'].forEach((n,k)=>kind.add(new Option(n,k)));
+    kind.value=String(j);const hp=document.createElement('input');hp.type='number';hp.min=100;hp.max=20000;hp.step=100;hp.value=String(j?4500:6000);
+    officer.setAttribute('aria-label','武将');kind.setAttribute('aria-label','兵种');hp.setAttribute('aria-label','兵力');
+    row.append(officer,kind,hp);units.push({officer,kind,hp});
+   }
+   trialUnits.push(units);$('trialSides').append(group);
+  }
+ }
+ createTrialControls();
+ $('cropProfile').onchange=updateTrialSites;
+ $('trialLaunch').onclick=()=>{
+  if(!box)return status('请先裁切包含两座城市的范围。');
+  try{
+   if((box.right-box.left+1)*(box.bottom-box.top+1)>40000)throw Error('试玩范围请缩小到四万格以内');
+   const title=$('cropName').value.trim()||'新战役',map=E.crop(s,t,g,box,title,+$('cropProfile').value);
+   const config={title,names:[0,1].map(i=>$('trialName'+i).value.trim()),bases:trialBases.map(el=>el.value),
+    mode:$('trialMode').value,limit:+$('trialLimit').value,
+    rosters:trialUnits.map(units=>units.filter(u=>u.officer.value).map(u=>({name:u.officer.value,kind:+u.kind.value,hp:+u.hp.value})))};
+   AsiaTrialTools.build(map,config,officers);
+   const win=window.open('about:blank','_blank');if(!win)throw Error('浏览器阻止了新窗口');
+   win.name='asia-trial:'+JSON.stringify({map,config});
+   win.location.href=new URL('battle.html?asiaTrial=1',location.href).href;
+   status('已打开战斗试玩。');
+  }catch(e){status('无法开始试玩 · '+e.message)}
+ };
+ const history=globalThis.AsiaHistory,historyChosen=[null,null];
+ function historySelect(){
+  const el=$('historySite'),old=el.value,year=+$('historyYear').value;
+  el.replaceChildren(new Option('选择参考城关',''));
+  if(history)history.sites.forEach((site,i)=>{
+   if((site.from==null||year>=site.from)&&(site.to==null||year<=site.to))el.add(new Option(site.name,i));
+  });
+  if([...el.options].some(o=>o.value===old))el.value=old;
+  historyNote();
+ }
+ function historyNote(){
+  const i=$('historySite').value,site=i!==''?history?.sites[+i]:null;
+  $('historyNote').textContent=site?site.name+' · '+site.note+' · '+site.source:'请选择参考城关。';
+ }
+ function historySite(){
+  const i=$('historySite').value,site=i!==''?history?.sites[+i]:null;
+  if(!site||!Number.isInteger(site.k)||!g.inside(site.k))throw Error('请选择地图内的参考城关');
+  return site;
+ }
+ function useHistory(site){
+  const existing=s.sites.find(x=>x.name===site.name);
+  if(existing)return existing;
+  const next={...site};E.validateSite(next,s,g);
+  snapshot();s.sites.push(next);E.reconcileWater(s,g);changed('已加入参考城关 · '+site.name);
+  return next;
+ }
+ $('historyYear').onchange=()=>{historySelect();request()};
+ $('historySite').onchange=historyNote;
+ for(const id of ['showHistory','showRoads','showRivers'])$(id).onchange=request;
+ $('historyLocate').onclick=()=>{
+  try{const site=historySite();$('showHistory').checked=true;locate(site.k);status('已定位参考城关 · '+site.name)}
+  catch(e){status(e.message)}
+ };
+ $('historyAdd').onclick=()=>{
+  try{const site=useHistory(historySite());locate(site.k);status('城关可用于裁切 · '+site.name)}
+  catch(e){status('无法加入 · '+e.message)}
+ };
+ for(const side of [0,1])$('historyBase'+side).onclick=()=>{
+  try{
+   const source=historySite();if(source.type!=='city')throw Error('基地需要选择城市');
+   const site=useHistory(source),p=s.profiles[+$('cropProfile').value]||s.profiles[0];
+   const display=p.data?.siteNames?.[site.name]?.trim()||site.name;
+   historyChosen[side]=site;
+   const other=historyChosen[1-side]?.k!==site.k?historyChosen[1-side]:null;
+   boxForSites(other?[site,other]:[site]);trialBases[side].value=display;
+   if(other)trialBases[1-side].value=p.data?.siteNames?.[other.name]?.trim()||other.name;
+   status('已设置'+(side?'第二方':'第一方')+'基地 · '+site.name);
+  }catch(e){status('无法设置基地 · '+e.message)}
+ };
+ historySelect();
  function download(name,body,type){
   const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
  $('save').onclick=()=>{
-  const file={...s,base:{height:Array.from(t.height),terrain:Array.from(t.terrain)}};
+  const file={...s,base:{height:Array.from(t.height),terrain:Array.from(t.terrain),cover:t.cover?Array.from(t.cover):undefined}};
   download('东亚主地图.asia',JSON.stringify(file),'application/json');status('已下载主图和配置。');
  };
  $('open').onclick=()=>$('file').click();
@@ -459,7 +633,8 @@ if(typeof document!=='undefined') (() => {
    if(!base||!Array.isArray(base.height)||!Array.isArray(base.terrain)||base.height.length!==g.n*g.m||base.terrain.length!==g.n*g.m||
     base.height.some(v=>!Number.isInteger(v)||v< -500||v>9000)||base.terrain.some(v=>!Number.isInteger(v)||v<0||v>6))throw Error('底图数据无效');
    E.validateSave(raw,g);
-   delete raw.base;t={height:Int16Array.from(base.height),terrain:Uint8Array.from(base.terrain),credits:raw.credits};s=raw;computeShade();
+   if(base.cover&&(!Array.isArray(base.cover)||base.cover.length!==g.n*g.m||base.cover.some(v=>![0,4,6].includes(v))))throw Error('地表覆盖数据无效');
+   delete raw.base;t={height:Int16Array.from(base.height),terrain:Uint8Array.from(base.terrain),cover:base.cover?Uint8Array.from(base.cover):undefined,credits:raw.credits};s=raw;computeShade();
    past.length=0;selected=-1;box=null;changed('已打开 '+file.name);fit();
   }catch(e){status('打开失败 · '+e.message)}
  };

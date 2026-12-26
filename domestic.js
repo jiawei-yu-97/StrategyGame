@@ -60,7 +60,7 @@ function startRealm(player=0,difficulty=1){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
  }
- const guards=gateGuards[scenario?scenarioId:'hanzhong'];
+ const guards=gateGuards[scenario?scenarioId:'hanzhong']||{};
  for(const c of towns.values())if(isGate(c.p)){
   const base=guards[siteAt.get(c.p).name];
   if(!base||c.s<0)continue;

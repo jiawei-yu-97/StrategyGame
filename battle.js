@@ -1,6 +1,7 @@
 'use strict';
 const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
-const W=battleMap.n,H=battleMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
+const activeMap=globalThis.AsiaTrial?.map||battleMap;
+const W=activeMap.n,H=activeMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
  // Odd columns sit half a row lower. Each lateral step covers half a row vertically.
  gridRow=i=>row(i)+(col(i)&1)/2,
@@ -8,7 +9,7 @@ const W=battleMap.n,H=battleMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H}
   const dx=Math.abs(col(i)-col(j));
   return dx+Math.max(0,Math.abs(gridRow(i)-gridRow(j))-dx/2)
  };
-const siteByName=new Map(battleMap.sites.map(s=>[s.name,s]));
+const siteByName=new Map(activeMap.sites.map(s=>[s.name,s]));
 function anchor(name,type){
  const site=siteByName.get(name);
  if(!site||type&&site.type!==type)throw Error('汉中之战缺少'+name);
@@ -16,13 +17,13 @@ function anchor(name,type){
 }
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
 const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
-const studioId=requestedScenarioId||'hanzhong';
+const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId||'hanzhong';
 const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
-const scenarioFamily=studioPatch?.$base||studioId;
+const scenarioFamily=globalThis.AsiaTrial?'asia':studioPatch?.$base||studioId;
 const studioSnapshot=studioPatch&&typeof StudioScenarioRuntime!=='undefined'?StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
 const legacyScenario=StudioScenarioRuntime.base('hanzhong').scenario;
-const scenarioId=studioSnapshot?studioId:requestedScenarioId;
-const scenario=Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null;
+const scenarioId=globalThis.AsiaTrial?studioId:studioSnapshot?studioId:requestedScenarioId;
+const scenario=globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null);
 const northern=scenarioFamily==='qishan';
 const invasion=scenarioFamily==='shu';
 if(invasion){
@@ -66,6 +67,7 @@ function victoryObjectives(){
  return active
 }
 function battleObjectives(){
+ if(globalThis.AsiaTrial&&scenario.objectiveMode==='asiaCapture')return [0,1].map(s=>({side:s,type:'capture',p:sources[1-s]}));
  if(scenario?.objectiveMode==='elimination')return [0,1].flatMap(s=>[...towns.values()].filter(c=>c.s===1-s&&cityStrength(c)).map(c=>({side:s,type:'clear',p:c.p})));
  if(scenario?.objectiveMode)return [{side:0,type:'capture',p:city},{side:1,type:'defend',p:city}];
  const objectives=[{side:1,type:'capture',p:sources[0]}];
@@ -78,6 +80,12 @@ function defeated(s){
  return !army.some(u=>u.hp>0&&u.s===s)&&![...towns.values()].some(c=>c.s===s&&c.res>0)
 }
 function scenarioResult(end){
+ if(globalThis.AsiaTrial){
+  if(scenario.objectiveMode==='asiaCapture')for(const s of [0,1])if(towns.get(sources[1-s]).s===s)return [s,'攻占'+place(sources[1-s])];
+  for(const s of [0,1])if(defeated(1-s))return [s,'全歼'+names[1-s]];
+  if(end&&round>=scenario.limit)return [1,'守至期限'];
+  return
+ }
  if(scenario.objectiveMode){
   if(scenario.objectiveMode!=='elimination'&&cityOwner()===0)return [0,'攻占'+place(city)];
   for(const s of [0,1])if(defeated(1-s))return [s,'全歼'+names[1-s]];
@@ -90,8 +98,8 @@ function scenarioResult(end){
  }
  if(end&&round>=scenario.limit)return [1,'守至期限']
 }
-const locations=Object.fromEntries(battleMap.labels.map(({i,name})=>[i,name]));
-const cities=new Map(),siteAt=new Map(),land=battleMap.land.slice();
+const locations=Object.fromEntries(activeMap.labels.map(({i,name})=>[i,name]));
+const cities=new Map(),siteAt=new Map(),land=activeMap.land.slice();
 for(const site of siteByName.values()){
  const p=site.tiles[0];
  siteAt.set(p,site);locations[p]=site.name;
@@ -209,7 +217,20 @@ function deployColumns(){
   deploymentCells[id]=choices[0];taken.add(choices[0])
  }
 }
-if(scenario&&scenarioFamily!=='hanzhong')deployColumns();else fieldDeployment();
+function deployAsia(){
+ const taken=new Set();
+ for(const s of [0,1]){
+  const distance=distances(exits.get(sources[s])),target=sources[1-s];
+  const choices=cells.filter(i=>pass(i)&&distance[i]!=null)
+   .sort((a,b)=>distance[a]-distance[b]||dist(a,target)-dist(b,target)||a-b);
+  for(const [id] of roster.entries())if(roster[id][1]===s){
+   const p=choices.find(i=>!taken.has(i));
+   if(p==null)throw Error('基地周围无法部署部队');
+   deploymentCells[id]=p;taken.add(p);
+  }
+ }
+}
+if(globalThis.AsiaTrial)deployAsia();else if(scenario&&scenarioFamily!=='hanzhong')deployColumns();else fieldDeployment();
 const generals=roster.map(a=>a[0]),types=['步','骑','弓','运输'];
 // 兵种全称：步、骑、弓加「兵」，运输队为 k=3。
 const kindName=k=>k===3?'运输队':types[k]+'兵';
@@ -241,7 +262,7 @@ function initField(player=0,difficulty=1){
   if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:20,draft:5,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
-  const district=districts[key][name];
+  const district=(globalThis.AsiaTrial?.districts||districts[key]||{})[name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]});
