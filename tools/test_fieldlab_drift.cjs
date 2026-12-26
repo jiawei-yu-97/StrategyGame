@@ -25,7 +25,7 @@ function battleProbe(a,b,kind,alpha,distance,crit){
 const battle=new Function(read('officers.js')+'\n'+require('./battle_source.cjs')()+'\n'+battleProbe.toString()+'\nreturn battleProbe;')();
 
 const tiles=['平原','林地','丘陵','关隘','渡口'];
-const troops=[500,5000,20000],kinds=[2,4,5],alphas=[.75,1],orgs=[0,50,100],distances=[1,2],crits=[1,1.3];
+const troops=[500,5000,20000],kinds=[2,4,5],alphas=[.6,1],orgs=[0,50,100],distances=[1,2],crits=[1,1.3];
 let cases=0;
 for(let ka=0;ka<4;ka++)for(let kd=0;kd<4;kd++)for(const org of orgs)for(const kind of kinds)for(const distance of distances)for(const hp of troops){
  const i=cases++;

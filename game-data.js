@@ -2,7 +2,7 @@
 // 数据与规则的唯一来源（D60）。游戏、设计工作台、测试和工具都读取此文件，不另存副本。
 // 只含常数与数据表，不访问页面或战斗状态。依赖 officers.js，须先加载。
 const rules={
- hold:3,damage:.16, troopReference:5000, troopExponent:.75, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
+ hold:3,damage:.16, troopReference:5000, troopExponent:.6, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  // 运输队（k=3）每人载粮 cargo，兵装每种每人 cargo，载钱不限。
  cargo:100,
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],

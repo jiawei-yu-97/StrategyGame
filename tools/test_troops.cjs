@@ -5,17 +5,17 @@ function test(){
  // 暴击另有测试（test_crit.cjs）；此处校验伤害公式，关闭暴击掷骰。
  rules.crit.base=0;rules.crit.cap=0;
  init();
- assert.equal(rules.troopReference,5000);assert.equal(rules.troopExponent,.75);
- for(const [n,want] of [[500,142],[1000,239],[2000,402],[4000,677],[5000,800],[10000,1345],[15000,1824],[20000,2263]]) assert.equal(Math.round(rules.damage*effectiveTroops(n)),want);
- for(const exponent of [0,.5,.75,1,1.5]){rules.troopExponent=exponent;assert.equal(effectiveTroops(5000),5000)}
+ assert.equal(rules.troopReference,5000);assert.equal(rules.troopExponent,.6);
+ for(const [n,want] of [[500,201],[1000,305],[2000,462],[4000,700],[5000,800],[10000,1213],[15000,1547],[20000,1838]]) assert.equal(Math.round(rules.damage*effectiveTroops(n)),want);
+ for(const exponent of [0,.5,.6,1,1.5]){rules.troopExponent=exponent;assert.equal(effectiveTroops(5000),5000)}
  rules.troopExponent=1;for(const n of [1,500,1000,5000,10000,20000])assert.equal(Math.round(rules.damage*effectiveTroops(n)),Math.round(rules.damage*n));
- rules.troopExponent=.75;let prev=0,increment=Infinity;for(let n=100;n<=20000;n+=100){const value=effectiveTroops(n),delta=value-prev;assert(value>prev);assert(delta<=increment+1e-9);prev=value;increment=delta}
+ rules.troopExponent=.6;let prev=0,increment=Infinity;for(let n=100;n<=20000;n+=100){const value=effectiveTroops(n),delta=value-prev;assert(value>prev);assert(delta<=increment+1e-9);prev=value;increment=delta}
  const u={...army[0],p:pos(15,14),k:0,hp:5000,org:100},v={...u,id:10,s:1,p:pos(16,14),hp:5000};army=[u,v];land[u.p]=land[v.p]='平原';refresh();
  for(const n of [0,1,500,1000,5000,10000,20000])for(const org of [0,50,100])for(const w of [0,100]){Object.assign(u,{hp:n,org,w});v.hp=5000;const [damage,loss]=hit(u,v);assert(Number.isFinite(damage)&&damage>=0&&damage<=v.hp);assert(Number.isFinite(loss));if(!n)assert.equal(damage,0)}
  Object.assign(u,{hp:20000,org:100,w:100});Object.assign(v,{hp:1,org:100,w:100});const snapshot=duel(u,v,2);assert.equal(snapshot.damage,1);assert(snapshot.counter>0);act(u,snapshot);assert.equal(v.hp,0);
  assert.equal(u.hp,20000-snapshot.counter);
  assert.equal(u.org,100-snapshot.self);
- for(const exponent of [.7,.75,.8,.85,1]){
+ for(const exponent of [.6,.7,.8,.85,1]){
   rules.troopExponent=exponent;
   Object.assign(v,{hp:20000,org:100,w:90});
   for(let i=0;i<4;i++){
