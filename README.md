@@ -45,7 +45,9 @@ AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾
 
 地形由 [Mapzen Terrain Tiles / AWS Open Data](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium z5 瓦片生成。源数据和署名信息见该目录。每格取中心与周围六点，按高程和局部高差估计地貌。海域依据与瓦片边界连通的负高程识别。地表覆盖另用 [ESA CCI / Copernicus 2020 分类](https://cds.climate.copernicus.eu/datasets/satellite-land-cover)，林地占优的平原映射为林地，一般裸地单独显示，不能据此判为沙漠。现代覆盖仅供参考，低分辨率采样可能遗漏细小地形。
 
-主图以错列四边形显示，格心与六个邻格相连。坡度按 Mapzen z5 高程梯度估计，平坦占比为采样点中坡度小于 5° 的比例。地表覆盖显示 ESA CCI 占优类别，保留原分类代码。全国坡度数据的空间分辨率约为 2–5 公里，秦川细节使用独立区域底图。分析图层不改变游戏地形。
+主图以错列四边形显示，格心与六个邻格相连。坡度按 Mapzen z5 高程梯度估计，平坦占比为采样点中坡度小于 5° 的比例。地表覆盖显示 ESA CCI 占优类别，保留原分类代码。格网统计保持原样。放大后，原始海拔、地表覆盖和坡度按视野加载每度 360 个采样点的底图。高程来自 Mapzen Terrarium z9，地表覆盖取 ESA CCI 2020 的 300 米分类并归并为大类，坡度按当地纬度换算邻近像素的水平距离。秦川优先使用原有 Copernicus DEM 和 WorldCover 2021，两种来源在边界可能有差异。分析图层不改变游戏地形、格子属性、存档和导出。
+
+重建精细底图时，准备下文的土地覆盖栅格，另安装 requests。运行 `python tools/cache_asia_detail.py` 缓存 z9 高程，再运行 `python tools/build_asia_detail.py` 生成 `maps/asia-tiles/`。每块覆盖 2° × 2°，四边各保留一像素计算坡度。无损 WebP 包装为脚本，支持直接打开本地 HTML。运行 `python tools/test_asia_tiles.py` 检查分块及接缝，运行 `node tools/test_asia_detail.cjs --browser` 检查浏览器显示。
 
 重建需要 Python 3、numpy、Pillow、rasterio 和 Node.js。将 [Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/5/21/9.png)下载至 `dist/geo/asia/5/{x}/{y}.png`，其中 x 为 21–28，y 为 9–15。将 [ESA CCI 土地覆盖栅格](https://data.naturalcapitalalliance.stanford.edu/dataset/sts-1fbca90a60162980aa8b3c4fb9881f47b5281f40ddf1277cc2293ae1e64d9068)保存为 `dist/geo/asia/landcover.tif`。运行 `python tools/build_asia.py` 生成 `asia-terrain.js`，再运行迁移命令。缓存仅用于本地重建。运行 `node tools/test_asia_grid.cjs` 检查投影、边界和邻接。
 

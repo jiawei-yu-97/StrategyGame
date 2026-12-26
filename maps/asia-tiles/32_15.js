@@ -1,0 +1,1 @@
+AsiaDetail.tile(32,15,'UklGRrYAAABXRUJQVlA4TKoAAAAv0UK0ACcwAQrSNmBRdgZq/sOPiACDRpIUHRi4fwVk4EWcf238FdH/CQj8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z/8zdWpnuZ3xP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zvyuWt5l9NbWyq+ZWVp7Uyvif//91xmZ2n83sGdCO2Mx6Ow==');
