@@ -249,6 +249,11 @@ body.immersive header{display:none}
 #detail .dhead b{font:700 15px "Songti SC",STSong,serif}
 #detail .dhead button{min-height:24px;padding:0 7px;font-size:15px;line-height:1;background:#0006;border:1px solid #6b5333;color:#f1e4c6}
 #detail .dbody{display:flex;flex-direction:column;gap:7px;padding:9px 10px 10px}
+#detail .combat-breakdown{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px;font-size:12px}
+#detail .combat-breakdown h3{grid-column:1/-1;margin:0;color:#ffda91;font-size:13px}
+#detail .combat-breakdown span{color:#dfcba7}
+#detail .combat-breakdown b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#detail .combat-breakdown .total{border-top:1px solid #6b533388;padding-top:4px;color:#ffda91}
 #detail #detailStats{display:flex;gap:16px;padding:6px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px}
 #detail .uchip{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #detail .uchip b{font:700 14px "Songti SC",STSong,serif;color:#ffda91}
@@ -348,7 +353,7 @@ body.immersive header{display:none}
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas>
 <div id="unit" hidden><button id="grip" class="ugrip" aria-label="收起或展开部队卡片" aria-expanded="true"></button><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="urank"><span class="lv" id="lv"></span><button id="detailBtn" class="udetail" aria-label="部队详细" aria-haspopup="dialog" aria-expanded="false" title="部队详细">详</button></span><span id="slimHp"></span></div><div id="headStats" class="ustats"></div><button id="slimGo" aria-label="确认行动">确认</button><button aria-label="收起部队卡片" id="fold">×</button></div>
 <div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
-<dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div><p id="cargoRule" class="cargoRule" hidden></p></div></dialog>
+<dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div><div id="combatBreakdown" class="combat-breakdown"></div><p id="cargoRule" class="cargoRule" hidden></p></div></dialog>
 </div>
 <div id="inspect"></div>
 <div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
@@ -364,7 +369,7 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=d69"></script><script src="game-data.js?v=d69"></script>
+<link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=d69"></script><script src="game-data.js?v=d70"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="asia-trial.js?v=d66"></script><script>globalThis.AsiaTrial=AsiaTrialTools.load();</script>
 <script src="factions.js?v=ui9"></script><script src="battle.js?v=d69"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=d66"></script>
@@ -1112,6 +1117,13 @@ function terrainInfo(i,k){
 // 部队卡的横条（兵力、组织度、经验）和朱印数字（攻防力移射控）。
 const uRow=(label,v,max,color)=>`<div class="urow"><small>${label}</small><span class="ubar"><i style="width:${max>0?Math.max(0,Math.min(100,v/max*100)):0}%;background:${color}"></i></span></div>`;
 const uChip=(seal,label,v)=>`<span class="uchip">${chopSeal(seal,label)}<b>${v}</b></span>`;
+function combatBreakdown(u,st){
+ const factor=n=>'×'+n.toFixed(3),row=(label,value,total=false)=>`<span${total?' class="total"':''}>${label}</span><b${total?' class="total"':''}>${value}</b>`;
+ return '<h3>自身攻防计算</h3>'+row('兵种基础攻 / 防',rules.attack[u.k].toFixed(2)+' / '+rules.defense[u.k].toFixed(2))+
+  row('有效统帅 '+st.t,factor(st.commandFactor))+row('经验 Lv.'+st.l,factor(st.experienceFactor))+row('亲兵',factor(st.guardFactor))+row('兵种适性',factor(st.aptitudeFactor))+
+  row('组织度 · 攻',factor(st.orgAttackFactor))+row('组织度 · 防',factor(st.orgDefenseFactor))+
+  row('当前地形 · 防',factor(st.defenseTerrain))+row('当前攻击',st.atk.toFixed(2),true)+row('当前防御',st.def.toFixed(2),true)+'<span style="grid-column:1/-1">攻击时另计目标地形与兵种克制。</span>';
+}
 const cargoChips=u=>[uChip('粮','载粮',Math.round(u.carriedGrain||0)),uChip('钱','载钱',Math.round(u.carriedCash||0)),uChip('甲','步装',Math.round(u.carriedGear?.[0]||0)),uChip('马','战马',Math.round(u.carriedGear?.[1]||0)),uChip('弓','弓装',Math.round(u.carriedGear?.[2]||0))].join('');
 function paint(){
  rationPreview=[Grain.forecast(0),Grain.forecast(1)];
@@ -1172,6 +1184,7 @@ function paint(){
  $('headStats').innerHTML=seals;
  $('cargoRule').hidden=info.k!==3;$('cargoRule').textContent=info.k===3?'车上粮与每种兵装最多每人 '+rules.cargo+'（本队 '+cargoLimit(info)+'），钱不限。粮与兵装只能在城中装卸；补给可给相邻友军，粮不超过其载粮上限。':'';
   $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');
+ $('combatBreakdown').innerHTML=combatBreakdown(info,st);
  card.style.setProperty('--fc',colors[info.s]);
  card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
  $('detail').style.setProperty('--fc',colors[info.s]);

@@ -9,6 +9,16 @@ function test(){
  const name=generals[0],saved=officers[name].aptitude;
  officers[name].aptitude={...saved,'步兵':'S'};
  const sample={...army[0],k:0,hp:5000,org:100};
+ // 独立乘区，包含低统帅、远超训练上限的等级和自定义规则。
+ for(const r of [rules,{...rules,commandRate:.006,experienceRate:.07,guardRate:.3}]){
+  const unit={...sample,w:100,hp:r.guards[0]};
+  const base=CombatFormula.stats(r,{...unit,w:0},50,50,1);
+  for(const t of [0,50,90])for(const l of [1,4,101]){
+   const s=CombatFormula.stats(r,unit,t,50,l,r.aptitude.S);
+   const ratio=(1+(t-50)*r.commandRate)*(1+(l-1)*r.experienceRate)*(1+r.guardRate)*r.aptitude.S;
+   for(const key of ['atk','def'])assert(Math.abs(s[key]/base[key]-ratio)<1e-12);
+  }
+ }
  const high=stats(sample);officers[name].aptitude={...saved,'步兵':'C'};
  const low=stats(sample),factor=rules.aptitude.S/rules.aptitude.C;
  assert(Math.abs(high.atk/low.atk-factor)<1e-12);assert(Math.abs(high.def/low.def-factor)<1e-12);

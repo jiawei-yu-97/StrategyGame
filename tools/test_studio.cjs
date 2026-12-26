@@ -29,6 +29,7 @@ async function main(){
   const get=async p=>(await fetch(base+p)).text();
   const original=await get('/game-data.js');
   const draft=clone(state.data);draft.rules.damage+=.05;draft.grain.production+=.1;
+  draft.rules.commandRate=.012;draft.rules.experienceRate=.045;draft.rules.guardRate=.6;
   draft.rules.terrain.林地[1]+=.1;
   draft.rules.terrain.平原[3]={'0':1.05};
   draft.rules.terrain.草地[1]+=.1;
@@ -58,6 +59,10 @@ async function main(){
   assert.equal((await post('/api/save',{...payload,revision:'stale'})).status,400);
   const invalid=clone(draft);invalid.rules.damage=-1;
   assert.equal((await post('/api/save',{...payload,data:invalid})).status,400);
+  for(const [key,value] of [['commandRate',-1],['commandRate',.02],['experienceRate',-1],['guardRate',1.01]]){
+   const bad=clone(draft);bad.rules[key]=value;
+   assert.equal((await post('/api/save',{...payload,data:bad})).status,400);
+  }
   const invalidOfficer=clone(draft);Object.values(invalidOfficer.officers)[0].command=101;
   assert.equal((await post('/api/save',{...payload,data:invalidOfficer})).status,400);
   const invalidShape=clone(draft);invalidShape.rules.move.pop();
@@ -72,6 +77,7 @@ async function main(){
   const reread=await (await fetch(base+'/api/state')).json();
   assert.equal(reread.revision,saved.body.revision);
   assert.equal(reread.data.rules.damage,draft.rules.damage);
+  for(const key of ['commandRate','experienceRate','guardRate'])assert.equal(reread.data.rules[key],draft.rules[key]);
   assert.deepEqual(reread.data.rules.aptitude,draft.rules.aptitude);
   assert.deepEqual(reread.data.officers[officerName].aptitude,draft.officers[officerName].aptitude);
   assert.equal(reread.data.grain.production,draft.grain.production);

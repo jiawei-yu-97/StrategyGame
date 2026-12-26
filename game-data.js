@@ -9,6 +9,7 @@ function aptitudeMultiplier(name,k,r=rules,people=officers){
 }
 const rules={
  aptitude:{C:1,B:1.1,A:1.2,S:1.3},
+ commandRate:.01, experienceRate:.04, guardRate:.5,
  hold:3,damage:.16, troopReference:5000, troopExponent:.6, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  // 运输队（k=3）每人载粮 cargo，兵装每种每人 cargo，载钱不限。
  cargo:100,
@@ -173,12 +174,18 @@ const CombatFormula={
  stats(r,u,t,p,l,multiplier=1){
   const [g,res,b]=r.guards;
   const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(res,Math.max(0,u.hp-g)));
-  const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
-  return {t,p,l,bonus,atk:r.attack[u.k]*quality*(r.org.attack[0]+r.org.attack[1]*u.org)*multiplier,def:r.defense[u.k]*quality*(r.org.defence[0]+r.org.defence[1]*u.org)*multiplier}
+  const commandFactor=1+(t-50)*r.commandRate,experienceFactor=1+(l-1)*r.experienceRate;
+  const guardFactor=1+bonus*r.guardRate/Math.max(1,u.hp);
+  const orgAttackFactor=r.org.attack[0]+r.org.attack[1]*u.org;
+  const orgDefenseFactor=r.org.defence[0]+r.org.defence[1]*u.org;
+  const quality=commandFactor*experienceFactor*guardFactor*multiplier;
+  return {t,p,l,bonus,commandFactor,experienceFactor,guardFactor,aptitudeFactor:multiplier,
+   orgAttackFactor,orgDefenseFactor,atk:r.attack[u.k]*quality*orgAttackFactor,def:r.defense[u.k]*quality*orgDefenseFactor}
  },
  field(r,st,k,tile,enemyK,enemyTile){
   const match=enemyK!=null?r.match[k][enemyK]:1,attackTerrain=enemyTile?enemyTile[2][k]:1;
-  return {...st,atk:st.atk*attackTerrain*match,def:st.def*(tile[3]?.[k===3?0:k]??tile[1]),match,attackTerrain}
+  const defenseTerrain=tile[3]?.[k===3?0:k]??tile[1];
+  return {...st,atk:st.atk*attackTerrain*match,def:st.def*defenseTerrain,match,attackTerrain,defenseTerrain}
  },
  troops(r,n){return !(n>0)?0:r.troopExponent===1?n:r.troopReference*(n/r.troopReference)**r.troopExponent},
  hit(r,u,v,a,b,kind=2,crit=1){

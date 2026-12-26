@@ -79,6 +79,8 @@ function compile(src,d){
    if(tile[3])ref.terrain[t].push(tile[3])
   }
   numeric(r,ref,'规则');
+  check(r.commandRate<.02,'统帅每点加成须小于 0.02');
+  check(r.guardRate<=1,'亲兵贡献比例须为 0 至 1');
   check(Object.values(r.aptitude).every(x=>x>0),'兵种适性倍率须为正');
   check([r.troopReference,r.unitCap,r.crit.span,...r.defense,...r.move].every(x=>x>0),'兵力基准、上限、暴击跨度、防御和移动力须为正');
   delete old.rules.terrain.城寨;delete old.rules.terrain.戈壁;

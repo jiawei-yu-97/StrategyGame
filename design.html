@@ -118,7 +118,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
  <div class="launch"><a href="index.html" title="选择剧本 / 战役" aria-label="选择剧本 / 战役"><span>选择剧本 / 战役　</span>↗</a></div>
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
-<link rel="stylesheet" href="game-ui.css"><script src="game-ui.js"></script><script src="officers.js"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js"></script><script src="grain.js"></script><script src="ai-tactics.js"></script><script src="ai-plan.js"></script><script src="docs/ai/benchmark-history.js"></script>
+<link rel="stylesheet" href="game-ui.css"><script src="game-ui.js"></script><script src="officers.js"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=d70"></script><script src="grain.js"></script><script src="ai-tactics.js"></script><script src="ai-plan.js"></script><script src="docs/ai/benchmark-history.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵','运输队'];
@@ -418,9 +418,9 @@ const effective=(u,key)=>auraEffect(u,key).value;
 function stats(u){
  const name=Object.hasOwn(u,'name')?u.name:generals[u.id];
  const st=CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(name,u.k,rules));
- const expo=st.l**Math.log10(1.5),quality=(.5+st.t/100+expo)/2+st.bonus/Math.max(1,u.hp);
- const orgA=rules.org.attack[0]+rules.org.attack[1]*u.org,orgD=rules.org.defence[0]+rules.org.defence[1]*u.org;
- return {...st,expo,quality,orgA,orgD}
+ const quality=st.commandFactor*st.experienceFactor*st.guardFactor;
+ const orgA=st.orgAttackFactor,orgD=st.orgDefenseFactor;
+ return {...st,quality,orgA,orgD}
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
@@ -574,8 +574,11 @@ function simRender(){
  html+=table([['项目','攻方','守方'],
   ['统帅（有效）',A.t,D.t],
   ['政治',A.p,D.p],
-  ['等级 L · 经验系数 L<sup>log₁₀(1.5)</sup>',A.l+' · '+f(A.expo),D.l+' · '+f(D.expo)],
-  ['亲卫加成',simFix(A.bonus,1),simFix(D.bonus,1)],
+  ['等级 L',A.l,D.l],
+  ['统帅系数',f(A.commandFactor),f(D.commandFactor)],
+  ['经验系数',f(A.experienceFactor),f(D.experienceFactor)],
+  ['亲卫系数',f(A.guardFactor),f(D.guardFactor)],
+  ['亲卫等效人数（折算前）',simFix(A.bonus,1),simFix(D.bonus,1)],
   ['单兵质量 Q',f(A.quality),f(D.quality)],
   ['兵种适性倍率',aptitudeMultiplier(rawA.name,rawA.k),aptitudeMultiplier(rawD.name,rawD.k)],
   ['兵种基础 攻 / 防',rules.attack[rawA.k]+' / '+rules.defense[rawA.k],rules.attack[rawD.k]+' / '+rules.defense[rawD.k]],
@@ -644,12 +647,12 @@ function combat(){
  table([['兵力','线性','当前','S / N'],...[500,1000,2000,4000,5000,10000,15000,20000].map(n=>[n,hit(n,1),hit(n), (100*power(n)/n).toFixed(1)+'%'])]))+
  '低于参考点时，每人平均输出较高。规模项只参与计算，不增加可消耗人数。'+ref('split','查看分兵与连续反击'));
  add('attributes','主将','主将四维分别影响以下环节。'+table([['属性','野战作用'],['统帅',ref('aura','光环')+'修正后进入质量'],['武力','决定亲卫加成，按全队实际人数分摊'],['政治','有效政治提高恢复、降低受击组织损失'],['智力','汉中野战尚未接入']])+'<a href="#talent/atlas">查阅武将图鉴 →</a>');
- add('quality','单兵质量','质量 Q 同时放大攻击与防御。亲卫按人数分段计算，最后加到两项系数的平均值上。'+eq('亲卫 = 武力 / 100 × [min(N, '+rules.guards[0]+') + '+rules.guards[2]+' × min('+rules.guards[1]+', max(0, N − '+rules.guards[0]+'))]<br>Q = (0.5 + 有效统帅 / 100 + '+ref('experience','等级')+'<sup>log₁₀(1.5)</sup>) / 2 + 亲卫 / max(1, N)')+'武力 90 时，1000、3000、10000 人分别给 Q 增加 '+[1000,3000,10000].map(n=>(.9*(Math.min(n,rules.guards[0])+rules.guards[2]*Math.min(rules.guards[1],Math.max(0,n-rules.guards[0])))/n).toFixed(2)).join('、')+'。');
+ add('quality','单兵质量','质量 Q 同时放大攻击与防御。统帅、经验与亲卫系数独立相乘。亲卫按人数分段计算。'+eq('亲卫 = 武力 / 100 × [min(N, '+rules.guards[0]+') + '+rules.guards[2]+' × min('+rules.guards[1]+', max(0, N − '+rules.guards[0]+'))]<br>统帅系数 = 1 + (有效统帅 − 50) × '+rules.commandRate+'<br>经验系数 = 1 + ('+ref('experience','等级')+' − 1) × '+rules.experienceRate+'<br>亲卫系数 = 1 + 亲卫 / max(1, N) × '+rules.guardRate+'<br>Q = 统帅系数 × 经验系数 × 亲卫系数')+'武力 90 时，1000、3000、10000 人的亲卫系数分别为 '+[1000,3000,10000].map(n=>CombatFormula.stats(rules,{w:90,hp:n,k:0,org:100},50,50,1).guardFactor.toFixed(2)).join('、')+'。');
  add('aura','光环','同方其他在野部队按统帅、政治分别提供增益。每项只取最高正增益，来源可以不同。'+eq('增益 = (来源原值 − 自身原值) × 来源组织度 / 100 ÷ 2<sup>距离</sup>')+
  grid('<svg viewBox="0 0 300 156" role="img" aria-label="光环距离示意">'+[3,2,1].map((d,i)=>'<polygon points="'+Array.from({length:6},(_,j)=>[90+24*d*Math.cos(j*Math.PI/3),78+24*d*Math.sin(j*Math.PI/3)].join(',')).join(' ')+'" fill="'+['#eef1e7','#c2d8c9','#427766'][i]+'"/><text x="175" y="'+(30+i*49)+'">'+d+' 格 · '+['特设','85 起','75 起'][i]+'</text>').join('')+'<circle cx="90" cy="78" r="4" fill="white"/></svg>',
  table([['统帅 85 → 65','相邻','两格'],['来源组织 100','+10','+5'],['来源组织 50','+5','+2.5']]))+'单项低于 75 无常规光环。三格须该属性有特殊配置。六角环仅示意距离。');
- const xp=l=>l**Math.log10(1.5);
- add('experience','部队经验','经验 XP 累计至 L × (L − 1) / 2 时达到 L 级。野战双方各得 1 XP，击破对手改得 2。攻占城市得 2。'+grid(curve('等级与经验系数',10,1.6,[['等级 → 经验系数',l=>xp(Math.max(1,l))]]),table([['等级','累计 XP','质量中的经验系数'],...[1,2,3,4,5,10].map(l=>[l,l*(l-1)/2,xp(l).toFixed(3)])]))+'补给充足且未移动时，野外训练每次 +⅓ XP，上限 '+rules.training+' XP。实战可继续升级。补员和合并按实际人数加权 XP，新兵按 0 计。');
+ const xp=l=>1+(Math.max(1,l)-1)*rules.experienceRate;
+ add('experience','部队经验','经验 XP 累计至 L × (L − 1) / 2 时达到 L 级。野战双方各得 1 XP，击破对手改得 2。攻占城市得 2。'+grid(curve('等级与经验系数',10,Math.max(1.01,xp(10)),[['等级 → 经验系数',l=>xp(Math.max(1,l))]]),table([['等级','累计 XP','质量中的经验系数'],...[1,2,3,4,5,10].map(l=>[l,l*(l-1)/2,xp(l).toFixed(3)])]))+'补给充足且未移动时，野外训练每次 +⅓ XP，上限 '+rules.training+' XP。实战可继续升级，等级无上限。补员和合并按实际人数加权 XP，新兵按 0 计。');
  add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。运输队（k=3）攻防为步兵一半，移动与地形同步兵，无克制、无战法，可普攻、补给、行军、休整和收兵；每人可载粮 '+rules.cargo+'、每种兵装 '+rules.cargo+'，载钱不限，在城中一次确认各项装卸，入己方城市自动卸货，仓满时余粮留车。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
  const atk=o=>rules.org.attack[0]+rules.org.attack[1]*o,def=o=>rules.org.defence[0]+rules.org.defence[1]*o;
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 '+difficulties[1].cap+'，电脑按初、中、高级分别为 '+difficulties.map(d=>d.cap).join('、')+'。零组织仍可普通移动和反击。'+eq('攻击修正 = '+rules.org.attack[0]+' + '+rules.org.attack[1]+' × O　　防御修正 = '+rules.org.defence[0]+' + '+rules.org.defence[1]+' × O（2026-12-24 起影响减半）')+
