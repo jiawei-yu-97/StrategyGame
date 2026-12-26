@@ -31,7 +31,7 @@
   api.selectScenario(scenario,full)
  }
  function changed(){
-  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;
+  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;
   const next=json(api.data);if(next===last)return;
   past.push(last);if(past.length>80)past.shift();future=[];last=next;sync()
  }

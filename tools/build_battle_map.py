@@ -28,13 +28,17 @@ with sync_playwright() as p:
       $('layer').selectedIndex=7; render();
       const land=grid.cells.map((raw,k)=>{
         const c=grid.edits[k]||raw;
-        return grid.waters[k]?'水域':!canEnter(k,c)?'险峰':c.land>=2?'山地':c.land===1?'丘陵':c.cover===0?'林地':'平原';
+        return grid.waters[k]?'水域':!canEnter(k,c)?'险峰':c.land===4?'草地':c.land===5?'戈壁':c.land>=2?'山地':c.land===1?'丘陵':c.cover===0?'林地':'平原';
       });
       const sites=grid.sites.map(s=>({name:s.key||s.name,displayName:s.name,type:s.type,x:s.x,y:s.y,tiles:Atlas.footprint(s,grid).map(p=>p[0])}));
       const labels=grid.mapNames.map(p=>({name:p.text,i:hit((p.lon-103)*360,(35-p.lat)*360)})).filter(p=>p.i>=0);
       const [x,y,r,b]=grid.bounds, image=document.createElement('canvas');
       image.width=r-x;image.height=b-y;
       image.getContext('2d').drawImage(sc.canvas,-x,-y);
+      for(const [key,c] of Object.entries(grid.edits)){
+        const k=+key, col=k%grid.n, row=Math.floor(k/grid.n);
+        paintCell(col*grid.dx,(row+(col&1)/2)*grid.dy,grid.dx,grid.dy,c,true,image.getContext('2d'));
+      }
       const cells=grid.cells.map((raw,k)=>{const c=grid.edits[k]||raw;return [c.z,c.land,c.cover,grid.waters[k]?1:0,grid.access[k]??-1,grid.edits[k]?1:0]});
       return {n:grid.n,m:grid.m,sites,labels,land,cells,credits:f.credits,image:image.toDataURL('image/webp',.92)};
     }''', data)

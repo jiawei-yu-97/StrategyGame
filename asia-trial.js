@@ -13,7 +13,7 @@ globalThis.AsiaTrialTools=(()=>{
    map.n*map.m>40000||!Array.isArray(map.land)||map.land.length!==map.n*map.m||
    !Array.isArray(map.sites)||!Array.isArray(map.labels))throw Error('请选择不超过四万格的有效战场');
   const size=map.n*map.m,valid=i=>Number.isInteger(i)&&i>=0&&i<size;
-  const terrain=new Set(['平原','丘陵','山地','险峰','林地','水域']);
+  const terrain=new Set(['平原','草地','戈壁','丘陵','山地','险峰','林地','水域']);
   if(map.land.some(v=>!terrain.has(v)))throw Error('地图地形无效');
   if(map.height!==undefined&&(!Array.isArray(map.height)||map.height.length!==size||
    map.height.some(v=>!Number.isInteger(v)||v< -500||v>9000)))throw Error('地图高程无效');
@@ -63,10 +63,11 @@ globalThis.AsiaTrialTools=(()=>{
    seen.add(unit.name);units[unit.name]=[unit.kind,unit.hp,0];
   }
   const occupied=new Set(map.sites.flatMap(s=>s.tiles));
-  const exit=bases.map(s=>[...new Set(s.tiles.flatMap(k=>neighbors(k,map.n,map.m)))].filter(k=>!occupied.has(k)&&!!({'平原':1,'林地':1,'丘陵':1,'山地':1}[map.land[k]])));
+  const passable=new Set(['平原','草地','戈壁','林地','丘陵','山地']);
+  const exit=bases.map(s=>[...new Set(s.tiles.flatMap(k=>neighbors(k,map.n,map.m)))].filter(k=>!occupied.has(k)&&passable.has(map.land[k])));
   if(exit.some(x=>x.length<c.rosters[0].length||x.length<c.rosters[1].length))throw Error('基地周边可通行格不足');
   const seenCells=new Set(exit[0]),queue=[...exit[0]];
-  for(const k of queue)for(const j of neighbors(k,map.n,map.m))if(!seenCells.has(j)&&!occupied.has(j)&&['平原','林地','丘陵','山地'].includes(map.land[j])){
+  for(const k of queue)for(const j of neighbors(k,map.n,map.m))if(!seenCells.has(j)&&!occupied.has(j)&&passable.has(map.land[j])){
    seenCells.add(j);queue.push(j);
   }
   if(!exit[1].some(k=>seenCells.has(k)))throw Error('双方基地之间没有可通行路线');

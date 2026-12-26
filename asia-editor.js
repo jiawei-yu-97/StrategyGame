@@ -1,16 +1,21 @@
 'use strict';
 // Shared by the browser editor and the command-line tests.
 globalThis.AsiaEditor = (() => {
- const landNames=['平原','丘陵','山地','险峰','林地','水域','沙漠'];
+ const landNames=['平原','丘陵','山地','险峰','林地','水域','沙漠','草地','戈壁'];
  const clone=o=>JSON.parse(JSON.stringify(o));
  const valid=(k,g)=>Number.isInteger(k)&&k>=0&&k<g.n*g.m;
+ function fromEditor({land,cover}){
+  if(!Number.isInteger(land)||land<0||land>5)return;
+  if(land===0&&cover===0)return landNames.indexOf('林地');
+  return land<4?land:landNames.indexOf(land===4?'草地':'戈壁');
+ }
  function initial(g,t,q){
   const edits={};
   for(const [k,e] of Object.entries(q.edits||{})){
    if(!valid(+k,g))continue;
    const v={};
    if(Number.isInteger(e.z))v.height=e.z;
-   if(Number.isInteger(e.land)&&e.land>=0&&e.land<4)v.terrain=e.land===0&&e.cover===0?4:e.land;
+   const terrain=fromEditor(e);if(terrain!==undefined)v.terrain=terrain;
    if(Object.keys(v).length)edits[k]=v;
   }
   const s={version:1,n:g.n,m:g.m,edits,access:clone(q.access||{}),waters:clone(q.waters||{}),
@@ -56,8 +61,7 @@ globalThis.AsiaEditor = (() => {
   for(let r=top;r<=bottom;r++)for(let c=left;c<=right;c++){
    const k=r*g.n+c,i=localLookup.length,v=cell(s,t,k);
    localLookup.push(k);globalLookup[k]=i;
-   // The battle engine recognizes five traversable terrain types. Sand is
-   // represented as plains, matching the old compiler's open-ground rule.
+   // Preserve legacy sand's open-ground conversion while exporting new terrain by name.
    const battleTerrain=v.terrain===3?'山地':v.terrain===6?'平原':landNames[v.terrain]||'平原';
    land.push(!g.inside(k)?'险峰':v.water?'水域':!v.access?'险峰':battleTerrain);height.push(v.height);cover.push(v.cover);
    if(s.access[k]!==undefined)access[i]=s.access[k];
@@ -98,7 +102,7 @@ globalThis.AsiaEditor = (() => {
    if(!dict(s[key]))throw Error('格子记录格式无效');
    for(const k of Object.keys(s[key]))if(String(+k)!==k||!valid(+k,g))throw Error('格子编号无效');
   }
-  for(const [k,e] of Object.entries(s.edits))if(!dict(e)||e.terrain!==undefined&&(!Number.isInteger(e.terrain)||e.terrain<0||e.terrain>6)||e.height!==undefined&&(!Number.isInteger(e.height)||e.height< -500||e.height>9000))throw Error('格子属性无效');
+  for(const [k,e] of Object.entries(s.edits))if(!dict(e)||e.terrain!==undefined&&(!Number.isInteger(e.terrain)||e.terrain<0||e.terrain>=landNames.length)||e.height!==undefined&&(!Number.isInteger(e.height)||e.height< -500||e.height>9000))throw Error('格子属性无效');
   for(const v of Object.values(s.access))if(v!==0&&v!==1)throw Error('通行属性无效');
   for(const v of [...Object.values(s.waters),...Object.values(s.coveredWaters||{})])if(typeof v!=='string'||!v.length||v.length>100)throw Error('水域记录无效');
   for(const p of s.profiles){
@@ -114,7 +118,7 @@ globalThis.AsiaEditor = (() => {
   for(const site of s.sites)if(!site||(!valid(site.k,g)&&site.k!==-1)||!['city','pass','fort'].includes(site.type)||typeof site.name!=='string'||!site.name.trim())throw Error('城关数据无效');
   return s;
  }
- return {landNames,initial,cell,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
+ return {landNames,fromEditor,initial,cell,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.AsiaEditor;
 
@@ -124,7 +128,7 @@ if(typeof document!=='undefined') (() => {
  let t=globalThis.AsiaTerrain,s=E.initial(g,t,globalThis.AsiaQinchuan);
  const canvas=$('map'),ctx=canvas.getContext('2d');
  const limit=(x,a,b)=>Math.max(a,Math.min(b,x));
- const colors=['#a2ae70','#bc995d','#856b58','#5b6472','#638561','#508b9c','#d4b57b'];
+ const colors=['#a2ae70','#bc995d','#856b58','#5b6472','#638561','#508b9c','#d4b57b','#7eae62','#b99a72'];
  function ink(hex,factor=1){
   const rgb=[1,3,5].map(i=>limit(Math.round(parseInt(hex.slice(i,i+2),16)*factor),0,255));
   const css='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -449,7 +453,7 @@ if(typeof document!=='undefined') (() => {
  $('nextReview').onclick=()=>reviewStep(1);
  $('previousReview').onclick=()=>{if(reviewIndex<0)reviewIndex=0;reviewStep(-1)};
  $('undo').onclick=()=>{if(!past.length)return;s=JSON.parse(past.pop());changed('已撤销。')};
- const legend={terrain:'平原 · 丘陵 · 山地 · 险峰 · 林地 · 水域 · 沙漠',height:'由绿到褐表示海拔升高',cover:'绿色为林地覆盖，浅褐为裸地，灰绿为其他或未知',access:'绿色可通行，红色不可通行',water:'蓝色表示水域',review:'黄色表示待检查'};
+ const legend={terrain:'平原 · 丘陵 · 山地 · 险峰 · 林地 · 水域 · 沙漠 · 草地 · 戈壁',height:'由绿到褐表示海拔升高',cover:'绿色为林地覆盖，浅褐为裸地，灰绿为其他或未知',access:'绿色可通行，红色不可通行',water:'蓝色表示水域',review:'黄色表示待检查'};
  function layer(){
   cache=null;reviewSet=new Set(s.review.map(r=>r.k));
   const value=$('layer').value,el=$('legend');el.replaceChildren();
@@ -631,7 +635,7 @@ if(typeof document!=='undefined') (() => {
   try{
    const raw=JSON.parse(await file.text()),base=raw.base;
    if(!base||!Array.isArray(base.height)||!Array.isArray(base.terrain)||base.height.length!==g.n*g.m||base.terrain.length!==g.n*g.m||
-    base.height.some(v=>!Number.isInteger(v)||v< -500||v>9000)||base.terrain.some(v=>!Number.isInteger(v)||v<0||v>6))throw Error('底图数据无效');
+    base.height.some(v=>!Number.isInteger(v)||v< -500||v>9000)||base.terrain.some(v=>!Number.isInteger(v)||v<0||v>=E.landNames.length))throw Error('底图数据无效');
    E.validateSave(raw,g);
    if(base.cover&&(!Array.isArray(base.cover)||base.cover.length!==g.n*g.m||base.cover.some(v=>![0,4,6].includes(v))))throw Error('地表覆盖数据无效');
    delete raw.base;t={height:Int16Array.from(base.height),terrain:Uint8Array.from(base.terrain),cover:base.cover?Uint8Array.from(base.cover):undefined,credits:raw.credits};s=raw;computeShade();

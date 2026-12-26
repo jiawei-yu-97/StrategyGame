@@ -14,9 +14,11 @@ const terrain={height:new Int16Array(n*m).fill(100),terrain:new Uint8Array(n*m)}
 terrain.terrain[12]=3;terrain.terrain[13]=5;terrain.terrain[14]=3;
 const source={sites:[{k:44,name:'城',type:'city'},{k:25,name:'关',type:'pass'}],
  waters:{24:'河'},coveredWaters:{44:'旧河',79:'远河'},access:{14:1,15:0},
- edits:{16:{z:321,land:0,cover:0}},mapNames:[{text:'山',lon:3,lat:3}],
+ edits:{17:{land:4},18:{land:5},16:{z:321,land:0,cover:0}},mapNames:[{text:'山',lon:3,lat:3}],
  review:[{k:12,reason:'检查'}],edges:{'24-25':2}};
 const state=E.initial(grid,terrain,source);
+assert.equal(E.landNames[E.cell(state,terrain,17).terrain],'草地');
+assert.equal(E.landNames[E.cell(state,terrain,18).terrain],'戈壁');
 assert.equal(E.cell(state,terrain,16).terrain,4);
 assert.equal(E.cell(state,terrain,16).height,321);
 assert.equal(state.waters[79],'远河');
@@ -26,6 +28,8 @@ assert.equal(E.cell(state,terrain,15).access,0);
 assert.deepEqual(E.bounds(23,56,grid),{left:2,top:2,right:6,bottom:5});
 assert.deepEqual(E.bounds(56,23,grid),E.bounds(23,56,grid));
 state.profiles.push({name:'蜀',data:{siteNames:{城:'成都'}}});
+state.edits[19]={terrain:6};
+assert.equal(E.validateSave(JSON.parse(JSON.stringify(state)),grid).edits[18].terrain,8);
 const cut=E.crop(state,terrain,grid,{left:2,top:1,right:7,bottom:6},'测试',1);
 assert.equal(cut.n,6);assert.equal(cut.m,6);
 for(let i=0;i<cut.localLookup.length;i++){
@@ -35,6 +39,10 @@ assert.equal(cut.land[cut.globalLookup[12]],'险峰');
 assert.equal(cut.land[cut.globalLookup[13]],'水域');
 assert.equal(cut.land[cut.globalLookup[14]],'山地');
 assert.equal(cut.land[cut.globalLookup[15]],'险峰');
+assert.equal(cut.land[cut.globalLookup[17]],'草地');
+const newTerrain=E.crop(state,terrain,grid,{left:6,top:1,right:9,bottom:1},'地形');
+assert.equal(newTerrain.land[newTerrain.globalLookup[18]],'戈壁');
+assert.equal(newTerrain.land[newTerrain.globalLookup[19]],'平原');
 assert.equal(cut.sites.find(s=>s.type==='city').name,'成都');
 assert.equal(state.sites[0].name,'城');
 assert.equal(cut.sites[0].tiles.length,7);

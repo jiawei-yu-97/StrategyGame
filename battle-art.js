@@ -40,15 +40,23 @@ function paintedFeature(t,i){
  const shadow=asset.startsWith('v03/')?' style="filter:drop-shadow(1px 2px 1px #27241977)"':'';
  return `<image${shadow} href="assets/field/${asset}.png" transform="scale(${mirror} 1)" x="${-width/2}" y="${offset-height/2}" width="${width}" height="${height}" preserveAspectRatio="none"/>`
 }
+const openGround={草地:'#a4bc72',戈壁:'#cc9e72'};
+function openGroundTile(t,i){
+ const detail=t==='草地'
+  ?'<path d="M-20 9l-3-5m3 5v-7m0 7l4-4M12-9l-4-5m4 5l2-7m-2 7l5-3M7 17l-2-4m2 4l3-6" stroke="#54733d" stroke-width="1.6" fill="none"/>'
+  :'<path d="M-23 10l4-5 6 1 3 4zM6-9l3-5 5 1 3 4zM12 16l2-3 5 3zM-8-15h4v2h-4z" fill="#886449"/><path d="M-19 5l6 1M9-14l5 1" stroke="#ffe0a3" stroke-width="2"/>';
+ return '<rect x="-31" y="-27" width="62" height="54" fill="'+openGround[t]+'"/><g opacity=".76" transform="scale('+(i%2?-1:1)+' '+(i%3?1:-1)+')">'+detail+'</g>'
+}
 function paintedLandscape(x,y){
   let water='',grid='',forts='';
   for(const i of cells){
    const left=x(i)-31,top=y(i)-27;
    if(['关隘','城寨','营垒','渡口'].includes(land[i]))forts+='<g data-fort="'+i+'" transform="translate('+x(i)+' '+y(i)+')">'+paintedFeature(land[i],i)+'</g>';
+   if(openGround[land[i]])forts+='<g transform="translate('+x(i)+' '+y(i)+')">'+openGroundTile(land[i],i)+'</g>';
    if(pass(i))grid+=tileOutline(left,top);
   }
   if(globalThis.AsiaTrial){
-   const fills={平原:'#c1b27b',林地:'#829267',丘陵:'#b29c68',山地:'#92836a',险峰:'#68736a',水域:'#65969a'};
+   const fills={...openGround,平原:'#c1b27b',林地:'#829267',丘陵:'#b29c68',山地:'#92836a',险峰:'#68736a',水域:'#65969a'};
    const paths={};
    for(const i of cells){
     const t=land[i],left=x(i)-31,top=y(i)-27;
@@ -62,6 +70,7 @@ function paintedLandscape(x,y){
   return fieldDefs+`<image href="${battleMap.background}?v=r3" x="${x(0)-31}" y="${y(0)-27}" width="${W*62}" height="${(H+.5)*54}" preserveAspectRatio="none"/>`+water+forts+`<path d="${grid}" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>`;
  }
 function terrainTile(t,i,v){
+ if(openGround[t])return openGroundTile(t,i);
  if(t==='汉水')t='水域';
  if(v===3)return (t==='水域'||t==='渡口'?'<rect x="-32" y="-28" width="64" height="56" fill="url(#ground-water)"/>':tileShape('url(#ground-grass)','#fffae321'))+paintedFeature(t,i);
 

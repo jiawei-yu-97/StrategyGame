@@ -429,9 +429,7 @@ function reinforce(u,n,xp=0){
 function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
- const st=stats(u),tile=rules.terrain[land[u.p]],match=v&&land[v.p]==='平原'?rules.match[u.k][v.k]:1;
- const attackTerrain=v?rules.terrain[land[v.p]][2][u.k]:1;
- return {...st,atk:st.atk*attackTerrain*match,def:st.def*terrainDefense(tile,u.k),match,attackTerrain}
+ return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null)
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
@@ -582,7 +580,7 @@ function simRender(){
   ['兵种基础 攻 / 防',rules.attack[rawA.k]+' / '+rules.defense[rawA.k],rules.attack[rawD.k]+' / '+rules.defense[rawD.k]],
   ['组织修正 攻 / 防',f(A.orgA)+' / '+f(A.orgD),f(D.orgA)+' / '+f(D.orgD)],
   ['攻击地形（对方所在格）',m(fA.attackTerrain),m(fD.attackTerrain)],
-  ['克制（对方在平原时）',m(fA.match),m(fD.match)],
+  ['兵种克制（所有地形）',m(fA.match),m(fD.match)],
   ['防御地形（本格）',m(terrainDefense(rules.terrain[rawA.tile],rawA.k)),m(terrainDefense(rules.terrain[rawD.tile],rawD.k))],
   ['有效攻击',f(fA.atk),f(fD.atk)],
   ['有效防御',f(fA.def),f(fD.def)]]);
@@ -657,8 +655,8 @@ function combat(){
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
  table([['收支','变化'],['原地休整','+'+rules.org.rest+'，乘 ('+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−'+rules.costs[2]+' / −'+rules.costs[4]+' / −'+rules.costs[5]+'，须高于费用'],['急行军','额外步 '+rules.march[0]+' / 骑 '+rules.march[1]+' / 弓 '+rules.march[2]+' 点移动力，实际超出常规预算扣 '+rules.fatigue+'，须高于 '+rules.fatigue],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
  add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方兵种和所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),defenseLabel(t)])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
- add('match','兵种克制','行是攻击者，列是目标。反击交换行列。只在守方站平原时生效，其他地形按 1 计。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
- add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，只在守方站平原时生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
+ add('match','兵种克制','行是攻击者，列是目标。反击交换行列。所有地形均生效，与受击格的地形倍率相乘。草地和戈壁共用参数。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
+ add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，在所有地形生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
  const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
   add('action','战法','普攻、强攻、扰乱三类均已实装（扰乱即步兵震慑、骑兵冲阵、弓兵扰射）。主动行动须让组织度高于费用。只有扰乱削减守方组织度，参数为基础值 B = '+rules.disrupt.base+'、减员系数 C = '+rules.disrupt.loss+'。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,rules.disrupt.damage][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
   add('aftermath','伤害结算','先计算伤亡，扰乱再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>扰乱组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × ('+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治)))')+(()=>{const e=Math.round(rules.damage*rules.troopReference),x=Math.round(e*rules.assault);return '普攻、强攻不削减守方组织度。例：'+rules.troopReference+' 人强攻，攻防比 1，守方 4000 人。损兵 '+e+' × '+rules.assault+' = '+x+'，守方剩 '+(4000-x)+' 人，组织度不变；攻方组织 100 − '+rules.costs[4]+' = '+(100-rules.costs[4])+'。'})());
@@ -767,7 +765,7 @@ function march(){
  ['目标',['攻城','从射程内攻击城墙','siege'],['出入城','出征、委托和回城','return']],
  ['补给',['粮源','由可达城市供应','food'],['短缺','缺粮产生损失','control']]
  ],[
- ['move','移动力','步兵和弓兵有 '+rules.move[0]+' 点移动力，骑兵有 '+rules.move[1]+' 点。进入地形时扣点，消耗只看地形、各兵种相同：平原、关隘、城池、营垒 '+rules.terrain.平原[0][0]+'，林地、丘陵、渡口 '+rules.terrain.林地[0][0]+'，山地 '+rules.terrain.山地[0][0]+'。组织度高于 '+rules.fatigue+' 可急行军，步兵和弓兵多走 '+rules.march[0]+' 点，骑兵多走 '+rules.march[1]+' 点；超出常规预算消耗 '+rules.fatigue+' 组织度。','移动后可攻击射程内的敌人。'],
+ ['move','移动力','步兵和弓兵有 '+rules.move[0]+' 点移动力，骑兵有 '+rules.move[1]+' 点。进入地形时扣点，消耗只看地形、各兵种相同：草地与戈壁 '+rules.terrain.草地[0][0]+'，平原、关隘、城池、营垒 '+rules.terrain.平原[0][0]+'，林地、丘陵、渡口 '+rules.terrain.林地[0][0]+'，山地 '+rules.terrain.山地[0][0]+'。组织度高于 '+rules.fatigue+' 可急行军，步兵和弓兵多走 '+rules.march[0]+' 点，骑兵多走 '+rules.march[1]+' 点；超出常规预算消耗 '+rules.fatigue+' 组织度。','移动后可攻击射程内的敌人。'],
  ['zoc','控制区','进入新格后，若本队军力低于相邻敌军总军力的两倍，本次移动不能继续。起点不受此限制。','军力为兵力乘组织度比例。'],
  ['control','控制与缺粮','双方控制力决定粮路可否通过；控制力相同的格子为中立。粮路连通仍需粮源有足够库存。','缺粮损失按短缺比例与连续缺粮轮数计算；补足后计数清零。'],
  ['siege','攻城与占领','两版均可攻击射程内的城墙；驻军和预备役共同防御。守军耗尽后城关易主，空城也须下令占领。','需要坚守时，从下一完整轮次开始计数，失城清零。<a href="#map">查看城关 →</a>'],
@@ -942,8 +940,8 @@ function cartography(){
  const {battleMap:m,land,pass,perimeter,gridRow,col}=fieldLab;
 
  const sites=m.sites, names=sites.map(s=>s.name);
- const hues={平原:'#dfdbb4',林地:'#8eb393',丘陵:'#bcb78f',山地:'#948269',险峰:'#554f47',水域:'#649aba',城池:'#ab4529',关隘:'#e4ad32'};
- const rows=['平原','林地','丘陵','山地'].map(t=>{const [c,,a]=rules.terrain[t];return [t,c.join(' / '),a.join(' / '),defenseLabel(t)]});
+ const hues={草地:'#a4bc72',戈壁:'#cc9e72',平原:'#dfdbb4',林地:'#8eb393',丘陵:'#bcb78f',山地:'#948269',险峰:'#554f47',水域:'#649aba',城池:'#ab4529',关隘:'#e4ad32'};
+ const rows=['平原','草地','戈壁','林地','丘陵','山地'].map(t=>{const [c,,a]=rules.terrain[t];return [t,c.join(' / '),a.join(' / '),defenseLabel(t)]});
  body.innerHTML='<article id="geography"><canvas id="relief" width="1024" height="1064" aria-label="当前地图地形图，可用城关列表定位"></canvas><div><div class="tag">示例地图：秦川 v2　/　'+m.n+' × '+m.m+' 格</div><h2>当前地图的地形与通行</h2><p>图层可切换为地形分布或陆路通行。城关列表用于定位。换成新地图后，本页数据随之更新。</p>'+
  pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>s.displayName))+
  '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">查看剧本目标 →</a></p></div></article>'+
@@ -953,7 +951,7 @@ function cartography(){
  ['载入游戏',['游戏中使用','地貌规则与通行','game'],['新增地图','按顺序执行','add']]
  ],[
  ['grid','框选建网','<p>在 <a href="editor.html">editor.html</a> 中切换到框选模式，在底图上拖出一个区域。打开建网页签，设定每格边长，再点生成格网。格网是把所选区域切成的方格。</p><p>生成时，编辑器读取两类数据：Copernicus WorldDEM-90 高程（海拔，单位米），以及 ESA WorldCover 地表覆盖（每格的植被、水体等类别）。</p>','<ul><li>每格边长：按公里设定，或指定行列数。</li><li>奇数列比相邻偶数列低半格，形成交错排列。每格最多六个邻格。</li><li>保存会下载增量地图文件，须配同版底图。完整导出会嵌入栅格底图，可单独打开。</li></ul>'],
- ['cells','格子编辑','<p>在格子页签选格：单击，或按住 Ctrl 多选。下列项目逐格设定，应用到选中的格。</p><ul><li><b>地貌</b>：平原、丘陵或山地。自动地貌综合坡度、平坦占比和起伏，结果随格网边长变化。</li><li><b>林地</b>：不单独选择。覆盖代码为 0 的平原格，在战斗数据中显示为林地。</li><li><b>水域</b>：增加水域或移除水域。水域格阻断陆行。</li><li><b>通行</b>：可进入、不可进入或恢复自动。自动时，山地格不可进入，平原、丘陵与关隘格可进入。</li></ul>','<p>险峰不再是单独的地貌。不可进入的山地即险峰，画面上与山地画法相同。格线只画在可进入的格上，不可进入的格没有外框。</p>'],
+ ['cells','格子编辑','<p>在格子页签选格：单击，或按住 Ctrl 多选。下列项目逐格设定，应用到选中的格。</p><ul><li><b>地貌</b>：平原、草地、戈壁、丘陵或山地。自动地貌综合坡度、平坦占比和起伏，结果随格网边长变化。</li><li><b>林地</b>：不单独选择。覆盖代码为 0 的平原格，在战斗数据中显示为林地。</li><li><b>水域</b>：增加水域或移除水域。水域格阻断陆行。</li><li><b>通行</b>：可进入、不可进入或恢复自动。自动时，山地格不可进入，平原、草地、戈壁、丘陵与关隘格可进入。</li></ul>','<p>险峰不再是单独的地貌。不可进入的山地即险峰，画面上与山地画法相同。格线只画在可进入的格上，不可进入的格没有外框。</p>'],
  ['wall','城心、城墙与关隘','<p>城心：选一格，点 ＋城市。城心的六个邻格自动成为城墙。城心与城墙都不可进入。</p><p>关隘：选一格，点 ＋关隘。关隘可进入，可驻军。</p>','<p>城外一圈：六面城墙的相邻格，去掉重复位置，即部队从城外攻击城墙的位置。水域和不可进入的格不计。</p>'],
  ['build','战斗数据','<p>运行 <a href="tools/build_battle_map.py"><code>python3 tools/build_battle_map.py &lt;地图文件&gt; [输出目录]</code></a>。脚本用 Playwright 启动 Chrome，载入编辑器，读取地图，写出战斗数据。</p>','<ul><li><code>&lt;名称&gt;.js</code>：全局对象 battleMap，含格数 n × m、每格地貌（land）、城关（sites，含占格）、地名（labels）和底图路径。</li><li><code>&lt;名称&gt;.webp</code>：编辑器的程序渲染底图，画面渲染步骤会替换它。</li><li><code>&lt;名称&gt;.cells.json</code>：给出输出目录时写出。每格一项：高程、地貌、覆盖、水域、通行、是否手改、地貌类别。</li><li>不给输出目录时，输出到 maps/。</li><li>地图文件名只用汉字、字母、数字、点、短横线和下划线。</li></ul>'],
  ['art','画面渲染','<p>运行 <a href="tools/art/render_regions.py"><code>python3 tools/art/render_regions.py &lt;地图文件&gt; [--out 输出.webp] [--plan]</code></a>，生成战斗页使用的地形画。底图以真实高程为底，再按每格地貌设定起伏：平原与水域平坦，林地平滑并画出树冠，丘陵为小圆丘，山地为有脊线的大山块。</p>','<ul><li>地区风格：<a href="tools/art/regions.json">tools/art/regions.json</a> 按经纬度为每块选地区。第二个地区占 25% 以上时一并写入。六类地貌的文字描述见 <a href="docs/art/regions.md">docs/art/regions.md</a>。</li><li>切成 20 块（4 列 × 5 行，<a href="tools/art/stitch_map.py">stitch_map.py</a>）。每块由图像模型重绘，参考图只有该块的底图，每次约 $0.10。</li><li>检查：超过 25% 的 128 像素补丁（128 × 128 像素的方块）移动了 3 像素以上，或模型新增 1500 像素以上的湖，该块即被拒绝。每块最多尝试 4 次。</li><li>缓存：每块按底图与提示词的哈希（指纹）保存。改格后只重绘受影响的块。</li><li>拼接后，paint_water 按战斗数据重画所有水域格和河流，使水面与格子一致。</li><li>默认输出 maps/&lt;名称&gt;.webp。--plan 只列出要重绘的块，不调用模型；--base-only 只写底图，不调用模型。</li></ul>'],

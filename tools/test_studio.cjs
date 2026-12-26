@@ -31,6 +31,8 @@ async function main(){
   const draft=clone(state.data);draft.rules.damage+=.05;draft.grain.production+=.1;
   draft.rules.terrain.林地[1]+=.1;
   draft.rules.terrain.平原[3]={'0':1.05};
+  draft.rules.terrain.草地[1]+=.1;
+  draft.rules.terrain.戈壁=draft.rules.terrain.草地;
   draft.rules.terrain.城池[1]+=.1;
   draft.rules.terrain.城寨=draft.rules.terrain.城池;
   const officerName=Object.keys(draft.officers)[0];
@@ -64,6 +66,7 @@ async function main(){
   assert.equal(reread.data.rules.terrain.林地[1],draft.rules.terrain.林地[1]);
   assert.equal(reread.data.rules.terrain.平原[3][0],1.05);
   assert.deepEqual(reread.data.rules.terrain.城寨,reread.data.rules.terrain.城池);
+  assert.deepEqual(reread.data.rules.terrain.戈壁,reread.data.rules.terrain.草地);
   const second=clone(reread.data);second.rules.terrain.平原[3]={};second.rules.damage+=.01;
   const savedAgain=await post('/api/save',{revision:reread.revision,data:second});
   assert.equal(savedAgain.status,200,JSON.stringify(savedAgain.body));
@@ -174,7 +177,7 @@ function testPanel(){
  assert.equal(data.rules.damage,.32);assert.equal(changes,1);
  assert.notEqual(result.innerHTML,before,'试算应随伤害系数实时变化');
  const expected=vm.runInContext(`(()=>{const r=rules,a={k:0,hp:10000,org:100,t:80,w:75,p:75,l:1},b={...a,k:1};
- const tile=r.terrain.平原,st=u=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l),u.k,tile,1,tile,true);
+ const tile=r.terrain.平原,st=u=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l),u.k,tile,1,tile);
  return CombatFormula.hit({...r,damage:.32},a,b,st(a),st(b))[0]})()`,context);
  const row=result.innerHTML.match(/<tr><th>目标减兵<\/th><td>[^<]*<\/td><td>([^<]*)<\/td><\/tr>/);
  assert(row);assert.equal(Number(row[1]),expected);

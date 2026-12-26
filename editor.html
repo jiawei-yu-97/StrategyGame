@@ -82,7 +82,7 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
 <div id="brush">
 <div class="row"><button id="addWater" disabled title="给选格铺满水域，阻挡陆行。跳过城关和已有水格。">增加水域</button><button id="removeWater" disabled title="移除选格的游戏水域，露出下方地形，恢复原通行设置。支持 Ctrl 多选和撤销。">移除水域</button></div>
 <div class="row" id="access" title="选中一格后立即生效，可撤销。自动判定下山地封闭，关隘可进，城心和城墙禁停。水道始终阻挡陆行。"><button data-access="1">可进入</button><button data-access="0">不可进入</button><button data-access="-1">恢复自动</button></div>
-<div class="row"><input id="height" type="number" min="-500" max="9000" placeholder="米" title="海拔（米）"><select id="land"><option value="">地貌不变</option><option>平原</option><option>丘陵</option><option>山地</option><option>险峰</option></select><select id="cover"><option value="">覆盖不变</option></select></div>
+<div class="row"><input id="height" type="number" min="-500" max="9000" placeholder="米" title="海拔（米）"><select id="land"><option value="">地貌不变</option><option>平原</option><option>丘陵</option><option>山地</option><option>险峰</option><option>草地</option><option>戈壁</option></select><select id="cover"><option value="">覆盖不变</option></select></div>
 <div id="chips"></div>
 <div class="row"><button class="gold" id="apply">应用到选格</button><button id="reset">恢复采样</button></div><small id="preview" role="status">单击地图选格，调整属性可预览。</small></div>
 <div id="edgePanel" hidden><select id="rule"><option>自动</option><option>普通</option><option>困难</option><option>禁止</option></select> 选类型，再点共边或方向<div id="edges" class="row"></div></div>
@@ -105,7 +105,7 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'){
 </details></aside></main>
 <div id="colorView" hidden></div>
 <footer id="mapFoot"><span id="msg" role="status">正在加载秦蜀底图…</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a><span id="stats"></span></footer>
-<script src="qinshu.js"></script><script src="places.js"></script><script src="rivers.js"></script><script src="editor-terrain.js"></script><script src="editor-routes.js?v=078"></script><script src="editor-guide.js?v=079"></script><script src="editor-corridors.js"></script><script src="editor-atlas.js?v=079"></script><script src="qinchuan-map.js?v=079"></script><script src="editor-names.js?v=077"></script><script src="editor.js?v=079"></script>
+<script src="qinshu.js"></script><script src="places.js"></script><script src="rivers.js"></script><script src="editor-terrain.js"></script><script src="editor-routes.js?v=078"></script><script src="editor-guide.js?v=079"></script><script src="editor-corridors.js"></script><script src="editor-atlas.js?v=079"></script><script src="qinchuan-map.js?v=079"></script><script src="editor-names.js?v=077"></script><script src="editor.js?v=080"></script>
 <script src="factions.js"></script><script src="factions-editor.js"></script>
 <script>
 // Top-level tabs: 地图 (map editor, .map files) and 势力颜色 (faction colours, faction-colors.json).

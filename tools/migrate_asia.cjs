@@ -1,5 +1,6 @@
 'use strict';
 // Rebuild the derived migration from the editor's saved map.
+const {fromEditor}=require('../asia-editor.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
@@ -32,7 +33,7 @@ function migrate(source, grid, terrain) {
       }
       origin.set(k,old); out[group][k]=value;
       if(group==='edits') {
-        const expected=value.land>=2?value.land:value.land===1?1:value.cover===0?4:0;
+        const expected=fromEditor(value);
         const actual=terrain.terrain[k];
         if(actual!==expected) review(k,'地形修改与主图不同，原修改 '+expected+'，主图 '+actual);
       }

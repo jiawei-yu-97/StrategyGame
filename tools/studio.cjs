@@ -67,9 +67,9 @@ function compile(src,d){
  }
  let game=src['game-data.js'];
  if(!same(d.rules,old.rules)){
-  d.rules.terrain.城寨=d.rules.terrain.城池;
+  d.rules.terrain.城寨=d.rules.terrain.城池;d.rules.terrain.戈壁=d.rules.terrain.草地;
   const r=structuredClone(d.rules),ref=structuredClone(old.rules);
-  delete r.terrain.城寨;delete ref.terrain.城寨;
+  delete r.terrain.城寨;delete ref.terrain.城寨;delete r.terrain.戈壁;delete ref.terrain.戈壁;
   for(const [t,tile] of Object.entries(r.terrain)){
    if(tile[3])for(const [k,v] of Object.entries(tile[3]))check(/^[012]$/.test(k)&&Number.isFinite(v)&&v>0,'分兵种防御无效');
    check(tile[0].every(x=>Number.isInteger(x)&&x>0)&&tile[1]>0&&tile.length<=4,'地形消耗或防御无效');
@@ -78,7 +78,7 @@ function compile(src,d){
   }
   numeric(r,ref,'规则');
   check([r.troopReference,r.unitCap,r.crit.span,...r.defense,...r.move].every(x=>x>0),'兵力基准、上限、暴击跨度、防御和移动力须为正');
-  delete old.rules.terrain.城寨;
+  delete old.rules.terrain.城寨;delete old.rules.terrain.戈壁;
   game=updateTable(game,'rules',old.rules,r)
  }
  if(!same(d.scenarios,old.scenarios)){

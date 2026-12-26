@@ -25,14 +25,14 @@ window.renderRules=(root,api)=>{
   return `<h3>${title}</h3><div class="sr-scroll"><table><thead><tr><th></th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><th>${esc(r)}</th>${cols.map((c,j)=>`<td>${number(get(i,j),paths(i,j),group)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  }
  function render(){
-  const r=api.data.rules, terrains=Object.keys(r.terrain).filter(t=>t!=='城寨');
+  const r=api.data.rules, terrains=Object.keys(r.terrain), editableTerrains=terrains.filter(t=>t!=='城寨'&&t!=='戈壁');
   root.innerHTML=`<style>
   .sr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.sr-field{display:flex;flex-direction:column;gap:4px;min-width:0}.sr-field span,.sr-sub summary{font-size:13px}.sr-field input,.sr-scroll input,.sr-field select{width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #a6a9aa;border-radius:5px;background:transparent;color:inherit}.sr-sub{grid-column:1/-1;border:1px solid #9996;border-radius:6px;padding:10px}.sr-sub summary{cursor:pointer;font-weight:600}.sr-sub[open] summary{margin-bottom:10px}.sr-scroll{overflow:auto}.sr-scroll table{border-collapse:collapse;width:100%;text-align:center}.sr-scroll td,.sr-scroll th{padding:5px;border:1px solid #9995}.sr-scroll input{min-width:55px}.sr-panel{border:1px solid #9996;border-radius:9px;padding:14px;margin:14px 0}.sr-panel h3{margin:12px 0}.sr-muted{font-size:13px;opacity:.75}.sr-btn{cursor:pointer;padding:7px 12px}.sr-results{overflow:auto}.sr-results table{border-collapse:collapse;width:100%}.sr-results td,.sr-results th{padding:6px;border-bottom:1px solid #9995}
-  </style><div class="sr-panel"><h2>兵种与交战</h2><p class="sr-muted">攻防为基础倍率。克制仅在目标位于平原时生效，攻击地形按受击格结算。</p>
+  </style><div class="sr-panel"><h2>兵种与交战</h2><p class="sr-muted">攻防为基础倍率。克制在所有地形生效，攻击地形按受击格结算。</p>
   ${matrix('兵种参数',names,['攻击','防御','移动','射程'],(i,j)=>r[['attack','defense','move','range'][j]][i],(i,j)=>[['attack','defense','move','range'][j],i],'rules')}
   ${matrix('克制矩阵（行攻列守）',names,names,(i,j)=>r.match[i][j],(i,j)=>['match',i,j],'rules')}
-  <h3>地形</h3><p class="sr-muted">展开地形调整移动消耗、防御和受击时的攻击倍率。防御覆盖为空时使用地形基础防御。</p>
-  ${terrains.map(t=>`<details class="sr-sub"><summary>${esc(t)}</summary><div class="sr-grid">${matrix('地形参数',names,['移动消耗','攻击倍率'],(i,j)=>j===0?r.terrain[t][0][i]:r.terrain[t][2][i],(i,j)=>['terrain',t,j===0?0:2,i],'rules')}${`<label class="sr-field"><span>基础防御</span>${number(r.terrain[t][1],['terrain',t,1],'rules')}</label>`}
+  <h3>地形</h3><p class="sr-muted">展开地形调整移动消耗、防御和受击时的攻击倍率。防御覆盖为空时使用地形基础防御。戈壁与草地共用规则，城寨与城池共用规则。</p>
+  ${editableTerrains.map(t=>`<details class="sr-sub"><summary>${t==='草地'?'草地 / 戈壁':esc(t)}</summary><div class="sr-grid">${matrix('地形参数',names,['移动消耗','攻击倍率'],(i,j)=>j===0?r.terrain[t][0][i]:r.terrain[t][2][i],(i,j)=>['terrain',t,j===0?0:2,i],'rules')}${`<label class="sr-field"><span>基础防御</span>${number(r.terrain[t][1],['terrain',t,1],'rules')}</label>`}
   ${[0,1,2].map(i=>`<label class="sr-field"><span>${names[i]}防御覆盖（可留空）</span><input type="number" min="0.000001" step="any" data-override="${esc(JSON.stringify(['terrain',t,3,i]))}" value="${esc(r.terrain[t][3]?.[i]??'')}"></label>`).join('')}</div></details>`).join('')}
   </div><div class="sr-panel"><h2>战斗及其他规则</h2><div class="sr-grid">${tree(Object.fromEntries(Object.entries(r).filter(([k])=>!['attack','defense','move','range','match','terrain'].includes(k))),[],'rules')}</div></div>
   <div class="sr-panel"><h2>粮草参数</h2><div class="sr-grid">${tree(api.data.grain,[],'grain')}</div></div>
@@ -46,7 +46,7 @@ window.renderRules=(root,api)=>{
  let distance=1,action=2;
  function calculate(r){
   const [a,b]=trial;
-  const stat=(u,v)=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l),u.k,r.terrain[u.terrain],v.k,r.terrain[v.terrain],v.terrain==='平原');
+  const stat=(u,v)=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l),u.k,r.terrain[u.terrain],v.k,r.terrain[v.terrain]);
   const A=stat(a,b),B=stat(b,a),legal=distance<=r.range[a.k],counter=legal&&!(a.k===2&&b.k===2)&&distance<=r.range[b.k];
   const [n,loss]=legal?CombatFormula.hit(r,a,b,A,B,action):[0,0];
   const back=counter?CombatFormula.hit(r,b,a,B,A)[0]:0;
@@ -63,12 +63,12 @@ window.renderRules=(root,api)=>{
   const el=e.target;
   if(el.dataset.group&&el.value!==''&&el.validity.valid&&Number.isFinite(el.valueAsNumber)){
    pathSet(api.data[el.dataset.group],JSON.parse(el.dataset.path),el.valueAsNumber);
-   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.changed();results();
+   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.changed();results();
   }else if(el.dataset.override){
    const path=JSON.parse(el.dataset.override),t=api.data.rules.terrain[path[1]];
    if(!el.validity.valid||el.valueAsNumber<0)return;
    t[3]??={};if(el.value==='')delete t[3][path[3]];else if(Number.isFinite(el.valueAsNumber))t[3][path[3]]=el.valueAsNumber;
-   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;
+   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;
    api.changed();results();
   }else if(el.dataset.officer!==undefined){
    const i=Number(el.dataset.officer),o=api.data.officers[el.value];selectedOfficer[i]=el.value;
@@ -80,7 +80,7 @@ window.renderRules=(root,api)=>{
  root.onclick=e=>{
   const reset=e.target.closest('[data-reset]')?.dataset.reset;if(!reset)return;
   api.data[reset]=clone(reset==='rules'?rules:Grain.config);
-  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.changed();render();
+  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.changed();render();
  };
  render();
 };

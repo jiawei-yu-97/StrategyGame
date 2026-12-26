@@ -20,8 +20,8 @@ const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams
 const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId||'hanzhong';
 const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
 const scenarioFamily=globalThis.AsiaTrial?'asia':studioPatch?.$base||studioId;
-const studioSnapshot=studioPatch&&typeof StudioScenarioRuntime!=='undefined'?StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
-const legacyScenario=StudioScenarioRuntime.base('hanzhong').scenario;
+const studioSnapshot=studioPatch&&typeof globalThis.StudioScenarioRuntime!=='undefined'?globalThis.StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
+const legacyScenario=globalThis.StudioScenarioRuntime.base('hanzhong').scenario;
 const scenarioId=globalThis.AsiaTrial?studioId:studioSnapshot?studioId:requestedScenarioId;
 const scenario=globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null);
 const northern=scenarioFamily==='qishan';
@@ -338,7 +338,7 @@ function merge(u,v){
 }
 const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
- return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null,!!v&&land[v.p]==='平原')
+ return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null)
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];

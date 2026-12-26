@@ -40,6 +40,8 @@ CLASSES = {
     "丘陵": ((255, 150, 0), "low rolling hills: many small rounded hills with soft shading in the same greens and ochres as the land around them, not pale and not glowing"),
     "平原": ((255, 255, 0), "a flat open farmland plain: a soft patchwork of ochre and pale green fields like the plains elsewhere in image 1, no hills, no ridges, no roads and no grid lines"),
     "林地": ((0, 200, 0), "flat land under dense forest, painted as soft clustered tree crowns"),
+    "草地": ((80, 190, 80), "open grassland with low green grasses"),
+    "戈壁": ((180, 150, 120), "flat stony gobi with sparse vegetation"),
     "水域": ((0, 120, 255), "a lake: calm open water in the muted blue-green of the rivers in image 1, with a natural irregular shoreline and slightly darker banks, crisp and not blurred"),
 }
 PROMPT = (
@@ -61,7 +63,7 @@ def art_class(c):
     """
     if c[3]:
         return "水域"
-    return {3: "险峰", 2: "山地", 1: "丘陵"}.get(c[1], "林地" if c[2] == 0 else "平原")
+    return {5: "戈壁", 4: "草地", 3: "险峰", 2: "山地", 1: "丘陵"}.get(c[1], "林地" if c[2] == 0 else "平原")
 
 
 def build_cells(map_path, tmp, stem):

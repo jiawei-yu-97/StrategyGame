@@ -10,18 +10,20 @@ const rules={
  crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
  // k=3 运输队：攻防为步兵的一半，移动与地形同步兵，对所有地形攻击倍率为 1，无克制。
  move:[10,15,10,10], range:[1,1,2,1], attack:[1,1.2,.9,.5], defense:[1,1.2,.9,.5],
- // 兵种匹配只在守方位于平原时生效（见 fieldStats）。
+ // 所有地形均按攻守双方兵种匹配，另乘受击格地形修正。
  match:[[1,1,1,1],[1.15,1,1.15,1],[.9,1.15,1,1],[1,1,1,1]], costs:{2:10,4:20,5:15},
  org:{attack:[.65,.0035],defence:[.8,.002],recover:[.8,.004],rest:25},
  disrupt:{base:12,loss:70,damage:.8,politics:[1.1,.002]},
  // 移动消耗（三兵种相同）、守方防御、攻方攻击、可选的分兵种防御修正（运输队随步兵）
  terrain:{
  平原:[[2,2,2,2],1,[1,1,1,1]],
+ 草地:[[2,2,2,2],.95,[1,1.1,1,1],{1:1.05}],
  林地:[[3,3,3,3],1.2,[1,.9,.9,1],{0:1.1}],丘陵:[[3,3,3,3],1.1,[1,.9,1,1]],
  山地:[[4,4,4,4],1.25,[1,.8,1,1]],渡口:[[3,3,3,3],.9,[1,1,1,1]],
  关隘:[[2,2,2,2],1.4,[1,1,1,1]],城池:[[2,2,2,2],1.4,[1,1,1,1]],营垒:[[2,2,2,2],1.2,[1,1,1,1]]}
 };
 // 城寨（街亭、雒城）的移动、防御与攻入修正与城池相同。
+rules.terrain.戈壁=rules.terrain.草地;
 rules.terrain.城寨=rules.terrain.城池;
 function terrainDefense(tile,k){
  return tile[3]?.[k===3?0:k]??tile[1]
@@ -167,8 +169,8 @@ const CombatFormula={
   const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
   return {t,p,l,bonus,atk:r.attack[u.k]*quality*(r.org.attack[0]+r.org.attack[1]*u.org),def:r.defense[u.k]*quality*(r.org.defence[0]+r.org.defence[1]*u.org)}
  },
- field(r,st,k,tile,enemyK,enemyTile,enemyPlain){
-  const match=enemyPlain?r.match[k][enemyK]:1,attackTerrain=enemyTile?enemyTile[2][k]:1;
+ field(r,st,k,tile,enemyK,enemyTile){
+  const match=enemyK!=null?r.match[k][enemyK]:1,attackTerrain=enemyTile?enemyTile[2][k]:1;
   return {...st,atk:st.atk*attackTerrain*match,def:st.def*(tile[3]?.[k===3?0:k]??tile[1]),match,attackTerrain}
  },
  troops(r,n){return !(n>0)?0:r.troopExponent===1?n:r.troopReference*(n/r.troopReference)**r.troopExponent},

@@ -11,6 +11,7 @@ const changed=(value,fn)=>{const copy=JSON.parse(JSON.stringify(value));fn(copy)
 const build=(m=map,c=config)=>trial.build(m,c,officers);
 assert.deepEqual(build().scenario.bases,['甲城','乙城']);
 assert.equal(build().scenario.units.刘备[1],6000);
+for(const terrain of ['草地','戈壁'])assert.doesNotThrow(()=>build(changed(map,m=>m.land.fill(terrain))));
 assert.throws(()=>build(changed(map,m=>m.sites[1].name='甲城')),/名称重复/);
 assert.throws(()=>build(changed(map,m=>m.sites[1].tiles=m.sites[0].tiles)),/占地重叠/);
 assert.throws(()=>build(changed(map,m=>m.sites[0].tiles.pop())),/占地无效/);
