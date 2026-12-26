@@ -5,6 +5,17 @@ function test(){
  // 暴击另有测试（test_crit.cjs）；此处校验伤害公式，关闭暴击掷骰。
  rules.crit.base=0;rules.crit.cap=0;
  init();
+ // 攻防各乘一次兵种适性；无将和运输队保持中性，预览与实际结算共用。
+ const name=generals[0],saved=officers[name].aptitude;
+ officers[name].aptitude={...saved,'步兵':'S'};
+ const sample={...army[0],k:0,hp:5000,org:100};
+ const high=stats(sample);officers[name].aptitude={...saved,'步兵':'C'};
+ const low=stats(sample),factor=rules.aptitude.S/rules.aptitude.C;
+ assert(Math.abs(high.atk/low.atk-factor)<1e-12);assert(Math.abs(high.def/low.def-factor)<1e-12);
+ const cart=stats({...sample,k:3}),noGeneral=stats({...sample,id:-1});
+ officers[name].aptitude={...saved,'步兵':'S'};
+ assert.equal(stats({...sample,k:3}).atk,cart.atk);assert.equal(stats({...sample,id:-1}).atk,noGeneral.atk);
+ officers[name].aptitude=saved;
  assert.equal(rules.troopReference,5000);assert.equal(rules.troopExponent,.6);
  for(const [n,want] of [[500,201],[1000,305],[2000,462],[4000,700],[5000,800],[10000,1213],[15000,1547],[20000,1838]]) assert.equal(Math.round(rules.damage*effectiveTroops(n)),want);
  for(const exponent of [0,.5,.6,1,1.5]){rules.troopExponent=exponent;assert.equal(effectiveTroops(5000),5000)}

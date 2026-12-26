@@ -31,6 +31,17 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
  if(unit){const type=typeof kindName==='function'&&kindName(unit.k);const sub=document.createElement('p');sub.className='gui-sub';sub.textContent=[typeof level==='function'?'Lv'+level(unit.xp):'',type||''].join(' ').trim();if(sub.textContent)text.append(sub)}
  const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');const field={command:'t',politics:'poli'}[key],bonus=unit&&field&&typeof auraEffect==='function'?Math.round(auraEffect(unit,field).value-unit[field]):0;cell.innerHTML='<span class="gui-stat-label">'+label+'</span>'+rating(o[key])+(bonus>0?'<small class="gui-aura-bonus">(+'+bonus+')</small>':'');stats.append(cell)}text.append(stats);
  for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');p.className='gui-skill-line';const badge=document.createElement('span');badge.className='gui-skill gui-skill-'+s.level;badge.textContent=`${s.skill_id}${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`;p.append(badge,document.createTextNode(` · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`));text.append(p)}
+ if(o.aptitude){
+  const row=document.createElement('div');row.className='gui-stats gui-aptitudes';
+  for(const type of aptitudeTypes.filter(Boolean)){
+   const cell=document.createElement('div'),grade=o.aptitude[type];
+   cell.textContent=type+' '+grade;
+   cell.title=type==='水军'?'水军适性预留':'攻防 ×'+rules.aptitude[grade];
+   if(unit&&type===aptitudeTypes[unit.k])cell.className='gui-aura-bonus';
+   row.append(cell)
+  }
+  text.append(row)
+ }
  if(unit){
   const aura=document.createElement('p');aura.className='gui-skill-line gui-aura';
   aura.textContent=['t','poli'].map((key,i)=>{

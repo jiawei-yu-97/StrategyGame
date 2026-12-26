@@ -316,7 +316,7 @@ function auraEffect(u,key){
 }
 const effective=(u,key)=>auraEffect(u,key).value;
 function stats(u){
- return CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp))
+ return CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(generals[u.id],u.k))
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)

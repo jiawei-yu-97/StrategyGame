@@ -25,6 +25,7 @@ function battleProbe(a,b,kind,alpha,distance,crit){
 const battle=new Function(read('officers.js')+'\n'+require('./battle_source.cjs')()+'\n'+battleProbe.toString()+'\nreturn battleProbe;')();
 
 const rules=new Function(read('officers.js')+'\n'+read('maps/qinchuan-10km-v2.js')+'\n'+read('game-data.js')+'\nreturn rules;')();
+const names=new Function(read('officers.js')+'\n'+require('./battle_source.cjs')()+'\nreturn generals.slice(0,2);')();
 assert.equal(rules.terrain.草地,rules.terrain.戈壁);
 const tiles=Object.keys(rules.terrain);
 const troops=[500,5000,20000],kinds=[2,4,5],alphas=[.6,1],orgs=[0,50,100],distances=[1,2],crits=[1,1.3];
@@ -32,8 +33,8 @@ let cases=0;
 for(let ka=0;ka<4;ka++)for(let kd=0;kd<4;kd++)for(const org of orgs)for(const kind of kinds)for(const distance of distances)for(const hp of troops){
  const i=cases++;
  const alpha=alphas[i%alphas.length],crit=crits[i%crits.length];
- const a={k:ka,hp,t:(i*7)%100,w:(i*13)%100,int:50,poli:(i*11)%100,xp:i%7,org,tile:tiles[i%tiles.length]};
- const b={k:kd,hp:troops[(i+1)%troops.length],t:(i*5+20)%100,w:(i*17+3)%100,int:50,poli:(i*3+40)%100,xp:(i+2)%7,org:100-org/2,tile:tiles[(i+2)%tiles.length]};
+ const a={name:names[0],k:ka,hp,t:(i*7)%100,w:(i*13)%100,int:50,poli:(i*11)%100,xp:i%7,org,tile:tiles[i%tiles.length]};
+ const b={name:names[1],k:kd,hp:troops[(i+1)%troops.length],t:(i*5+20)%100,w:(i*17+3)%100,int:50,poli:(i*3+40)%100,xp:(i+2)%7,org:100-org/2,tile:tiles[(i+2)%tiles.length]};
  const pick=s=>({t:s.t,p:s.p,l:s.l,bonus:s.bonus,atk:s.atk,def:s.def,match:s.match,attackTerrain:s.attackTerrain});
  const d=design.trial(a,b,kind,alpha,distance);
  assert.equal(d[0].match,rules.match[ka][kd]);

@@ -36,6 +36,13 @@ async function main(){
   draft.rules.terrain.城池[1]+=.1;
   draft.rules.terrain.城寨=draft.rules.terrain.城池;
   const officerName=Object.keys(draft.officers)[0];
+  const grades=Object.keys(draft.rules.aptitude);
+  for(const o of Object.values(draft.officers)){
+   assert.deepEqual(Object.keys(o.aptitude),['步兵','骑兵','弓兵','水军']);
+   assert(Object.values(o.aptitude).every(g=>grades.includes(g)));
+  }
+  draft.officers[officerName].aptitude.水军=grades.find(g=>g!==draft.officers[officerName].aptitude.水军);
+  draft.rules.aptitude.S+=.02;
   draft.officers[officerName].command=draft.officers[officerName].command===100?99:100;
   const payload={revision:state.revision,data:draft};
   const preview=await post('/api/preview',payload);
@@ -54,6 +61,10 @@ async function main(){
   const invalidOfficer=clone(draft);Object.values(invalidOfficer.officers)[0].command=101;
   assert.equal((await post('/api/save',{...payload,data:invalidOfficer})).status,400);
   const invalidShape=clone(draft);invalidShape.rules.move.pop();
+  for(const mutate of [d=>d.rules.aptitude.A=0,d=>d.officers[officerName].aptitude.步兵='X',d=>delete d.officers[officerName].aptitude.水军]){
+   const bad=clone(draft);mutate(bad);
+   assert.equal((await post('/api/save',{...payload,data:bad})).status,400);
+  }
   assert.equal((await post('/api/save',{...payload,data:invalidShape})).status,400);
   assert.equal(await get('/game-data.js'),original);
   const saved=await post('/api/save',payload);
@@ -61,6 +72,8 @@ async function main(){
   const reread=await (await fetch(base+'/api/state')).json();
   assert.equal(reread.revision,saved.body.revision);
   assert.equal(reread.data.rules.damage,draft.rules.damage);
+  assert.deepEqual(reread.data.rules.aptitude,draft.rules.aptitude);
+  assert.deepEqual(reread.data.officers[officerName].aptitude,draft.officers[officerName].aptitude);
   assert.equal(reread.data.grain.production,draft.grain.production);
   assert.equal(reread.data.officers[officerName].command,draft.officers[officerName].command);
   assert.equal(reread.data.rules.terrain.林地[1],draft.rules.terrain.林地[1]);
@@ -98,6 +111,10 @@ async function testBrowser(base,temp){
   const state=await (await page.request.get(base+'/api/state')).json();
   const name=Object.keys(state.data.officers)[0];
   await page.locator('select[data-officer="0"]').selectOption(name);
+  const grade=state.data.officers[name].aptitude.步兵;
+  const trialBefore=await page.locator('.sr-results').innerText();
+  await page.getByLabel('aptitude '+grade,{exact:true}).fill('1.567');
+  assert.notEqual(await page.locator('.sr-results').innerText(),trialBefore);
   assert.equal(await page.locator('input[data-trial="0:t"]').inputValue(),String(state.data.officers[name].command));
   await page.locator('[data-swap]').click();
   assert.equal(await page.locator('select[data-officer="1"]').inputValue(),name);
@@ -127,6 +144,13 @@ async function testBrowser(base,temp){
    const desktop=page.viewportSize();
    for(const viewport of [desktop,{width:390,height:844}]){
     await page.setViewportSize(viewport);
+    const grades=page.locator('.oe-detail [data-aptitude]');
+    assert.equal(await grades.count(),4);
+    for(const select of await grades.all()){
+     const rect=await select.boundingBox();
+     assert(rect.x>=0&&rect.x+rect.width<=viewport.width);
+    }
+    await page.locator('[data-aptitude="水军"]').selectOption('S');
     for(const tab of await page.locator('.oe-tabs button').all()){
      await tab.click();
      for(const button of await page.locator('.oe-prompt-copy:visible').all()){

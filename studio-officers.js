@@ -3,6 +3,8 @@ window.renderOfficers = function(root, api) {
   const data = api.data.officers;
   const original = JSON.parse(JSON.stringify(officers));
   const fields = [['command','统率'],['strength','武力'],['intelligence','智力'],['politics','政治']];
+  const officerTypes = aptitudeTypes.filter(Boolean);
+  const aptitudeGrades = Object.keys(api.data.rules.aptitude || {});
   const skills = typeof skillBook !== 'undefined' ? skillBook : [];
   function scenariosByName(name){
     const rt=StudioScenarioRuntime, patches=api.data.scenarios, related=[];
@@ -71,6 +73,7 @@ window.renderOfficers = function(root, api) {
     .oe input[type=range]{width:100%;padding:0;accent-color:#dbb775}
     .oe .oe-block{border-top:1px solid #53645a;margin-top:14px;padding-top:12px}
     .oe .oe-skill{display:grid;grid-template-columns:1fr 80px;gap:8px;margin:5px 0}
+    .oe .oe-aptitudes{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}.oe .oe-aptitudes label{display:grid;gap:4px;min-width:0}.oe .oe-aptitudes select{width:100%}
     .oe a{color:#edc987}.oe .oe-note{font-size:13px;color:#c3cfbd}
     .oe .oe-crop{display:grid;gap:8px}.oe .oe-compare{display:flex;gap:12px;align-items:start}.oe .oe-compare figure{margin:0;min-width:0}.oe .oe-current{width:120px;max-width:100%;aspect-ratio:3/4;object-fit:cover;background:#354238}.oe .oe-crop canvas{width:180px;max-width:100%;aspect-ratio:3/4;touch-action:none;cursor:move;border:1px solid #a88c59}
     .oe .oe-prompts{display:grid;gap:8px}.oe .oe-prompts textarea{width:100%;min-height:110px;resize:vertical;font:inherit;color:inherit;background:#20352e;border:1px solid #64746a;border-radius:5px;padding:8px}
@@ -222,6 +225,7 @@ window.renderOfficers = function(root, api) {
       <label>势力 <input class="oe-edit-faction" value="${esc(o.faction)}" maxlength="30"></label>
       </div></div>
       <div class="oe-block"><h3>四维属性</h3>${fields.map(([k,n])=>`<label class="oe-stat"><span>${n}</span><input type="range" min="0" max="100" data-range="${k}" value="${o[k]}"><input type="number" min="0" max="100" data-num="${k}" value="${o[k]}"></label>`).join('')}</div>
+      <div class="oe-block"><h3>兵种适性</h3><div class="oe-aptitudes">${officerTypes.map(type=>`<label><span>${esc(type)}</span><select data-aptitude="${esc(type)}">${aptitudeGrades.map(grade=>`<option value="${esc(grade)}" ${(o.aptitude?.[type]||'C')===grade?'selected':''}>${esc(grade)}</option>`).join('')}</select></label>`).join('')}</div></div>
       <div class="oe-block"><h3>特技</h3>${skillControl(o,'domestic_skill','domestic','内政特技')}${skillControl(o,'military_skill','military','军事特技')}</div>
       <div class="oe-block"><h3>剧本关联</h3><p class="oe-note">${related.length?related.map(([,s])=>esc(s.title)).join('、'):'暂无开局名单关联'}</p></div>
       <div class="oe-block oe-actions"><button type="button" class="oe-copy">复制武将</button><button type="button" class="oe-restore" ${original[selected]?'':'disabled'}>恢复原值</button><button type="button" class="oe-prev">上一位</button><button type="button" class="oe-next">下一位</button></div></div><div class="oe-portrait">      <div class="oe-block oe-prompts"><h3>头像提示词</h3>
@@ -256,6 +260,7 @@ window.renderOfficers = function(root, api) {
       num.onchange=()=>set(num.value);
     }
     box.querySelectorAll('[data-skill]').forEach(el=>el.onchange=()=>{o[el.dataset.skill]=el.value?{skill_id:el.value,level:1}:null;changed();list();detail();});
+    box.querySelectorAll('[data-aptitude]').forEach(el=>el.onchange=()=>{o.aptitude??=Object.fromEntries(officerTypes.map(type=>[type,'C']));o.aptitude[el.dataset.aptitude]=el.value;changed();});
     box.querySelectorAll('[data-level]').forEach(el=>el.onchange=()=>{if(o[el.dataset.level])o[el.dataset.level].level=Number(el.value);changed();detail();});
     box.querySelector('.oe-copy').onclick=()=>add(o);
     box.querySelector('.oe-restore').onclick=()=>{if(original[selected] && confirm('恢复此武将的原始属性？')){data[selected]=JSON.parse(JSON.stringify(original[selected]));changed();factions();list();detail();}};
@@ -265,7 +270,7 @@ window.renderOfficers = function(root, api) {
     if(!name)return;
     if(Object.hasOwn(data,name)){alert('该姓名已存在');return;}
     if(['__proto__','constructor','prototype'].includes(name)){alert('请使用其他姓名');return;}
-    data[name]=source?JSON.parse(JSON.stringify(source)):{faction:'中立',command:50,strength:50,intelligence:50,politics:50,domestic_skill:null,military_skill:null};
+    data[name]=source?JSON.parse(JSON.stringify(source)):{faction:'中立',command:50,strength:50,intelligence:50,politics:50,aptitude:Object.fromEntries(officerTypes.map(type=>[type,'C'])),domestic_skill:null,military_skill:null};
     selected=name;query='';faction='';missingOnly=false;q('.oe-missing').checked=false;q('.oe-search').value='';changed();factions();list();detail();
   }
   q('.oe-search').oninput=e=>{query=e.target.value;list();};

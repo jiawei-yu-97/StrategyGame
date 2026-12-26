@@ -51,11 +51,13 @@ function updateTable(text,variable,before,after){
  return text
 }
 function compile(src,d){
- const {data:old}=inspect(src);
+ const {data:old,run}=inspect(src);
+ const types=run('aptitudeTypes.filter(Boolean)');
  const out={...src};
  for(const n of Object.keys(old.officers))check(Object.hasOwn(d.officers,n),'不能移除已有武将');
  for(const [n,o] of Object.entries(d.officers)){
   if(same(o,old.officers[n]))continue;
+  check(o.aptitude&&Object.keys(o.aptitude).length===types.length&&types.every(t=>typeof o.aptitude[t]==='string'&&Object.hasOwn(old.rules.aptitude,o.aptitude[t])),n+' 兵种适性无效');
   check(/^[\p{L}\p{N}·_-]{1,30}$/u.test(n)&&typeof o.faction==='string'&&!/[<>&]/.test(o.faction),'武将姓名或势力无效');
   for(const k of ['command','strength','intelligence','politics'])check(Number.isInteger(o[k])&&o[k]>=0&&o[k]<=100,n+' 能力须为 0 至 100 的整数')
  }
@@ -77,6 +79,7 @@ function compile(src,d){
    if(tile[3])ref.terrain[t].push(tile[3])
   }
   numeric(r,ref,'规则');
+  check(Object.values(r.aptitude).every(x=>x>0),'兵种适性倍率须为正');
   check([r.troopReference,r.unitCap,r.crit.span,...r.defense,...r.move].every(x=>x>0),'兵力基准、上限、暴击跨度、防御和移动力须为正');
   delete old.rules.terrain.城寨;delete old.rules.terrain.戈壁;
   game=updateTable(game,'rules',old.rules,r)

@@ -22,8 +22,9 @@ function test(designSrc){
  assert.deepEqual(tactics[3],[]);
  const base=army[0],foot=Object.assign({...base},{k:0,hp:1000,org:100,cap:100}),cart={...foot,k:3};
  const sf=stats(foot),sc=stats(cart);
- assert(Math.abs(sc.atk-sf.atk*.5)<1e-12,'attack is 50% of 步兵');
- assert(Math.abs(sc.def-sf.def*.5)<1e-12,'defence is 50% of 步兵');
+ const footAptitude=aptitudeMultiplier(generals[foot.id],0);
+ assert(Math.abs(sc.atk-sf.atk*.5/footAptitude)<1e-12,'transport attack ignores aptitude');
+ assert(Math.abs(sc.def-sf.def*.5/footAptitude)<1e-12,'transport defence ignores aptitude');
  assert.equal(critChance(cart),critChance(foot),'crit chance as for any unit');
  // 2. 改编：城中步兵与运输队互转，花费本轮行动，兵装不变。
  const u=army.find(v=>v.s===0);

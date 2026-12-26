@@ -416,12 +416,11 @@ function auraEffect(u,key){
 }
 const effective=(u,key)=>auraEffect(u,key).value;
 function stats(u){
- const t=effective(u,'t'),p=effective(u,'poli'),l=level(u.xp),[g,r,b]=rules.guards;
- const expo=l**Math.log10(1.5);
- const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(r,Math.max(0,u.hp-g)));
- const quality=(.5+t/100+expo)/2+bonus/Math.max(1,u.hp);
+ const name=Object.hasOwn(u,'name')?u.name:generals[u.id];
+ const st=CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(name,u.k,rules));
+ const expo=st.l**Math.log10(1.5),quality=(.5+st.t/100+expo)/2+st.bonus/Math.max(1,u.hp);
  const orgA=rules.org.attack[0]+rules.org.attack[1]*u.org,orgD=rules.org.defence[0]+rules.org.defence[1]*u.org;
- return {t,p,l,expo,bonus,quality,orgA,orgD,atk:rules.attack[u.k]*quality*orgA,def:rules.defense[u.k]*quality*orgD}
+ return {...st,expo,quality,orgA,orgD}
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
@@ -455,7 +454,7 @@ function hit(u,v,kind=2,crit=1){
 function critChance(w,general){const c=rules.crit;if(!general)return c.base;return Math.min(c.cap,c.base+c.top*Math.max(0,(w-c.from)/c.span)**c.power)}
 // 按两队数值摆放在同一格距上（两队不同阵营，无光环）。返回两个单位对象。
 function engage(a,b,distance,alpha){
- const unit=(x,id,p)=>({...x,id,s:id,p,max:x.hp,cap:Math.max(100,x.org),hungry:0,used:false,moved:false});
+ const unit=(x,id,p)=>({...x,name:x.name||null,id,s:id,p,max:x.hp,cap:Math.max(100,x.org),hungry:0,used:false,moved:false});
  const u=unit(a,0,pos(8,8)),v=unit(b,1,pos(8+distance,8));
  army=[u,v];land[u.p]=a.tile;land[v.p]=b.tile;
  rules.troopExponent=alpha;
@@ -515,7 +514,8 @@ function simRun(A,D,act,dist,crit,rounds=5){
 }
 function simRead(s){
  const v=k=>Math.max(0,+$('#sim'+s+'-'+k).value||0);
- return {t:v('t'),w:v('w'),poli:v('p'),k:+$('#sim'+s+'-k').value,hp:v('hp'),xp:v('xp'),org:v('org'),tile:$('#sim'+s+'-tile').value,general:$('#sim'+s+'-off').value!==''}
+ const name=$('#sim'+s+'-off').value;
+ return {t:v('t'),w:v('w'),poli:v('p'),k:+$('#sim'+s+'-k').value,hp:v('hp'),xp:v('xp'),org:v('org'),tile:$('#sim'+s+'-tile').value,name,general:name!==''}
 }
 function simSide(s,title,d){
  const opt=(list,sel)=>list.map(([v,t])=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+t+'</option>').join('');
@@ -577,6 +577,7 @@ function simRender(){
   ['等级 L · 经验系数 L<sup>log₁₀(1.5)</sup>',A.l+' · '+f(A.expo),D.l+' · '+f(D.expo)],
   ['亲卫加成',simFix(A.bonus,1),simFix(D.bonus,1)],
   ['单兵质量 Q',f(A.quality),f(D.quality)],
+  ['兵种适性倍率',aptitudeMultiplier(rawA.name,rawA.k),aptitudeMultiplier(rawD.name,rawD.k)],
   ['兵种基础 攻 / 防',rules.attack[rawA.k]+' / '+rules.defense[rawA.k],rules.attack[rawD.k]+' / '+rules.defense[rawD.k]],
   ['组织修正 攻 / 防',f(A.orgA)+' / '+f(A.orgD),f(D.orgA)+' / '+f(D.orgD)],
   ['攻击地形（对方所在格）',m(fA.attackTerrain),m(fD.attackTerrain)],
@@ -630,7 +631,7 @@ function combat(){
  function add(id,name,content){entries.push('<article tabindex="-1" id="'+id+'"'+(id==='flow'?' class="map"':'')+'><h3>'+name+'</h3>'+content+'</article>')}
  const steps=[
   [ref('attributes','主将')+' · 统帅与武力　'+ref('aura','光环')+' · 有效统帅　'+ref('experience','部队经验'),ref('quality','单兵质量')],
-  ['单兵质量 × '+ref('type','兵种')+'基础值 × '+ref('order','组织度')+'攻防修正',ref('stats','单兵攻防')],
+  ['单兵质量 × '+ref('type','兵种')+'基础值 × 适性倍率 × '+ref('order','组织度')+'攻防修正',ref('stats','单兵攻防')],
   ['单兵攻防 × '+ref('terrain','地形')+'修正 × '+ref('match','兵种克制')+'（仅攻击）',ref('stats','有效攻防')],
   [ref('troops','兵力')+'规模项 × 有效攻防比 × '+ref('action','战法')+'倍率 × '+k,ref('aftermath','伤害结算')],
   ['兵力扣除 · 政治修正组织度损失 · 经验更新',ref('examples','战斗示例')]
@@ -656,7 +657,7 @@ function combat(){
  table([['收支','变化'],['原地休整','+'+rules.org.rest+'，乘 ('+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−'+rules.costs[2]+' / −'+rules.costs[4]+' / −'+rules.costs[5]+'，须高于费用'],['急行军','额外步 '+rules.march[0]+' / 骑 '+rules.march[1]+' / 弓 '+rules.march[2]+' 点移动力，实际超出常规预算扣 '+rules.fatigue+'，须高于 '+rules.fatigue],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
  add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方兵种和所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),defenseLabel(t)])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
  add('match','兵种克制','行是攻击者，列是目标。反击交换行列。所有地形均生效，与受击格的地形倍率相乘。草地和戈壁共用参数。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
- add('stats','单兵攻防','基础值由兵种给出，单兵数值计入质量和组织度。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，在所有地形生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
+ add('stats','单兵攻防','基础值由兵种给出，带队武将按当前兵种的适性同时修正攻防（'+Object.entries(rules.aptitude).map(([g,m])=>g+' ×'+m).join('、')+'）。无将部队和运输队不加成。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × 适性倍率 × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × '+ref('terrain','目标格攻击倍率')+' × '+ref('match','克制')),eq('防御 = 兵种防御 × 适性倍率 × Q × 防御修正<br>有效 D = 防御 × 自身格防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，在所有地形生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
  const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
   add('action','战法','普攻、强攻、扰乱三类均已实装（扰乱即步兵震慑、骑兵冲阵、弓兵扰射）。主动行动须让组织度高于费用。只有扰乱削减守方组织度，参数为基础值 B = '+rules.disrupt.base+'、减员系数 C = '+rules.disrupt.loss+'。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,rules.disrupt.damage][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
   add('aftermath','伤害结算','先计算伤亡，扰乱再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>扰乱组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × ('+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治)))')+(()=>{const e=Math.round(rules.damage*rules.troopReference),x=Math.round(e*rules.assault);return '普攻、强攻不削减守方组织度。例：'+rules.troopReference+' 人强攻，攻防比 1，守方 4000 人。损兵 '+e+' × '+rules.assault+' = '+x+'，守方剩 '+(4000-x)+' 人，组织度不变；攻方组织 100 − '+rules.costs[4]+' = '+(100-rules.costs[4])+'。'})());

@@ -2,13 +2,13 @@
 window.renderRules=(root,api)=>{
  const clone=x=>JSON.parse(JSON.stringify(x));
  const names=['步兵','骑兵','弓兵','运输队'];
- const labels={hold:'控城轮数',damage:'伤害系数',troopReference:'兵力基准',troopExponent:'兵力指数',march:'移动相关参数',fatigue:'急行消耗',assault:'强攻倍率',training:'训练上限',aura:'光环门槛',guards:'亲卫人数与效率',unitCap:'部队兵力上限',cargo:'运输队载量',hunger:'断粮惩罚',crit:'暴击',move:'移动力',range:'射程',attack:'攻击',defense:'防御',match:'兵种克制',costs:'行动组织消耗',org:'组织度',disrupt:'震慑',base:'基础值',top:'增量',from:'起点',span:'跨度',power:'指数',mult:'倍率',cap:'上限',attack:'攻击',defence:'防御',recover:'恢复',rest:'休整',loss:'损失系数',politics:'政治修正',production:'生产',civilian:'平民口粮',garrison:'驻军口粮',field:'野战口粮',departure:'离城行粮',capacity:'粮仓容量',granary:'粮仓加成',initial:'初始粮倍数',price:'粮价',buyLimit:'购买上限',cavalry:'骑兵耗粮倍率',carryDays:'携粮天数',shareDefault:'默认外调比例',lossPerStep:'每格运输损耗',lossCap:'运输损耗上限'};
+ const labels={aptitude:'兵种适性倍率',hold:'控城轮数',damage:'伤害系数',troopReference:'兵力基准',troopExponent:'兵力指数',march:'移动相关参数',fatigue:'急行消耗',assault:'强攻倍率',training:'训练上限',aura:'光环门槛',guards:'亲卫人数与效率',unitCap:'部队兵力上限',cargo:'运输队载量',hunger:'断粮惩罚',crit:'暴击',move:'移动力',range:'射程',attack:'攻击',defense:'防御',match:'兵种克制',costs:'行动组织消耗',org:'组织度',disrupt:'震慑',base:'基础值',top:'增量',from:'起点',span:'跨度',power:'指数',mult:'倍率',cap:'上限',attack:'攻击',defence:'防御',recover:'恢复',rest:'休整',loss:'损失系数',politics:'政治修正',production:'生产',civilian:'平民口粮',garrison:'驻军口粮',field:'野战口粮',departure:'离城行粮',capacity:'粮仓容量',granary:'粮仓加成',initial:'初始粮倍数',price:'粮价',buyLimit:'购买上限',cavalry:'骑兵耗粮倍率',carryDays:'携粮天数',shareDefault:'默认外调比例',lossPerStep:'每格运输损耗',lossCap:'运输损耗上限'};
  const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let trial=[{k:0,hp:10000,org:100,t:80,w:75,p:75,l:1,terrain:'平原'},{k:1,hp:10000,org:100,t:80,w:75,p:75,l:1,terrain:'平原'}];
  let selectedOfficer=['',''];
  const pathSet=(obj,path,value)=>{let a=obj;for(const k of path.slice(0,-1))a=a[k];a[path.at(-1)]=value};
  function number(value,path,group){
-  const positive=['troopReference','span'].includes(path.at(-1))||path[0]==='defense'||(path[0]==='org'&&path[1]==='defence'&&String(path[2])==='0')||(path[0]==='terrain'&&path[2]===1);
+  const positive=['troopReference','span'].includes(path.at(-1))||path[0]==='aptitude'||path[0]==='defense'||(path[0]==='org'&&path[1]==='defence'&&String(path[2])==='0')||(path[0]==='terrain'&&path[2]===1);
   return `<input type="number" min="${positive?'0.000001':'0'}" step="any" value="${esc(value)}" data-group="${group}" data-path="${esc(JSON.stringify(path))}" aria-label="${esc(path.join(' '))}">`;
  }
  function tree(obj,path,group){
@@ -36,12 +36,13 @@ window.renderRules=(root,api)=>{
    <button data-jump="2">粮草</button><button data-jump="3">交战试算</button>
   </div>
   <div class="sr-panel"><h2>兵种与交战</h2><p class="sr-muted">攻防为基础倍率。克制在所有地形生效，攻击地形按受击格结算。</p>
+  <h3>兵种适性倍率</h3><p class="sr-muted">带队武将按当前兵种的适性同时提高攻击和防御。运输队与无将部队不加成，水军预留。</p><div class="sr-grid">${tree(r.aptitude,['aptitude'],'rules')}</div>
   ${matrix('兵种参数',names,['攻击','防御','移动','射程'],(i,j)=>r[['attack','defense','move','range'][j]][i],(i,j)=>[['attack','defense','move','range'][j],i],'rules')}
   ${matrix('克制矩阵（行攻列守）',names,names,(i,j)=>r.match[i][j],(i,j)=>['match',i,j],'rules')}
   <h3>地形</h3><p class="sr-muted">展开地形调整移动消耗、防御和受击时的攻击倍率。防御覆盖为空时使用地形基础防御。戈壁与草地共用规则，城寨与城池共用规则。</p>
   ${editableTerrains.map(t=>`<details class="sr-sub"><summary>${t==='草地'?'草地 / 戈壁':esc(t)}</summary><div class="sr-grid">${matrix('地形参数',names,['移动消耗','攻击倍率'],(i,j)=>j===0?r.terrain[t][0][i]:r.terrain[t][2][i],(i,j)=>['terrain',t,j===0?0:2,i],'rules')}${`<label class="sr-field"><span>基础防御</span>${number(r.terrain[t][1],['terrain',t,1],'rules')}</label>`}
   ${[0,1,2].map(i=>`<label class="sr-field"><span>${names[i]}防御覆盖（可留空）</span><input type="number" min="0.000001" step="any" data-override="${esc(JSON.stringify(['terrain',t,3,i]))}" value="${esc(r.terrain[t][3]?.[i]??'')}"></label>`).join('')}</div></details>`).join('')}
-  </div><div class="sr-panel"><h2>战斗及其他规则</h2><div class="sr-grid">${tree(Object.fromEntries(Object.entries(r).filter(([k])=>!['attack','defense','move','range','match','terrain'].includes(k))),[],'rules')}</div></div>
+  </div><div class="sr-panel"><h2>战斗及其他规则</h2><div class="sr-grid">${tree(Object.fromEntries(Object.entries(r).filter(([k])=>!['aptitude','attack','defense','move','range','match','terrain'].includes(k))),[],'rules')}</div></div>
   <div class="sr-panel"><h2>粮草参数</h2><div class="sr-grid">${tree(api.data.grain,[],'grain')}</div></div>
   <div class="sr-panel"><h2>交战试算</h2><button data-swap>⇄ 交换攻守</button><div class="sr-duel" aria-live="polite"></div><p class="sr-muted">使用实际战斗公式，比较来源规则与当前编辑值。武将属性按独立部队输入，不计友军光环。射程按所填距离判断。</p>
   <div class="sr-grid sr-sides">${trial.map((u,i)=>`<details open class="sr-sub"><summary>${i?'守方':'攻方'}</summary><div class="sr-grid"><label class="sr-field"><span>选择武将</span><select data-officer="${i}"><option value="">手动输入</option>${Object.keys(api.data.officers).map(n=>`<option value="${esc(n)}" ${selectedOfficer[i]===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label>${[['k','兵种'],['terrain','所在地形'],['hp','兵力'],['org','组织度'],['t','统率'],['w','武力'],['p','政治'],['l','等级']].map(([k,l])=>`<label class="sr-field"><span>${l}</span>${k==='k'||k==='terrain'?`<select data-trial="${i}:${k}">${(k==='k'?names:terrains).map((n,j)=>`<option value="${esc(k==='k'?j:n)}" ${u[k]===(k==='k'?j:n)?'selected':''}>${esc(n)}</option>`).join('')}</select>`:`<input type="number" min="${k==='hp'||k==='l'?1:0}" ${['t','w','p','org'].includes(k)?'max="100"':''} step="any" data-trial="${i}:${k}" value="${u[k]}">`}</label>`).join('')}</div></details>`).join('')}
@@ -51,10 +52,10 @@ window.renderRules=(root,api)=>{
   results();
  }
  let distance=1,action=2;
- function calculate(r){
+ function calculate(r,officerData){
   const [a,b]=trial;
-  const stat=(u,v)=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l),u.k,r.terrain[u.terrain],v.k,r.terrain[v.terrain]);
-  const A=stat(a,b),B=stat(b,a),legal=distance<=r.range[a.k],counter=legal&&!(a.k===2&&b.k===2)&&distance<=r.range[b.k];
+  const stat=(u,v,i)=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l,aptitudeMultiplier(selectedOfficer[i],u.k,r,officerData)),u.k,r.terrain[u.terrain],v.k,r.terrain[v.terrain]);
+  const A=stat(a,b,0),B=stat(b,a,1),legal=distance<=r.range[a.k],counter=legal&&!(a.k===2&&b.k===2)&&distance<=r.range[b.k];
   const [n,loss]=legal?CombatFormula.hit(r,a,b,A,B,action):[0,0];
   const back=counter?CombatFormula.hit(r,b,a,B,A)[0]:0;
   return [A.atk.toFixed(3),A.def.toFixed(3),B.atk.toFixed(3),B.def.toFixed(3),Math.round(CombatFormula.troops(r,a.hp)),legal?'可攻击':'超出射程',n,loss,counter?back:'无反击'];
@@ -62,7 +63,7 @@ window.renderRules=(root,api)=>{
  function results(){
   const el=root.querySelector('.sr-results');if(!el)return;
   try{
-   const a=calculate(rules),b=calculate(api.data.rules);
+   const a=calculate(rules,officers),b=calculate(api.data.rules,api.data.officers);
    const duel=root.querySelector('.sr-duel');
    const side=(i,loss)=>{
     const n=selectedOfficer[i],picture=api.portraitNames?.includes(n);
@@ -103,7 +104,7 @@ window.renderRules=(root,api)=>{
    api.changed();results();
   }else if(el.dataset.officer!==undefined){
    const i=Number(el.dataset.officer),o=api.data.officers[el.value];selectedOfficer[i]=el.value;
-   if(o){Object.assign(trial[i],{t:o.command,w:o.strength,p:o.politics});render()}
+   if(o)Object.assign(trial[i],{t:o.command,w:o.strength,p:o.politics});render()
   }else if(el.dataset.trial){if(!el.validity.valid||el.value==='')return;const [i,k]=el.dataset.trial.split(':');trial[i][k]=k==='terrain'?el.value:Number(el.value);results()}
   else if(el.hasAttribute('data-distance')){distance=Math.max(1,Number(el.value)||1);results()}
   else if(el.hasAttribute('data-action')){action=Number(el.value);results()}

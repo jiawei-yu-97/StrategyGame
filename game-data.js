@@ -1,7 +1,14 @@
 'use strict';
 // 数据与规则的唯一来源（D60）。游戏、设计工作台、测试和工具都读取此文件，不另存副本。
 // 只含常数与数据表，不访问页面或战斗状态。依赖 officers.js，须先加载。
+// 索引与出征兵种一致。3 是运输队，水军暂未开放出征。
+const aptitudeTypes=['步兵','骑兵','弓兵',null,'水军'];
+function aptitudeMultiplier(name,k,r=rules,people=officers){
+ const type=aptitudeTypes[k], grade=type&&people[name]?.aptitude?.[type];
+ return r.aptitude?.[grade]??1
+}
 const rules={
+ aptitude:{C:1,B:1.1,A:1.2,S:1.3},
  hold:3,damage:.16, troopReference:5000, troopExponent:.6, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  // 运输队（k=3）每人载粮 cargo，兵装每种每人 cargo，载钱不限。
  cargo:100,
@@ -163,11 +170,11 @@ const officerExtras={"刘备军": ["诸葛亮", "法正", "黄权", "刘巴", "�
 
 // 战场和工作台共用的交战计算。地形、光环位置由调用方提供。
 const CombatFormula={
- stats(r,u,t,p,l){
+ stats(r,u,t,p,l,multiplier=1){
   const [g,res,b]=r.guards;
   const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(res,Math.max(0,u.hp-g)));
   const quality=(.5+t/100+l**Math.log10(1.5))/2+bonus/Math.max(1,u.hp);
-  return {t,p,l,bonus,atk:r.attack[u.k]*quality*(r.org.attack[0]+r.org.attack[1]*u.org),def:r.defense[u.k]*quality*(r.org.defence[0]+r.org.defence[1]*u.org)}
+  return {t,p,l,bonus,atk:r.attack[u.k]*quality*(r.org.attack[0]+r.org.attack[1]*u.org)*multiplier,def:r.defense[u.k]*quality*(r.org.defence[0]+r.org.defence[1]*u.org)*multiplier}
  },
  field(r,st,k,tile,enemyK,enemyTile){
   const match=enemyK!=null?r.match[k][enemyK]:1,attackTerrain=enemyTile?enemyTile[2][k]:1;
