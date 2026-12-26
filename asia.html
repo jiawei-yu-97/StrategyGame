@@ -1,11 +1,22 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>东亚主地图 · 山河志</title><link rel="stylesheet" href="asia.css"></head>
+<title>山河志 · 东亚主地图</title>
+<script>
+const rootClass=document.documentElement.classList;
+if(new URLSearchParams(location.search).get('embedded')==='1'||window.self!==window.top)rootClass.add('embedded');
+if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==='8792')rootClass.add('localStudio');
+</script>
+<link rel="stylesheet" href="asia.css"></head>
 <body>
-<header><strong>东亚主地图</strong><a href="editor.html">旧地图编辑器</a><a href="#credits">数据来源</a><span class="spacer"></span>
-<button id="save">保存主图</button><button id="open">打开主图</button><input id="file" type="file" accept=".json,.asia" hidden></header>
-<main><div id="viewport"><canvas id="map" aria-label="东亚地图"></canvas>
-<div class="tools"><button id="fit">全图</button><button id="qin">秦川</button><button id="central">中原</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<header>
+<div class="bar"><strong>山河志 <small class="localTitle">本地编辑器</small><small class="offlineTitle">东亚主地图</small></strong>
+<nav aria-label="编辑器导航"><a target="_top" href="studio.html?tab=officers">武将</a><a href="asia.html" aria-current="page">地图</a><a target="_top" href="studio.html?tab=rules">游戏机制</a><a target="_top" href="studio.html?tab=scenarios">剧本</a><a target="_top" href="studio.html?tab=colors">势力</a></nav>
+<div id="actions"><button id="open">打开主图</button><button id="save">保存主图</button><input id="file" type="file" accept=".json,.asia" hidden></div></div>
+<div class="bar sub"><span id="status" role="status">正在加载主图…</span><span class="subLinks"><a target="_top" href="editor.html?legacy=1">旧地图编辑器</a><a href="#credits">数据来源</a></span></div>
+</header>
+<main><div id="viewport">
+<div class="tools" aria-label="地图视图"><span>东亚主地图</span><button id="fit" title="显示完整东亚主地图">全图</button><button id="qin">秦川</button><button id="central">中原</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<canvas id="map" aria-label="东亚地图"></canvas>
 <output id="position">拖动平移 · 滚轮缩放</output></div>
 <aside>
 <section><h2>操作</h2><div class="row" id="modes">
@@ -50,7 +61,6 @@
 <div class="row"><button id="trialLaunch" class="active">打开试玩</button></div></section>
 <section><h2>数据来源</h2><p id="credits"></p></section>
 </aside></main>
-<footer id="status" role="status">正在加载主图…</footer>
 <script src="officers.js"></script><script src="asia-trial.js"></script>
 <script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js"></script>
 </body></html>

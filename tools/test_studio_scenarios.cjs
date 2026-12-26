@@ -96,7 +96,9 @@ console.log('剧本编辑、复制、保存重读及双模式开局通过：'+co
 
 async function browserCheck(){
  const {spawn}=require('node:child_process');
- const {chromium}=require('playwright');
+ let playwright;
+ try{playwright=require('playwright')}catch{playwright=require('../dist/lib/playwright/driver/package')}
+ const {chromium}=playwright;
  const port=18792, url='http://127.0.0.1:'+port;
  const server=spawn(process.execPath,['tools/studio.cjs'],{cwd:root,env:{...process.env,STUDIO_PORT:String(port)},stdio:'pipe'});
  let browser;
@@ -166,32 +168,41 @@ async function browserCheck(){
   assert.ok(stationNames.every(n=>fullData.free.includes(n)));
   assert.deepEqual(errors,[]);
   await page.locator('[data-page="map"]').click();
-  const map=page.frameLocator('#frame-map');
-  await map.locator('[data-tab="create"]').click();
-  await map.locator('#qinchuan').click();
+  assert.ok(await page.locator('header nav').first().isVisible());
+  assert.equal(await page.locator('header strong').first().textContent(),'山河志 本地编辑器');
+  assert.ok(await page.locator('[data-map-page="map"]').isVisible());
+  const national=page.frameLocator('#frame-map');
+  await national.locator('#status').filter({hasText:'主图已载入'}).waitFor({state:'visible',timeout:30000});
+  assert.equal(await national.locator('header .bar > strong').isVisible(),false);
+  assert.equal(await national.locator('header nav').isVisible(),false);
+  await page.locator('[data-map-page="qin"]').click();
+  const map=page.frameLocator('#frame-qin');
   const sites=map.locator('#siteList');
   await sites.waitFor({state:'visible',timeout:30000});
   const siteOption=await sites.locator('option').evaluateAll(options=>options.find(o=>o.textContent.startsWith('成都'))?.value);
   assert.ok(siteOption);
   await sites.selectOption(siteOption);
-  const frame=page.frames().find(f=>f.url().includes('editor.html?tab=map'));
+  const frame=page.frames().find(f=>f.url().includes('editor.html?map=qinchuan'));
   assert.ok(frame);
   const linked=frame.getByRole('button',{name:'汉中之战',exact:true});
   await linked.waitFor({state:'visible'});
   await page.locator('[data-page="colors"]').click();
   await page.frameLocator('#frame-colors').locator('#colorView').waitFor({state:'visible'});
   await page.locator('[data-page="map"]').click();
+  await page.locator('[data-map-page="qin"]').click();
   assert.ok(await linked.isVisible());
   await linked.click();
   assert.equal(await page.locator('[data-action="site"]').inputValue(),'成都');
   await page.setViewportSize({width:390,height:844});
   await page.locator('[data-page="map"]').click();
+  await page.locator('[data-map-page="qin"]').click();
   await sites.waitFor({state:'visible'});
   await sites.selectOption(siteOption);
   await linked.waitFor({state:'visible'});
   await page.locator('[data-page="colors"]').click();
   await page.frameLocator('#frame-colors').locator('#colorView').waitFor({state:'visible'});
   await page.locator('[data-page="map"]').click();
+  await page.locator('[data-map-page="qin"]').click();
   assert.ok(await linked.isVisible());
   assert.deepEqual(errors,[]);
   console.log('桌面及 390px 地图城关联动、势力切换和地图状态保留通过');

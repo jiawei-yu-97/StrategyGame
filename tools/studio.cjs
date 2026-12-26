@@ -128,6 +128,15 @@ const server=require('node:http').createServer(async(req,res)=>{
   res.end(type==='application/json'&&!Buffer.isBuffer(data)?json(data):data)
  };
  try{
+  // Canonicalize only public entry pages. API requests still require the
+  // exact 127.0.0.1 Host and Origin checks below.
+  if(req.method==='GET'&&req.headers.host==='localhost:'+port){
+   const entry=new URL(req.url,base);
+   if(['/','/studio.html','/editor.html','/asia.html','/index.html'].includes(entry.pathname)){
+    res.writeHead(302,{'Location':base+entry.pathname+entry.search,'Cache-Control':'no-store'});
+    return res.end()
+   }
+  }
   check(req.headers.host===host,'请从本地地址打开');
   const url=new URL(req.url,base),p=decodeURIComponent(url.pathname);
   if(req.method==='POST'){

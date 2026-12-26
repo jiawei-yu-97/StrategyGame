@@ -9,3 +9,44 @@ aside{width:320px;overflow:auto;background:#19332e;padding:0 14px;scrollbar-gutt
 .trialSide{border:1px solid #456054;border-radius:5px;padding:8px;margin:8px 0}.trialSide h3{margin:0;color:#e8c68b;font-size:14px}.trialUnit{flex-wrap:nowrap;margin:5px 0;gap:4px}.trialUnit select:first-child{flex:1;min-width:55px}.trialUnit input{width:65px}.trialUnit select,.trialUnit input{padding:4px;font-size:12px}
 @media(max-width:760px){main{flex-direction:column}#viewport{flex:1;min-height:220px}aside{width:100%;height:38%;padding:0 10px;scrollbar-gutter:auto}header{padding:5px 8px}header strong{font-size:16px;letter-spacing:0}.tools{top:4px;right:4px}#position{bottom:4px;left:4px}section{padding:7px 0}footer{font-size:12px}}
 @media(max-width:760px){header{gap:5px}header .spacer{display:none}header a{font-size:11px}header button{font-size:12px;padding:5px 6px}header strong{font-size:15px}}
+
+/* Match the local studio header. Keep the map tools outside the canvas. */
+:root{color-scheme:dark;--gold:#e8c88a;--line:#41564e;--ink:#e7ede5}
+body{background:#101d19;color:var(--ink);font:15px/1.6 "Microsoft YaHei",sans-serif;overflow:hidden}
+header{display:block;flex:none;padding:0;background:#172923;border-bottom:1px solid var(--line);box-shadow:0 6px 20px #0002;z-index:2}
+.bar,header nav,#actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bar{padding:14px 3vw 6px;justify-content:space-between}
+.bar strong{color:var(--gold);font:700 24px KaiTi,serif;letter-spacing:2px}
+.bar small,.sub{font:13px/1.6 sans-serif;letter-spacing:0;color:#adc4b8}
+.sub{padding:5px 3vw 9px;gap:8px}
+.subLinks{display:flex;gap:12px}
+header nav a{padding:8px 12px;border:1px solid transparent;border-radius:6px;text-decoration:none;color:inherit}
+header nav a[aria-current=page]{color:var(--gold);background:#354438;border-color:#776949}
+header nav a:hover{border-color:var(--gold)}
+header nav,.localTitle{display:none}
+.localStudio header nav{display:flex}
+.localStudio .localTitle{display:inline}
+.localStudio .offlineTitle,.embedded.localStudio header nav{display:none}
+.offlineTitle{display:inline}
+header button,.tools button{background:#21372f;border-color:var(--line);border-radius:6px;padding:8px 12px;font:inherit}
+header #save{color:#17251d;background:var(--gold);font-weight:bold}
+main{width:100%;min-height:0;margin:0;padding:0;max-width:none}
+#viewport{display:flex;flex-direction:column;min-height:0;background:#142c29}
+#viewport .tools{position:static;flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;background:#19322b;border-bottom:1px solid var(--line);border-radius:0;flex-wrap:wrap}
+.tools span{color:var(--gold);font-weight:600;margin-right:auto}
+#map{flex:1 1 0;min-height:0;width:100%;height:0}
+aside{flex:none;width:320px;background:#19332e}
+.embedded header .bar>strong,.embedded header nav,.embedded .subLinks{display:none}
+.embedded header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px}
+.embedded header .bar{justify-content:flex-end;padding:0}
+.embedded header .bar:not(.sub){order:2;flex:none}
+.embedded header .sub{order:1;flex:1;min-width:0}
+@media(max-width:760px){
+ .bar{padding:8px 10px;gap:5px}.bar strong{width:100%;font-size:20px}
+ header nav a,header button,.tools button{font-size:13px;padding:6px 7px}
+ .sub{padding:3px 10px 6px;font-size:12px}
+ #viewport{min-height:190px}aside{width:100%;height:34%;padding:0 10px}
+ #viewport .tools{padding:4px 6px;gap:4px}.tools span{font-size:12px}
+ .embedded header{padding:4px 8px}
+ .embedded header button{font-size:12px;padding:5px 7px}
+}

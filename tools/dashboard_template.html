@@ -425,7 +425,7 @@ function cartography(){
  ['bind','剧本绑定','剧本按短名查找城关。州郡名用于显示，祁山等地名只作定位。汉中以成都和长安为后方，争夺南郑。','出师北伐和姜维北伐改以南郑、长安为后方，争夺冀县。刘备入蜀从剑阁、江州两路进兵。'],
  ['rim','城外接敌格','取六面城墙所有相邻可通行格，去掉重复位置，得到城外一圈。水域与险峰会减少实际接敌格。','两版都可从城外攻击城墙，出征从城关中心开始。<a href="#march/siege">查看控城规则 →</a>']
  ])+fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
- fold('地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold('地图编辑器','<p>编辑地形、通行格、城关与地名，并导出地图。</p><a href="editor.html">打开地图编辑器 →</a>');
+ fold('地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold('地图编辑器','<p>编辑地形、通行格、城关与地名，并导出地图。</p><a href="asia.html">打开地图编辑器 →</a>');
  const canvas=$('#relief'),ctx=canvas.getContext('2d'),x=i=>16*col(i)+8,y=i=>16*gridRow(i)+8;
  function paint(){
   const access=idx('layer'),site=sites[idx('place')],center=site.tiles[0],rim=site.type==='city'?perimeter(center):[];

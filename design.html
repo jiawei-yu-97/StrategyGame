@@ -950,7 +950,7 @@ function cartography(){
  ['生成数据',['战斗数据','写出 .js 与 cells.json','build'],['画面渲染','按地貌与地区绘制','art']],
  ['载入游戏',['游戏中使用','地貌规则与通行','game'],['新增地图','按顺序执行','add']]
  ],[
- ['grid','框选建网','<p>在 <a href="editor.html">editor.html</a> 中切换到框选模式，在底图上拖出一个区域。打开建网页签，设定每格边长，再点生成格网。格网是把所选区域切成的方格。</p><p>生成时，编辑器读取两类数据：Copernicus WorldDEM-90 高程（海拔，单位米），以及 ESA WorldCover 地表覆盖（每格的植被、水体等类别）。</p>','<ul><li>每格边长：按公里设定，或指定行列数。</li><li>奇数列比相邻偶数列低半格，形成交错排列。每格最多六个邻格。</li><li>保存会下载增量地图文件，须配同版底图。完整导出会嵌入栅格底图，可单独打开。</li></ul>'],
+ ['grid','框选建网','<p>在 <a href="editor.html?legacy=1">editor.html</a> 中切换到框选模式，在底图上拖出一个区域。打开建网页签，设定每格边长，再点生成格网。格网是把所选区域切成的方格。</p><p>生成时，编辑器读取两类数据：Copernicus WorldDEM-90 高程（海拔，单位米），以及 ESA WorldCover 地表覆盖（每格的植被、水体等类别）。</p>','<ul><li>每格边长：按公里设定，或指定行列数。</li><li>奇数列比相邻偶数列低半格，形成交错排列。每格最多六个邻格。</li><li>保存会下载增量地图文件，须配同版底图。完整导出会嵌入栅格底图，可单独打开。</li></ul>'],
  ['cells','格子编辑','<p>在格子页签选格：单击，或按住 Ctrl 多选。下列项目逐格设定，应用到选中的格。</p><ul><li><b>地貌</b>：平原、草地、戈壁、丘陵或山地。自动地貌综合坡度、平坦占比和起伏，结果随格网边长变化。</li><li><b>林地</b>：不单独选择。覆盖代码为 0 的平原格，在战斗数据中显示为林地。</li><li><b>水域</b>：增加水域或移除水域。水域格阻断陆行。</li><li><b>通行</b>：可进入、不可进入或恢复自动。自动时，山地格不可进入，平原、草地、戈壁、丘陵与关隘格可进入。</li></ul>','<p>险峰不再是单独的地貌。不可进入的山地即险峰，画面上与山地画法相同。格线只画在可进入的格上，不可进入的格没有外框。</p>'],
  ['wall','城心、城墙与关隘','<p>城心：选一格，点 ＋城市。城心的六个邻格自动成为城墙。城心与城墙都不可进入。</p><p>关隘：选一格，点 ＋关隘。关隘可进入，可驻军。</p>','<p>城外一圈：六面城墙的相邻格，去掉重复位置，即部队从城外攻击城墙的位置。水域和不可进入的格不计。</p>'],
  ['build','战斗数据','<p>运行 <a href="tools/build_battle_map.py"><code>python3 tools/build_battle_map.py &lt;地图文件&gt; [输出目录]</code></a>。脚本用 Playwright 启动 Chrome，载入编辑器，读取地图，写出战斗数据。</p>','<ul><li><code>&lt;名称&gt;.js</code>：全局对象 battleMap，含格数 n × m、每格地貌（land）、城关（sites，含占格）、地名（labels）和底图路径。</li><li><code>&lt;名称&gt;.webp</code>：编辑器的程序渲染底图，画面渲染步骤会替换它。</li><li><code>&lt;名称&gt;.cells.json</code>：给出输出目录时写出。每格一项：高程、地貌、覆盖、水域、通行、是否手改、地貌类别。</li><li>不给输出目录时，输出到 maps/。</li><li>地图文件名只用汉字、字母、数字、点、短横线和下划线。</li></ul>'],
@@ -959,7 +959,7 @@ function cartography(){
  ['add','新增地图','<p>按顺序执行。命令在仓库根目录运行。</p><ol><li>在编辑器中框选区域，建网，设定地貌、水域、通行、城关和地名。保存为地图文件 <code>&lt;名称&gt;.map</code>。</li><li><code>python3 tools/build_battle_map.py &lt;名称&gt;.map</code>，写出 maps/&lt;名称&gt;.js 和 maps/&lt;名称&gt;.webp。</li><li>在 <code>tools/art/regions.json</code> 的 assign 规则中，为新地图的经纬度范围指定地区。需要新地区时，在 regions 中加一条描述（见 docs/art/regions.md）。</li><li><code>python3 tools/art/render_regions.py &lt;名称&gt;.map --plan</code> 列出要重绘的块，不调用模型。确认后执行 <code>python3 tools/art/render_regions.py &lt;名称&gt;.map --out maps/&lt;名称&gt;.webp</code>，每块约 $0.10，缓存命中的块不重绘。</li><li>把 battle.html 中 scenario-map 脚本的 src 改为 maps/&lt;名称&gt;.js，并把本页 head 中的地图脚本改为同一文件。</li><li>运行 <code>node tools/test_data_source.cjs</code>，确认通过。</li></ol>',''],
  ])+
  fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
- fold('地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold('地图编辑器','<p>编辑地形、通行格、城关与地名，并导出地图。</p><a href="editor.html">打开地图编辑器 →</a>');
+ fold('地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold('地图编辑器','<p>编辑地形、通行格、城关与地名，并导出地图。</p><a href="asia.html">打开地图编辑器 →</a>');
  const canvas=$('#relief'),ctx=canvas.getContext('2d'),x=i=>16*col(i)+8,y=i=>16*gridRow(i)+8;
  function paint(){
   const access=idx('layer'),site=sites[idx('place')],center=site.tiles[0],rim=site.type==='city'?perimeter(center):[];

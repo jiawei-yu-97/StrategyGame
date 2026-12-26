@@ -68,19 +68,26 @@
   },true)
  }
  function show(tab){
-  const embedded=['colors','map'].includes(tab);
+  const embedded=['colors','map','qin'].includes(tab);
   page=tab;history.replaceState(null,'','?tab='+tab);
-  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===tab)));
-  el('actions').style.display=embedded?'none':'flex';
+  document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===(tab==='qin'?'map':tab))));
+  el('mapNavigation').hidden=!['map','qin'].includes(tab);
+  document.querySelectorAll('[data-map-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.mapPage===tab)));
+  el('actions').style.visibility=embedded?'hidden':'visible';
+  el('actions').inert=embedded;
+  el('target').hidden=embedded;
   const panel=el('panel');panel.replaceChildren();sync();
   if(embedded){
-   message('请使用面板中的保存功能。切换模块会保留当前页面。');
+   message(tab==='map'?'全国地图 · 使用地图面板保存主图。':tab==='qin'?
+    '秦川旧图 · 使用地图面板保存旧图。':'势力颜色 · 使用面板中的保存功能。');
    for(const f of document.querySelectorAll('body > iframe'))f.hidden=true;
    let frame=el('frame-'+tab);
    if(!frame){
     frame=document.createElement('iframe');frame.id='frame-'+tab;
-    if(tab==='map')frame.onload=()=>linkMap(frame);
-    frame.src='editor.html?tab='+tab+'&embedded=1';document.body.append(frame)
+    if(tab==='qin')frame.onload=()=>linkMap(frame);
+    frame.src=tab==='map'?'asia.html?embedded=1':
+     tab==='qin'?'editor.html?map=qinchuan&tab=map&embedded=1':'editor.html?tab=colors&embedded=1';
+    document.body.append(frame)
    }
    frame.hidden=false;panel.hidden=true;return
   }
@@ -107,6 +114,7 @@
   api.data=draft?.revision===revision?draft.data:copy(original);
   last=json(api.data);
   document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
+  document.querySelectorAll('[data-map-page]').forEach(b=>b.onclick=()=>show(b.dataset.mapPage));
   el('undo').onclick=()=>step(past,future);el('redo').onclick=()=>step(future,past);
   el('play').onclick=play;
   el('export').onclick=()=>{
@@ -137,7 +145,7 @@
    catch(e){el('changes').close();message(e.message);el('write').disabled=false}
   };
   const t=new URLSearchParams(location.search).get('tab');
-  show(['map','colors','rules','scenarios'].includes(t)?t:'officers')
+  show(['map','qin','colors','rules','scenarios'].includes(t)?t:'officers')
  }
  init().catch(e=>message('启动失败 · '+e.message))
 })();

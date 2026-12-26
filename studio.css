@@ -14,10 +14,14 @@ button:disabled{opacity:.45;cursor:default}
 button:hover:not(:disabled),:focus-visible{border-color:var(--gold)}
 nav button{background:transparent;border-color:transparent}
 nav button[aria-current=true]{color:var(--gold);background:#354438;border-color:#776949}
+.map-nav{padding-top:0}
+.map-nav[hidden]{display:none}
+.map-nav button{font-size:13px;padding:5px 10px}
 #save,#write{color:#17251d;background:var(--gold);font-weight:bold}
 main{padding:16px 3vw;max-width:1750px;margin:auto}
 h2,h3,a,summary{color:var(--gold)}
 iframe{width:100%;height:calc(100dvh - 125px);border:0;min-height:540px}
+body:has(.map-nav:not([hidden])) iframe{height:calc(100dvh - 165px)}
 dialog{max-width:min(94vw,760px);color:inherit;background:#182b24;border:1px solid var(--line);border-radius:12px;padding:24px}
 dialog::backdrop{background:#06120ec9}
 pre{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -28,3 +32,4 @@ pre{max-height:50vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .studio-scenarios textarea{width:100%;vertical-align:top}
 .studio-scenarios td,.studio-scenarios th{padding:6px;border-bottom:1px solid var(--line)}
 @media(max-width:760px){header{position:static}.bar{padding:8px 10px}button,nav button{padding:7px;font-size:13px}main{padding:10px}.bar strong{width:100%}.studio-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#actions[inert]{display:none}}

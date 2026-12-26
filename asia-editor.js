@@ -156,7 +156,7 @@ if(typeof document!=='undefined') (() => {
   }
  }
  const dx=Math.sqrt(3)/2,rx=1/Math.sqrt(3),past=[];
- let scale=1,ox=0,oy=0,w=0,h=0,mode='pan',selected=-1,selectedSite=-1,box=null,drag=null,pinch=null,cache=null,frame=0,profile=0,reviewSet=new Set(),reviewIndex=-1;
+ let scale=1,ox=0,oy=0,w=0,h=0,view='full',mode='pan',selected=-1,selectedSite=-1,box=null,drag=null,pinch=null,cache=null,frame=0,profile=0,reviewSet=new Set(),reviewIndex=-1;
  const pointers=new Map();
  const status=msg=>$('status').textContent=msg;
  const center=k=>[(k%g.n)*dx,Math.floor(k/g.n)+(k%g.n&1)*.5];
@@ -300,10 +300,13 @@ if(typeof document!=='undefined') (() => {
   w=rect.width;h=rect.height;canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);request();
  }
  function fit(){
-  scale=Math.max(.01,Math.min((w-18)/(g.n*dx+1),(h-18)/(g.m+1)));
+  view='full';if(w<=0||h<=0)return;
+  const width=(g.n-1)*dx+2*rx,height=g.m+.5,padding=Math.min(18,w*.04,h*.04);
+  scale=Math.min((w-2*padding)/width,(h-2*padding)/height);
   ox=(w-(g.n-1)*dx*scale)/2;oy=(h-(g.m-.5)*scale)/2;request();
  }
  function zoom(f,x=w/2,y=h/2){
+  view='custom';
   const next=limit(scale*f,.02,100),ratio=next/scale;
   ox=x-(x-ox)*ratio;oy=y-(y-oy)*ratio;scale=next;request();
  }
@@ -351,6 +354,7 @@ if(typeof document!=='undefined') (() => {
  }
  function fitBox(){
   if(!box)return;
+  view='custom';
   const left=box.left*dx-rx,right=box.right*dx+rx,top=box.top-.5,bottom=box.bottom+1;
   scale=limit(Math.min((w-24)/(right-left),(h-24)/(bottom-top)),.02,100);
   ox=w/2-(left+right)/2*scale;oy=h/2-(top+bottom)/2*scale;request();
@@ -364,7 +368,7 @@ if(typeof document!=='undefined') (() => {
   setBox(a,b);fitBox();
  }
  function locate(k){
-  select(k);scale=Math.max(scale,14);const [x,y]=center(k);
+  view='custom';select(k);scale=Math.max(scale,14);const [x,y]=center(k);
   ox=w/2-x*scale;oy=h/2-y*scale;request();
  }
  function pointer(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
@@ -388,7 +392,7 @@ if(typeof document!=='undefined') (() => {
   if(!drag||drag.id!==e.pointerId)return;
   const [x,y]=pointer(e);
   if(Math.hypot(x-drag.x,y-drag.y)>3)drag.moved=true;
-  if(mode==='pan'&&drag.moved){ox=drag.ox+x-drag.x;oy=drag.oy+y-drag.y;request()}
+  if(mode==='pan'&&drag.moved){view='custom';ox=drag.ox+x-drag.x;oy=drag.oy+y-drag.y;request()}
   if(mode==='crop'&&drag.k>=0){const k=hit(x,y);if(k>=0){setBox(drag.k,k);request()}}
  };
  canvas.onpointerup=e=>{
@@ -400,13 +404,13 @@ if(typeof document!=='undefined') (() => {
  };
  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;pinch=null};
  canvas.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=pointer(e);zoom(Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
- $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('fit').onclick=fit;
+ $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('fit').onclick=()=>{fit();status('已显示完整主图。')};
  $('qin').onclick=()=>{
   const keys=(globalThis.AsiaQinchuan.lookup||[]).filter(k=>k>=0&&k<g.n*g.m);
   if(!keys.length)return status('没有秦川定位数据。');
   let l=Infinity,r=-Infinity,top=Infinity,bot=-Infinity;
   for(const k of keys){const [x,y]=center(k);l=Math.min(l,x);r=Math.max(r,x);top=Math.min(top,y);bot=Math.max(bot,y)}
-  scale=Math.min((w-30)/Math.max(1,r-l+2),(h-30)/Math.max(1,bot-top+2));
+  view='custom';scale=Math.min((w-30)/Math.max(1,r-l+2),(h-30)/Math.max(1,bot-top+2));
   ox=w/2-(l+r)/2*scale;oy=h/2-(top+bot)/2*scale;request();status('已定位秦川。');
  };
  $('central').onclick=()=>{
@@ -650,6 +654,13 @@ if(typeof document!=='undefined') (() => {
    status('已导出战役'+(data.omitted.length?' · 边缘城关未导出：'+data.omitted.join('、'):''));
   }catch(e){status('导出失败 · '+e.message)}
  };
- computeShade();refresh();layer();resize();fit();new ResizeObserver(()=>{const oldW=w,oldH=h;resize();if(oldW!==w||oldH!==h)fit()}).observe(canvas);
- status('主图已载入。浏览时拖动平移，滚轮缩放。');
+ computeShade();refresh();layer();resize();fit();
+ new ResizeObserver(()=>{
+  const oldW=w,oldH=h,rect=canvas.getBoundingClientRect();
+  if(oldW===rect.width&&oldH===rect.height)return;
+  resize();
+  if(view==='full'||!oldW||!oldH)fit();
+  else{ox+=(w-oldW)/2;oy+=(h-oldH)/2;request()}
+ }).observe(canvas);
+ status('主图已载入 · 完整范围');
 })();
