@@ -11,7 +11,7 @@ const politicsOf=c=>officers[c.gov]?.politics??50;
 const politicsDelta=c=>politicsOf(c)-50;
 const trainingNames=['全训练','多训练','均衡','多休整','全休整'];
 function rulerPosition(s){
- const name=scenario?scenario.troops[s].split(' ')[0]:s?'曹操':'刘备';
+ const name=scenario?.rulers?.[s]??(scenario?scenario.troops?.[s]?.split(' ')[0]:['刘备','曹操'][s]);
  const leader=army.find(u=>u.hp&&u.s===s&&generals[u.id]===name);
  if(leader)return leader.p;
  for(const c of towns.values())if(c.s===s&&(c.gov===name||c.free.includes(name)))return c.p;

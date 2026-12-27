@@ -1,282 +1,264 @@
-// 剧本编辑面板。所有改动保存为相对原剧本的差异。
 (function(root){
  'use strict';
- let selected='hanzhong',mode='full',site='',unit='',checked=new Set(),mapPick=false,announced=false;
- let rosterCity='',rosterRole='',rosterSearch='';
- const R=()=>root.StudioScenarioRuntime;
+ let selected='hanzhong', cityFilter='', armyFilter='', officerSearch='', officerSide='', officerHome='', mapCity='', armyDraft='', factionDraft='';
+ let checked=new Set(), bulkSide='', bulkHome='', deploymentArmy='', officerDrafts=[];
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const option=(value,label,active)=>'<option value="'+esc(value)+'"'+(String(value)===String(active)?' selected':'')+'>'+esc(label)+'</option>';
- const field=(label,key,value,type='text',extra='')=>'<label>'+esc(label)+' <input data-field="'+esc(key)+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
- const select=(label,key,options)=>'<label>'+esc(label)+' <select data-field="'+esc(key)+'">'+options+'</select></label>';
- const list=(values,active)=>values.map(x=>option(x,x,active)).join('');
- function render(rootNode,api){
-  if(!rootNode._scenarioMedia && root.matchMedia){
-   rootNode._scenarioMedia=root.matchMedia('(max-width: 700px)');
-   const resize=()=>render(rootNode,api);
-   rootNode._scenarioMedia.addEventListener('change',resize);
-   rootNode.dispose=()=>rootNode._scenarioMedia.removeEventListener('change',resize);
-  }
-  const openCards=new Set([...rootNode.querySelectorAll('.scenario-card[open]')].map(el=>el.dataset.officer));
-  const previousWrap=rootNode.querySelector('.studio-roster-wrap');
-  const rosterScroll=previousWrap?{top:previousWrap.scrollTop,left:previousWrap.scrollLeft}:null;
-  const rt=R(), patches=api.data.scenarios;
-  const ids=rt.catalog(patches).map(x=>x.id);
-  if(!ids.includes(selected))selected='hanzhong';
+ const opt=(v,n,a)=>'<option value="'+esc(v)+'"'+(String(v)===String(a)?' selected':'')+'>'+esc(n)+'</option>';
+ const options=(arr,a)=>arr.map(([v,n])=>opt(v,n,a)).join('');
+ const kinds=['步兵','骑兵','弓兵','运输'];
+ const rt=()=>root.StudioScenarioRuntime;
+ const sec=(id,title,body)=>'<section class="scenario-section" data-section="'+id+'"><h3>'+title+'</h3>'+body+'</section>';
+ const inp=(type,id,key,val,extra='')=>'<input data-edit="'+type+'" data-id="'+esc(id)+'" data-key="'+key+'" value="'+esc(val)+'" '+extra+'>';
+ const sel=(type,id,key,opts)=>'<select data-edit="'+type+'" data-id="'+esc(id)+'" data-key="'+key+'" aria-label="'+esc(key)+'">'+opts+'</select>';
+ const btn=(act,id,label)=>'<button type="button" data-act="'+act+'" data-id="'+esc(id)+'">'+label+'</button>';
+ const table=(heads,rows)=>'<div class="scenario-table-wrap"><table class="scenario-table"><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+ const tr=(attr,id,cells)=>'<tr '+attr+'="'+esc(id)+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+ const num='type="number" min="0" step="1"';
+ const level=x=>rt().level(x);
+ const xp=l=>rt().xpForLevel(l);
+ function render(el,api){
+  const R=rt(), patches=api.data.scenarios, catalog=R.catalog(patches);
+  if(!catalog.some(x=>x.id===selected))selected=catalog[0].id;
   const source=patches[selected]?.$base||selected;
-  mode=rt.modeFor(selected,patches[selected]);
-  const current=()=>rt.resolve(selected,patches[selected]);
-  let v=current(),s=v.scenario;
+  const current=()=>R.resolve(selected,patches[selected]);
+  const v=current(),s=v.scenario;
+  const factions=[...(s.names||[]),...(s.locals||[])];
   const sites=(typeof battleMap!=='undefined'?battleMap.sites:[]).map(x=>({name:x.name,type:x.type,p:x.tiles[0]}));
   if(source==='shu'&&!sites.some(x=>x.name==='雒城'))sites.push({name:'雒城',type:'fort',p:43*64+12});
   if(source==='jieting'&&!sites.some(x=>x.name==='街亭'))sites.push({name:'街亭',type:'fort',p:4*64+28});
-  const names=sites.map(x=>x.name);
-  if(!site||!names.includes(site))site=s.target;
-  const officers=Object.keys(api.data.officers).sort((a,b)=>a.localeCompare(b,'zh-CN'));
-  const sides=[...(s.names||[]),...(s.locals||[])];
+  const names=sites.map(x=>x.name), officers=Object.keys(api.data.officers).sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  const owner=n=>v.districts[n]?.[0]??(s.bases.includes(n)?s.bases.indexOf(n):n===s.target?1:-1);
+  const gov=n=>v.districts[n]?.[1]??(s.governors||[])[[...s.bases,s.target].indexOf(n)]??'代理太守';
+  const sideOpts=(a,neutral=true)=>options([...(neutral?[[-1,'无']]:[]),...factions.map((n,i)=>[i,n])],a);
+  const siteOpts=a=>options(names.map(n=>[n,n]),a);
+  const officerOpts=(a,side,empty='代理太守',home='')=>options([['',empty],...officers.filter(n=>{
+   if(n===a)return true;
+   const person=assigned.get(n);
+   if(home&&(side<0||names.some(h=>h!==home&&gov(h)===n)))return false;
+   return !person||person.side===-1||(person.side===side&&(!home||person.home===home));
+  }).map(n=>[n,n])],a);
+  const rulers=s.rulers||[];
+  const assigned=new Map();
+  for(const [n,i,h] of v.roster)assigned.set(n,{side:i,home:h,role:'主将'});
+  for(const [n,[i,h]] of Object.entries(v.stationed||{}))assigned.set(n,{side:i,home:h,role:'驻城'});
+  const freeHomes=[...s.bases,s.target];
+  for(const [i,g] of (s.free||[]).entries())for(const n of String(g).split(/\s+/).filter(Boolean))if(!assigned.has(n)&&freeHomes[i])assigned.set(n,{side:owner(freeHomes[i]),home:freeHomes[i],role:'待命'});
+  for(const [n,h] of Object.entries(v.unaffiliated||{}))assigned.set(n,{side:-1,home:h,role:'在野'});
+  for(const n of names){const g=gov(n);if(g&&g!=='代理太守'&&!assigned.has(g))assigned.set(g,{side:owner(n),home:n,role:'太守'});}
+  for(let i=0;i<rulers.length;i++){const n=rulers[i];if(n&&!assigned.has(n))assigned.set(n,{side:i,home:s.bases[i]||names.find(h=>owner(h)===i)||s.target,role:'君主'});}
+  const position=n=>[rulers.includes(n)?'君主':'',names.some(h=>gov(h)===n)?'太守':'',v.roster.some(r=>r[0]===n)?'主将':''].filter(Boolean).join('、')||assigned.get(n)?.role||'未配属';
   function save(next){
-   const patch=rt.diff(rt.base(source),next)||{};
-   if(selected!==source)patch.$base=source;
-   if(Object.keys(patch).length)patches[selected]=patch;else delete patches[selected];
+   const p=R.diff(R.base(source),next)||{};
+   if(selected!==source)p.$base=source;
+   if(Object.keys(p).length){p.$grainUnits='total';patches[selected]=p;}else delete patches[selected];
    api.changed();
   }
-  function repaint(){render(rootNode,api)}
-  function edit(fn,paint=true){const next=current();fn(next);save(next);if(paint)repaint()}
-  const sideOptions=(active,neutral=false)=>(neutral?option(-1,'无主',active):'')+sides.map((n,i)=>option(i,n,active)).join('');
-  const armySides=active=>s.names.map((n,i)=>option(i,n,active)).join('');
-  const siteOptions=active=>list(names,active);
-  const cityOwner=n=>v.districts[n]?.[0]??(s.bases.includes(n)?s.bases.indexOf(n):n===s.target?1:-1);
-  const cityOptions=side=>Object.keys(v.cities).filter(n=>cityOwner(n)===side).map(n=>option(n,n,'')).join('');
-  const homeOptions=active=>names.map(n=>option(n,n,active)).join('');
-  const roleNames={troop:'带兵部队',station:'驻城待命',free:'城内待命',unaffiliated:'在野（预留）',governor:'太守'};
-  const freeHomes=[...s.bases,s.target];
-  const governors=new Map();
-  for(const name of names){
-   const i=freeHomes.indexOf(name);
-   const gov=v.districts[name]?.[1]??(i>=0?s.governors[i]:null);
-   if(gov&&gov!=='代理太守')governors.set(gov,[...(governors.get(gov)||[]),name]);
-  }
-  const assignments=new Map();
-  for(const r of v.roster)assignments.set(r[0],{role:'troop',side:r[1],home:r[2],row:r});
-  for(const [n,[side,home]] of Object.entries(v.stationed||{}))assignments.set(n,{role:'station',side,home});
-  for(const [i,group] of (s.free||[]).entries())for(const n of String(group).split(/\s+/).filter(Boolean)){
-   const home=freeHomes[i];if(home)assignments.set(n,{role:'free',side:cityOwner(home),home});
-  }
-  for(const [n,home] of Object.entries(v.unaffiliated||{}))assignments.set(n,{role:'unaffiliated',side:-1,home});
-  for(const [n,homes] of governors)if(!assignments.has(n))assignments.set(n,{role:'governor',side:cityOwner(homes[0]),home:homes[0]});
-  function clearAssignment(x,n){
+  function change(fn){const next=current();fn(next);save(next);render(el,api);}
+  function clearPerson(x,n){
    x.roster=x.roster.filter(r=>r[0]!==n);
    if(x.deployment?.battle)delete x.deployment.battle[n];
    if(x.stationed)delete x.stationed[n];
    if(x.unaffiliated)delete x.unaffiliated[n];
    x.scenario.free=(x.scenario.free||[]).map(g=>String(g).split(/\s+/).filter(t=>t&&t!==n).join(' '));
   }
-  function moveAssignment(x,n,home,side){
-   const a=assignments.get(n);if(!a||a.role==='governor')return;
-   if(a.role==='troop'){const r=x.roster.find(r=>r[0]===n);r[2]=home;if(side!=null)r[1]=side;return}
-   if(a.role==='station'){x.stationed[n]=[cityOwner(home),home];return}
-   if(a.role==='free'){
-    const i=freeHomes.indexOf(home);
-    if(i<0){
-     if(!Object.hasOwn(x.cities,home)||cityOwner(home)<0){root.alert('请选择有归属且有资源配置的城市。');return}
-     clearAssignment(x,n);x.stationed??={};x.stationed[n]=[cityOwner(home),home];return
-    }
-    clearAssignment(x,n);while(x.scenario.free.length<=i)x.scenario.free.push('');
-    x.scenario.free[i]=[x.scenario.free[i],n].filter(Boolean).join(' ');return;
-   }
-   x.unaffiliated[n]=home;
+  function place(x,n,side,home){
+   const r=x.roster.find(a=>a[0]===n);
+   if(r&&side>=0&&side<2){r[1]=side;r[2]=home;return;}
+   clearPerson(x,n);
+   if(side<0)x.unaffiliated[n]=home;else x.stationed[n]=[side,home];
   }
-  function changeRole(x,n,role){
-   const a=assignments.get(n);if(!a||a.role===role||a.role==='governor')return;
-   if(role==='unaffiliated'&&governors.has(n)){root.alert('请先解除该武将的太守任命。');return}
-   if(role==='station'&&(!Object.hasOwn(x.cities,a.home)||cityOwner(a.home)<0)){
-    root.alert('驻城待命需要有归属且有资源配置的城市。');return
-   }
-   const row=a.row?.slice();clearAssignment(x,n);
-   if(role==='troop'){
-    const side=a.side===0||a.side===1?a.side:cityOwner(a.home);
-    x.roster.push([n,side===1?1:0,a.home,row?.[3]??0,row?.[4]??rules.unitCap,row?.[5]??0]);
-   }else if(role==='station'){x.stationed??={};x.stationed[n]=[cityOwner(a.home),a.home]}
-   else if(role==='unaffiliated'){x.unaffiliated??={};x.unaffiliated[n]=a.home}
-  }
-  const visibleAssignments=[...assignments].filter(([n,a])=>
-   (!rosterCity||a.home===rosterCity||governors.get(n)?.includes(rosterCity))&&
-   (!rosterRole||a.role===rosterRole)&&(!rosterSearch||n.includes(rosterSearch)))
-   .sort(([a,x],[b,y])=>x.home.localeCompare(y.home,'zh-CN')||a.localeCompare(b,'zh-CN'));
-  const visibleNames=new Set(visibleAssignments.map(([n])=>n));
-  for(const n of checked)if(!visibleNames.has(n))checked.delete(n);
-  const rosterRows=()=>
-   visibleAssignments.map(([n,a])=>{
-    const gov=governors.get(n)||[],side=a.side,owner=cityOwner(a.home);
-    const homes=a.role==='station'?names.filter(n=>Object.hasOwn(v.cities,n)&&cityOwner(n)>=0):names;
-    const city=a.role==='governor'?esc(a.home):'<select data-move="'+esc(n)+'" aria-label="'+esc(n)+'的城市">'+homes.map(h=>option(h,h,a.home)).join('')+'</select>';
-    const sideCell=a.role==='troop'?'<select data-unit="'+esc(n)+'" data-col="1">'+armySides(side)+'</select>':esc(sides[side]||'无');
-    const r=a.row;
-    const detail=r?'<select data-unit="'+esc(n)+'" data-col="3" aria-label="兵种">'+['步兵','骑兵','弓兵','运输'].map((t,i)=>option(i,t,r[3])).join('')+'</select> '+
-     '<label>兵力 <input type="number" min="1" data-unit="'+esc(n)+'" data-col="4" aria-label="兵力" value="'+r[4]+'"></label> '+
-     '<label>经验 <input type="number" min="0" data-unit="'+esc(n)+'" data-col="5" aria-label="经验" value="'+r[5]+'"></label>'+(mode==='battle'?' <button data-locate="'+esc(n)+'">定位</button>':''):'—';
-    const roleCell=a.role==='governor'?esc(roleNames[a.role]):'<select data-role="'+esc(n)+'" aria-label="开局安排">'+
-     (a.role==='free'?option('free',roleNames.free,'free'):'')+['troop','station','unaffiliated'].map(k=>option(k,roleNames[k],a.role)).join('')+'</select>';
-    return {n,a,gov,side,owner,city,sideCell,detail,roleCell};
-   });
-  const rosterTable=()=>rootNode._scenarioMedia?.matches ?
-   '<div class="scenario-cards">'+rosterRows().map(({n,a,gov,side,owner,city,sideCell,detail,roleCell})=>'<details class="scenario-card" data-officer="'+esc(n)+'" '+(openCards.has(n)?'open':'')+'><summary><span class="scenario-card-name">'+esc(n)+(gov.length?' <small>太守 '+esc(gov.join('、'))+'</small>':'')+'</span><span class="scenario-card-meta">'+esc(a.home)+' · '+esc(roleNames[a.role])+'</span></summary><div class="scenario-card-body"><label class="scenario-card-check"><input type="checkbox" data-check="'+esc(n)+'" '+(checked.has(n)?'checked':'')+(a.role==='governor'?' disabled':'')+'> 选择武将</label><div class="scenario-card-fields"><label>城市 / 城关 '+city+'</label><label>归属势力 '+sideCell+'</label><label>归属该城势力 <span>'+(side>=0&&side===owner?'是':'否')+'</span></label><label>开局安排 '+roleCell+'</label></div><div class="scenario-card-detail"><strong>部队设置</strong> '+detail+'</div></div></details>').join('')+'</div>' :
-   '<div class="studio-roster-wrap"><table class="studio-roster-table"><thead><tr><th>选</th><th>武将</th><th>城市 / 城关</th><th>归属势力</th><th>归属该城势力</th><th>开局安排</th><th>部队设置</th></tr></thead><tbody>'+
-   rosterRows().map(({n,a,gov,side,owner,city,sideCell,detail,roleCell})=>'<tr><td><input type="checkbox" data-check="'+esc(n)+'" '+(checked.has(n)?'checked':'')+(a.role==='governor'?' disabled':'')+'></td><td>'+esc(n)+(gov.length?' <small>太守 '+esc(gov.join('、'))+'</small>':'')+'</td><td>'+city+'</td><td>'+sideCell+'</td><td>'+(side>=0&&side===owner?'是':'否')+'</td><td>'+roleCell+'</td><td>'+detail+'</td></tr>').join('')+'</tbody></table></div>';
-  const officerOptions=active=>option('','代理太守',active==='代理太守'?'':active)+list(officers,active);
-  const initialIndex=[...s.bases,s.target].indexOf(site);
-  const d=v.districts[site]||(initialIndex>=0?[initialIndex?1:0,s.governors[initialIndex]||'代理太守']:[-1,'代理太守']);
-  const c=v.cities[site];
-  const row=v.roster.find(x=>x[0]===unit);
-  const map=(()=>{
-   if(typeof battleMap==='undefined')return '';
+  const totals=factions.map((_,i)=>{
+   const rows=v.roster.filter(r=>r[1]===i);
+   return {cities:names.filter(n=>owner(n)===i).length, officers:[...assigned.values()].filter(a=>a.side===i).length,rows};
+  });
+  const summary='<div class="scenario-summary">'+totals.map((t,i)=>'<div><strong>'+esc(factions[i])+'</strong><small>'+(i<2?'交战方':'地方势力')+' · 城关 '+t.cities+' · 武将 '+t.officers+' · 部队 '+t.rows.length+' · 兵力 '+t.rows.reduce((a,r)=>a+r[4],0)+'</small></div>').join('')+'</div>';
+  const errors=R.validate(v);
+  const factionRows=factions.map((n,i)=>tr('data-faction-row',i,[
+   i<2?'交战方 '+(i+1):'地方势力',inp('faction',i,'name',n,'aria-label="势力名称"'),
+   sel('faction',i,'ruler',officerOpts(rulers[i]||'',i,'未任命')),
+   '城关 '+totals[i].cities+' · 武将 '+totals[i].officers+' · 部队 '+totals[i].rows.length,
+   i<2?'<small>固定交战方</small>':btn('faction-remove',i,'删除')
+  ]));
+  const factionBody=table(['类型','名称','君主','汇总','操作'],factionRows)+
+   '<p><input data-draft="faction" placeholder="地方势力名称" value="'+esc(factionDraft)+'"> '+btn('faction-add','','添加地方势力')+'</p><small>前两方参与胜负判定。地方势力可拥有城关和武将，当前不支持独立带兵。</small>';
+  const cityRows=sites.filter(x=>!cityFilter||x.name===cityFilter).map(({name:n,type})=>{
+   const c=v.cities[n],rows=v.roster.filter(r=>r[2]===n),counts=[0,1,2,3].map(k=>rows.filter(r=>r[3]===k).reduce((a,r)=>a+r[4],0));
+   const value=k=>c?inp('city',n,k,c[k],num+(k==='pros'?' max="100"':'')):'—';
+   const gears=[0,1,2].map(i=>c?inp('city',n,'gear'+i,c.gear[i],num):'—').join('');
+   return tr('data-city-row',n,[esc(n)+'<small>'+(type==='city'?'城市':'关寨')+'</small>',
+    sel('city',n,'owner',sideOpts(owner(n))),sel('city',n,'governor',officerOpts(gov(n)==='代理太守'?'':gov(n),owner(n),'代理太守',n)),
+    value('cash'),value('grain'),
+    '<small>武将 '+[...assigned.values()].filter(a=>a.home===n).length+' · 部队 '+rows.length+'</small>兵力 '+counts.reduce((a,b)=>a+b,0)+'<small>步 '+counts[0]+' · 骑 '+counts[1]+' · 弓 '+counts[2]+(counts[3]?' · 运 '+counts[3]:'')+'</small>',
+    value('pop'),value('pros'),value('res'),'<div class="scenario-gears">'+gears+'</div>',
+    c?'—':inp('city',n,'guard',v.guards[n]||0,num),
+    btn('city-map',n,'定位')+' '+btn('city-armies',n,'部队')]);
+  });
+  const map=mapCity&&typeof battleMap!=='undefined'?(()=>{
    const w=battleMap.n,h=battleMap.m;
-   const markers=sites.map(x=>'<circle cx="'+(x.p%w+.5)+'" cy="'+(Math.floor(x.p/w)+.5)+'" r="'+(x.name===site?1.1:.65)+'" fill="'+(x.name===site?'#eab95b':'#83b7aa')+'"><title>'+esc(x.name)+'</title></circle>').join('');
-   const p=mode==='battle'?v.deployment?.battle?.[unit]:null;
-   return '<svg data-map viewBox="0 0 '+w+' '+h+'" style="display:block;width:100%;max-width:440px;max-height:440px;background:#263d36;cursor:crosshair" role="img" aria-label="城关定位地图">'+markers+(Number.isInteger(p)?'<circle cx="'+(p%w+.5)+'" cy="'+(Math.floor(p/w)+.5)+'" r="1.1" fill="#f77"/>':'')+'</svg>'
-  })();
-  rootNode.innerHTML='<section class="studio-scenarios"><h2>剧本编辑</h2>'+
-   '<div class="studio-roster-header">'+
-   '<span><label>剧本 <select data-action="scenario">'+ids.map(id=>option(id,rt.resolve(id,patches[id]).scenario.title,id===selected?selected:'')).join('')+'</select></label> '+
-   '<button data-action="copy">复制剧本</button> <button data-action="new">新建剧本</button></span>'+
-   '<span><label>类型 <select data-action="mode" '+(rt.ids.includes(selected)?'disabled':'')+'>'+option('full','完全版',mode)+option('battle','战斗版',mode)+'</select></label> <button data-action="play">试玩当前剧本</button></span>'+
-   '</div>'+
-   '<div class="studio-roster-header scenario-section-heading"><div><span class="scenario-eyebrow">战役部署</span><h3>武将配属</h3><small>共 '+visibleAssignments.length+' 人 · 按城关布置开局</small></div><button data-action="openAdd">加入武将</button></div><div class="studio-roster-tools"><p><label>城市 / 城关 <select data-action="rosterCity">'+option('','全部',rosterCity)+names.map(n=>option(n,n,rosterCity)).join('')+'</select></label> '+
-   '<label>开局安排 <select data-action="rosterRole">'+option('','全部',rosterRole)+Object.entries(roleNames).map(([k,n])=>option(k,n,rosterRole)).join('')+'</select></label> '+
-   '<label>武将 <input data-action="rosterSearch" value="'+esc(rosterSearch)+'"></label></p>'+
-   '<p><button data-action="checkVisible">选择筛选结果</button> '+(checked.size?'<button data-action="uncheck">取消选择</button> · 已选 '+checked.size+' 人':'')+'</p>'+
-   (checked.size?'<p>'+
-   '<label>批量城市 <select data-action="bulkCity">'+option('','请选择','')+homeOptions('')+'</select></label> <button data-action="bulkCityApply">调整城市</button> '+
-   '<label>部队势力 <select data-action="bulkSide">'+armySides(0)+'</select></label> <button data-action="bulk">调整所选部队势力与基地</button> <button data-action="remove">移除所选</button></p>':'')+'</div>'+
-   rosterTable()+'<p>在野仅保存位置，不进入部队或驻城名单。太守可兼任主将，在城关设置中任命。</p>'+
-   '<details class="studio-roster-add"><summary>加入武将</summary><p><select data-action="addOfficer" multiple size="6" aria-label="选择多名武将">'+officers.filter(n=>!assignments.has(n)||['free','governor'].includes(assignments.get(n).role)).map(n=>option(n,n,'')).join('')+'</select></p>'+
-   '<p><label>方式 <select data-action="addRole">'+option('troop','带兵部队','troop')+option('station','驻城待命','troop')+option('unaffiliated','在野（预留）','troop')+'</select></label> <label>势力 <select data-action="addSide">'+armySides(0)+'</select></label> <label>城市 <select data-action="addCity">'+siteOptions(rosterCity||s.bases[0])+'</select></label> <button data-action="add">加入所选</button></p>'+
-   '<p><label>兵种 <select data-action="addKind">'+['步兵','骑兵','弓兵','运输'].map((n,i)=>option(i,n,0)).join('')+'</select></label> <label>每队兵力 <input data-action="addHp" type="number" min="1" max="'+rules.unitCap+'" value="'+rules.unitCap+'"></label> <label>经验 <input data-action="addXp" type="number" min="0" value="0"></label></p></details>'+
-   '<h3>基本信息与胜利条件</h3><div class="studio-fields">'+
-   field('名称','title',s.title)+field('年份','year',s.year)+field('第一方','name0',s.names[0])+field('第二方','name1',s.names[1])+
-   select('第一方基地','base0',siteOptions(s.bases[0]))+select('第二方基地','base1',siteOptions(s.bases[1]))+select('目标城关','target',siteOptions(s.target))+
-   select('目标类型','objectiveMode',[['','连续占领'],['elimination','全歼'],['captureDefense','攻占或守至期限'],['reliefDefense','阻援防守']].map(([k,n])=>option(k,n,s.objectiveMode||'')).join(''))+
-   field('连续轮次','hold',s.hold,'number','min="1"')+field('期限（空为不限）','limit',s.limit??'','number','min="1"')+
-   '</div><p><label><input type="checkbox" data-field="captureBase" '+(s.captureBase?'checked':'')+'> 可攻占敌方基地获胜</label> <label><input type="checkbox" data-field="requireBase" '+(s.requireBase?'checked':'')+'> 保持己方基地</label> <label><input type="checkbox" data-field="holdVictory" '+(s.holdVictory!==false?'checked':'')+'> 连续占领可获胜</label></p>'+
-   '<p><label>介绍 <textarea data-field="intro">'+esc(s.intro)+'</textarea></label></p><p><label>目标说明 <textarea data-field="objectiveText">'+esc(s.objectiveText||'')+'</textarea></label></p>'+
-   '<h3>城关与地图定位</h3><p><select data-action="site">'+siteOptions(site)+'</select> <button data-action="map">'+(mapPick?'收起地图':'显示地图')+'</button></p>'+
-   (mapPick?map+'<p>点击城关附近定位。'+(mode==='battle'?'选择武将后可指定集结格。':'')+'</p>':'')+
-   '<div class="studio-fields">'+select('归属','districtSide',sideOptions(d[0],true))+select('太守','governor',officerOptions(d[1]))+
-   (sites.find(x=>x.name===site)?.type==='city'?'':field('固定守军','guard',v.guards[site]||0,'number','min="0"'))+'</div>'+
-   (c?'<div class="studio-fields">'+[['人口','pop'],['繁荣','pros'],['钱','cash'],['预备役','res'],['粮食倍数','grain']].map(([n,k])=>field(n,'city.'+k,c[k],'number','min="0" step="any"')).join('')+
-    [0,1,2].map((i)=>field(['步兵装备','骑兵装备','弓兵装备'][i],'gear.'+i,c.gear[i],'number','min="0"')).join('')+'</div>':
-    '<p>此城关未配置城市资源。'+(sites.find(x=>x.name===site)?.type==='city'?' <button data-action="cityAdd">添加资源配置</button>':'')+'</p>')+
-   (mode==='battle'&&row?'<p>当前定位 '+esc(unit)+'，'+(Number.isInteger(v.deployment?.battle?.[unit])?'格 '+v.deployment.battle[unit]:'自动部署')+' <button data-action="auto">恢复自动部署</button></p>':'')+
-   '<h3>校验</h3><div role="status">'+(rt.validate(v).length?rt.validate(v).map(x=>'<p>'+esc(x)+'</p>').join(''):'配置校验通过')+'</div></section>';
-  if(rosterScroll){
-   const wrap=rootNode.querySelector('.studio-roster-wrap');
-   if(wrap){wrap.scrollTop=rosterScroll.top;wrap.scrollLeft=rosterScroll.left}
-  }
-  rootNode.onchange=e=>{
-   const t=e.target,action=t.dataset.action,k=t.dataset.field;
-   if(action==='scenario'){selected=t.value;mode=rt.modeFor(selected,patches[selected]);site='';unit='';checked.clear();rosterCity='';rosterRole='';rosterSearch='';api.selectScenario?.(selected,mode==='full');repaint();return}
-   if(action==='mode'){const next=current();next.scenario.mode=t.value;save(next);mode=t.value;api.selectScenario?.(selected,mode==='full');repaint();return}
-   if(action==='site'){site=t.value;repaint();return}
-   if(action==='rosterCity'){rosterCity=t.value;repaint();return}
-   if(action==='rosterRole'){rosterRole=t.value;repaint();return}
-   if(action==='rosterSearch'){rosterSearch=t.value.trim();repaint();return}
-   if(action==='addSide'||action==='addRole'){
-    const role=rootNode.querySelector('[data-action="addRole"]').value;
-    const sideSelect=rootNode.querySelector('[data-action="addSide"]');
-    const previous=+sideSelect.value;
-    sideSelect.innerHTML=role==='station'?sideOptions(previous):armySides(previous);
-    sideSelect.disabled=role==='unaffiliated';
-    if(role==='troop'&&previous>1)sideSelect.value='0';
-    const side=+sideSelect.value;
-    const target=rootNode.querySelector('[data-action="addCity"]');
-    target.innerHTML=role==='unaffiliated'?homeOptions(rosterCity):role==='station'?cityOptions(side):siteOptions(s.bases[side]||s.bases[0]);
-    if(rosterCity&&[...target.options].some(o=>o.value===rosterCity))target.value=rosterCity;
-    if(role==='troop'&&side>1)target.innerHTML='';
-    return
-   }
-   if(t.dataset.check){t.checked?checked.add(t.dataset.check):checked.delete(t.dataset.check);repaint();return}
-   if(t.dataset.move){edit(x=>moveAssignment(x,t.dataset.move,t.value));return}
-   if(t.dataset.role){edit(x=>changeRole(x,t.dataset.role,t.value));return}
-   if(t.dataset.unit){const n=t.dataset.unit,col=+t.dataset.col;edit(x=>{const r=x.roster.find(a=>a[0]===n);if(r)r[col]=col===2?t.value:+t.value},col===1);return}
-   if(!k)return;
-   const value=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?null:+t.value):t.value;
-   edit(x=>{
+   return '<div class="scenario-map"><strong>'+esc(mapCity)+'</strong> '+btn('map-close','','收起')+
+    '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="城关位置">'+sites.map(x=>'<circle data-act="city-map" data-id="'+esc(x.name)+'" cx="'+(x.p%w+.5)+'" cy="'+(Math.floor(x.p/w)+.5)+'" r="'+(x.name===mapCity?1.5:.9)+'" fill="'+(x.name===mapCity?'#f5c66e':'#83b7aa')+'"><title>'+esc(x.name)+'</title></circle>').join('')+'</svg></div>';
+  })():'';
+  const cityBody='<p><label>城关筛选 <select data-filter="city">'+opt('','全部城关',cityFilter)+siteOpts(cityFilter)+'</select></label></p>'+map+
+   table(['城关','归属','太守','钱','粮食总量','驻地统计','人口','繁荣','预备役','步 / 骑 / 弓装备','固定守军','操作'],cityRows)+
+   '<small>关寨无城市经济配置，固定守军独立于野外部队。统计按部队所在城关计算。</small>';
+  const visible=[...assigned.entries()].filter(([n,a])=>(!officerSearch||n.includes(officerSearch))&&(!officerSide||String(a.side)===officerSide)&&(!officerHome||a.home===officerHome)).sort(([a],[b])=>a.localeCompare(b,'zh-CN'));
+  const officerRows=visible.map(([n,a])=>tr('data-officer-row',n,['<input type="checkbox" data-check="'+esc(n)+'" aria-label="选择 '+esc(n)+'" '+(checked.has(n)?'checked':'')+'>',esc(n),sel('officer',n,'side',sideOpts(a.side)),
+   sel('officer',n,'home',siteOpts(a.home)),a.side>=0&&a.side===owner(a.home)?'是':'否',esc(position(n)),btn('officer-remove',n,'移除配属')]));
+  const unassigned=officers.filter(n=>!assigned.has(n));
+  const officerBody='<div class="scenario-filters"><label>搜索 <input data-action="rosterSearch" data-filter="officerSearch" value="'+esc(officerSearch)+'"></label>'+
+   '<label>势力 <select data-filter="officerSide">'+opt('','全部',officerSide)+sideOpts(officerSide,true)+'</select></label>'+
+   '<label>所在城关 <select data-filter="officerHome">'+opt('','全部',officerHome)+siteOpts(officerHome)+'</select></label></div>'+
+   '<p><label>选择未配属武将 <select data-draft="officers" multiple size="5">'+unassigned.map(n=>'<option value="'+esc(n)+'" '+(officerDrafts.includes(n)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label> '+btn('officer-add','','加入配属')+'</p>'+
+   '<div class="scenario-filters">'+btn('check-visible','','选择筛选结果')+' '+btn('check-clear','','取消选择')+' <small>已选 '+checked.size+' 人</small> '+
+   '<label>批量势力 <select data-draft="bulkSide">'+opt('','保持不变',bulkSide)+sideOpts(bulkSide)+'</select></label> '+
+   '<label>批量城关 <select data-draft="bulkHome">'+opt('','保持不变',bulkHome)+siteOpts(bulkHome)+'</select></label> '+btn('bulk-apply','','应用')+'</div>'+
+   table(['选','武将','势力','所在城关','归属该城势力','职务','操作'],officerRows);
+  const armyRows=v.roster.filter(r=>!armyFilter||r[2]===armyFilter).map(r=>tr('data-army-row',r[0],[esc(r[0]),
+   sel('army',r[0],'side',options(factions.slice(0,2).map((n,i)=>[i,n]),r[1])),
+   sel('army',r[0],'home',siteOpts(r[2])),sel('army',r[0],'kind',options(kinds.map((n,i)=>[i,n]),r[3])),
+   inp('army',r[0],'hp',r[4],'type="number" min="1" max="'+rules.unitCap+'" step="1"'),
+   inp('army',r[0],'level',level(r[5]),'type="number" min="1" step="1" list="scenario-level-options"')+'<small>级内经验 '+(r[5]-xp(level(r[5])))+'</small>',btn('army-remove',r[0],'删除部队')+
+    (R.modeFor(selected,patches[selected])==='battle'?' '+btn('army-deploy',r[0],'集结定位'):'')]));
+  const candidates=officers.filter(n=>assigned.has(n)&&assigned.get(n).side>=0&&assigned.get(n).side<2&&!v.roster.some(r=>r[0]===n));
+  const armyBody='<p><label>城关筛选 <select data-filter="army">'+opt('','全部',armyFilter)+siteOpts(armyFilter)+'</select></label></p>'+
+   '<p><select data-draft="army">'+opt('','选择主将',armyDraft)+options(candidates.map(n=>[n,n]),armyDraft)+'</select> '+btn('army-add','','创建部队')+'</p>'+
+   '<datalist id="scenario-level-options">'+Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'"></option>').join('')+'</datalist>'+
+   table(['主将','势力','所在城关','兵种','兵力','等级','操作'],armyRows)+'<small>仅可选已配属交战方且尚未领兵的武将。等级变化后级内经验归零。保持原等级时保留原经验。</small>'+
+   (deploymentArmy&&typeof battleMap!=='undefined'?(()=>{
+    const w=battleMap.n,h=battleMap.m,p=v.deployment?.battle?.[deploymentArmy];
+    const towns=sites.map(z=>'<circle cx="'+(z.p%w+.5)+'" cy="'+(Math.floor(z.p/w)+.5)+'" r=".75" fill="#83b7aa"><title>'+esc(z.name)+'</title></circle>').join('');
+    return '<div class="scenario-map"><strong>'+esc(deploymentArmy)+' 的集结格</strong> '+btn('deploy-auto',deploymentArmy,'恢复自动部署')+' '+btn('deploy-close','','收起')+
+     '<p>点击可通行的野外格指定集结位置。'+(Number.isInteger(p)?' 当前格 '+p:' 当前自动部署')+'</p>'+
+     '<svg data-act="deploy-map" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" role="img" aria-label="集结格地图">'+towns+
+     (Number.isInteger(p)?'<circle cx="'+(p%w+.5)+'" cy="'+(Math.floor(p/w)+.5)+'" r="1.2" fill="#f77"/>':'')+'</svg></div>';
+   })():'');
+  const setting=(k,label,value,extra='')=>'<label>'+label+' '+inp('settings','',k,value,extra)+'</label>';
+  const settingSelect=(k,label,o)=>'<label>'+label+' '+sel('settings','',k,o)+'</label>';
+  const settings='<div class="studio-fields">'+setting('title','名称',s.title)+setting('year','年份',s.year)+
+   settingSelect('base0','第一方基地',siteOpts(s.bases[0]))+settingSelect('base1','第二方基地',siteOpts(s.bases[1]))+
+   settingSelect('target','目标城关',siteOpts(s.target))+
+   settingSelect('objectiveMode','目标类型',options([['','连续占领'],['elimination','全歼'],['captureDefense','攻占或守至期限'],['reliefDefense','阻援防守']],s.objectiveMode||''))+
+   setting('hold','连续轮次',s.hold,'type="number" min="1" step="1"')+setting('limit','期限（空为不限）',s.limit??'','type="number" min="1" step="1"')+
+   ['captureBase','requireBase','holdVictory'].map((k,i)=>'<label><input type="checkbox" data-edit="settings" data-key="'+k+'" '+((k==='holdVictory'?s[k]!==false:s[k])?'checked':'')+'> '+['可攻占敌方基地获胜','保持己方基地','连续占领可获胜'][i]+'</label>').join('')+
+   '</div>'+['intro','objectiveText'].map((k,i)=>'<p><label>'+['介绍','目标说明'][i]+'<textarea data-edit="settings" data-key="'+k+'">'+esc(s[k]||'')+'</textarea></label></p>').join('');
+  el.innerHTML='<section class="studio-scenarios"><h2>剧本编辑</h2><div class="studio-roster-header"><label>剧本 <select data-action="scenario">'+options(catalog.map(x=>[x.id,x.title]),selected)+'</select></label> '+
+   '<label>类型 <select data-action="mode" '+(R.ids.includes(selected)?'disabled':'')+'>'+options([['full','完全版'],['battle','战斗版']],R.modeFor(selected,patches[selected]))+'</select></label> '+
+   btn('copy','','复制剧本')+' '+btn('new','','新建剧本')+' '+btn('play','','试玩当前剧本')+'</div>'+
+   summary+'<div role="status" class="scenario-validation">'+(errors.length?errors.map(e=>'<p>'+esc(e)+'</p>').join(''):'配置校验通过')+'</div>'+
+   sec('factions','势力',factionBody)+sec('cities','城关',cityBody)+sec('officers','武将配属',officerBody)+sec('armies','部队',armyBody)+sec('settings','基本信息与胜利条件',settings)+'</section>';
+  el.onchange=e=>{
+   const t=e.target;
+   if(t.dataset.action==='scenario'){selected=t.value;cityFilter=armyFilter=officerHome=officerSide=officerSearch=mapCity='';checked.clear();api.selectScenario?.(selected,R.modeFor(selected,patches[selected])==='full');render(el,api);return;}
+   if(t.dataset.action==='mode'){change(x=>{x.scenario.mode=t.value;});api.selectScenario?.(selected,t.value==='full');return;}
+   if(t.dataset.check){t.checked?checked.add(t.dataset.check):checked.delete(t.dataset.check);render(el,api);return;}
+   if(t.dataset.filter){const k=t.dataset.filter;if(k==='city')cityFilter=t.value;else if(k==='army')armyFilter=t.value;else if(k==='officerSearch')officerSearch=t.value.trim();else if(k==='officerSide')officerSide=t.value;else if(k==='officerHome')officerHome=t.value;render(el,api);return;}
+   if(t.dataset.draft){if(t.dataset.draft==='faction')factionDraft=t.value;if(t.dataset.draft==='officers')officerDrafts=[...t.selectedOptions].map(o=>o.value);if(t.dataset.draft==='army')armyDraft=t.value;if(t.dataset.draft==='bulkSide')bulkSide=t.value;if(t.dataset.draft==='bulkHome')bulkHome=t.value;return;}
+   const type=t.dataset.edit,k=t.dataset.key,id=t.dataset.id;if(!type)return;
+   const val=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?null:Number(t.value)):t.value;
+   if(t.type==='number'&&(!t.checkValidity()||val===null&&!(type==='settings'&&k==='limit')||val!==null&&!Number.isFinite(val))){render(el,api);return;}
+   change(x=>{
     const a=x.scenario;
-    if(k==='name0'||k==='name1')a.names[+k[4]]=value;
-    else if(k==='base0'||k==='base1')a.bases[+k[4]]=value;
-    else if(k==='districtSide'||k==='governor'){
-     if(k==='governor'&&Object.hasOwn(x.unaffiliated||{},value)){root.alert('请先调整该在野武将的开局安排。');return}
-     const district=x.districts[site]||d.slice();
-     district[k==='districtSide'?0:1]=k==='districtSide'?value*1:(value||'代理太守');x.districts[site]=district
-    }
-    else if(k==='guard'){if(value)x.guards[site]=value;else delete x.guards[site]}
-    else if(k.startsWith('city.'))x.cities[site][k.slice(5)]=value;
-    else if(k.startsWith('gear.'))x.cities[site].gear[+k.slice(5)]=value;
-    else if(k==='limit'&&value===null)delete a.limit;
-    else if(k==='objectiveMode'){delete a.legacyHanzhong;if(value)a.objectiveMode=value;else delete a.objectiveMode}
-    else a[k]=value
-   },false)
-  };
-  rootNode.onclick=e=>{
-   const t=e.target.closest('button,[data-map]');if(!t)return;
-   const act=t.dataset.action;
-   const read=a=>rootNode.querySelector('[data-action="'+a+'"]')?.value;
-   if(act==='play'){api.selectScenario?.(selected,mode==='full');api.play?.();return}
-   if(act==='openAdd'){const panel=rootNode.querySelector('.studio-roster-add');panel.open=true;panel.scrollIntoView({block:'nearest'});return}
-   if(act==='map'){mapPick=!mapPick;repaint();return}
-   if(act==='checkVisible'){for(const [n,a] of visibleAssignments)if(a.role!=='governor')checked.add(n);repaint();return}
-   if(act==='uncheck'){checked.clear();repaint();return}
-   if(act==='bulkCityApply'){
-    const home=read('bulkCity');if(!home||!checked.size)return;
-    const selectedRows=[...checked].map(n=>[n,assignments.get(n)]).filter(([,a])=>a&&a.role!=='governor');
-    if(selectedRows.some(([,a])=>(a.role==='station'||a.role==='free'&&!freeHomes.includes(home))&&
-      (!Object.hasOwn(v.cities,home)||cityOwner(home)<0))){root.alert('驻城待命需要有归属且有资源配置的城市。');return}
-    edit(x=>{for(const [n] of selectedRows)moveAssignment(x,n,home)});return
-   }
-   if(act==='copy'||act==='new'){
-    let i=1,id;do{id='custom'+i++}while(ids.includes(id));
-    const next=rt.resolve(selected,patches[selected]);if(act==='copy')next.scenario.title+=' 副本';
-    else {next.scenario.title='新剧本';next.scenario.mode='full'}
-    const base=rt.base(source);patches[id]={'$base':source,...(rt.diff(base,next)||{})};
-    selected=id;mode=rt.modeFor(id,patches[id]);api.changed();api.selectScenario?.(id,mode==='full');repaint();return
-   }
-   if(act==='cityAdd'){edit(x=>{const template=Object.values(x.cities)[0];if(template)x.cities[site]=rt.copy(template)});return}
-   if(t.dataset.unstation){edit(x=>{delete x.stationed[t.dataset.unstation]});return}
-   if(act==='add'){
-    const names=[...rootNode.querySelector('[data-action="addOfficer"]').selectedOptions].map(o=>o.value);
-    const side=+read('addSide'),home=read('addCity'),role=read('addRole');
-    const kind=+read('addKind'),hp=+read('addHp'),xp=+read('addXp');
-    if(!names.length||!home||role==='troop'&&(side>1||!Number.isInteger(hp)||hp<1||hp>rules.unitCap||!Number.isInteger(xp)||xp<0)||
-     role==='unaffiliated'&&names.some(n=>governors.has(n))){root.alert('请选择有效武将与城市，并检查部队数值。太守须先解除任命才能设为在野。');return}
-    edit(x=>{
-     for(const n of names){
-      if(x.roster.some(r=>r[0]===n))continue;
-      x.scenario.free=(x.scenario.free||[]).map(f=>String(f).split(/\s+/).includes(n)?String(f).split(/\s+/).filter(t=>t&&t!==n).join(' '):f);
-      x.stationed??={};delete x.stationed[n];x.unaffiliated??={};delete x.unaffiliated[n];
-      if(role==='station')x.stationed[n]=[side,home];
-      else if(role==='unaffiliated')x.unaffiliated[n]=home;
-      else x.roster.push([n,side,home,kind,hp,xp])
+    if(type==='faction'){
+     const i=+id;if(k==='name'){if(!String(val).trim()||factions.some((n,j)=>j!==i&&n===val)){root.alert('势力名称不能为空或重复。');return;}if(i<2)a.names[i]=val;else a.locals[i-2]=val;}
+     if(k==='ruler'){
+      a.rulers??=[];while(a.rulers.length<factions.length)a.rulers.push('');
+      const previous=a.rulers[i];
+      if(previous&&previous!==val&&!x.roster.some(r=>r[0]===previous)&&!x.stationed[previous]&&!x.unaffiliated[previous]&&!names.some(h=>gov(h)===previous)){
+       x.stationed[previous]=[i,s.bases[i]||names.find(h=>owner(h)===i)||s.target];
+      }
+      a.rulers[i]=val;
+      if(val&&(!assigned.has(val)||assigned.get(val).side===-1)){clearPerson(x,val);x.stationed[val]=[i,assigned.get(val)?.home||s.bases[i]||names.find(h=>owner(h)===i)||s.target];}
      }
-    });return
+    }else if(type==='city'){
+     if(k==='owner'||k==='governor'){
+      // 将旧名单中的待命人员显式保存，避免改变城关归属时随之改变势力。
+      if(k==='owner')for(const [n,a] of assigned)if(a.home===id&&a.role==='待命'&&a.side>=0){clearPerson(x,n);x.stationed[n]=[a.side,a.home];}
+      const previous=gov(id);
+      if(k==='owner'&&+val!==owner(id)&&previous!=='代理太守'){
+       if(!x.roster.some(r=>r[0]===previous)&&!x.stationed[previous]&&!x.unaffiliated[previous]){
+        if(owner(id)>=0)x.stationed[previous]=[owner(id),id];else x.unaffiliated[previous]=id;
+       }
+      }
+      if(k==='governor'&&previous!=='代理太守'&&previous!==val&&!x.roster.some(r=>r[0]===previous)&&!x.stationed[previous]&&!x.unaffiliated[previous]){
+       if(owner(id)>=0)x.stationed[previous]=[owner(id),id];else x.unaffiliated[previous]=id;
+      }
+      const d=x.districts[id]||[owner(id),gov(id)];d[k==='owner'?0:1]=k==='owner'?+val:(val||'代理太守');
+      if(k==='owner'&&+val!==owner(id))d[1]='代理太守';x.districts[id]=d;
+      if(k==='governor'&&val&&(!assigned.has(val)||assigned.get(val).side===-1)&&owner(id)>=0){clearPerson(x,val);x.stationed[val]=[owner(id),id];}
+     }
+     else if(k==='guard'){if(val)x.guards[id]=val;else delete x.guards[id];}
+     else if(k.startsWith('gear'))x.cities[id].gear[+k.slice(4)]=val;
+     else x.cities[id][k]=val;
+    }else if(type==='officer'){
+     const a=assigned.get(id);if(!a)return;
+     if(k==='side'&&+val>=2&&x.roster.some(r=>r[0]===id)){root.alert('请先删除该武将的部队，再调整为地方势力。');return;}
+     if(k==='side'&&+val!==a.side&&(rulers.includes(id)||names.some(n=>gov(n)===id))){root.alert('请先解除君主或太守任命。');return;}
+     place(x,id,k==='side'?+val:a.side,k==='home'?val:a.home);
+    }else if(type==='army'){
+     const r=x.roster.find(r=>r[0]===id);if(!r)return;
+     if(k==='side'&&+val!==r[1]&&(rulers.includes(id)||names.some(n=>gov(n)===id))){root.alert('请先解除君主或太守任命。');return;}
+     if(k==='side')r[1]=+val;if(k==='home')r[2]=val;if(k==='kind')r[3]=+val;if(k==='hp')r[4]=val;
+     if(k==='level'&&val!==level(r[5]))r[5]=xp(val);
+    }else if(type==='settings'){
+     if(k==='base0'||k==='base1')a.bases[+k[4]]=val;
+     else if(k==='objectiveMode'){delete a.legacyHanzhong;if(val)a[k]=val;else delete a[k];}
+     else if(k==='limit'&&val===null)delete a[k];else a[k]=val;
+    }
+   });
+  };
+  el.onclick=e=>{
+   const t=e.target.closest('[data-act]');if(!t)return;const act=t.dataset.act,id=t.dataset.id;
+   if(act==='play'){api.selectScenario?.(selected,R.modeFor(selected,patches[selected])==='full');api.play?.();return;}
+   if(act==='check-visible'){for(const [n] of visible)checked.add(n);render(el,api);return;}
+   if(act==='check-clear'){checked.clear();render(el,api);return;}
+   if(act==='bulk-apply'){
+    const people=[...checked].filter(n=>assigned.has(n));
+    if(bulkSide!==''&&((+bulkSide>=2&&people.some(n=>v.roster.some(r=>r[0]===n)))||
+      people.some(n=>assigned.get(n).side!==+bulkSide&&(rulers.includes(n)||names.some(h=>gov(h)===n))))){root.alert('请先解除相关部队、君主或太守任命。');return;}
+    change(x=>{for(const n of people){const a=assigned.get(n);place(x,n,bulkSide===''?a.side:+bulkSide,bulkHome||a.home);}});return;
    }
-   if(act==='bulk'){const side=+read('bulkSide');edit(x=>{for(const r of x.roster)if(checked.has(r[0])){r[1]=side;r[2]=x.scenario.bases[side]||r[2]}});return}
-   if(act==='remove'){edit(x=>{for(const n of checked)clearAssignment(x,n);checked.clear()});return}
-   if(t.dataset.locate){unit=t.dataset.locate;mapPick=true;repaint();return}
-   if(act==='auto'){edit(x=>{if(x.deployment?.battle)delete x.deployment.battle[unit]});return}
-   if(t.hasAttribute('data-map')){
+   if(act==='city-map'){mapCity=id;render(el,api);el.querySelector('.scenario-map')?.scrollIntoView({block:'nearest'});return;}
+   if(act==='map-close'){mapCity='';render(el,api);return;}
+   if(act==='city-armies'){armyFilter=id;render(el,api);el.querySelector('[data-section="armies"]')?.scrollIntoView({block:'start'});return;}
+   if(act==='copy'||act==='new'){
+    let i=1,n;do{n='custom'+i++}while(catalog.some(x=>x.id===n));
+    const x=current();x.scenario.title=act==='copy'?x.scenario.title+' 副本':'新剧本';if(act==='new')x.scenario.mode='full';
+    patches[n]={$base:source,$grainUnits:'total',...(R.diff(R.base(source),x)||{})};selected=n;api.changed();api.selectScenario?.(n,R.modeFor(n,patches[n])==='full');render(el,api);return;
+   }
+   if(act==='faction-add'){const n=factionDraft.trim();if(!n||factions.includes(n)){root.alert('请输入不重复的势力名称。');return;}factionDraft='';change(x=>{x.scenario.locals??=[];x.scenario.locals.push(n);x.scenario.rulers??=[];while(x.scenario.rulers.length<factions.length)x.scenario.rulers.push('');x.scenario.rulers.push('');});return;}
+   if(act==='faction-remove'){
+    const i=+id;if(i<2)return;
+    change(x=>{
+     x.scenario.locals.splice(i-2,1);x.scenario.rulers?.splice(i,1);
+     const remap=n=>n===i?-1:n>i?n-1:n;
+     for(const d of Object.values(x.districts)){d[0]=remap(d[0]);if(d[0]<0)d[1]='代理太守';}
+     for(const [n,a] of Object.entries(x.stationed)){const side=remap(a[0]);if(side<0){x.unaffiliated[n]=a[1];delete x.stationed[n];}else a[0]=side;}
+     for(const [n,a] of assigned)if(a.side===i&&!x.stationed[n]&&!x.roster.some(r=>r[0]===n)){clearPerson(x,n);x.unaffiliated[n]=a.home;}
+    });return;
+   }
+   if(act==='officer-add'){if(!officerDrafts.length)return;const people=officerDrafts.slice(),home=officerHome||s.bases[0];officerDrafts=[];officerSide=officerSearch='';change(x=>{for(const n of people)x.unaffiliated[n]=home;});return;}
+   if(act==='officer-remove'){
+    if(rulers.includes(id)||names.some(n=>gov(n)===id)){root.alert('请先解除君主或太守任命。');return;}
+    checked.delete(id);change(x=>clearPerson(x,id));return;
+   }
+   if(act==='army-add'){
+    if(!armyDraft||!candidates.includes(armyDraft))return;const n=armyDraft,a=assigned.get(n),side=a.side,home=a.home;armyDraft='';armyFilter='';
+    change(x=>{clearPerson(x,n);x.roster.push([n,side,home,0,rules.unitCap,0]);});return;
+   }
+   if(act==='army-deploy'){deploymentArmy=id;render(el,api);el.querySelector('.scenario-map')?.scrollIntoView({block:'nearest'});return;}
+   if(act==='deploy-close'){deploymentArmy='';render(el,api);return;}
+   if(act==='deploy-auto'){change(x=>{if(x.deployment?.battle)delete x.deployment.battle[id];});return;}
+   if(act==='deploy-map'){
     const rect=t.getBoundingClientRect(),w=battleMap.n,h=battleMap.m;
     const x=Math.max(0,Math.min(w-1,Math.floor((e.clientX-rect.left)/rect.width*w)));
-    const y=Math.max(0,Math.min(h-1,Math.floor((e.clientY-rect.top)/rect.height*h)));
-    const p=y*w+x;
-    if(mode==='battle'&&unit){
-     const occupied=sites.some(s=>s.p===p)||battleMap.sites.some(s=>s.tiles.includes(p));
-     if(occupied||!rules.terrain[battleMap.land[p]]){root.alert('请选择可通行的野外格。');return}
-     edit(v=>{v.deployment??={};v.deployment.battle??={};v.deployment.battle[unit]=p});return
-    }
-    const nearest=sites.slice().sort((a,b)=>Math.hypot(a.p%w-x,Math.floor(a.p/w)-y)-Math.hypot(b.p%w-x,Math.floor(b.p/w)-y))[0];
-    if(nearest){site=nearest.name;repaint()}
+    const y=Math.max(0,Math.min(h-1,Math.floor((e.clientY-rect.top)/rect.height*h))),p=y*w+x;
+    if(!rules.terrain[battleMap.land[p]]||battleMap.sites.some(z=>z.tiles.includes(p))||
+       Object.entries(v.deployment?.battle||{}).some(([n,q])=>n!==deploymentArmy&&q===p)){root.alert('请选择未被占用的可通行野外格。');return;}
+    change(a=>{a.deployment??={};a.deployment.battle??={};a.deployment.battle[deploymentArmy]=p;});return;
    }
+   if(act==='army-remove'){if(deploymentArmy===id)deploymentArmy='';change(x=>{const r=x.roster.find(r=>r[0]===id);if(r){const [,side,home]=r;clearPerson(x,id);x.stationed[id]=[side,home];}});}
   };
-  if(!announced){announced=true;api.selectScenario?.(selected,mode==='full')}
+  if(!el._scenarioAnnounced){el._scenarioAnnounced=true;api.selectScenario?.(selected,R.modeFor(selected,patches[selected])==='full');}
  }
- root.renderScenarios=render
+ root.renderScenarios=render;
 })(globalThis);

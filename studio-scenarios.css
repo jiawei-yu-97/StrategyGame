@@ -1,33 +1,39 @@
-/* 剧本筹划面板：桌面战表与移动端将领卡共用同一组数据。 */
-.studio-scenarios { --scenario-gold:#d4b36c; --scenario-ink:#172e29; }
-.studio-scenarios > h2 { color:var(--scenario-gold); letter-spacing:.08em; }
-.studio-scenarios > h3 { margin-top:2rem; padding-bottom:.55rem; border-bottom:1px solid #806f48; color:var(--scenario-gold); }
-.studio-scenarios .studio-roster-header { gap:.75rem; }
-.studio-scenarios .scenario-section-heading { align-items:center; margin-top:1.5rem; padding:1rem; border:1px solid #6f6547; background:linear-gradient(115deg,#223c34,#182d28); }
-.scenario-section-heading h3 { margin:.15rem 0; color:#f2dfb2; }
-.scenario-section-heading small,.scenario-eyebrow { color:#c9b98f; }
-.scenario-eyebrow { font-size:.72rem; letter-spacing:.18em; }
-.studio-scenarios .studio-roster-tools { padding:.6rem 1rem; background:#20362f; border:1px solid #536451; border-top:0; }
-.studio-scenarios .studio-roster-tools p { margin:.5rem 0; }
-.studio-scenarios .studio-roster-table th { background:#34493a; color:#ebd9ad; }
-.studio-scenarios .studio-roster-table td { border-color:#506253; }
-.studio-scenarios .studio-roster-table tbody tr:nth-child(even) { background:rgba(176,153,100,.07); }
-.scenario-cards { display:none; }
-@media (max-width: 700px) {
- .studio-scenarios .studio-roster-wrap { display:none; }
- .scenario-cards { display:grid; gap:.6rem; margin-top:.8rem; }
- .scenario-card { border:1px solid #6d7053; border-radius:6px; background:#1d342d; overflow:hidden; }
- .scenario-card summary { cursor:pointer; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem .7rem; padding:.8rem 1rem; color:#f2dfb2; }
- .scenario-card summary::after { content:'＋'; color:#d4b36c; }
- .scenario-card[open] summary::after { content:'−'; }
- .scenario-card-name { font-weight:700; }
- .scenario-card-name small { font-weight:400; color:#d4b36c; }
- .scenario-card-meta { margin-left:auto; color:#bdc8b7; font-size:.85rem; }
- .scenario-card-body { padding:.8rem 1rem 1rem; border-top:1px solid #566551; }
- .scenario-card-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; margin:.8rem 0; }
- .scenario-card-fields label { display:flex; flex-direction:column; gap:.3rem; color:#c9d0bd; }
- .scenario-card-fields select { max-width:100%; width:100%; }
- .scenario-card-detail { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
- .scenario-card-detail strong { width:100%; color:#d4b36c; }
- .scenario-card-detail input { max-width:6rem; }
+/* 剧本编辑器 */
+.studio-scenarios { --scenario-gold:#d4b36c; min-width:0; }
+.studio-scenarios > h2,.scenario-section > h3 { color:var(--scenario-gold); }
+.scenario-section { margin-top:1.5rem; padding:1rem; border:1px solid #536451; border-radius:8px; min-width:0; }
+.scenario-section > h3 { margin:0 0 .9rem; padding-bottom:.5rem; border-bottom:1px solid #806f48; }
+.scenario-summary { display:flex; flex-wrap:wrap; gap:.6rem; margin:1rem 0; }
+.scenario-summary > div { flex:1 1 180px; padding:.7rem; border:1px solid #6f6547; border-radius:6px; background:#20362f; }
+.scenario-summary strong,.scenario-summary small,.scenario-table small { display:block; }
+.scenario-summary strong { color:#f2dfb2; }
+.scenario-validation { padding:.6rem .8rem; border:1px solid #536451; border-radius:6px; }
+.scenario-validation p { margin:.3rem 0; color:#ffb8a0; }
+.scenario-table-wrap { overflow:auto; max-width:100%; max-height:65vh; border:1px solid #536451; border-radius:6px; }
+.studio-scenarios .scenario-table { border-collapse:separate; border-spacing:0; text-align:left; width:100%; font-size:14px; }
+.scenario-table th,.scenario-table td { padding:.45rem; border-bottom:1px solid #506253; vertical-align:middle; }
+.scenario-table th { position:sticky; top:0; z-index:2; background:#34493a; color:#ebd9ad; white-space:nowrap; }
+.scenario-table tbody tr:nth-child(even) { background:rgba(176,153,100,.07); }
+.scenario-table tbody tr:focus-within { background:#283a30; }
+.scenario-table input:not([type=checkbox]),.scenario-table select { padding:.35rem .45rem; width:100%; min-width:6rem; }
+.scenario-table input[type=number] { min-width:5.5rem; width:6.5rem; }
+.scenario-table input[type=checkbox] { accent-color:var(--scenario-gold); }
+.scenario-table button { padding:.35rem .5rem; white-space:nowrap; }
+.scenario-table small { color:#bdc8b7; }
+.scenario-gears { display:flex; flex-direction:column; gap:.25rem; }
+.scenario-filters { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; padding:.65rem 0; }
+.scenario-map { padding:.7rem; margin:.6rem 0; background:#20362f; border-radius:6px; }
+.scenario-map svg { display:block; width:min(100%,440px); max-height:440px; background:#263d36; margin:.5rem 0; }
+.scenario-section textarea { width:100%; min-height:5rem; }
+.scenario-section > p,.scenario-section > small { margin:.6rem 0; }
+@media(max-width:700px) {
+ .scenario-section { padding:.65rem; }
+ .scenario-table-wrap { max-height:55vh; }
+ .studio-scenarios .scenario-table { font-size:13px; }
+ .scenario-table th,.scenario-table td { padding:.35rem; }
+ .scenario-table th:first-child,.scenario-table td:first-child { position:sticky; left:0; background:#263b32; z-index:1; }
+ .scenario-table th:first-child { z-index:3; }
+ .scenario-filters { align-items:stretch; }
+ .scenario-filters label { display:grid; gap:.2rem; }
+ .scenario-summary > div { flex-basis:130px; }
 }

@@ -277,7 +277,10 @@ function initField(player=0,difficulty=1){
  }
  for(const [name,[s,home]] of Object.entries(studioSnapshot?.stationed||{})){
   const p=siteByName.get(home)?.tiles[0],town=towns.get(p);
-  if(town&&town.s===s&&!town.free.includes(name))town.free.push(name)
+  if(town){
+   (town.postings??={})[name]=s;
+   if(town.s===s&&!town.free.includes(name))town.free.push(name)
+  }
  }
  army=roster.map(([name,s,home,k,hp,t,w,int,poli,xp],id)=>{
   const d=difficulties[s===player?1:difficulty];
@@ -308,7 +311,7 @@ function refresh(){
 }
 const cityOwner=()=>towns.get(city).s;
 const controls=()=>cityOwner()===0&&(!scenario?.requireBase||towns.get(sources[0]).s===0);
-const level=xp=>Math.floor((1+Math.sqrt(1+8*xp+1e-10))/2),
+const level=globalThis.StudioScenarioRuntime.level,
  reach=(u,key)=>u.special?.[key]===3?3:rules.aura.filter(n=>u[key]>=n).length;
 function auraEffect(u,key){
  let value=u[key],source=null;

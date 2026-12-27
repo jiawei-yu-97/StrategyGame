@@ -103,7 +103,9 @@ async function main(){
  }
 }
 async function testBrowser(base,temp){
- const {chromium}=require('playwright');
+ let playwright;
+ try{playwright=require('playwright')}catch{playwright=require('../dist/lib/playwright/driver/package')}
+ const {chromium}=playwright;
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
   const page=await browser.newPage({acceptDownloads:true}),errors=[];

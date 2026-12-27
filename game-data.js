@@ -75,59 +75,59 @@ const scenarios={
     郭淮:[0,11000,6],陈泰:[0,8500,6],徐质:[1,7500,3],邓艾:[0,6000,3],王经:[2,6000,1],陈骞:[2,3500,3],司马昭:[1,6000,3],钟会:[2,3500,1]},
    governors:['罗宪','司马师','王基'],free:['','司马孚']}
 };
-// 城市数据（真实人口，口数基础）。未列出的城市沿用默认值。grain 为开局粮的人口倍数（2.5 为默认，5 以上为屯粮；粮仓上限为 10 倍人口，超过上限的屯粮只在开局有效）。
+// 城市数据。grain 为独立的开局粮食总量，超过仓储上限的屯粮仅在开局有效。
 const cityFigures=s=>({pop:s.pop,pros:s.pros,cash:s.cash,gear:[...s.gear],res:s.res,grainStart:s.grain});
 const cityData={
   guanzhong:{
-    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:4000,grain:12},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:15},
-    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:2000,grain:2.5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:2.5}},
+    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:4000,grain:517200},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:519000},
+    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:2000,grain:468000},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:440250},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:165500},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:353000}},
   shu:{
     // 刘璋资给刘备「米二十万斛」（三国志·先主传）：涪县屯粮按刘备军 50,000 人（每人每日 1 粮）加涪县平民与驻军（每日 0.25 与 0.5 粮）被围 25 天计，约 168 万，取 26 倍人口（约 172 万）。开局屯粮可超过粮仓上限，产粮不能。
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1200,grain:26},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2000,grain:2.5},
-    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:1500,grain:2.5},
-    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:2000,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:2.5}},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1200,grain:1721200},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:440250},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2000,grain:353000},
+    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:1500,grain:468000},
+    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:2000,grain:107750},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:86500}},
   hanzhong:{
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:1000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1000,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:10},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:1000,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:2.5}},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:1000,grain:440250},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1000,grain:353000},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
+    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:1072000},
+    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:1000,grain:350750},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:86500}},
   qishan:{
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:3000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:15}},
+    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:3000,grain:440250},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
+    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:701500},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:519000}},
   jieting:{
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:2000,grain:2.5},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:5}},
+    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:2000,grain:350750},
+    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:440250},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:173000}},
   caozhen:{
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:10},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:2.5}},
+    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:701500},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:346000},
+    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:440250},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:165500}},
   jiang:{
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:5},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:2.5},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:2.5},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:2.5},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:3500,grain:2.5},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:15}}
+    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:440250},
+    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
+    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:3500,grain:350750},
+    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:519000}}
 };
 // 开局名单：姓名、势力、出发城、兵种、兵力、经验。统帅、武力、智力、政治从 officers.js 读取。
 const roster=[
@@ -217,6 +217,14 @@ const studioScenarios={};
   return rows.sort((a,b)=>start(a)-start(b))
  }
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const factionNames=s=>[...(s.names||[]),...(s.locals||[])];
+ const level=xp=>Math.floor((1+Math.sqrt(1+8*Math.max(0,xp)+1e-10))/2);
+ const xpForLevel=n=>n*(n-1)/2;
+ function districtAt(v,name){
+  if(v.districts?.[name])return copy(v.districts[name]);
+  const s=v.scenario,i=[...(s.bases||[]),s.target].indexOf(name);
+  return i<0?[-1,actingGovernor]:[i?1:0,s.governors?.[i]||actingGovernor]
+ }
  function diff(base,value){
   if(same(base,value))return undefined;
   if(!base||!value||typeof base!=='object'||typeof value!=='object'||Array.isArray(base)||Array.isArray(value))return copy(value);
@@ -251,14 +259,46 @@ const studioScenarios={};
    const home=s.garrisons?.[n]??(s.fronts?.[n]==='江州'&&side===1?'江州':s.defenders.includes(n)?s.target:s.bases[side]);
    const [k,hp,xp]=s.units[n];return [n,side,home,k,hp,xp]
   }));
-  return {scenario:{mode:"full",...copy(s)},districts:copy(districts[id]||{}),guards:copy(gateGuards[id]||{}),
+  const scenario={mode:"full",...copy(s)};
+  scenario.rulers=factionNames(scenario).map((_,i)=>id==='hanzhong'?['刘备','曹操'][i]||'':s.troops?.[i]?.split(' ')[0]||'');
+  return {scenario,districts:copy(districts[id]||{}),guards:copy(gateGuards[id]||{}),
    cities:copy(cityData[id]||{}),roster:rows,deployment:{},stationed:{},unaffiliated:{}}
  }
+ // 旧工作台的 grain 是人口倍数。先在旧单位下应用共享与模式差异，
+ // 再按各自最终人口换算，避免仅修改人口的旧补丁丢失原有粮量。
+ function normalizePatch(id,patch){
+  if(!patch||patch.$grainUnits==='total')return copy(patch);
+  const source=patch.$base||id,original=base(source),legacy=copy(original);
+  for(const c of Object.values(legacy.cities))c.grain=c.pop?c.grain/c.pop:0;
+  const changes=copy(patch);delete changes.$base;delete changes.$modes;delete changes.$grainUnits;
+  const shared=merge(legacy,changes);
+  const totals=v=>{
+   const out=copy(v);
+   for(const c of Object.values(out.cities||{}))if(Number.isFinite(c.grain)&&Number.isFinite(c.pop))c.grain*=c.pop;
+   return out
+  };
+  const converted=totals(shared),out=diff(original,converted)||{};
+  if(patch.$base)out.$base=patch.$base;
+  if(patch.$modes){
+   out.$modes={};
+   for(const [mode,override] of Object.entries(patch.$modes)){
+    const d=diff(converted,totals(merge(shared,override)));
+    if(d!==undefined)out.$modes[mode]=d
+   }
+  }
+  out.$grainUnits='total';return out
+ }
  function resolve(id,patch,mode=modeFor(id,patch)){
+  patch=normalizePatch(id,patch);
   const source=patch?.$base||id, changes=copy(patch);
-  if(changes){delete changes.$base;delete changes.$modes}
+  if(changes){delete changes.$base;delete changes.$modes;delete changes.$grainUnits}
   const shared=merge(base(source),changes);
-  return mode?merge(shared,patch?.$modes?.[mode]):shared
+  const result=mode?merge(shared,patch?.$modes?.[mode]):shared;
+  if(!result.scenario.rulers){
+   const s=result.scenario;
+   s.rulers=[...factionNames(s)].map((_,i)=>i<2?(id==='hanzhong'&&i===0?'刘备':s.troops?.[i]?.split(' ')[0]||(i?'曹操':'刘备')):'')
+  }
+  return result
  }
  function apply(id,patch,mode){
   const v=resolve(id,patch,mode);
@@ -289,11 +329,8 @@ const studioScenarios={};
   for(const [n,entry] of Object.entries(v.stationed||{})){
    if(seen.has(n))errors.push('重复武将：'+n);seen.add(n);
    if(typeof officers!=='undefined'&&!officers[n])errors.push('未知武将：'+n);
-   if(!Array.isArray(entry)||!Number.isInteger(entry[0])||entry[0]<0||entry[0]>=2+(s.locals?.length||0)){errors.push('驻城势力无效：'+n);continue}
+   if(!Array.isArray(entry)||!Number.isInteger(entry[0])||entry[0]<0||entry[0]>=factionNames(s).length){errors.push('驻城势力无效：'+n);continue}
    checkSite(entry[1]);
-   if(sites&&!Object.hasOwn(v.cities,entry[1]))errors.push('驻城须选择有资源配置的城市：'+n);
-   const owner=v.districts[entry[1]]?.[0]??(s.bases?.includes(entry[1])?s.bases.indexOf(entry[1]):entry[1]===s.target?1:-1);
-   if(owner!==entry[0])errors.push('驻城归属不符：'+n)
   }
   for(const [n,home] of Object.entries(v.unaffiliated||{})){
    if(seen.has(n))errors.push('重复武将：'+n);seen.add(n);
@@ -314,6 +351,26 @@ const studioScenarios={};
    if(!Number.isInteger(d[0])||d[0]<-1||d[0]>=2+(s.locals?.length||0))errors.push('城关归属无效：'+n);
    if(d[1]&&d[1]!==actingGovernor&&!officers[d[1]])errors.push('太守不存在：'+d[1])
   }
+  if(s.rulers){
+   if(s.rulers.length!==factionNames(s).length)errors.push('君主数量与势力不符');
+   const rulers=new Set(),membership=new Map();
+   const member=(n,side)=>{if(n&&n!==actingGovernor&&side>=0){if(!membership.has(n))membership.set(n,new Set());membership.get(n).add(side)}};
+   for(const [n,side] of v.roster)member(n,side);
+   for(const [n,[side]] of Object.entries(v.stationed||{}))member(n,side);
+   for(const [i,group] of (s.free||[]).entries()){
+    const home=[...(s.bases||[]),s.target][i],side=districtAt(v,home)[0];
+    for(const n of String(group).split(/\s+/).filter(Boolean))member(n,side)
+   }
+   for(const home of new Set([...(s.bases||[]),s.target,...Object.keys(v.districts||{})])){
+    const [side,gov]=districtAt(v,home);member(gov,side)
+   }
+   for(const [side,n] of s.rulers.entries()){
+    if(!n)continue;
+    if(typeof officers!=='undefined'&&!officers[n])errors.push('君主不存在：'+n);
+    if(!membership.get(n)?.has(side))errors.push('君主所属势力不符：'+n);
+    if(rulers.has(n))errors.push('重复君主：'+n);rulers.add(n)
+   }
+  }
   for(const [n,c] of Object.entries(v.cities)){
    checkSite(n);
    for(const k of ['pop','pros','cash','res','grain'])if(!Number.isFinite(c[k])||c[k]<0)errors.push(n+' 的 '+k+' 无效');
@@ -322,5 +379,5 @@ const studioScenarios={};
   for(const [n,hp] of Object.entries(v.guards)){checkSite(n);if(!Number.isFinite(hp)||hp<0)errors.push('驻军无效：'+n)}
   return [...new Set(errors)]
  }
- root.StudioScenarioRuntime={ids:catalog({}).map(row=>row.id),catalog,modeFor,base,resolve,apply,diff,merge,validate,copy}
+ root.StudioScenarioRuntime={ids:catalog({}).map(row=>row.id),catalog,modeFor,base,resolve,apply,diff,merge,validate,copy,level,xpForLevel,districtAt,factionNames,normalizePatch}
 })(globalThis);

@@ -55,11 +55,11 @@
     const b=doc.createElement('button');b.textContent=v.scenario.title;
     b.onclick=()=>{
      show('scenarios');
-     for(const [action,value] of [['scenario',id],['site',name]]){
-      const field=document.querySelector('[data-action="'+action+'"]');
+     for(const [selector,value] of [['[data-action="scenario"]',id],['[data-filter="city"]',name]]){
+      const field=document.querySelector(selector);
       field.value=value;field.dispatchEvent(new Event('change',{bubbles:true}))
      }
-     document.querySelector('[data-action="site"]').scrollIntoView({block:'center'})
+     document.querySelector('[data-section="cities"]').scrollIntoView({block:'start'})
     };
     matches.push(b.textContent);links.append(b)
    }
