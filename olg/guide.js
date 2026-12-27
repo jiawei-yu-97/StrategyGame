@@ -1,21 +1,42 @@
 const el=id=>document.getElementById(id)
-function refresh(){
- const query=el('q').value.trim().toLowerCase()
- const rows=window.draws.filter(r=>r.slice(0,6).join(' ').toLowerCase().includes(query))
- const order=el('sort').selectedIndex
- if(order)rows.sort((a,b)=>order===1?a[0].localeCompare(b[0]):(a[1]-b[1])*(order===2?1:-1))
- el('count').textContent=query ? rows.length+' of '+window.draws.length+' entries' : (rows.length-1)+' draw games + ENCORE add-on • CAD'
- el('list').replaceChildren()
- for(const [name,price,time,rule,prize,ret,url] of rows){
- const card=document.createElement('details')
- const rate=ret.match(/[\d.]+%(?:–[\d.]+%)?/)?.[0]
- card.innerHTML='<summary><i></i><b></b><span></span><span></span><span></span></summary><div class="info"><div><small>How it works</small><p></p></div><div><small>Prizes</small><p></p></div><div><small>Expected return</small><p></p></div><a target="_blank" rel="noopener">Official game information ↗</a></div>'
- const values=[name==="ENCORE"?"+":"#",name,time,(name==="ENCORE"?"Add $":"From $")+price,(rate?(ret.includes('pool')?'Pool ':'Return ')+rate:'Return varies / unverified'),rule,prize,ret]
- card.querySelectorAll('i,b,span,p').forEach((n,i)=>n.textContent=values[i])
- card.querySelector('a').href=url
- el('list').append(card)
- }
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
+let selected='All'
+const games=window.draws.map(([name,price,time,rule,prize,ret,url,face],index)=>({
+ name,price,time,rule,prize,ret,url,face,index,
+ days:days.filter(day=>time.includes(day)||time.includes('daily'))
+}))
+for(const day of ['All',...days]){
+ const button=document.createElement('button')
+ button.textContent=day.slice(0,3)
+ button.setAttribute('aria-label',day)
+ button.onclick=()=>{selected=day;refresh()}
+ el('days').append(button)
 }
-el('q').oninput=()=>refresh()
-el('sort').onchange=()=>refresh()
+function ticket({name,price,time,rule,prize,ret,url,face:[amount,label,color],index,days:active}){
+ const card=document.createElement('details')
+ card.className='ticket'
+ card.style.setProperty('--paper',color)
+ const rate=ret.match(/[\d.]+%/)?.[0]
+ const schedule=active.length===7?time:!active.length?'With eligible draw':
+   `<div class="week" aria-label="${time}">${days.map(day=>`<span aria-hidden="true" class="${active.includes(day)?'on':''}">${day[0]}</span>`).join('')}</div>`
+ card.innerHTML=`<summary>
+ <div class="strip"><div><h2>${name}</h2><span class="big">${amount}</span><small>${label}</small></div>${window.ticketArt(index)}</div>
+ <div class="metrics"><strong>${name==='ENCORE'?'Add ':''}$${price}${rule.includes('wager')||name==='PICK-4'?'+':''}</strong>${schedule}</div>
+ <div class="bottom">${rate?`<meter min="0" max="100" value="${parseFloat(rate)}" aria-label="Prize share"></meter>${rate} ${ret.includes('pool')?'base pool':'return'}`:'Return varies'}<b>Rules & prizes</b><span class="plus">+</span></div>
+ </summary>
+ <div class="info"><b>${time}</b><p>${rule}</p><b>Prizes</b><p>${prize}</p><b>Expected return</b><p>${ret}</p><a target="_blank" rel="noopener" href="${url}">OLG rules ↗</a></div>`
+ return card
+}
+function refresh(){
+ for(const b of el('days').children)b.setAttribute('aria-pressed',b.getAttribute('aria-label')===selected)
+ const query=el('q').value.trim().toLowerCase()
+ const rows=games.filter(g=>(selected==='All'||g.days.includes(selected))&&[g.name,g.rule,g.time,g.prize].join(' ').toLowerCase().includes(query))
+ const order=el('sort').selectedIndex
+ if(order)rows.sort((a,b)=>order===1?a.name.localeCompare(b.name):(a.price-b.price)*(order===2?1:-1))
+ el('list').replaceChildren(...rows.map(ticket))
+ el('empty').hidden=!!rows.length
+}
+el('q').oninput=refresh
+el('sort').onchange=refresh
+document.querySelector('header a').onclick=()=>{el('math').open=true}
 refresh()

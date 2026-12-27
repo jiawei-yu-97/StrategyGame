@@ -1,14 +1,25 @@
 <!doctype html>
-<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ontario lottery draws</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f8f6ed;color:#162b36;font:16px Arial,sans-serif}main,header,footer{width:min(1140px,92%);margin:auto}header,.bar,summary,nav{display:flex;align-items:center;gap:12px}header,.bar{justify-content:space-between}header{padding:24px 0 16px;border-bottom:3px double currentColor}h1{font: bold clamp(24px,4vw,44px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:0}header a{font-size:14px;white-space:nowrap}a{color:inherit;text-underline-offset:4px}button,select,input{font:inherit;color:inherit;border:1px solid #bfc7bf;background:white;border-radius:12px;padding:13px;min-width:0}button,summary,select{cursor:pointer}summary:hover{background:#eef3df}small,label{font:bold 12px monospace;letter-spacing:.08em;text-transform:uppercase}.bar{margin:16px 0 10px}h2{margin:0;font-size:30px}input{flex:1}select{font-size:14px}details{background:#fffefa;border:1px solid #dedfd6;border-radius:15px;margin:9px 0}summary{padding:19px;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:24px;margin-left:auto}details[open] summary:after{content:'−'}summary b{font-size:19px;flex:2}summary span{flex:1;font-size:14px}i{font:bold 18px monospace;border-radius:50%;background:#ddf59c;width:43px;height:43px;display:grid;place-items:center}details:nth-child(3n+2) i{background:#ffbd99}details:nth-child(3n) i{background:#b3d9fb}.info{padding:5px 24px 24px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;line-height:1.5}.info p{margin:4px 0}.info a{grid-column:1/-1}footer,#math{line-height:1.6;padding:32px 0}#math{border-top:2px dashed #abb9aa;margin-top:35px}footer{font-size:14px}#count{color:#526665}#more{width:100%}
-@media(max-width:730px){header{padding:18px 0 12px;flex-wrap:wrap;gap:6px}header a{font-size:12px}.bar{gap:8px}input,select{padding:10px 8px;font-size:14px}select{max-width:42%}#count{font-size:14px}summary{display:grid;grid-template-columns:auto 1fr auto;gap:7px 12px;padding:14px}summary i{grid-row:1/3}summary span{grid-column:2}summary:after{grid-column:3;grid-row:1/3}.info{grid-template-columns:1fr}}
-</style>
-<header><h1>Ontario lottery draws</h1><a href="#math">How returns work</a></header>
-<main><div class=bar><input type=search id=q placeholder="Search games or rules…" aria-label="Search games"><select id=sort aria-label="Sort games"><option>Default order</option><option>Name A–Z</option><option>Lowest price</option><option>Highest price</option></select></div><p id=count aria-live=polite></p>
-<div id=list></div>
-<section id=math><h2>What comes back?</h2><p>Expected return is the average prize per dollar spent over many plays. Multiply each prize by its probability, add the results and divide by the ticket price. A 60% return means $0.60 back and a $0.40 average loss per dollar. It says nothing about the outcome of one ticket.</p>
-<p>For example, if one in four $2 tickets pays $4 and the others pay nothing, the chance of winning is 25%, but the return is 50%. Shared jackpots depend on sales and other winners. A published prize allocation describes a pool across tickets. It may differ from the value of a specific draw.</p></section></main>
-<footer>Independent educational directory • CAD • December 2026 snapshot • No affiliation with OLG.<br>Availability and prize schedules change. Check the linked rules.<br>Ontario lottery players must be 18 or older. <a href="https://www.playsmart.ca/">PlaySmart</a></footer>
-<script src="draw.js"></script><script src="guide.js?v=draws"></script></html>
+<link rel="stylesheet" href="tickets.css">
+<header><h1>Ontario lottery draws</h1><a href="#math">Return guide</a></header>
+<main>
+<div class="tools">
+<input type="search" id="q" placeholder="Find a game" aria-label="Search games and rules">
+<select id="sort" aria-label="Sort games"><option>Default order</option><option>Name A–Z</option><option>Lowest price</option><option>Highest price</option></select>
+</div>
+<nav aria-label="Draw day" id="days"></nav>
+<div id="list"></div>
+<p id="empty" hidden>No games found. Try another day or name.</p>
+<details id="math">
+<summary>Expected return per $1 <span>+</span></summary>
+<div class="example"><div class="coinrow" aria-hidden="true">● ● ● ● ● ● <em>● ● ● ●</em></div>
+<b>60¢ back</b> · 40¢ average loss
+<p>Example at 60% return, averaged over many plays. A single ticket can pay nothing. Pool percentages show the share of sales set aside for prizes.</p></div>
+</details>
+</main>
+<footer>Independent guide · CAD · Ontario 18+ · Dec 2026<br>Check current rules with OLG. <a href="https://www.playsmart.ca/">PlaySmart</a></footer>
+<script src="draw.js?v=tickets"></script><script src="art.js"></script><script src="guide.js?v=tickets"></script>
+</html>

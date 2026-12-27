@@ -1,0 +1,46 @@
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 16px;max-width:1180px;background:#faf6ed;color:#172139;font:16px Arial,sans-serif}
+header,.tools,nav,.strip,.metrics,#math summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:24px 0 18px;flex-wrap:wrap}
+h1{font:bold clamp(23px,4vw,43px)/1 Georgia,serif;letter-spacing:-.05em;margin:0}
+a{color:inherit;text-underline-offset:3px;font-size:14px}
+input,select,button{background:#fffefa;color:inherit;font:inherit;padding:10px 12px;min-width:0;border:1px solid #acaeb1;border-radius:8px}
+input{flex:1}select{font-size:14px}
+nav{margin:12px 0 20px;gap:6px;justify-content:start}
+button,summary,select{cursor:pointer}
+button{font-size:14px;padding:8px 16px}
+button[aria-pressed=true]{background:#172139;color:white;border-color:#172139}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:20px;align-items:start}
+details{min-width:0}
+.ticket{border:2px solid;border-radius:14px;background:#fffef9;box-shadow:3px 4px #172139;overflow:hidden}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+.strip{background:var(--paper);padding:10px 10px 10px 17px;position:relative;gap:0;min-height:122px;border-bottom:2px dashed #172139}
+.strip svg{display:block;width:40%;max-height:115px;overflow:visible}
+h2{font:italic 1000 clamp(23px,2.25vw,28px)/1 Arial,sans-serif;letter-spacing:-.055em;margin:0 0 13px}
+.big{display:block;font:bold 25px/1.1 Georgia,serif;letter-spacing:-.04em}
+small{font-size:12px;display:block;margin-top:3px}
+.metrics{padding:12px 15px;font-size:14px}
+.metrics strong{font-size:18px}
+.week{display:flex;gap:4px}
+.week span{border-radius:50%;background:#efeee9;font:bold 12px/25px Arial;text-align:center;width:25px;color:#696a70}
+.week .on{background:#172139;color:white}
+.bottom{display:flex;align-items:center;gap:9px;border-top:1px solid #deddd6;padding:10px 15px;font-size:13px}
+.bottom b{margin-left:auto}
+meter{width:58px;height:14px;accent-color:#157558}
+.plus,#math span{font-size:20px;line-height:1}
+details[open]>summary .plus,#math[open] span{transform:rotate(45deg)}
+.info,.example{padding:2px 16px 16px;font-size:15px;line-height:1.45}
+.info p{margin:8px 0 14px}
+.info b{display:block}
+#math{margin-top:32px;border-block:1px solid #aaa}
+#math summary{padding:16px 0;font-weight:bold}
+.coinrow{color:#14725f;font-size:21px;margin-bottom:8px}
+.coinrow em{color:#bdbbb3;font-style:normal}
+footer{font-size:13px;line-height:1.7;padding:22px 0}
+@media(max-width:560px){
+header{gap:5px;padding:19px 0 14px}header a{font-size:12px}
+nav{gap:4px;margin:10px 0 15px}button{flex:1;padding:8px 0;font-size:12px}
+#list{gap:16px}.strip{min-height:110px}.strip svg{max-height:100px}
+}
+@media(max-width:355px){.week span{width:21px;line-height:21px}.metrics{padding:10px}.strip{padding-left:10px}h2{font-size:20px}.big{font-size:22px}}
