@@ -44,3 +44,28 @@ nav{gap:4px;margin:10px 0 15px}button{flex:1;padding:8px 0;font-size:12px}
 #list{gap:16px}.strip{min-height:110px}.strip svg{max-height:100px}
 }
 @media(max-width:355px){.week span{width:21px;line-height:21px}.metrics{padding:10px}.strip{padding-left:10px}h2{font-size:20px}.big{font-size:22px}}
+.preview,.controls,.controls label,.params label{display:flex;gap:6px;align-items:center}
+.gauge{width:22px;height:22px;border-radius:100%;background:conic-gradient(#117963 var(--fill),#deddd6 0);mask:radial-gradient(circle,transparent 40%,black 42%)}
+.calc{padding:2px 12px 14px;font-size:14px}
+.calc input,.calc select,.calc button{padding:7px;font-size:16px;max-width:100%}
+.calc input{width:100px;text-align:right;appearance:textfield}
+.calc input::-webkit-inner-spin-button{appearance:none}
+.calc input:invalid{border:2px solid #a6391e}
+.controls,.params label{justify-content:space-between;margin:7px 0}
+.options select{width:100%;margin-top:4px}
+.totals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#efefe8;padding:10px;border-radius:9px;margin:12px 0;font-weight:bold;overflow-wrap:anywhere}
+.totals small{font-weight:normal;margin:0 0 3px}
+.scale{width:100%;background:#e5c6b7;border-radius:6px;overflow:hidden}
+.scale span{display:block;background:#117963;height:8px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:7px 2px;border-bottom:1px solid #deddd6;overflow-wrap:anywhere}
+th:last-child,td:last-child{text-align:right;width:34%}
+td small,.note{color:#475063}
+.note{font-size:13px;line-height:1.45}
+.info summary{padding:12px 0;border-top:1px solid #deddd6;font-weight:bold}
+@media(max-width:370px){.calc{padding-inline:7px}table{font-size:12px}.calc input{padding:6px 2px;font-size:14px}.bottom{padding-inline:8px;gap:5px}}
+
+caption{text-align:left;font-size:12px;padding:8px 0}
+.outcome{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid #b3b6ba;border-radius:10px}
+.outcome output{font-weight:bold;overflow-wrap:anywhere}
+.calc td input{width:100%;font-size:14px;padding-inline:3px}
