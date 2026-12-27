@@ -1,0 +1,13 @@
+const instantRows = [
+["INSTANT GIFT PACK",20,69.95,"$100,000"],["ELITE",100,74.61,"$10 million and $1 million"],["BONUS BET",50,69.91,"$50,000"],["EXTREME",50,74.73,"$5 million"],["SUPER MASSIVE MULTIPLIER",20,69.99,"$350,000"],["BINGO SUPREME",20,69.90,"$300,000"],["CASH LINES",3,64.94,"$75,000"],["CROSSWORD EXTREME",30,69.91,"$350,000"],["LUXE",30,72.70,"$3 million"],["CROSSWORD DELUXE",10,69.92,"$250,000"],["MEGA LINES MULTIPLIER",5,67,"$100,000"],["TORONTO MAPLE LEAFS",10,69.84,"$250,000"],["24 DAYS TO CELEBRATE",30,70.10,"$500,000"],["30X",30,72.64,"$3 million"],["BINGO MULTIPLIER",10,69.86,"$250,000"],["THE BIGGER SPIN",10,69.81,"$1 million"],["CASH WORDS",3,65.02,"$75,000"],["TOTALLY 90s",30,69.82,"$99,000"],["WINTER WONDERLAND",10,69.85,"$250,000"],["WINTER WHISKERS TRIPLER",3,64.93,"$75,000"],["$2K PAYDAY",20,69.99,"$2,000"],["BINGO",3,64.96,"$50,000"],["$1,000,000 ULTRA",10,69.93,"$1 million"],["STOCKING STUFFER MULTIPLIER",5,67.30,"$100,000"],["THE BIG SPIN",5,66.90,"$500,000"],["BINGO DOUBLER",5,66.94,"$100,000"],["MONEY MACHINE",5,66.92,"$100,000"],["LUCKY 7s",2,62.96,"$27,777"],["CROSSWORD",3,64.99,"$50,000"],["MEGA CASH FOR LIFE",10,72.03,"$2,500 a week for life"],["PLINKO",5,66.90,"$500,000"],["5X THE CASH",5,66.91,"$100,000"],["CROSSWORD TRIPLER",5,66.98,"$100,000"],["JUMBO BUCKS",20,70.50,"$350,000"],["WILD SIDE",5,66.91,"$100,000"],["FAST $100",3,65.01,"$100"],["TURBO MULTIPLIER",3,64.94,"$80,000"],["THE BIG 30",30,69.95,"$30,000"],["$300 BOOM",5,67,"$300"],["ULTRA GREEN",10,69.85,"$250,000"],["1K CASH JOLT",10,70,"$1,000"],["$200 SNOW DAY",5,67,"$200"],["FORTUNE ROYALE",20,69.97,"$2,500"]
+];
+// Catalogue snapshot: 2026-12-26. Names, prices, payouts and prizes were
+// cross-referenced against Scratch Odds Lab's OLG catalogue; verify current
+// availability, rules and payout with OLG before purchasing.
+window.instants = instantRows.map(([name, price, payout, top]) => [
+  name, price, "Instant; no draw",
+  /BINGO/.test(name) ? "Reveal the caller numbers and mark matches on the cards. Compare completed patterns with the prize legend." : /CROSSWORD|CASH WORDS/.test(name) ? "Reveal letters and mark them in the grid. Count complete words against the prize chart." : "Reveal the play areas and compare the results with the ticket legend. Check the printed instructions for bonus areas and special symbols.",
+  `Top advertised prize: ${top}; other prizes vary by game and may have been claimed.`,
+  `Scratch Odds Lab estimated payout: ${payout}%. This is a game-wide launch estimate, not a guaranteed individual return; actual payout varies.`,
+  "https://www.olg.ca/en/instants/top-games.html"
+]);
