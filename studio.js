@@ -30,7 +30,7 @@
   message(count?count+' 项改动 · 草稿已保存在本机浏览器':'与项目文件一致');
   if(count)localStorage.setItem(key,json({revision,data:api.data}));else localStorage.removeItem(key);
   if(!api.data.scenarios[scenario]&&!StudioScenarioRuntime.ids.includes(scenario))scenario='hanzhong';
-  api.selectScenario(scenario,full)
+  api.selectScenario(scenario,StudioScenarioRuntime.modeFor(scenario,api.data.scenarios[scenario])==='full')
  }
  function changed(){
   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;

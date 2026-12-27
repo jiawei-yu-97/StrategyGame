@@ -1,5 +1,4 @@
 'use strict';
-const campaign=typeof location!=='undefined'&&new URLSearchParams(location.search).has('full');
 const activeMap=globalThis.AsiaTrial?.map||battleMap;
 const W=activeMap.n,H=activeMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
@@ -19,6 +18,10 @@ function anchor(name,type){
 const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
 const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId||'hanzhong';
 const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
+// 浏览器入口固定玩法，离线模拟器仍可显式对照两种规则。
+const campaign=globalThis.AsiaTrial||typeof document==='undefined'
+ ?typeof location!=='undefined'&&new URLSearchParams(location.search).has('full')
+ :StudioScenarioRuntime.modeFor(studioId,studioPatch)==='full';
 const scenarioFamily=globalThis.AsiaTrial?'asia':studioPatch?.$base||studioId;
 const studioSnapshot=studioPatch&&typeof globalThis.StudioScenarioRuntime!=='undefined'?globalThis.StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
 const legacyScenario=globalThis.StudioScenarioRuntime.base('hanzhong').scenario;
@@ -230,7 +233,11 @@ function deployAsia(){
   }
  }
 }
-if(globalThis.AsiaTrial)deployAsia();else if(scenario&&scenarioFamily!=='hanzhong')deployColumns();else fieldDeployment();
+if(!campaign){
+ if(globalThis.AsiaTrial)deployAsia();
+ else if(scenario&&scenarioFamily!=='hanzhong')deployColumns();
+ else fieldDeployment()
+}
 const generals=roster.map(a=>a[0]),types=['步','骑','弓','运输'];
 // 兵种全称：步、骑、弓加「兵」，运输队为 k=3。
 const kindName=k=>k===3?'运输队':types[k]+'兵';

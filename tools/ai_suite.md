@@ -2,7 +2,7 @@
 
 `node tools/ai_suite.cjs --split all --pairs 1 --maxRounds 10 --difficulty 0` 调用 `ai_compare.cjs`，每对按相同种子交换 AI 阵营。`--split train|holdout|all` 选择集合，默认全部；另支持 `--a`、`--b`、`--pairs`、`--seed`、`--difficulty`、`--aggression`、`--maxRounds` 和 `--vary`。默认仅跑一轮，适合冒烟检查，不能据此判断胜率；正式评估应提高上限并报告未决比例。`--vary` 只作用于战斗版，完全版保持原始开局；不加时不同种子不会改变当前确定性开局。
 
-内置七个剧本各含战斗版和完全版：全部使用秦川，均已参与开发调试。清单按地图家族整体分组，同源变体、不同战役及模式保持在同一集合。独立地图使用 holdout。更换设计或调参时，应在训练集完成，再使用留出集；反复根据留出结果调参也会使其失去独立性。
+内置清单按剧本目录的年代顺序运行，每个剧本只评测其固定类型，隐藏剧本不参与；全部使用秦川，均已参与开发调试。清单按地图家族整体分组，同源变体和不同战役保持在同一集合。独立地图使用 holdout。更换设计或调参时，应在训练集完成，再使用留出集；反复根据留出结果调参也会使其失去独立性。
 
 `--manifest 文件.json` 替换内置清单，文件为 JSON 数组，例如：
 
@@ -21,9 +21,9 @@ JSON 输出 `groups` 按 scenario、mapFamily 和 split 分组，合并同组模
 
 ## 训练后归档
 
-每次大训练固定候选版本，把训练前的控制器归档到 tools/ai-baselines，再按旧版分别运行换边套件，覆盖所有可玩剧本和模式。记录使用相同规则与部署的版本对战结果。训练和开发用图归入 train，盲测图归入 holdout。仅有开发图时照常记录，跨地图结论留待独立地图验证。
+每次大训练固定候选版本，把训练前的控制器归档到 tools/ai-baselines，再按旧版分别运行换边套件，覆盖所有可玩剧本的固定类型。记录使用相同规则与部署的版本对战结果。训练和开发用图归入 train，盲测图归入 holdout。仅有开发图时照常记录，跨地图结论留待独立地图验证。
 
-将套件 JSON 保存到仓库外。使用 `node tools/record_ai.cjs <评测文件> training <YYYY-MM-DD> <新版本> <旧版本>` 追加汇总，再运行 `python tools/build_design.py`。版本以 v 起头，旧版与 --a 一致，新版对应 --b current。未训练的对照记录使用 baseline。胜率为胜场除以所有场次，达到模拟上限的未决局单列。工作台从 docs/ai/benchmark-history.json 读取历次记录，只发布汇总。
+将套件 JSON 保存到仓库外。使用 `node tools/record_ai.cjs <评测文件> training <YYYY-MM-DD> <新版本> <旧版本>` 追加汇总。版本以 v 起头，旧版与 --a 一致，新版对应 --b current。未训练的对照记录使用 baseline。胜率为胜场除以所有场次，达到模拟上限的未决局单列。工作台从 docs/ai/benchmark-history.json 读取历次记录，只发布汇总。
 
 ## V0.4 对照
 

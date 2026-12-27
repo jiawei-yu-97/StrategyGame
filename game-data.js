@@ -39,10 +39,10 @@ function terrainDefense(tile,k){
 const actingGovernor='代理太守';
 // 关中、陇右与汉中的补充战役。
 const extraScenarios={
-  guanzhong:{title:'渭南之战',year:'211 年',intro:'借长安至冀县推演潼关战后的渭南西线。张鲁、刘璋各自守土。',bases:['长安','冀县'],target:'长安',names:['曹军','关中联军'],hold:1,objectiveMode:'elimination',status:'全歼对方军队',objectiveText:'全歼对方野战军、驻军及预备役即胜，无需占领都城。',
+  guanzhong:{mode:'battle',title:'渭南之战',year:'211 年',intro:'借长安至冀县推演潼关战后的渭南西线。张鲁、刘璋各自守土。',bases:['长安','冀县'],target:'长安',names:['曹军','关中联军'],hold:1,objectiveMode:'elimination',status:'全歼对方军队',objectiveText:'全歼对方野战军、驻军及预备役即胜，无需占领都城。',
    districts:{子午关:[0,actingGovernor],南郑:[2,'张鲁'],阳平关:[2,'张卫'],成都:[3,'刘璋'],涪县:[3,'张任'],江州:[3,'严颜'],剑门关:[3,actingGovernor]},guards:{阳平关:1500,剑门关:1000,子午关:1000},locals:['张鲁军','刘璋军'],
    troops:['曹操 曹仁 徐晃 许褚 张郃','马超 韩遂 庞德 马岱'],defenders:[],units:{曹操:[0,15000,6],曹仁:[0,8500,3],徐晃:[0,8500,3],许褚:[0,8500,6],张郃:[1,8500,3],韩遂:[0,11500,6],马超:[1,19500,6],庞德:[1,11500,3],马岱:[1,7500,3]},governors:['张既','代理太守'],free:['','']},
-  jieting:{title:'街亭之战',year:'228 年',intro:'马谡、王平扼守街亭，阻击张郃援军。在冀县以东设置一格街亭城寨。',bases:['长安','南郑'],target:'街亭',names:['魏军','蜀军'],hold:1,limit:20,objectiveMode:'reliefDefense',status:'街亭阻援 · 限20轮',objectiveText:'魏军攻下街亭据点即胜。蜀军守至第20轮末或提前全歼魏军即胜。',
+  jieting:{hidden:true,title:'街亭之战',year:'228 年',intro:'马谡、王平扼守街亭，阻击张郃援军。在冀县以东设置一格街亭城寨。',bases:['长安','南郑'],target:'街亭',names:['魏军','蜀军'],hold:1,limit:20,objectiveMode:'reliefDefense',status:'街亭阻援 · 限20轮',objectiveText:'魏军攻下街亭据点即胜。蜀军守至第20轮末或提前全歼魏军即胜。',
    districts:{冀县:[1,actingGovernor],成都:[1,'蒋琬'],江州:[1,'李严'],涪县:[1,'费祎'],阳平关:[1,actingGovernor],剑门关:[1,actingGovernor],子午关:[0,actingGovernor]},guards:{街亭:1200,子午关:1000},
    troops:['张郃 郭淮 费曜','马谡 王平 高翔'],defenders:['马谡','王平'],units:{张郃:[1,14500,6],郭淮:[0,9500,6],费曜:[0,5000,3],马谡:[0,11800,1],王平:[0,10000,3],高翔:[2,7000,1]},governors:['曹真','诸葛亮','代理太守'],free:['','']},
   caozhen:{title:'曹真伐蜀',year:'230 年',intro:'曹真、司马懿分道伐蜀，蜀军据险迎击。',bases:['长安','南郑'],target:'南郑',names:['魏军','蜀军'],hold:1,limit:24,objectiveMode:'captureDefense',status:'争夺南郑 · 限24轮',objectiveText:'魏军攻下南郑即胜。蜀军守至第24轮末或提前全歼魏军即胜。',
@@ -67,7 +67,7 @@ const scenarios={
     刘备:[0,9000,3],庞统:[2,3000,1],黄忠:[2,4500,6],魏延:[0,4500,3],刘封:[1,5000,1],卓膺:[0,2500,1],诸葛亮:[2,4500,3],张飞:[0,7500,6],赵云:[1,6500,6],简雍:[2,2000,0],陈到:[0,3000,3],
     刘璋:[0,1200,0],张任:[0,8500,6],严颜:[2,10000,6],李严:[0,7000,3],黄权:[2,3000,1],刘璝:[0,5500,1],冷苞:[1,4000,3],邓贤:[0,4000,1],吴懿:[0,3000,3],费观:[2,2500,1],吴兰:[1,3000,3],雷铜:[0,3000,3],刘循:[2,2000,1]},
    governors:['法正','许靖','董和'],free:['伊籍','刘巴']},
-  jiang:{title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，夏侯霸为推演增援。',
+  jiang:{mode:'battle',title:'姜维北伐',year:'254 年',intro:'姜维与徐质交锋。借冀县一带推演襄武战事，夏侯霸为推演增援。',
    bases:['南郑','长安'],target:'冀县',names:['蜀军','魏军'],hold:2,detours:{'夏侯霸':'子午关','张翼':'子午关','邓艾':'子午关','陈泰':'子午关'},limit:24,objectiveText:'蜀军守住冀县连续 2 个完整轮次即胜；魏军攻占南郑，或守至第 24 轮即胜。',
    troops:["姜维 夏侯霸 张嶷 廖化 张翼 胡济 傅佥","郭淮 陈泰 徐质 邓艾 王经 司马昭 钟会"],
    defenders:["徐质","王经"],units:{
@@ -203,7 +203,19 @@ const studioScenarios={};
 (function(root){
  'use strict';
  const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
- const ids=Object.keys(cityData);
+ function modeFor(id,patch){
+  return patch?.scenario?.mode||scenarios[patch?.$base||id]?.mode||'full'
+ }
+ function catalog(patches=studioScenarios){
+  const rows=[];
+  for(const id of new Set([...Object.keys(cityData),...Object.keys(patches)])){
+   if(scenarios[id]?.hidden)continue;
+   const {title,year}=resolve(id,patches[id]).scenario;
+   rows.push({id,title,year,mode:modeFor(id,patches[id])})
+  }
+  const start=row=>Number(String(row.year).match(/\d+/)?.[0]??Infinity);
+  return rows.sort((a,b)=>start(a)-start(b))
+ }
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  function diff(base,value){
   if(same(base,value))return undefined;
@@ -239,10 +251,10 @@ const studioScenarios={};
    const home=s.garrisons?.[n]??(s.fronts?.[n]==='江州'&&side===1?'江州':s.defenders.includes(n)?s.target:s.bases[side]);
    const [k,hp,xp]=s.units[n];return [n,side,home,k,hp,xp]
   }));
-  return {scenario:copy(s),districts:copy(districts[id]||{}),guards:copy(gateGuards[id]||{}),
+  return {scenario:{mode:"full",...copy(s)},districts:copy(districts[id]||{}),guards:copy(gateGuards[id]||{}),
    cities:copy(cityData[id]||{}),roster:rows,deployment:{},stationed:{},unaffiliated:{}}
  }
- function resolve(id,patch,mode){
+ function resolve(id,patch,mode=modeFor(id,patch)){
   const source=patch?.$base||id, changes=copy(patch);
   if(changes){delete changes.$base;delete changes.$modes}
   const shared=merge(base(source),changes);
@@ -310,5 +322,5 @@ const studioScenarios={};
   for(const [n,hp] of Object.entries(v.guards)){checkSite(n);if(!Number.isFinite(hp)||hp<0)errors.push('驻军无效：'+n)}
   return [...new Set(errors)]
  }
- root.StudioScenarioRuntime={ids,base,resolve,apply,diff,merge,validate,copy}
+ root.StudioScenarioRuntime={ids:catalog({}).map(row=>row.id),catalog,modeFor,base,resolve,apply,diff,merge,validate,copy}
 })(globalThis);

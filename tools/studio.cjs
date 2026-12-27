@@ -98,11 +98,9 @@ function compile(src,d){
  const next=inspect(out);
  for(const k of Object.keys(old))check(same(next.data[k],d[k]),k+' 写入校验失败');
  next.run(`for(const [id,patch] of Object.entries(studioScenarios)){
-   for(const mode of [null,'full','battle']){
-    const value=StudioScenarioRuntime.resolve(id,patch,mode);
-    const errors=StudioScenarioRuntime.validate(value);
-    if(errors.length)throw Error(errors.join('、'))
-   }
+   const value=StudioScenarioRuntime.resolve(id,patch);
+   const errors=StudioScenarioRuntime.validate(value);
+   if(errors.length)throw Error(errors.join('、'))
  }`);
  return out
 }

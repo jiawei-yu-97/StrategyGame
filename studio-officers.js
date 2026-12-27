@@ -8,14 +8,12 @@ window.renderOfficers = function(root, api) {
   const skills = typeof skillBook !== 'undefined' ? skillBook : [];
   function scenariosByName(name){
     const rt=StudioScenarioRuntime, patches=api.data.scenarios, related=[];
-    for(const id of new Set([...rt.ids,...Object.keys(patches)])){
-      for(const mode of ['full','battle']){
-        const v=rt.resolve(id,patches[id],mode),s=v.scenario;
-        if(v.roster.some(row=>row[0]===name)||Object.hasOwn(v.stationed||{},name)||Object.hasOwn(v.unaffiliated||{},name)||
+    for(const {id} of rt.catalog(patches)){
+      const v=rt.resolve(id,patches[id]),s=v.scenario;
+      if(v.roster.some(row=>row[0]===name)||Object.hasOwn(v.stationed||{},name)||Object.hasOwn(v.unaffiliated||{},name)||
           s.governors.includes(name)||s.free.some(t=>String(t).split(/\s+/).includes(name))||
           Object.values(v.districts).some(d=>d[1]===name)){
-          related.push([id,s]);break
-        }
+        related.push([id,s])
       }
     }
     return related

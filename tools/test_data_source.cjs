@@ -43,11 +43,17 @@ for(const f of files){
   if(re.test(s))found.push(f+' defines '+label);
  }
 }
-// 选择页的剧本名是手写的卡片，须与 game-data.js 的 title 一致（年份为展示用短写，不核对）。
-const scenarioSource=require('fs').readFileSync(path.join(root,'game-data.js'),'utf8');
+// 选择页从统一目录读取剧本名称和年份，工作台使用同一目录。
+const source=['officers.js','maps/qinchuan-10km-v2.js','game-data.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
+const catalog=new Function(source+'\nreturn StudioScenarioRuntime.catalog();')();
+assert(catalog.length>=6,'game-data.js scenario catalog not found');
+assert.equal(new Set(catalog.map(row=>row.id)).size,catalog.length,'duplicate scenario ids');
+for(const row of catalog)assert(row.id&&row.title&&row.year,'incomplete scenario catalog entry');
+assert(!catalog.some(row=>row.id==='jieting'));
+assert(catalog.every(row=>['battle','full'].includes(row.mode)));
+const years=catalog.map(row=>Number(row.year.match(/\d+/)[0]));
+assert.deepEqual(years,[...years].sort((a,b)=>a-b));
 const menu=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const titles=[...scenarioSource.matchAll(/\n\s*(\w+):\{[^\n]*?title:'([^']+)'/g)].map(m=>[m[1],m[2]]);
-assert(titles.length>=6,'game-data.js scenario titles not found');
-for(const [id,title] of titles)assert(menu.includes('<h3>'+title+' <span>'),'index.html menu title for '+id+' is not "'+title+'"');
+assert(menu.includes('StudioScenarioRuntime.catalog('),'index.html must read the scenario catalog');
 assert.deepEqual(found,[],'data copies found; read the source file instead:\n'+found.join('\n'));
 console.log('data source ok:',files.length,'files checked');
