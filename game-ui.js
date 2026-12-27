@@ -46,10 +46,11 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
  }
  if(unit){
   const aura=document.createElement('p');aura.className='gui-skill-line gui-aura';
-  aura.textContent=['t','poli'].map((key,i)=>{
+  ['t','poli'].forEach((key,i)=>{
    const effect=auraEffect(unit,key);
-   return ['统帅','政治'][i]+'光环 '+reach(unit,key)+' 格'+(effect.source?' · '+generals[effect.source.id]+' 加成 +'+Math.round(effect.value-unit[key]):'')
-  }).join('　');
+   if(i)aura.append(document.createElement('br'));
+   aura.append(['统帅','政治'][i]+'光环 '+reach(unit,key)+' 格'+(effect.source?' · '+generals[effect.source.id]+' 加成 +'+Math.round(effect.value-unit[key]):''))
+  });
   text.append(aura)
  }
  const close=document.createElement('button');close.type='button';close.textContent='关闭';close.onclick=()=>d.close();text.append(close);card.append(text);d.append(card);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}})}
