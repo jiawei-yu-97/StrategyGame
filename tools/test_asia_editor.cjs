@@ -146,18 +146,41 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    await page.locator('#water').selectOption('set');await page.locator('#apply').click();
    assert.match(await page.locator('#status').textContent(),/跳过城关水域/);
    await page.locator('#undo').click();await page.locator('#water').selectOption('');
-   await page.locator('#terrain').selectOption('5');await page.locator('#apply').click();
+   await page.locator('#terrain').selectOption('5');
    assert.match(await page.locator('#status').textContent(),/跳过城关水域/);
-   await page.locator('#undo').click();await page.locator('#terrain').selectOption('');
+   await page.locator('#undo').click();
    assert.equal(await page.locator('#redo').isEnabled(),true);
-   await page.locator('#access').selectOption('0');await page.locator('#apply').click();
+   await page.locator('#terrain').selectOption('1');
+   assert.match(await page.locator('#cell').textContent(),/丘陵/);
+   assert.equal(await page.locator('#terrain').inputValue(),'');
+   await page.locator('#undo').click();
+   await page.locator('#access').selectOption('0');
    assert.match(await page.locator('#cell').textContent(),/不可进入/);
+   assert.equal(await page.locator('#access').inputValue(),'');
    await page.locator('#quickLayer').selectOption('surface');
    await page.waitForFunction(()=>{
     const canvas=document.querySelector('#map'),pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
     for(let i=0;i<pixels.length;i+=4)if(pixels[i]===168&&pixels[i+1]===41&&pixels[i+2]===112)return true;
     return false;
    });
+   // Sparse overview updates must render identically to a complete rebuild.
+   await page.locator('#fit').click();
+   await page.locator('#panelTabs [data-panel="edit"]').click();
+   await page.locator('#terrain').selectOption('1');
+   await page.locator('#access').selectOption('1');
+   await page.locator('#access').selectOption('0');
+   const nextPaint=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   await nextPaint();
+   await page.evaluate(()=>{
+    const canvas=document.querySelector('#map');
+    window.overviewBefore=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   });
+   await page.locator('#quickLayer').selectOption('terrain');await nextPaint();
+   await page.locator('#quickLayer').selectOption('surface');await nextPaint();
+   assert.equal(await page.evaluate(()=>{
+    const canvas=document.querySelector('#map'),after=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    return after.every((value,i)=>value===window.overviewBefore[i]);
+   }),true);
    const saved=page.waitForEvent('download');await page.locator('#save').click();
    const savedPath=await (await saved).path(),body=fs.readFileSync(savedPath);
    assert.ok(Object.values(JSON.parse(body.toString()).access).includes(0));

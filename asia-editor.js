@@ -227,6 +227,14 @@ if(typeof document!=='undefined') (() => {
  function polygon(x,y){
   ctx.beginPath();ctx.rect(x-rx,y-.5,dx,1);
  }
+ function paintOverviewCell(pixels,edges,width,left,right,top,word,kind,above,previous,blocked){
+  for(let y=top;y<top+2;y++)pixels.fill(word,y*width+left,y*width+right);
+  if(kind===null)return;
+  const borderWord=borderWords[kind];
+  if(above!==null&&above!==kind)edges.fill(borderWord,top*width+left,top*width+right);
+  if(previous!==null&&previous!==kind)for(let y=top;y<top+2;y++)edges[y*width+left]=borderWord;
+  if(blocked)edges[top*width+Math.floor((left+right)/2)]=blockedInk.word;
+ }
  function rebuild(){
   cache=null;
   reviewSet=new Set(s.review.map(r=>r.k));
@@ -242,16 +250,30 @@ if(typeof document!=='undefined') (() => {
     right=Math.floor(((x+1)*dx+1-dx/2)*f),top=(r+(x&1)*.5+.5)*f;
    const cell=E.cell(s,t,k),kind=cell.water?5:cell.terrain;
    terrain[k]=kind;
-   for(let y=top;y<top+f;y++)pixels.fill(word,y*c.width+left,y*c.width+right);
-   if(g.inside(k)){
-    const borderWord=borderWords[kind];
-    if(r&&terrain[k-g.n]!==kind)borderPixels.fill(borderWord,top*c.width+left,top*c.width+right);
-    if(x&&terrain[k-1]!==kind)for(let y=top;y<top+f;y++)borderPixels[y*c.width+left]=borderWord;
-    if(!cell.access&&!cell.water)borderPixels[top*c.width+Math.floor((left+right)/2)]=blockedInk.word;
-   }
+   paintOverviewCell(pixels,borderPixels,c.width,left,right,top,word,g.inside(k)?kind:null,
+    r?terrain[k-g.n]:null,x?terrain[k-1]:null,!cell.access&&!cell.water);
   }
   p.putImageData(image,0,0);bp.putImageData(borderImage,0,0);
   cache=c;borderCache=border;
+ }
+ function updateCells(keys){
+  if(!cache||!borderCache)return;
+  const affected=new Set(keys);
+  for(const k of keys){
+   if(k%g.n<g.n-1)affected.add(k+1);
+   if(k+g.n<g.n*g.m)affected.add(k+g.n);
+  }
+  const base=cache.getContext('2d'),edges=borderCache.getContext('2d'),f=2;
+  const kind=k=>{const cell=E.cell(s,t,k);return cell.water?5:cell.terrain};
+  for(const k of affected){
+   const x=k%g.n,r=Math.floor(k/g.n),left=Math.floor((x*dx+1-dx/2)*f),
+    right=Math.floor(((x+1)*dx+1-dx/2)*f),top=(r+(x&1)*.5+.5)*f;
+   const width=right-left,image=base.createImageData(width,f),edgeImage=edges.createImageData(width,f);
+   const cell=E.cell(s,t,k);
+   paintOverviewCell(new Uint32Array(image.data.buffer),new Uint32Array(edgeImage.data.buffer),width,0,width,0,
+    color(k).word,g.inside(k)?kind(k):null,r?kind(k-g.n):null,x?kind(k-1):null,!cell.access&&!cell.water);
+   base.putImageData(image,left,top);edges.putImageData(edgeImage,left,top);
+  }
  }
  function draw(){
   frame=0;if(!w||!h)return;
@@ -381,7 +403,24 @@ if(typeof document!=='undefined') (() => {
    const [a,b]=screen(box.left*dx-rx,box.top-.5),[c,d]=screen(box.right*dx+rx,box.bottom+1);
    ctx.fillStyle='#efc66a33';ctx.fillRect(a,b,c-a,d-b);ctx.strokeStyle='#ffdf91';ctx.lineWidth=2;ctx.strokeRect(a,b,c-a,d-b);
   }
-  for(const k of selection)mark(k,'#ffe19b55','#ffdf91');
+  // Corner markers leave terrain borders and the access square visible.
+  for(const k of selection){
+   const [x,y]=screen(...center(k)),halfWidth=rx*scale,halfHeight=.5*scale;
+   const cell=E.cell(s,t,k);
+   ctx.strokeStyle=borderColors[cell.water?5:cell.terrain];ctx.lineWidth=1.5;
+   ctx.strokeRect(x-halfWidth,y-halfHeight,halfWidth*2,halfHeight*2);
+   if(!cell.access&&!cell.water){
+    const size=Math.max(2,scale*.4);ctx.fillStyle=blockedInk.css;
+    ctx.fillRect(x-size/2,y-size/2,size,size);
+   }
+   const arm=Math.min(5,halfWidth*.6,halfHeight*.6);
+   ctx.strokeStyle='#ffdf91';ctx.lineWidth=1.5;ctx.beginPath();
+   for(const sx of [-1,1])for(const sy of [-1,1]){
+    const a=x+sx*halfWidth,b=y+sy*halfHeight;
+    ctx.moveTo(a-sx*arm,b);ctx.lineTo(a,b);ctx.lineTo(a,b-sy*arm);
+   }
+   ctx.stroke();
+  }
  }
  function drawGeography(){
   if(!geographyMap&&!draftRoute)return;
@@ -432,8 +471,9 @@ if(typeof document!=='undefined') (() => {
   for(const id of ['geoFrom','geoTo','geoRoute'])$(id).replaceChildren();
   $('geoInfo').textContent='地图已修改，请重新计算交通。';$('geoDiagnostics').textContent='';
  }
- function changed(message){
-  cache=null;clearGeography();reviewSet=new Set(s.review.map(r=>r.k));
+ function changed(message,keys){
+  clearGeography();reviewSet=new Set(s.review.map(r=>r.k));
+  if(keys)updateCells(keys);else cache=null;
   refresh();request();status(message);
  }
  function refresh(){
@@ -575,9 +615,9 @@ if(typeof document!=='undefined') (() => {
   if(mode==='crop')panel('crop');
  };
  E.terrainChoices.forEach(({name,code})=>$('terrain').add(new Option(name,code)));
- $('apply').onclick=()=>{
+ function applyEdit({z='',terrain='',access='',water=''}){
   if(!selection.size)return status('请先选择格子。');
-  const z=$('height').value,terrain=$('terrain').value,access=$('access').value,water=$('water').value;
+  if(z===''&&terrain===''&&access===''&&water==='')return status('没有待应用的属性。');
   if(z!==''&&(!Number.isInteger(+z)||+z< -500||+z>9000))return status('海拔须为 -500 至 9000 的整数。');
   const occupied=new Set(s.sites.filter(x=>x.k>=0).flatMap(x=>E.footprint(x,g)));
   snapshot();let skipped=0;
@@ -597,7 +637,20 @@ if(typeof document!=='undefined') (() => {
    if(water==='remove'){delete s.waters[k];if(E.cell(s,t,k).terrain===5){e.terrain=0;s.edits[k]=e}}
    if(water==='set')s.waters[k]=$('waterName').value.trim()||'水域';
   }
-  changed('已应用 '+selection.size+' 格'+(skipped?'，跳过城关水域 '+skipped+' 格':'')+'。');
+  changed('已应用 '+selection.size+' 格'+(skipped?'，跳过城关水域 '+skipped+' 格':'')+'。',selection);
+ }
+ $('terrain').onchange=()=>{
+  const terrain=$('terrain').value;
+  if(terrain!==''&&selection.size)applyEdit({terrain});
+  $('terrain').value='';
+ };
+ $('access').onchange=()=>{
+  const access=$('access').value;
+  if(access!==''&&selection.size)applyEdit({access});
+  $('access').value='';
+ };
+ $('apply').onclick=()=>{
+  applyEdit({z:$('height').value,water:$('water').value});
  };
  $('mark').onclick=()=>{
   if(selected<0)return status('请先选择格子。');
