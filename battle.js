@@ -9,8 +9,10 @@ const W=activeMap.n,H=activeMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H}
   return dx+Math.max(0,Math.abs(gridRow(i)-gridRow(j))-dx/2)
  };
 const siteByName=new Map(activeMap.sites.map(s=>[s.name,s]));
+const siteById=new Map(activeMap.sites.filter(s=>s.id).map(s=>[s.id,s]));
+const findSite=key=>siteByName.get(key)||siteById.get(key);
 function anchor(name,type){
- const site=siteByName.get(name);
+ const site=findSite(name);
  if(!site||type&&site.type!==type)throw Error('汉中之战缺少'+name);
  return site.tiles[0]
 }
@@ -114,7 +116,7 @@ const isGate=i=>land[i]==='关隘'||land[i]==='城寨';
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
-const pass=i=>!cityCells.has(i)&&!!rules.terrain[land[i]];
+const pass=i=>!cityCells.has(i)&&activeMap.access?.[i]!==0&&!!rules.terrain[land[i]];
 const near=cells.map(i=>{
  const c=col(i),r=row(i),d=c%2?1:-1;
  return [[c,r-1],[c,r+1],[c-1,r],[c+1,r],[c-1,r+d],[c+1,r+d]]
@@ -270,14 +272,14 @@ function initField(player=0,difficulty=1){
   if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:20,draft:5,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
-  const district=(isAsiaV03?asiaV03Scenario.districts:globalThis.AsiaTrial?.districts||districts[key]||{})[name];
+  const district=(isAsiaV03?asiaV03Scenario.districts:globalThis.AsiaTrial?.districts||districts[key]||{})[isAsiaV03?siteAt.get(p).id:name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]});
   else if(cityData[key]?.[name])Object.assign(c,cityFigures(cityData[key][name]));
  }
  for(const [name,[s,home]] of Object.entries(studioSnapshot?.stationed||{})){
-  const p=siteByName.get(home)?.tiles[0],town=towns.get(p);
+  const p=findSite(home)?.tiles[0],town=towns.get(p);
   if(town){
    (town.postings??={})[name]=s;
    if(town.s===s&&!town.free.includes(name))town.free.push(name)

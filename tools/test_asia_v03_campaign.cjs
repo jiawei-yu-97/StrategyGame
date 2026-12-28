@@ -9,8 +9,20 @@ const data=vm.runInContext('({map:AsiaV03Map,scenario:asiaV03Scenario,rules,offi
 const {map,scenario}=data;
 assert.equal(map.strategicGeography.version,1);
 assert.deepEqual(Array.from(context.AsiaStrategic.validate(map,data.rules,map.strategicGeography)),[]);
-for(const name of [...scenario.bases,...Object.keys(scenario.districts),...Object.values(scenario.garrisons)])
- assert.ok(map.sites.some(s=>s.type==='city'&&s.name===name),name);
+for(const site of map.sites.filter(site=>site.type!=='pass')){
+ assert.equal(site.name,site.unitName+'-'+site.county,site.id);
+ assert.equal(site.displayName,site.name,site.id);
+ assert.match(site.county,/(县|道)$/,site.id);
+}
+assert.equal(new Set(map.sites.map(site=>site.name)).size,map.sites.length);
+require('../asia-qinchuan.js');
+for(const original of globalThis.AsiaQinchuan.sites){
+ const site=map.sites.find(candidate=>candidate.landmark===original.name||candidate.name===original.name);
+ assert.ok(site,original.name);
+ assert.equal(map.localLookup[site.tiles[0]],original.k,original.name);
+}
+for(const id of [...scenario.bases,scenario.target,...Object.keys(scenario.districts),...Object.values(scenario.garrisons)])
+ assert.ok(map.sites.some(s=>s.type==='city'&&s.id===id),id);
 for(const list of scenario.troops)for(const name of list.split(' '))assert.ok(data.officers[name],name);
 console.log('V0.3 campaign map and configuration passed');
 async function browserTest(){
@@ -47,6 +59,12 @@ async function browserTest(){
     heap:performance.memory?.usedJSHeapSize??null}));
    assert.equal(result.n,map.n);assert.equal(result.m,map.m);assert.equal(result.full,true);
    assert.ok(result.sites>10&&result.grain>0);assert.deepEqual(errors,[]);
+   const blockedCheck=await page.evaluate(()=>{
+    const blocked=cells.filter(i=>activeMap.access?.[i]===0&&!cityCells.has(i)&&!!rules.terrain[land[i]]);
+    const neighbors=new Set(near.flat());
+    return {count:blocked.length,passable:blocked.some(pass),reachable:blocked.some(i=>neighbors.has(i))};
+   });
+   assert.ok(blockedCheck.count>0);assert.equal(blockedCheck.passable,false);assert.equal(blockedCheck.reachable,false);
    await page.locator('#menu').click();await page.locator('#saveGame').click();
    await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('已保存'),null,{timeout:30000});
    await page.reload();await page.locator('#resumeGame').click();
@@ -62,7 +80,7 @@ async function browserTest(){
 async function trialBenchmark(browser){
  const page=await browser.newPage({viewport:{width:1440,height:900}}),cdp=await page.context().newCDPSession(page);
  const mapData={n:map.n,m:map.m,land:map.land,sites:map.sites,labels:map.labels};
- const config={title:'双基地基线',names:['蜀军','魏军'],bases:['南郑','长安'],mode:'capture',limit:30,
+ const config={title:'双基地基线',names:['蜀军','魏军'],bases:scenario.bases.map(id=>map.sites.find(site=>site.id===id).name),mode:'capture',limit:30,
   rosters:[[{name:'诸葛亮',kind:0,hp:12000}],[{name:'曹真',kind:0,hp:12000}]]};
  const payload='asia-trial:'+JSON.stringify({map:mapData,config});
  await page.addInitScript(value=>{window.name=value},payload);

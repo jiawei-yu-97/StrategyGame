@@ -84,7 +84,16 @@ async function checkStudio(browser,viewport){
  await page.goto(studio);
  const map=page.frameLocator('#frame-map').locator('#map');await map.waitFor();
  const rect=await map.boundingBox();
- assert.ok(rect.width>150&&rect.height>viewport.height*.42,'工作台地图应占据足够纵向空间');
+ const frameBox=await page.locator('#frame-map').boundingBox();
+ const sizes=await page.evaluate(()=>({height:document.documentElement.scrollHeight,viewport:innerHeight}));
+ const embedded=await map.evaluate(el=>({height:el.ownerDocument.documentElement.scrollHeight,viewport:el.ownerDocument.defaultView.innerHeight}));
+ assert.ok(rect.width>150&&rect.height>viewport.height*.4,'工作台地图应占据足够纵向空间');
+ assert.ok(rect.y>=0&&rect.y+rect.height<=viewport.height+1,'地图应完整显示在首屏');
+ assert.ok(sizes.height<=sizes.viewport+1&&embedded.height<=embedded.viewport+1,'工作台和地图页面应适配首屏');
+ const frame=page.frameLocator('#frame-map');
+ await frame.locator('#open').click({trial:true});await frame.locator('#save').click({trial:true});
+ await frame.locator('#panelTabs [data-panel="edit"]').click({trial:true});
+ console.log(viewport.width+'×'+viewport.height+' 工作台画布 '+Math.round(rect.width)+'×'+Math.round(rect.height)+'，面板高 '+Math.round(frameBox.height));
  await page.close();
 }
 
@@ -98,7 +107,9 @@ async function checkStudio(browser,viewport){
    const page=await browser.newPage({viewport,acceptDownloads:true});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto(url);await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('主图已载入'));
-   await page.locator('.terrainKey summary').click();assert.equal(await page.locator('#terrainKey span').count(),9);
+   await page.locator('.terrainKey summary').click();
+   assert.equal(await page.locator('#terrainKey span').count(),await page.evaluate(()=>AsiaEditor.terrainChoices.length));
+   assert.equal(await page.locator('.accessBlockedKey').textContent(),'不可进入');
    await checkPan(page);
    await page.locator('#v03').click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('交通辖区与通道已计算'),{},{timeout:90000});
@@ -124,5 +135,6 @@ async function checkStudio(browser,viewport){
    console.log(viewport.width+'px V0.3 图层平移、交通、保存重开与裁切通过');await page.close();
    await checkStudio(browser,viewport);
   }
+  for(const viewport of [{width:320,height:568},{width:844,height:390}])await checkStudio(browser,viewport);
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve))}
 })().catch(e=>{console.error(e);process.exitCode=1});

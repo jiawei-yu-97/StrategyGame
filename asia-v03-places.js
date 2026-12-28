@@ -88,6 +88,7 @@ globalThis.AsiaV03Places=(()=>{
  const changes=[
   {id:'city:hanyang',from:220,to:280,unitName:'天水郡'},
   {id:'city:ba',from:221,to:280,unitName:'巴郡'},
+  {id:'fort:zhong',from:208,to:280,type:'city',unitId:'xiangyang',unitName:'襄阳郡',county:'襄阳'},
  ];
  const laterCities=[
   ['益州','巴西郡','baxi','阆中',105.97,31.58,'巴郡分置'],
@@ -139,15 +140,27 @@ globalThis.AsiaV03Places=(()=>{
  // 军事地点与历史郡级单位的关系。null 表示战场归属或郡界待核。
  // 单位名称从对应年代的城市记录读取。
  const administrativeParents={
-  'fort:jieting':null,'fort:pixian':'shu','fort:fuxian':'guanghan',
+  'fort:jieting':'hanyang','fort:pixian':'shu','fort:fuxian':'guanghan',
   'fort:shangyong':'hanzhong','place:fangling':'hanzhong','place:yufu':'ba',
   'fort:zidong':'guanghan','fort:xia':'nan','fort:xucheng':'yingchuan',
-  'fort:xinye':'nanyang','fort:fancheng':null,'fort:zhong':'nan',
+  'fort:xinye':'nanyang','fort:fancheng':'nanyang','fort:zhong':'nan',
   'fort:bo':'qianwei','fort:lu':'ba','fort:zhu':'qianwei',
   'pass:yangping':'hanzhong','pass:jianmen':null,'pass:ziwu':null,
   'pass:wuguan':null,'pass:hangu':'hongnong','pass:hulao':'henan',
   'pass:tong':'hongnong','pass:sanguan':'fufeng'
  };
- return {sources,places:[...cities,...laterCities,...military(forts,'fort'),...military(passes,'pass')],changes,administrativeParents};
+ // 县名与军事地标分开保存。街泉与街亭的对应存在争议，作为候选处理。
+ const fortCounties={
+  'fort:jieting':['街泉','街亭','街泉县与街亭的对应有争议，县名暂取候选'],
+  'fort:fancheng':['邓','樊城','樊城邻近邓县，县属及具体格位待核'],
+  'fort:zhong':['襄阳','襄阳','208 年后襄阳郡治'],
+  'fort:pixian':['郫','郫县'], 'fort:fuxian':['涪','涪县'],
+  'fort:shangyong':['上庸','上庸'], 'place:fangling':['房陵','房陵'],
+  'place:yufu':['鱼复','鱼复'], 'fort:zidong':['葭萌','葭萌'],
+  'fort:xia':['夷陵','夷陵'], 'fort:xucheng':['许','许'],
+  'fort:xinye':['新野','新野'], 'fort:bo':['僰道','僰道'],
+  'fort:lu':['临江','临江'], 'fort:zhu':['朱提','朱提']
+ };
+ return {sources,places:[...cities,...laterCities,...military(forts,'fort'),...military(passes,'pass')],changes,administrativeParents,fortCounties};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.AsiaV03Places;

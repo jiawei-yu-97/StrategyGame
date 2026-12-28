@@ -1,7 +1,10 @@
 'use strict';
 // Shared by the browser editor and the command-line tests.
 globalThis.AsiaEditor = (() => {
- const landNames=['平原','丘陵','山地','险峰','林地','水域','沙漠','草地','戈壁'];
+ // Code 3 remains readable in old maps and retains its default blocked access.
+ const landNames=['平原','丘陵','山地','山地','林地','水域','沙漠','草地','戈壁'];
+ const displayTerrain=code=>code===3?2:code;
+ const terrainChoices=landNames.map((name,code)=>({name,code})).filter(({code})=>code!==3);
  const clone=o=>JSON.parse(JSON.stringify(o));
  const valid=(k,g)=>Number.isInteger(k)&&k>=0&&k<g.n*g.m;
  function fromEditor({land,cover}){
@@ -32,9 +35,9 @@ globalThis.AsiaEditor = (() => {
   for(const k of occupied)if(s.waters[k]){s.coveredWaters[k]=s.waters[k];delete s.waters[k]}
  }
  function cell(s,t,k){
-  const e=s.edits[k]||{},terrain=e.terrain??t.terrain[k],height=e.height??t.height[k];
+  const e=s.edits[k]||{},storedTerrain=e.terrain??t.terrain[k],terrain=displayTerrain(storedTerrain),height=e.height??t.height[k];
   const water=s.waters[k]??(terrain===5?'水域':null);
-  const access=s.access[k]??(water||terrain===3?0:1);
+  const access=s.access[k]??(water||storedTerrain===3?0:1);
   return {terrain,height,water,access,cover:t.cover?.[k]??0};
  }
  function footprint(site,g){
@@ -63,8 +66,10 @@ globalThis.AsiaEditor = (() => {
    localLookup.push(k);globalLookup[k]=i;
    // Preserve legacy sand's open-ground conversion while exporting new terrain by name.
    const battleTerrain=v.terrain===3?'山地':v.terrain===6?'平原':landNames[v.terrain]||'平原';
-   land.push(!g.inside(k)?'险峰':v.water?'水域':!v.access?'险峰':battleTerrain);height.push(v.height);cover.push(v.cover);
-   if(s.access[k]!==undefined)access[i]=s.access[k];
+   land.push(!g.inside(k)?'平原':v.water?'水域':battleTerrain);height.push(v.height);cover.push(v.cover);
+   if(!g.inside(k))access[i]=0;
+   else if(!v.water&&!v.access)access[i]=0;
+   else if(s.access[k]!==undefined)access[i]=s.access[k];
    if(v.water)waters[i]=v.water;
   }
   const sites=[],omitted=[],siteFragments=[];
@@ -134,7 +139,7 @@ globalThis.AsiaEditor = (() => {
    typeof r.from!=='string'||typeof r.to!=='string'||!Array.isArray(r.tiles)||!r.tiles.length||r.tiles.some(k=>!valid(k,g)))))throw Error('校订路线无效');
   return s;
  }
- return {landNames,fromEditor,initial,cell,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
+ return {landNames,terrainChoices,displayTerrain,fromEditor,initial,cell,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.AsiaEditor;
 
@@ -146,7 +151,7 @@ if(typeof document!=='undefined') (() => {
  const limit=(x,a,b)=>Math.max(a,Math.min(b,x));
  const colors=['#a2ae70','#bc995d','#856b58','#5b6472','#638561','#508b9c','#d4b57b','#7eae62','#b99a72'];
  const borderColors=['#d8e582','#f6a840','#e57b62','#e5deeb','#62d998','#57c8ff','#ffe080','#9df460','#e4a865'];
- E.landNames.forEach((name,i)=>{
+ E.terrainChoices.forEach(({name,code:i})=>{
   const item=document.createElement('span'),chip=document.createElement('i');
   chip.style.borderColor=borderColors[i];item.append(chip,name);$('terrainKey').append(item);
  });
@@ -190,6 +195,7 @@ if(typeof document!=='undefined') (() => {
  let scale=1,ox=0,oy=0,w=0,h=0,view='full',mode='pan',selected=-1,selectedSite=-1,box=null,drag=null,pinch=null,cache=null,frame=0,profile=0,reviewSet=new Set(),reviewIndex=-1;
  let geographyMap=null,draftRoute=null,borderCache=null;
  const borderWords=borderColors.map(c=>ink(c).word);
+ const blockedInk=ink('#a82970');
  const pointers=new Map();
  const status=msg=>$('status').textContent=msg;
  const center=k=>[(k%g.n)*dx,Math.floor(k/g.n)+(k%g.n&1)*.5];
@@ -211,7 +217,7 @@ if(typeof document!=='undefined') (() => {
   if(layer==='slope')return lit(slope==null?dry:slopeInks[slope<5?0:slope<15?1:slope<25?2:3],k);
   if(layer==='flat')return lit(flat==null?dry:flatInks[flat<10?0:flat<30?1:flat<60?2:3],k);
   if(layer==='suggest')return lit(passInks[!v.access?2:slope!=null&&slope>=15?1:0],k);
-  if(layer==='landform')return lit(tones[t.terrain[k]]?.[4]||dry,k);
+  if(layer==='landform')return lit(tones[E.displayTerrain(t.terrain[k])]?.[4]||dry,k);
   if(layer==='access')return v.access?open:closed;
   if(layer==='cover')return coverColors[v.cover]||dry;
   if(layer==='water')return v.water?wet:dry;
@@ -241,6 +247,7 @@ if(typeof document!=='undefined') (() => {
     const borderWord=borderWords[kind];
     if(r&&terrain[k-g.n]!==kind)borderPixels.fill(borderWord,top*c.width+left,top*c.width+right);
     if(x&&terrain[k-1]!==kind)for(let y=top;y<top+f;y++)borderPixels[y*c.width+left]=borderWord;
+    if(!cell.access&&!cell.water)borderPixels[top*c.width+Math.floor((left+right)/2)]=blockedInk.word;
    }
   }
   p.putImageData(image,0,0);bp.putImageData(borderImage,0,0);
@@ -284,14 +291,18 @@ if(typeof document!=='undefined') (() => {
    ctx.imageSmoothingEnabled=true;ctx.drawImage(borderCache,ox-scale,oy-scale,borderCache.width/2*scale,borderCache.height/2*scale);
   }
   if(scale>=3){
-   const [l,top]=world(0,0),[r,bot]=world(w,h),paths=borderColors.map(()=>new Path2D());
+   const [l,top]=world(0,0),[r,bot]=world(w,h),paths=borderColors.map(()=>new Path2D()),blocked=new Path2D();
    for(let c=Math.max(0,Math.floor(l/dx)-1);c<Math.min(g.n,Math.ceil(r/dx)+2);c++)
     for(let row=Math.max(0,Math.floor(top)-2);row<Math.min(g.m,Math.ceil(bot)+2);row++){
      const k=row*g.n+c;if(!g.inside(k))continue;
      const v=E.cell(s,t,k),[x,y]=center(k),[a,b]=screen(x,y),path=paths[v.water?5:v.terrain];
      if(path)path.rect(a-rx*scale,b-.5*scale,dx*scale,scale);
+     if(!v.access&&!v.water){
+      const size=scale*.4;blocked.rect(a-size/2,b-size/2,size,size);
+     }
     }
    ctx.lineWidth=1.2;paths.forEach((path,i)=>{ctx.strokeStyle=borderColors[i];ctx.stroke(path)});
+   ctx.fillStyle=blockedInk.css;ctx.fill(blocked);
   }
   if($('showGrid').checked&&scale>=4){
    ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);ctx.strokeStyle='#263c3666';ctx.lineWidth=.6/scale;ctx.beginPath();
@@ -449,7 +460,7 @@ if(typeof document!=='undefined') (() => {
   const v=E.cell(s,t,selected),ll=g.lonLat(selected),r=s.review.find(r=>r.k===selected);
   const local=geographyMap?.globalLookup[selected],region=local===undefined?null:geographyMap.strategicGeography.regionByTile[local];
   const city=region?geographyMap.sites.find(site=>site.id===region):null;
-  $('cell').textContent='已选 '+selection.size+' 格 · 格 '+selected+' · '+ll.map(x=>x.toFixed(3)).join(' / ')+' · '+E.landNames[v.terrain]+' · '+v.height+' 米 · '+(v.access?'可通行':'不可通行')+
+  $('cell').textContent='已选 '+selection.size+' 格 · 格 '+selected+' · '+ll.map(x=>x.toFixed(3)).join(' / ')+' · '+E.landNames[v.terrain]+' · '+v.height+' 米 · '+(v.access?'可进入':'不可进入')+
    (t.slope?' · 坡度 '+t.slope[selected]+'°':'')+(t.flat?' · 平坦 '+t.flat[selected]+'%':'')+
    (t.surfaceNames&&t.surface?' · '+(t.surfaceNames[t.surface[selected]]||'未知'):'')+
    (v.water?' · '+v.water:'')+(r?' · '+r.reason:'')+(city?' · 交通辖城 '+city.name:'');
@@ -563,7 +574,7 @@ if(typeof document!=='undefined') (() => {
   setMode(b.dataset.mode);
   if(mode==='crop')panel('crop');
  };
- E.landNames.forEach((v,i)=>$('terrain').add(new Option(v,i)));
+ E.terrainChoices.forEach(({name,code})=>$('terrain').add(new Option(name,code)));
  $('apply').onclick=()=>{
   if(!selection.size)return status('请先选择格子。');
   const z=$('height').value,terrain=$('terrain').value,access=$('access').value,water=$('water').value;
@@ -574,7 +585,12 @@ if(typeof document!=='undefined') (() => {
    const e={...(s.edits[k]||{})};
    if(z!=='')e.height=+z;
    const blockedTerrain=terrain==='5'&&occupied.has(k);
-   if(terrain!==''&&!blockedTerrain)e.terrain=+terrain;
+   // Editing a legacy peak keeps its previous effective access unless changed explicitly.
+   if(terrain!==''&&!blockedTerrain){
+    const previous=E.cell(s,t,k);
+    if((e.terrain??t.terrain[k])===3&&access===''&&s.access[k]===undefined)s.access[k]=previous.access;
+    e.terrain=+terrain;
+   }
    s.edits[k]=e;
    if(access==='auto')delete s.access[k];else if(access!=='')s.access[k]=+access;
    if(blockedTerrain||water!==''&&occupied.has(k)){skipped++;continue}
@@ -601,11 +617,11 @@ if(typeof document!=='undefined') (() => {
  $('previousReview').onclick=()=>{if(reviewIndex<0)reviewIndex=0;reviewStep(-1)};
  $('undo').onclick=()=>{if(!past.length)return;future.push(JSON.stringify(s));s=JSON.parse(past.pop());changed('已撤销。')};
  $('redo').onclick=()=>{if(!future.length)return;past.push(JSON.stringify(s));s=JSON.parse(future.pop());changed('已重做。')};
- const legend={terrain:'平原 · 丘陵 · 山地 · 险峰 · 林地 · 水域 · 沙漠 · 草地 · 戈壁',height:'低地绿青，随海拔升高转为赭褐和雪白。',surface:'ESA CCI 地表覆盖主类别，现代覆盖仅供参考。',landform:'按高程和起伏估计的格子地貌。',slope:'绿色 <5° · 黄绿 5–15° · 橙色 15–25° · 红色 ≥25°',flat:'棕色 <10% · 黄褐 10–30% · 浅绿 30–60% · 青绿 ≥60%。统计坡度小于 5° 的采样比例。',suggest:'绿为易行，橙为困难，红为险阻。按当前通行与坡度估计。',access:'绿色可通行，红色不可通行',water:'蓝色表示水域',review:'黄色表示待检查'};
+ const legend={terrain:'平原 · 丘陵 · 山地 · 林地 · 水域 · 沙漠 · 草地 · 戈壁',height:'低地绿青，随海拔升高转为赭褐和雪白。',surface:'ESA CCI 地表覆盖主类别，现代覆盖仅供参考。',landform:'按高程和起伏估计的格子地貌。',slope:'绿色 <5° · 黄绿 5–15° · 橙色 15–25° · 红色 ≥25°',flat:'棕色 <10% · 黄褐 10–30% · 浅绿 30–60% · 青绿 ≥60%。统计坡度小于 5° 的采样比例。',suggest:'绿为易行，橙为困难，红为险阻。按当前通行与坡度估计。',access:'绿色可进入，填色方块表示不可进入',water:'蓝色表示水域',review:'黄色表示待检查'};
  function layer(){
   cache=null;reviewSet=new Set(s.review.map(r=>r.k));
   const value=$('layer').value,el=$('legend');el.replaceChildren();
-  const swatches=value==='terrain'||value==='landform'?E.landNames.map((n,i)=>[n,colors[i]]):
+  const swatches=value==='terrain'||value==='landform'?E.terrainChoices.map(({name,code})=>[name,colors[code]]):
    value==='slope'?[['<5°','#86bf9a'],['5–15°','#d5ce85'],['15–25°','#dd884a'],['≥25°','#b94839']]:
    value==='flat'?[['<10%','#956657'],['10–30%','#bf965d'],['30–60%','#b8c679'],['≥60%','#5ab99b']]:
    value==='suggest'?[['易行','#4dd49c'],['困难','#ffb94a'],['险阻','#e95444']]:
@@ -721,7 +737,7 @@ if(typeof document!=='undefined') (() => {
  }
  function loadV03(){
   if(!globalThis.AsiaV03Editor){status('正在加载 V0.3 地图范围…');
-   const script=document.createElement('script');script.src=new URL('maps/asia-v03-editor.js',document.baseURI).href;
+   const script=document.createElement('script');script.src=new URL('maps/asia-v03-editor.js?v=03b',document.baseURI).href;
    script.onload=()=>{script.remove();loadV03()};script.onerror=()=>{script.remove();status('V0.3 地图加载失败。')};document.head.append(script);return;
   }
   try{

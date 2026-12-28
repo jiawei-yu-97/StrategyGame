@@ -25,5 +25,7 @@ assert.throws(()=>build(map,changed(config,c=>c.rosters[1][0].name='刘备')),/�
 assert.throws(()=>build(map,changed(config,c=>c.bases=['甲城','甲城'])),/不同的基地/);
 const blocked=changed(map,m=>{for(let r=0;r<m.m;r++)m.land[r*m.n+8]='水域'});
 assert.throws(()=>build(blocked),/没有可通行路线/);
+const blockedAccess=changed(map,m=>{for(let r=0;r<m.m;r++)m.access[r*m.n+8]=0});
+assert.throws(()=>build(blockedAccess),/没有可通行路线/);
 assert.throws(()=>build({...map,n:50000}),/四万格/);
 console.log('东亚试玩输入、重名、占地与路线检查通过');

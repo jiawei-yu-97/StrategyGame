@@ -21,6 +21,7 @@ for(const edge of geo.edges)for(const route of edge.routes){
 assert.equal(S.build({...map,sites:map.sites.slice().reverse()},fixtureRules,{mapId:'fixture'}).revision,geo.revision);
 const changed={...map,land:map.land.slice()};changed.land[0]='山地';
 assert.notEqual(S.build(changed,fixtureRules,{mapId:'fixture'}).revision,geo.revision);
+assert.equal(S.build({...map,access:{0:1}},fixtureRules,{mapId:'fixture'}).revision,geo.revision);
 // A single corridor makes the gate unavoidable. Adjacent detours must not be counted.
 const corridor={n:9,m:3,land:Array(27).fill('险峰'),sites:[
  {id:'A',type:'city',tiles:[10]},{id:'B',type:'city',tiles:[16]},{id:'P',type:'pass',tiles:[13]}
@@ -40,6 +41,15 @@ const disconnected={...corridor,land:corridor.land.slice()};disconnected.land[12
 const isolated=S.build(disconnected,fixtureRules);
 assert.deepEqual(isolated.diagnostics.isolatedCities,['A','B']);
 assert.equal(isolated.edges.length,0);
+// Blocked land retains its terrain but cannot carry a route.
+const blockedCorridor={...corridor,access:{12:0}};
+const blockedGeo=S.build(blockedCorridor,fixtureRules);
+assert.deepEqual(blockedGeo.diagnostics.isolatedCities,['A','B']);
+assert.equal(blockedGeo.edges.length,0);
+assert.notEqual(blockedGeo.revision,S.build(corridor,fixtureRules).revision);
+assert.deepEqual(S.validate(blockedCorridor,fixtureRules,blockedGeo),[]);
+// Site footprints continue to use the site's own movement rule.
+assert.ok(S.build({...corridor,access:{13:0}},fixtureRules).edges.length);
 // Seven-cell footprints are terminal areas and never appear in a route.
 const wide={n:15,m:7,land:Array(105).fill('平原'),sites:[2+3*15,12+3*15].map((center,i)=>({
  id:i?'east':'west',type:'city',tiles:[center,...S.neighbors(15,7,center)]

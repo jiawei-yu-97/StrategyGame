@@ -64,10 +64,11 @@ globalThis.AsiaTrialTools=(()=>{
   }
   const occupied=new Set(map.sites.flatMap(s=>s.tiles));
   const passable=new Set(['平原','草地','戈壁','林地','丘陵','山地']);
-  const exit=bases.map(s=>[...new Set(s.tiles.flatMap(k=>neighbors(k,map.n,map.m)))].filter(k=>!occupied.has(k)&&passable.has(map.land[k])));
+  const canEnter=k=>!occupied.has(k)&&map.access?.[k]!==0&&passable.has(map.land[k]);
+  const exit=bases.map(s=>[...new Set(s.tiles.flatMap(k=>neighbors(k,map.n,map.m)))].filter(canEnter));
   if(exit.some(x=>x.length<c.rosters[0].length||x.length<c.rosters[1].length))throw Error('基地周边可通行格不足');
   const seenCells=new Set(exit[0]),queue=[...exit[0]];
-  for(const k of queue)for(const j of neighbors(k,map.n,map.m))if(!seenCells.has(j)&&!occupied.has(j)&&passable.has(map.land[j])){
+  for(const k of queue)for(const j of neighbors(k,map.n,map.m))if(!seenCells.has(j)&&canEnter(j)){
    seenCells.add(j);queue.push(j);
   }
   if(!exit[1].some(k=>seenCells.has(k)))throw Error('双方基地之间没有可通行路线');

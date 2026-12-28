@@ -46,11 +46,13 @@ globalThis.AsiaStrategic=(()=>{
     owner[tile]=index;land[tile]=s.type==='city'?'城池':s.type==='fort'?'城寨':'关隘';
    }
   });
-  const costs=land.map(t=>rules.terrain[t]?.[0]??null);
   const validCost=x=>Number.isFinite(x)&&x>0;
+  // Site footprints replace underlying terrain, as in older exported maps.
+  const blocked=land.map((t,i)=>owner[i]===-1&&map.access?.[i]===0&&validCost(rules.terrain[t]?.[0]?.[0]));
+  const costs=land.map((t,i)=>blocked[i]?null:rules.terrain[t]?.[0]??null);
   const pass=costs.map(c=>validCost(c?.[0]));
   const adj=Array.from({length:size},(_,k)=>neighbors(n,m,k).filter(j=>pass[j]));
-  return {n,m,size,land,owner,sites,ids,costs,pass,adj,validCost};
+  return {n,m,size,land,owner,sites,ids,costs,pass,adj,validCost,blocked};
  }
  function replay(ctx,tiles,from,to){
   const {sites,ids,owner,adj,pass,costs,validCost}=ctx;
@@ -167,7 +169,7 @@ globalThis.AsiaStrategic=(()=>{
   const connected=new Set(edges.flatMap(e=>[e.from,e.to]));
   const cities=sites.filter(s=>s.type==='city');
   const mapId=String(options.mapId??('asia:'+map.n+'x'+map.m+':'+(map.localLookup?.[0]??0)));
-  const revision=hash(JSON.stringify([version,mapId,ctx.land,sites.map(s=>[s.id,s.type,s.tiles]),rules.terrain,edges]));
+  const revision=hash(JSON.stringify([version,mapId,ctx.land,ctx.blocked,sites.map(s=>[s.id,s.type,s.tiles]),rules.terrain,edges]));
   return {version,mapId,revision,regionByTile,edges,diagnostics:{
    isolatedCities:cities.filter(s=>!connected.has(s.id)).map(s=>s.id),
    unassignedLand:regionByTile.reduce((sum,v,i)=>sum+(v===null&&pass[i]?1:0),0),

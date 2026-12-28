@@ -41,12 +41,12 @@ const actingGovernor='代理太守';
 // 地图 V0.3 完全版验证配置，独立于正式剧本目录。
 const asiaV03Scenario={
  title:'地图 V0.3 · 验证场景',year:'约 190 年地理截面',intro:'使用后期武将配置验证陇右、汉中与关中的城务、补给和作战。',
- bases:['南郑','长安'],target:'长安',names:['蜀军','魏军'],hold:3,mode:'full',
+ bases:['city:hanzhong','city:jingzhao'],target:'city:jingzhao',names:['蜀军','魏军'],hold:3,mode:'full',
  governors:['诸葛亮','曹真',actingGovernor],free:['','', ''],
  rulers:['诸葛亮','曹真'],troops:['诸葛亮 魏延 王平','曹真 张郃 郭淮'],defenders:[],
- garrisons:{诸葛亮:'南郑',魏延:'南郑',王平:'南郑',曹真:'长安',张郃:'长安',郭淮:'冀县'},
+ garrisons:{诸葛亮:'city:hanzhong',魏延:'city:hanzhong',王平:'city:hanzhong',曹真:'city:jingzhao',张郃:'city:jingzhao',郭淮:'city:hanyang'},
  units:{诸葛亮:[0,12000,6],魏延:[1,10000,3],王平:[0,8000,3],曹真:[0,12000,6],张郃:[1,10000,3],郭淮:[2,8000,3]},
- districts:{南郑:[0,'诸葛亮'],成都:[0,'费祎'],江州:[0,'李严'],长安:[1,'曹真'],冀县:[1,'郭淮'],洛阳:[1,actingGovernor]},
+ districts:{'city:hanzhong':[0,'诸葛亮'],'city:shu':[0,'费祎'],'city:ba':[0,'李严'],'city:jingzhao':[1,'曹真'],'city:hanyang':[1,'郭淮'],'city:henan':[1,actingGovernor]},
  status:'地图 V0.3 · 完全版验证'
 };
 // 关中、陇右与汉中的补充战役。

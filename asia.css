@@ -65,19 +65,43 @@ aside{flex:none;width:320px;background:#19332e}
 .embedded #panelTabs button.active{background:#783b29;border-color:#b16b47;color:#ffe1af}
 .embedded .quickLayers{background:#162e27}
 
-/* Give the map room to show north–south routes on wide displays. */
-@media(min-width:761px){
- body{height:max(100dvh,min(calc(64vw + 110px),1150px));overflow:auto}
-}
+/* Keep the map in the available viewport while the tools panel scrolls independently. */
+.mapToolbar{display:flex;flex-wrap:wrap;align-items:center;flex:none;background:#19322b;border-bottom:1px solid var(--line)}
+#viewport .mapToolbar .tools{padding:4px 8px;border:0;background:transparent;gap:4px}
+.mapToolbar .tools span{margin-right:4px;white-space:nowrap}
+.mapToolbar .tools button{padding:4px 8px}
+.mapToolbar .quickLayers{padding:3px 8px;border:0;background:transparent}
+.embedded header{padding:3px 8px}
+.embedded header button{padding:4px 9px}
 .terrainKey{position:absolute;bottom:10px;right:10px;z-index:1;background:#102421ed;border:1px solid #526b60;border-radius:6px;padding:4px 8px;font-size:12px;max-width:min(360px,90%)}
 .terrainKey summary{cursor:pointer;color:var(--gold)}
 #terrainKey{display:flex;flex-wrap:wrap;gap:4px 9px}
 #terrainKey span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #terrainKey i{width:13px;height:13px;border:3px solid;display:inline-block;border-radius:2px}
+.accessBlockedKey{display:flex;align-items:center;gap:4px;margin-top:4px}
+.accessBlockedKey i{width:13px;height:13px;background:#a82970;border:1px solid #e1a5c6;border-radius:2px}
 #geoDiagnostics{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
 @media(max-width:760px){
- body{height:max(100dvh,650px);overflow:auto}
- #viewport{min-height:50dvh}
- aside{height:30%;min-height:195px}
+ body{height:100dvh;overflow:hidden}
+ main{min-height:0}
+ #viewport{min-height:0;flex:1 1 0}
+ aside{flex:0 0 27%;height:auto;min-height:0;overflow:auto}
+ .mapToolbar{gap:0}
+ #viewport .mapToolbar .tools{padding:3px 6px;gap:3px}
+ .mapToolbar .tools button{padding:3px 6px;font-size:12px}
+ .mapToolbar .quickLayers{padding:2px 6px}
  .terrainKey{bottom:4px;right:4px}
+}
+@media(max-width:480px){
+ .mapToolbar .tools span{display:none}
+}
+@media(min-width:761px) and (max-height:600px){
+ aside{width:230px;padding:0 8px}
+ .bar{padding:4px 10px}
+ .bar strong{font-size:19px}
+ header button,.mapToolbar .tools button{padding:3px 6px;font-size:12px}
+ .embedded header{padding:2px 6px}
+ .embedded header button{padding:3px 6px}
+ .mapToolbar .quickLayers{font-size:11px}
+ #panelTabs button{padding:4px 6px;font-size:12px}
 }

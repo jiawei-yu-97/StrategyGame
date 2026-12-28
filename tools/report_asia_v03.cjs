@@ -44,6 +44,8 @@ const lines=[
  '',
  '主图以 190 年附近的郡级建制为参照。郡国志所记制度早于汉末，表中按郡级单位选取治所候选。点位为遗址范围或区域参考，精确度见各行。低置信度点需要继续考证。郡属保存在地点记录中，交通辖区由地形成本计算。后续剧本应按年代复核分郡、迁治与名称。',
  '',
+ '城与城寨统一按「郡级单位-县名」显示，例如「蜀郡-成都县」。郡治为城市，其他县为城寨。河南尹、国、属国保留实际建制名称，历史上的道保留道名。关隘保留关名。地点标识保持稳定，军事地标另存为 landmark。',
+ '',
  '主图 '+map.n+' × '+map.m+'，全局列 '+preset.box.left+'–'+preset.box.right+'、行 '+preset.box.top+'–'+preset.box.bottom+'，均含端点。共 '+count(map,'city')+' 城、'+count(map,'pass')+' 关、'+count(map,'fort')+' 寨。地图版本 '+geo.revision+'，'+geo.edges.length+' 条有向边、'+geo.diagnostics.routeCount+' 条有向路线，孤立城市 '+geo.diagnostics.isolatedCities.length+'，无中心可达的可通行格 '+geo.diagnostics.unassignedLand+'。这些数字以生成时的规则为准。',
  '',
  '运行 node tools/build_asia_v03.cjs 重建地图，再运行 node tools/report_asia_v03.cjs 更新本报告。源点至格心的偏差按球面距离计算，包含秦川校订位置的继承。被占地、水域或不可通行格阻挡的点按邻格搜索贴格。',
@@ -76,17 +78,17 @@ function gridDistance(a,b){
 lines.push('## 通道核验','','下表按当前静态图的辖区边界与可通行规则统计，括号为该方向选出的路线数。路线表示可重放的格网通行方案，历史道路的具体走向仍需复核。','',
  '| 地点 | 相邻交通辖区或经过地点 |','| --- | --- |');
 for(const name of ['南郑','冀县','成都','郫县','长安','洛阳']){
- const s=map.sites.find(p=>p.name===name);
+ const s=map.sites.find(p=>p.landmark===name||p.name===name);
  if(!s)continue;
  if(s.type==='city')lines.push('| '+name+' | '+edgeSummary(s)+' |');
  else {
-  const city=map.sites.find(p=>p.name==='成都');
+  const city=map.sites.find(p=>p.id==='city:shu');
   const distance=gridDistance(map.localLookup[s.tiles[0]],map.localLookup[city.tiles[0]]);
   lines.push('| '+name+' | 一格城寨，距成都中心格约 '+distance+' km，足迹不重叠。 |');
  }
 }
 for(const name of ['剑门关','阳平关','武关','潼关','街亭','子午关']){
- const s=map.sites.find(p=>p.name===name)||sample.sites.find(p=>p.name===name);
+ const s=map.sites.find(p=>p.landmark===name||p.name===name)||sample.sites.find(p=>p.landmark===name||p.name===name);
  if(!s)continue;
  const sourceMap=map.sites.some(p=>p.id===s.id)?map:sample;
  const matches=sourceMap.strategicGeography.edges.filter(e=>e.routes.some(r=>r.via.includes(s.id)));
@@ -97,7 +99,8 @@ for(const name of ['剑门关','阳平关','武关','潼关','街亭','子午关
 }
 lines.push('','## 缺口与争议','',
  '| 地点或问题 | 当前处理与待核内容 |','| --- | --- |',
- '| 冀县、街亭 | 冀县沿用秦川校订，治址有甘谷及其他候选。街亭取陇城附近战场候选点，228 年作为城寨。应复核街亭两侧绕行和战场范围。 [街亭考察](https://story.gscn.com.cn/system/2025/02/19/013282665.shtml) |',
+ '| 冀县、街亭 | 冀县沿用秦川校订，治址有甘谷及其他候选。街亭取陇城附近战场候选点，228 年暂以街泉县对应作城寨，地名对应和两侧绕行待核。 [街亭考察](https://story.gscn.com.cn/system/2025/02/19/013282665.shtml)、[街泉县考证](https://www.cne3online.com/culture/view/13620672/136357302023371.shtml) |',
+ '| 樊城、襄阳 | 樊城以邓县候选标记，县属及格位待核。襄阳 208 年后按襄阳郡治设城市，190 年为南郡属县。 [襄阳建置](https://www.shidianguji.com/mid-page/7516656880321249289)、[邓县地望](https://tgaz.fudan.edu.cn/tgaz/placename/hvd_45654) |',
  '| 北地 | 111 年内迁池阳，129 年复迁，汉末是否再次内迁有争议。当前以富平候选位置标绘。 [边疆史地研究](https://www.nopss.gov.cn/NMediaFile/2013/0402/MAIN201304021557000480494521470.pdf#page=2) |',
  '| 武都、金城、江夏 | 下辨、允吾、西陵均为区域候选，治址与断代尚需复核。江夏郡治另有安陆等说。 [西陵地望](https://news.hubeidaily.net/pc/c_3605367.html) |',
  '| 广汉、郫县、涪县、上庸 | 雒为郡治，郫与涪按县级城寨处理，上庸、房陵在 190 年仅作县级地点。后期建置变化须按剧本核对。 [广汉地望](https://tgaz.fudan.edu.cn/tgaz/placename/hvd_44430) |',

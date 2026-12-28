@@ -7,7 +7,7 @@ require('../asia-terrain.js');
 require('../asia-qinchuan.js');
 const editor=require('../asia-editor.js');
 const strategic=require('../asia-strategic.js');
-const {places,changes,administrativeParents}=require('../asia-v03-places.js');
+const {places,changes,administrativeParents,fortCounties}=require('../asia-v03-places.js');
 const terrain=globalThis.AsiaTerrain;
 const box={left:530,top:260,right:716,bottom:395};
 const rulesContext={};
@@ -37,16 +37,24 @@ function currentPlaces(year){
  }));
  const units=new Map(active.filter(p=>p.type==='city').map(p=>[p.unitId,p]));
  return active.map(p=>{
-  if(p.type==='city')return p;
-  let unitId=administrativeParents[p.id]??null;
-  if(p.id==='fort:shangyong'&&year>=220)unitId='xincheng';
-  const unit=units.get(unitId);
-  return {...p,unitId:unit?.unitId??null,unitName:unit?.unitName??null,zhou:unit?.zhou??null,
-   adminConfidence:unit?'regional':'unknown'};
+  if(p.type!=='city'){
+   let unitId=administrativeParents[p.id]??null;
+   if(p.id==='fort:shangyong'&&year>=220)unitId='xincheng';
+   const unit=units.get(unitId);
+   p={...p,unitId:unit?.unitId??null,unitName:unit?.unitName??null,zhou:unit?.zhou??null,
+    adminConfidence:unit?'regional':'unknown'};
+  }
+  if(p.type==='pass')return p;
+  const [county,landmark,caveat]=fortCounties[p.id]&&p.type==='fort'?fortCounties[p.id]:[p.county,p.name];
+  if(!p.unitName||!county)throw Error('缺少郡县名称 · '+p.id);
+  const countyName=county.endsWith('县')||county.endsWith('道')?county:county+'县';
+  return {...p,county:countyName,landmark,name:p.unitName+'-'+countyName,
+   note:caveat?p.note+'。'+caveat:p.note};
  });
 }
 function buildState(year=190){
  const state=editor.initial(grid,terrain,globalThis.AsiaQinchuan);
+ const authoredWaters={...state.waters},authoredCoveredWaters={...state.coveredWaters};
  // The source map's existing edits remain the terrain basis. The historical
  // layer supplies sites afresh so the same county is never created twice.
  state.sites=[];
@@ -60,8 +68,10 @@ function buildState(year=190){
  for(const place of records){
   const sourceK=grid.at(place.lon,place.lat);
   if(!within(sourceK)){report.push({...place,sourceK,status:'范围外'});continue}
-  const legacy=legacySites.get(legacyNames[place.name]||place.name);
-  const preferredK=legacy?.type===place.type&&within(legacy.k)?legacy.k:sourceK;
+  const legacyName=place.landmark||place.name;
+  const legacy=legacySites.get(legacyNames[legacyName]||legacyName);
+  const inherited=legacy&&within(legacy.k)&&(legacy.type===place.type||legacy.type==='city'&&place.type==='fort');
+  const preferredK=inherited?legacy.k:sourceK;
   const candidates=[preferredK],seen=new Set(candidates);
   for(let depth=0,frontier=[preferredK];depth<4;depth++){
    const next=[];
@@ -74,18 +84,21 @@ function buildState(year=190){
   for(const k of candidates){
    const parts=editor.footprint({...place,k},grid);
    if(parts.some(t=>occupied.has(t)||!grid.inside(t)||!within(t)))continue;
+   const preserve=inherited&&k===preferredK;
+   if(preserve&&parts.some(t=>authoredWaters[t]||state.access[t]===0))continue;
    const center=editor.cell(state,terrain,k);
-   if(center.water||!center.access||center.terrain===3)continue;
-   const waterCount=parts.filter(t=>editor.cell(state,terrain,t).water).length;
+   if((center.water||!center.access)&&!(preserve&&authoredCoveredWaters[k]&&state.access[k]!==0))continue;
+   const waterCount=parts.filter(t=>editor.cell(state,terrain,t).water&&!(preserve&&authoredCoveredWaters[t])).length;
    const blockedCount=parts.filter(t=>!editor.cell(state,terrain,t).access).length;
    const score=distance(preferredK,k)+waterCount*8+blockedCount*3;
    if(score<bestScore){best={k,parts,waterCount};bestScore=score}
+   if(preserve)break;
   }
   if(!best){report.push({...place,sourceK,status:'未贴格'});continue}
   const {k,parts}=best;
   for(const tile of parts)occupied.add(tile);
   const snapKm=Math.round(sourceDistance(place,k)*10)/10;
-  const site={...place,k,sourceK,preferredK,snapKm,displayName:place.unitName?place.unitName+' · '+place.name:place.name};
+  const site={...place,k,sourceK,preferredK,snapKm,displayName:place.name};
   state.sites.push(site);
   report.push({...place,sourceK,k,snapKm,status:'已贴格',waterFootprint:best.waterCount});
  }
@@ -97,7 +110,7 @@ function buildState(year=190){
    state.coveredWaters[k]??='水域';
    state.edits[k]={...state.edits[k],terrain:0};
   }
-  state.access[k]=1;
+  if(state.access[k]!==0)state.access[k]=1;
  }
  return {state,box,year,report};
 }

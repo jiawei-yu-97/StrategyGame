@@ -95,7 +95,30 @@ dialog{border:1px solid #ad8a54;box-shadow:0 20px 70px #0007}
  #target{display:none}.mast strong{font-size:25px}
 }
 @media(max-width:480px){#actions{width:100%}#actions button{flex:auto}.mast strong{margin:auto}}
-@media(min-width:761px){body > #frame-map[id]{height:max(calc(100dvh - var(--mast-height,125px)),min(calc(64vw + 110px),1150px))}}
+/* The map fills the space below the studio header. */
+body:has(#frame-map:not([hidden])){height:100dvh;overflow:hidden}
+body > #frame-map[id]{height:calc(100dvh - var(--mast-height,125px));min-height:0}
+body:has(#frame-map:not([hidden])) header{display:grid;grid-template-columns:auto 1fr;align-items:center}
+body:has(#frame-map:not([hidden])) header .mast{grid-column:1/-1;padding-block:5px}
+body:has(#frame-map:not([hidden])) header .map-nav{padding-block:2px}
+body:has(#frame-map:not([hidden])) header .bar.sub:not(.map-nav){padding-block:2px;min-width:0}
+body:has(#frame-map:not([hidden])) header #actions{display:none}
+body:has(#frame-map:not([hidden])) header #draftRecovery{grid-column:1/-1}
+@media(max-width:760px){
+ body:has(#frame-map:not([hidden])) header .mast{gap:4px}
+ body:has(#frame-map:not([hidden])) header .mast strong{width:auto;margin:0;font-size:21px}
+ body:has(#frame-map:not([hidden])) header .mast nav{width:auto;flex:1;order:0;gap:0}
+ body:has(#frame-map:not([hidden])) header .mast nav button{flex:1;padding:3px 4px;white-space:nowrap;flex-direction:row;font-size:11px}
+ body:has(#frame-map:not([hidden])) header .mast svg{display:none}
+ body:has(#frame-map:not([hidden])) header .map-nav button{padding:3px 5px;font-size:11px}
+ body:has(#frame-map:not([hidden])) header .bar.sub:not(.map-nav){font-size:10px;gap:3px;padding-inline:3px}
+}
+@media(min-width:761px) and (max-height:600px){
+ body:has(#frame-map:not([hidden])) header .mast nav{width:auto;flex:1;order:0;gap:2px}
+ body:has(#frame-map:not([hidden])) header .mast nav button{padding:4px 7px;white-space:nowrap}
+ body:has(#frame-map:not([hidden])) header .mast strong{font-size:24px}
+ body:has(#frame-map:not([hidden])) header .mast svg{width:17px;height:17px}
+}
 @media(prefers-reduced-motion:no-preference){
  button{transition:background-color .15s,border-color .15s,filter .15s}
  @keyframes arrive{from{opacity:.55;transform:translateY(4px)}}

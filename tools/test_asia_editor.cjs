@@ -25,6 +25,10 @@ assert.equal(state.waters[79],'远河');
 assert.equal(state.waters[44],undefined);
 assert.equal(E.cell(state,terrain,14).access,1);
 assert.equal(E.cell(state,terrain,15).access,0);
+assert.equal(E.cell(state,terrain,12).terrain,2);
+assert.equal(E.cell(state,terrain,12).access,0);
+assert.equal(E.cell(state,terrain,14).terrain,2);
+assert.ok(E.terrainChoices.every(({code})=>code!==3));
 assert.deepEqual(E.bounds(23,56,grid),{left:2,top:2,right:6,bottom:5});
 assert.deepEqual(E.bounds(56,23,grid),E.bounds(23,56,grid));
 state.profiles.push({name:'蜀',data:{siteNames:{城:'成都'}}});
@@ -35,10 +39,12 @@ assert.equal(cut.n,6);assert.equal(cut.m,6);
 for(let i=0;i<cut.localLookup.length;i++){
  const k=cut.localLookup[i];assert.equal(cut.globalLookup[k],i);
 }
-assert.equal(cut.land[cut.globalLookup[12]],'险峰');
+assert.equal(cut.land[cut.globalLookup[12]],'山地');
+assert.equal(cut.access[cut.globalLookup[12]],0);
 assert.equal(cut.land[cut.globalLookup[13]],'水域');
 assert.equal(cut.land[cut.globalLookup[14]],'山地');
-assert.equal(cut.land[cut.globalLookup[15]],'险峰');
+assert.equal(cut.land[cut.globalLookup[15]],'平原');
+assert.equal(cut.access[cut.globalLookup[15]],0);
 assert.equal(cut.land[cut.globalLookup[17]],'草地');
 const newTerrain=E.crop(state,terrain,grid,{left:6,top:1,right:9,bottom:1},'地形');
 assert.equal(newTerrain.land[newTerrain.globalLookup[18]],'戈壁');
@@ -144,8 +150,17 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    assert.match(await page.locator('#status').textContent(),/跳过城关水域/);
    await page.locator('#undo').click();await page.locator('#terrain').selectOption('');
    assert.equal(await page.locator('#redo').isEnabled(),true);
+   await page.locator('#access').selectOption('0');await page.locator('#apply').click();
+   assert.match(await page.locator('#cell').textContent(),/不可进入/);
+   await page.locator('#quickLayer').selectOption('surface');
+   await page.waitForFunction(()=>{
+    const canvas=document.querySelector('#map'),pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i]===168&&pixels[i+1]===41&&pixels[i+2]===112)return true;
+    return false;
+   });
    const saved=page.waitForEvent('download');await page.locator('#save').click();
    const savedPath=await (await saved).path(),body=fs.readFileSync(savedPath);
+   assert.ok(Object.values(JSON.parse(body.toString()).access).includes(0));
    await page.locator('#file').setInputFiles({name:'test.asia',mimeType:'application/json',buffer:body});
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('已打开'));
    assert.equal(await page.locator('#undo').isDisabled(),true);
