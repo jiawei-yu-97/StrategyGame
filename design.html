@@ -638,11 +638,6 @@ function combat(){
  const eq=s=>'<aside>'+s+'</aside>';
  const entries=[];
  function add(id,name,content){entries.push('<article tabindex="-1" id="'+id+'"'+(id==='flow'?' class="map"':'')+'><h3>'+name+'</h3>'+content+'</article>')}
- const intel=rules.intelligence;
- add('intelligence','智力修正 · 兵种与地形攻防',intelligenceSummary()+
-  eq('f(I) = '+intel.amplitude+' × tanh((I − '+intel.neutral+') / '+intel.scale+')<br>已有倍率 R(x,I) = x + |x − 1| × f(I)')+
-  table([['项目','取值与修正'],['兵种攻击','攻方对守方的克制 M，取 R(M, 攻方智力)'],['兵种防御','取来袭兵种克制偏离量，1 + '+intel.defenseWeight+' × |M − 1| × f(守方智力)'],['地形攻击','目标格的攻击倍率，取 R(T, 攻方智力)'],['地形防御','自身格的防御倍率，取 R(D, 守方智力)']])+
-  '<p>反击时交换攻守。中性兵种关系和地形倍率为 1 时，智力不产生额外修正。攻城沿用原规则。'+ref('lab','查看交锋试算 →')+'</p>');
  const steps=[
   [ref('attributes','主将')+' · 统帅与武力　'+ref('aura','光环')+' · 有效统帅　'+ref('experience','部队经验'),ref('quality','单兵质量')],
   ['单兵质量 × '+ref('type','兵种')+'基础值 × 适性倍率 × '+ref('order','组织度')+'攻防修正',ref('stats','单兵攻防')],
@@ -672,6 +667,11 @@ function combat(){
  add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方兵种和所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),defenseLabel(t)])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
  add('match','兵种克制','行是攻击者，列是目标。反击交换行列。所有地形均生效，与受击格的地形倍率相乘。草地和戈壁共用参数。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
  add('stats','单兵攻防','基础值由兵种给出，带队武将按当前兵种的适性同时修正攻防（'+Object.entries(rules.aptitude).map(([g,m])=>g+' ×'+m).join('、')+'）。无将部队和运输队不加成。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × 适性倍率 × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × 智力修正后的地形攻击倍率 × 兵种攻击倍率'),eq('防御 = 兵种防御 × 适性倍率 × Q × 防御修正<br>有效 D = 防御 × 智力修正后的自身格防御倍率 × 兵种防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，在所有地形生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
+ const intel=rules.intelligence;
+ add('intelligence','智力修正 · 兵种与地形攻防',intelligenceSummary()+
+  eq('f(I) = '+intel.amplitude+' × tanh((I − '+intel.neutral+') / '+intel.scale+')<br>已有倍率 R(x,I) = x + |x − 1| × f(I)')+
+  table([['项目','取值与修正'],['兵种攻击','攻方对守方的克制 M，取 R(M, 攻方智力)'],['兵种防御','取来袭兵种克制偏离量，1 + '+intel.defenseWeight+' × |M − 1| × f(守方智力)'],['地形攻击','目标格的攻击倍率，取 R(T, 攻方智力)'],['地形防御','自身格的防御倍率，取 R(D, 守方智力)']])+
+  '<p>反击时交换攻守。中性兵种关系和地形倍率为 1 时，智力不产生额外修正。城市攻防按'+ref('walls','攻城规则')+'结算。'+ref('lab','查看交锋试算 →')+'</p>');
  const kinds=[2,4,5],actions=['普攻','强攻','扰乱'];
   add('action','战法','普攻、强攻、扰乱三类均已实装（扰乱即步兵震慑、骑兵冲阵、弓兵扰射）。主动行动须让组织度高于费用。只有扰乱削减守方组织度，参数为基础值 B = '+rules.disrupt.base+'、减员系数 C = '+rules.disrupt.loss+'。'+table([['类别','步 / 骑 / 弓','倍率','攻方费用','守方组织'],...kinds.map((v,i)=>[actions[i],i?fieldLab.tactics.map(t=>t[i-1]).join(' / '):'普攻',[1,rules.assault,rules.disrupt.damage][i],rules.costs[v],i===2?'削减，见'+ref('aftermath','伤害结算'):'不削减'])]));
   add('aftermath','伤害结算','先计算伤亡，扰乱再按实际减员比例削减守方组织度。round 表示四舍五入。'+eq('损兵 = min(守方兵力, round('+k+' × '+ref('troops','S')+' × '+ref('stats','A / D')+' × '+ref('action','战法倍率')+' × 暴击倍率))<br>扰乱组织损失 = min(守方组织度, round((B + C × 损兵 / 受击前兵力) × ('+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治)))')+(()=>{const e=Math.round(rules.damage*rules.troopReference),x=Math.round(e*rules.assault);return '普攻、强攻不削减守方组织度。例：'+rules.troopReference+' 人强攻，攻防比 1，守方 4000 人。损兵 '+e+' × '+rules.assault+' = '+x+'，守方剩 '+(4000-x)+' 人，组织度不变；攻方组织 100 − '+rules.costs[4]+' = '+(100-rules.costs[4])+'。'})());
@@ -789,7 +789,7 @@ function march(){
  ])+fold('地形与损耗',table([['地形','步骑弓运消耗','步骑弓运攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,,a]])=>[t,c.join(' / '),a.join(' / '),defenseLabel(t)])])+table([['连续缺粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])+'<p>表中为完全缺粮损失，部分缺粮按短缺比例计算。</p>');
 }
 function talent(query=''){
- body.innerHTML='<aside>'+intelligenceSummary()+' <a href="#combat/intelligence">查看智力修正与公式 →</a></aside>'+overview('武将与能力',[
+ body.innerHTML=overview('武将与能力',[
  ['人物能力',['四维属性','统帅、武力、智力、政治','stats'],['特技','按条件触发额外效果','skills']],
  ['任职场景',['带队与光环','影响本队或附近友军','stats'],['治理城市','太守政治影响城市结算','office']],
  ['作用结果',['战场','质量、光环与恢复','stats'],['城市','增长、征兵与生产','office']]
@@ -799,7 +799,7 @@ function talent(query=''){
  ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。太守可选本城闲置武将或驻军主将，也可兼任本城一队主将；主将带队出城后，本城改由代理太守。武将按地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
- '<h2 id="atlas" tabindex="-1">武将图鉴</h2><p>主将智力修正兵种与地形攻防。<a href="#combat/intelligence">查看四项修正 →</a></p><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',StudioScenarioRuntime.ids.map(id=>StudioScenarioRuntime.base(id).scenario.title))+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','政治使休整恢复倍率为 '+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治，受击组织损失倍率为 '+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',StudioScenarioRuntime.ids.map(id=>StudioScenarioRuntime.base(id).scenario.title))+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','政治使休整恢复倍率为 '+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治，受击组织损失倍率为 '+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  let cast=people;
  $('#cast').selectedIndex=StudioScenarioRuntime.ids.indexOf('hanzhong');
