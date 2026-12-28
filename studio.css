@@ -95,6 +95,7 @@ dialog{border:1px solid #ad8a54;box-shadow:0 20px 70px #0007}
  #target{display:none}.mast strong{font-size:25px}
 }
 @media(max-width:480px){#actions{width:100%}#actions button{flex:auto}.mast strong{margin:auto}}
+@media(min-width:761px){body > #frame-map[id]{height:max(calc(100dvh - var(--mast-height,125px)),min(calc(64vw + 110px),1150px))}}
 @media(prefers-reduced-motion:no-preference){
  button{transition:background-color .15s,border-color .15s,filter .15s}
  @keyframes arrive{from{opacity:.55;transform:translateY(4px)}}

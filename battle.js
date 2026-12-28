@@ -1,5 +1,5 @@
 'use strict';
-const activeMap=globalThis.AsiaTrial?.map||battleMap;
+const activeMap=globalThis.AsiaTrial?.map||globalThis.AsiaV03Map||battleMap;
 const W=activeMap.n,H=activeMap.m,pos=(c,r)=>r*W+c,cells=Array.from({length:W*H},(_,i)=>i),
  row=i=>Math.floor(i/W),col=i=>i%W,
  // Odd columns sit half a row lower. Each lateral step covers half a row vertically.
@@ -16,17 +16,18 @@ function anchor(name,type){
 }
 // 每将配置兵种、兵力、经验；完全版驻城，战斗版按各路集结位置展开。
 const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
+const isAsiaV03=requestedScenarioId==='asia-v03';
 const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId||'hanzhong';
 const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
 // 浏览器入口固定玩法，离线模拟器仍可显式对照两种规则。
-const campaign=globalThis.AsiaTrial||typeof document==='undefined'
+const campaign=isAsiaV03?true:globalThis.AsiaTrial||typeof document==='undefined'
  ?typeof location!=='undefined'&&new URLSearchParams(location.search).has('full')
  :StudioScenarioRuntime.modeFor(studioId,studioPatch)==='full';
 const scenarioFamily=globalThis.AsiaTrial?'asia':studioPatch?.$base||studioId;
 const studioSnapshot=studioPatch&&typeof globalThis.StudioScenarioRuntime!=='undefined'?globalThis.StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
 const legacyScenario=globalThis.StudioScenarioRuntime.base('hanzhong').scenario;
 const scenarioId=globalThis.AsiaTrial?studioId:studioSnapshot?studioId:requestedScenarioId;
-const scenario=globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null);
+const scenario=isAsiaV03?asiaV03Scenario:globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null);
 const northern=scenarioFamily==='qishan';
 const invasion=scenarioFamily==='shu';
 if(invasion){
@@ -269,7 +270,7 @@ function initField(player=0,difficulty=1){
   if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:20,draft:5,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
-  const district=(globalThis.AsiaTrial?.districts||districts[key]||{})[name];
+  const district=(isAsiaV03?asiaV03Scenario.districts:globalThis.AsiaTrial?.districts||districts[key]||{})[name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]});
@@ -293,12 +294,13 @@ function initField(player=0,difficulty=1){
 function refresh(){
   for(const u of army)if(u.k===3&&!(u.hp>0)&&hasCargo(u))clearCargo(u);
  area=cells.map(()=>({f:[0,0],owner:-1}));
- for(const u of army)if(u.hp&&u.home==null)for(const i of cells){
+ for(const u of army)if(u.hp&&u.home==null)for(const i of influenceCells(u)){
   const d=dist(i,u.p);if(d<=radius(u)&&pass(i))area[i].f[u.s]+=strength(u)/2**d
  }
  for(const a of area)a.owner=a.f[0]===a.f[1]?-1:+(a.f[1]>a.f[0]);
  for(const u of army)if(u.hp&&u.home==null)area[u.p].owner=u.s;
  lines=sources.map((_,s)=>{
+  if(isAsiaV03)return supplyTree(s);
   const paths=[],queue=[...towns.values()].filter(c=>c.s===s&&!isGate(c.p)).map(c=>c.p).sort((a,b)=>a-b);
   for(const p of queue)paths[p]=[p];
   for(const i of queue)for(const j of roadLinks(i,s)){
@@ -308,6 +310,24 @@ function refresh(){
   return paths
  });
  if(!controls()){held=0;continuous=false}
+}
+function influenceCells(u){
+ if(!isAsiaV03)return cells;
+ const range=radius(u),c=col(u.p),r=row(u.p),result=[];
+ for(let y=Math.max(0,r-range-1);y<=Math.min(H-1,r+range+1);y++)
+  for(let x=Math.max(0,c-range);x<=Math.min(W-1,c+range);x++)result.push(pos(x,y));
+ return result
+}
+// Store one predecessor per cell. Reconstruct a supply route only when requested.
+function supplyTree(s){
+ const previous=new Int32Array(W*H).fill(-1),queue=[...towns.values()].filter(c=>c.s===s&&!isGate(c.p)).map(c=>c.p).sort((a,b)=>a-b);
+ for(const p of queue)previous[p]=-2;
+ for(const i of queue)for(const j of roadLinks(i,s))if(previous[j]===-1&&area[j].owner!==1-s){previous[j]=i;queue.push(j)}
+ return new Proxy({}, {get(_,key){
+  if(typeof key!=='string'||!/^\d+$/.test(key))return undefined;
+  let p=Number(key);if(previous[p]===undefined||previous[p]===-1)return undefined;
+  const path=[];while(p>=0){path.push(p);p=previous[p]}return path.reverse()
+ }})
 }
 const cityOwner=()=>towns.get(city).s;
 const controls=()=>cityOwner()===0&&(!scenario?.requireBase||towns.get(sources[0]).s===0);
@@ -565,6 +585,7 @@ function withPrediction(actions,fn,difficulty=2){
 function campaignGoals(s){
  const owns=p=>towns.get(p).s===s,opponent=1-s;
  const goals=[];
+ if(isAsiaV03)return [['攻占'+place(sources[opponent]),owns(sources[opponent])],['全歼'+names[opponent],defeated(opponent)]];
  if(scenario?.objectiveMode==='elimination'||invasion){
   goals.push(['攻占'+place(sources[opponent]),owns(sources[opponent])]);
   if(invasion)goals.push([s?'收复涪县':'攻克雒城',owns(s?anchor('涪县'):city)])

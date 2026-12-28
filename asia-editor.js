@@ -54,7 +54,7 @@ globalThis.AsiaEditor = (() => {
   const left=Math.min(ax,bx),top=Math.min(ay,by);
   return {left:left-(left&1),top,right:Math.max(ax,bx),bottom:Math.max(ay,by)};
  }
- function crop(s,t,g,box,name,profileIndex=0){
+ function crop(s,t,g,box,name,profileIndex=0,options={}){
   const {left,top,right,bottom}=box;
   if(![left,top,right,bottom].every(Number.isInteger)||left<0||top<0||right>=g.n||bottom>=g.m||right<left||bottom<top||(left&1))throw Error('裁切范围无效');
   const n=right-left+1,m=bottom-top+1,localLookup=[],globalLookup={},land=[],access={},waters={},height=[],cover=[];
@@ -67,19 +67,24 @@ globalThis.AsiaEditor = (() => {
    if(s.access[k]!==undefined)access[i]=s.access[k];
    if(v.water)waters[i]=v.water;
   }
-  const sites=[],omitted=[];
+  const sites=[],omitted=[],siteFragments=[];
   const usedNames=new Set();
   for(const site of s.sites){
-   if(globalLookup[site.k]===undefined)continue;
+   if(!valid(site.k,g))continue;
    const parts=footprint(site,g);
-   if(parts.some(k=>globalLookup[k]===undefined||!g.inside(k))||(site.type==='city'&&parts.length!==7)){omitted.push(site.name);continue}
+   const included=parts.filter(k=>globalLookup[k]!==undefined&&g.inside(k));
+   if(!included.length)continue;
+   if(included.length!==parts.length||(site.type==='city'&&parts.length!==7)){
+    omitted.push(site.name);siteFragments.push({id:site.id||'legacy:'+site.k,name:site.name,type:site.type,
+     centerIncluded:globalLookup[site.k]!==undefined,tiles:included.map(k=>globalLookup[k])});continue;
+   }
    const i=globalLookup[site.k],c=i%n,r=Math.floor(i/n);
    const {k,...rest}=site,profile=s.profiles[profileIndex]||s.profiles[0];
    const renamed=profile.data?.siteNames?.[site.name];
    const name=typeof renamed==='string'&&renamed.trim()?renamed.trim():site.name;
    if(usedNames.has(name))throw Error('裁切城关名称重复 · '+name);
    usedNames.add(name);
-   sites.push({...rest,name,displayName:name!==site.name?name:(site.displayName||site.name),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])});
+   sites.push({...rest,id:site.id||'legacy:'+site.k,name,displayName:name!==site.name?name:(site.displayName||site.name),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])});
   }
   const labels=[];
   for(const item of s.mapNames){
@@ -91,8 +96,17 @@ globalThis.AsiaEditor = (() => {
    const [a,b]=key.split('-').map(Number),x=globalLookup[a],y=globalLookup[b];
    if(x!==undefined&&y!==undefined)edges[Math.min(x,y)+'-'+Math.max(x,y)]=v;
   }
-  return {n,m,sites,labels,land,credits:s.credits||'东亚主地图裁切',height,cover,access,waters,edges,
-   localLookup,globalLookup,profile:clone(s.profiles[profileIndex]||s.profiles[0]),title:name,omitted};
+  const map={n,m,sites,labels,land,credits:s.credits||'东亚主地图裁切',height,cover,access,waters,edges,
+   localLookup,globalLookup,profile:clone(s.profiles[profileIndex]||s.profiles[0]),title:name,omitted,siteFragments};
+  if(options.strategic&&options.rules&&globalThis.AsiaStrategic){
+   const cityIds=new Set(sites.filter(site=>site.type==='city').map(site=>site.id));
+   const overrides=(s.routeOverrides||[]).filter(r=>cityIds.has(r.from)&&cityIds.has(r.to)&&r.tiles.every(k=>globalLookup[k]!==undefined))
+    .map(r=>({...r,tiles:r.tiles.map(k=>globalLookup[k])}));
+   map.strategicGeography=globalThis.AsiaStrategic.build(map,options.rules,{
+    mapId:options.mapId||'asia:'+ [left,top,right,bottom].join(','),overrides
+   });
+  }
+  return map;
  }
  function validateSave(s,g){
   const dict=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -116,6 +130,8 @@ globalThis.AsiaEditor = (() => {
   // Migration can contain overlapping or unmapped sites. Keep them available
   // for repair in the editor when reopening a saved map.
   for(const site of s.sites)if(!site||(!valid(site.k,g)&&site.k!==-1)||!['city','pass','fort'].includes(site.type)||typeof site.name!=='string'||!site.name.trim())throw Error('城关数据无效');
+  if(s.routeOverrides!==undefined&&(!Array.isArray(s.routeOverrides)||s.routeOverrides.some(r=>!dict(r)||
+   typeof r.from!=='string'||typeof r.to!=='string'||!Array.isArray(r.tiles)||!r.tiles.length||r.tiles.some(k=>!valid(k,g)))))throw Error('校订路线无效');
   return s;
  }
  return {landNames,fromEditor,initial,cell,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
@@ -129,6 +145,11 @@ if(typeof document!=='undefined') (() => {
  const canvas=$('map'),ctx=canvas.getContext('2d');
  const limit=(x,a,b)=>Math.max(a,Math.min(b,x));
  const colors=['#a2ae70','#bc995d','#856b58','#5b6472','#638561','#508b9c','#d4b57b','#7eae62','#b99a72'];
+ const borderColors=['#d8e582','#f6a840','#e57b62','#e5deeb','#62d998','#57c8ff','#ffe080','#9df460','#e4a865'];
+ E.landNames.forEach((name,i)=>{
+  const item=document.createElement('span'),chip=document.createElement('i');
+  chip.style.borderColor=borderColors[i];item.append(chip,name);$('terrainKey').append(item);
+ });
  function ink(hex,factor=1){
   const rgb=[1,3,5].map(i=>limit(Math.round(parseInt(hex.slice(i,i+2),16)*factor),0,255));
   const css='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -167,6 +188,8 @@ if(typeof document!=='undefined') (() => {
  }
  const dx=Math.sqrt(3)/2,rx=dx/2,past=[],future=[],selection=new Set();
  let scale=1,ox=0,oy=0,w=0,h=0,view='full',mode='pan',selected=-1,selectedSite=-1,box=null,drag=null,pinch=null,cache=null,frame=0,profile=0,reviewSet=new Set(),reviewIndex=-1;
+ let geographyMap=null,draftRoute=null,borderCache=null;
+ const borderWords=borderColors.map(c=>ink(c).word);
  const pointers=new Map();
  const status=msg=>$('status').textContent=msg;
  const center=k=>[(k%g.n)*dx,Math.floor(k/g.n)+(k%g.n&1)*.5];
@@ -205,13 +228,23 @@ if(typeof document!=='undefined') (() => {
   const c=document.createElement('canvas'),f=2;
   c.width=Math.ceil((g.n*dx+2)*f);c.height=Math.ceil((g.m+2)*f);
   const p=c.getContext('2d'),image=p.createImageData(c.width,c.height),pixels=new Uint32Array(image.data.buffer);
+  const border=document.createElement('canvas');border.width=c.width;border.height=c.height;
+  const bp=border.getContext('2d'),borderImage=bp.createImageData(c.width,c.height),borderPixels=new Uint32Array(borderImage.data.buffer);
+  const terrain=new Uint8Array(g.n*g.m);
   for(let r=0;r<g.m;r++)for(let x=0;x<g.n;x++){
    const k=r*g.n+x,word=color(k).word,left=Math.floor((x*dx+1-dx/2)*f),
     right=Math.floor(((x+1)*dx+1-dx/2)*f),top=(r+(x&1)*.5+.5)*f;
+   const cell=E.cell(s,t,k),kind=cell.water?5:cell.terrain;
+   terrain[k]=kind;
    for(let y=top;y<top+f;y++)pixels.fill(word,y*c.width+left,y*c.width+right);
+   if(g.inside(k)){
+    const borderWord=borderWords[kind];
+    if(r&&terrain[k-g.n]!==kind)borderPixels.fill(borderWord,top*c.width+left,top*c.width+right);
+    if(x&&terrain[k-1]!==kind)for(let y=top;y<top+f;y++)borderPixels[y*c.width+left]=borderWord;
+   }
   }
-  p.putImageData(image,0,0);
-  cache=c;
+  p.putImageData(image,0,0);bp.putImageData(borderImage,0,0);
+  cache=c;borderCache=border;
  }
  function draw(){
   frame=0;if(!w||!h)return;
@@ -247,6 +280,19 @@ if(typeof document!=='undefined') (() => {
    ctx.stroke();ctx.restore();
   }
   globalThis.AsiaDetail?.draw({ctx,g,ox,oy,scale,dx,w,h,layer:$('layer').value,shade:$('shade').checked,contour:+$('contour').value,showGrid:$('showGrid').checked,request});
+  if(scale<3&&borderCache){
+   ctx.imageSmoothingEnabled=true;ctx.drawImage(borderCache,ox-scale,oy-scale,borderCache.width/2*scale,borderCache.height/2*scale);
+  }
+  if(scale>=3){
+   const [l,top]=world(0,0),[r,bot]=world(w,h),paths=borderColors.map(()=>new Path2D());
+   for(let c=Math.max(0,Math.floor(l/dx)-1);c<Math.min(g.n,Math.ceil(r/dx)+2);c++)
+    for(let row=Math.max(0,Math.floor(top)-2);row<Math.min(g.m,Math.ceil(bot)+2);row++){
+     const k=row*g.n+c;if(!g.inside(k))continue;
+     const v=E.cell(s,t,k),[x,y]=center(k),[a,b]=screen(x,y),path=paths[v.water?5:v.terrain];
+     if(path)path.rect(a-rx*scale,b-.5*scale,dx*scale,scale);
+    }
+   ctx.lineWidth=1.2;paths.forEach((path,i)=>{ctx.strokeStyle=borderColors[i];ctx.stroke(path)});
+  }
   if($('showGrid').checked&&scale>=4){
    ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);ctx.strokeStyle='#263c3666';ctx.lineWidth=.6/scale;ctx.beginPath();
    const [l,top]=world(0,0),[r,bot]=world(w,h);
@@ -284,6 +330,7 @@ if(typeof document!=='undefined') (() => {
     const [x,y]=screen(...center(site.k));ctx.strokeStyle='#ffe099';ctx.lineWidth=2;ctx.strokeRect(x-4,y-4,8,8);
    }
   }
+  drawGeography();
   if($('showSites').checked){
    ctx.font='bold 12px system-ui';ctx.textBaseline='middle';
    const labels=[];
@@ -299,10 +346,15 @@ if(typeof document!=='undefined') (() => {
    }
    for(const site of s.sites){
     if(site.k<0||site.k>=g.n*g.m)continue;
+    if($('siteFilter').value&&site.type!==$('siteFilter').value)continue;
     const [x,y]=center(site.k),[a,b]=screen(x,y);
     if(a< -80||a>w+80||b< -20||b>h+20)continue;
     ctx.fillStyle='#f4d19a';ctx.strokeStyle='#4a2d1e';ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(a,b,4,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();
+    if(site.type==='pass')ctx.rect(a-4,b-4,8,8);
+    else if(site.type==='fort'){ctx.moveTo(a,b-5);ctx.lineTo(a+5,b+4);ctx.lineTo(a-5,b+4);ctx.closePath()}
+    else ctx.arc(a,b,4,0,Math.PI*2);
+    ctx.fill();ctx.stroke();
     if(scale>3){ctx.strokeStyle='#1d3029';ctx.lineWidth=3;place(site.name,a,b)}
    }
    for(const label of s.mapNames){
@@ -319,6 +371,33 @@ if(typeof document!=='undefined') (() => {
    ctx.fillStyle='#efc66a33';ctx.fillRect(a,b,c-a,d-b);ctx.strokeStyle='#ffdf91';ctx.lineWidth=2;ctx.strokeRect(a,b,c-a,d-b);
   }
   for(const k of selection)mark(k,'#ffe19b55','#ffdf91');
+ }
+ function drawGeography(){
+  if(!geographyMap&&!draftRoute)return;
+  const map=geographyMap,geo=map?.strategicGeography;
+  if(geo&&$('showRegions').checked){
+   const colorsById=new Map();
+   for(let i=0;i<geo.regionByTile.length;i++){
+    const id=geo.regionByTile[i];if(id==null)continue;
+    const k=map.localLookup[i],[x,y]=center(k),[a,b]=screen(x,y);
+    if(a< -scale||a>w+scale||b< -scale||b>h+scale)continue;
+    if(!colorsById.has(id)){
+     let hash=0;for(const char of String(id))hash=(hash*31+char.charCodeAt(0))>>>0;
+     colorsById.set(id,'hsla('+hash%360+',75%,55%,.24)');
+    }
+    ctx.fillStyle=colorsById.get(id);ctx.fillRect(a-rx*scale,b-.5*scale,dx*scale,scale);
+   }
+  }
+  function path(keys,color){
+   if(!keys?.length)return;
+   ctx.beginPath();keys.forEach((k,i)=>{
+    const [a,b]=screen(...center(k));if(i)ctx.lineTo(a,b);else ctx.moveTo(a,b);
+   });ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();
+  }
+  if(draftRoute)path(draftRoute.tiles,'#ffe382');
+  else if(geo&&$('showRoutes').checked){
+   const route=currentRoute();if(route)path(route.tiles.map(i=>map.localLookup[i]),'#ffda76');
+  }
  }
  function request(){if(!frame)frame=requestAnimationFrame(draw)}
  function resize(){
@@ -337,11 +416,19 @@ if(typeof document!=='undefined') (() => {
   ox=x-(x-ox)*ratio;oy=y-(y-oy)*ratio;scale=next;request();
  }
  function snapshot(){past.push(JSON.stringify(s));if(past.length>20)past.shift();future.length=0;$('undo').disabled=false;$('redo').disabled=true}
- function changed(message){cache=null;reviewSet=new Set(s.review.map(r=>r.k));refresh();request();status(message)}
+ function clearGeography(){
+  geographyMap=null;
+  for(const id of ['geoFrom','geoTo','geoRoute'])$(id).replaceChildren();
+  $('geoInfo').textContent='地图已修改，请重新计算交通。';$('geoDiagnostics').textContent='';
+ }
+ function changed(message){
+  cache=null;clearGeography();reviewSet=new Set(s.review.map(r=>r.k));
+  refresh();request();status(message);
+ }
  function refresh(){
   $('credits').textContent=s.credits||t.credits||'';
   $('siteList').replaceChildren(new Option('选择城关',''));
-  s.sites.forEach((site,i)=>$('siteList').add(new Option(site.name,i)));
+  s.sites.forEach((site,i)=>{if(!$('siteFilter').value||site.type===$('siteFilter').value)$('siteList').add(new Option(site.name,i))});
   if(selectedSite>=0&&selectedSite<s.sites.length)$('siteList').value=String(selectedSite);
   const rename=$('renameSite'),previous=rename.value;
   rename.replaceChildren(new Option('选择城关',''));
@@ -360,10 +447,12 @@ if(typeof document!=='undefined') (() => {
  function showCell(){
   if(selected<0){$('cell').textContent='点击地图查看格子。';return}
   const v=E.cell(s,t,selected),ll=g.lonLat(selected),r=s.review.find(r=>r.k===selected);
+  const local=geographyMap?.globalLookup[selected],region=local===undefined?null:geographyMap.strategicGeography.regionByTile[local];
+  const city=region?geographyMap.sites.find(site=>site.id===region):null;
   $('cell').textContent='已选 '+selection.size+' 格 · 格 '+selected+' · '+ll.map(x=>x.toFixed(3)).join(' / ')+' · '+E.landNames[v.terrain]+' · '+v.height+' 米 · '+(v.access?'可通行':'不可通行')+
    (t.slope?' · 坡度 '+t.slope[selected]+'°':'')+(t.flat?' · 平坦 '+t.flat[selected]+'%':'')+
    (t.surfaceNames&&t.surface?' · '+(t.surfaceNames[t.surface[selected]]||'未知'):'')+
-   (v.water?' · '+v.water:'')+(r?' · '+r.reason:'');
+   (v.water?' · '+v.water:'')+(r?' · '+r.reason:'')+(city?' · 交通辖城 '+city.name:'');
   $('position').textContent='格 '+selected+' · '+ll.map(x=>x.toFixed(2)).join(' / ');
  }
  function select(k,add=false){
@@ -380,7 +469,11 @@ if(typeof document!=='undefined') (() => {
   $('dynastyName').value='';$('renameSite').value='';
  }
  function setBox(a,b){
-  box=E.bounds(a,b,g);
+  const next=E.bounds(a,b,g);
+  if(box&&Object.keys(next).some(k=>next[k]!==box[k])){
+   clearGeography();if(draftRoute)endRoute();
+  }
+  box=next;
   $('bounds').textContent='列 '+(box.left+1)+'–'+(box.right+1)+' · 行 '+(box.top+1)+'–'+(box.bottom+1)+' · '+(box.right-box.left+1)+' × '+(box.bottom-box.top+1);
   updateTrialSites();
  }
@@ -436,7 +529,9 @@ if(typeof document!=='undefined') (() => {
   pointers.delete(e.pointerId);
   if(pinch){if(pointers.size<2)pinch=null;return}
   if(!drag||drag.id!==e.pointerId)return;
-  if(!drag.moved&&mode!=='crop')select(drag.k,drag.add);
+  if(!drag.moved&&mode!=='crop'){
+   if(draftRoute&&drag.k>=0)appendRoute(drag.k);else select(drag.k,drag.add);
+  }
   drag=null;
  };
  canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;pinch=null};
@@ -539,15 +634,117 @@ if(typeof document!=='undefined') (() => {
   e.preventDefault();panel('layers');$('credits').scrollIntoView({block:'nearest'});
  };
  panel('edit');
+ $('siteFilter').onchange=()=>{selectedSite=-1;$('siteInfo').textContent='';refresh();request()};
+ function currentRoute(){
+  const edge=geographyMap?.strategicGeography?.edges.find(e=>e.from===$('geoFrom').value&&e.to===$('geoTo').value);
+  return edge?.routes.find(r=>r.id===$('geoRoute').value);
+ }
+ function updateRoutes(){
+  const geo=geographyMap?.strategicGeography,from=$('geoFrom').value;
+  const edge=geo?.edges.find(e=>e.from===from&&e.to===$('geoTo').value);
+  $('geoRoute').replaceChildren();
+  for(const [i,route] of (edge?.routes||[]).entries())$('geoRoute').add(new Option('路线 '+(i+1),route.id));
+  const route=currentRoute();
+  const names=new Map((geographyMap?.sites||[]).map(site=>[site.id,site.name]));
+  $('geoInfo').textContent=route?'格数 '+route.tiles.length+' · 静态移动成本 '+JSON.stringify(route.costByKind)+
+   ' · 经过 '+(route.via.map(id=>names.get(id)||id).join('、')||'无'):'没有可用通道。';
+  request();
+ }
+ function updateNeighbors(){
+  const from=$('geoFrom').value,geo=geographyMap?.strategicGeography;
+  const names=new Map((geographyMap?.sites||[]).map(site=>[site.id,site.name]));
+  const to=$('geoTo');to.replaceChildren();
+  for(const edge of geo?.edges||[])if(edge.from===from)to.add(new Option(names.get(edge.to)||edge.to,edge.to));
+  updateRoutes();
+ }
+ function makeGeography(state=s){
+  if(!box)return null;
+  if(typeof rules==='undefined'||!globalThis.AsiaStrategic)throw Error('交通规则未加载');
+  return E.crop(state,t,g,box,'交通地图',+$('cropProfile').value,{strategic:true,rules});
+ }
+ function installGeography(map){
+  geographyMap=map;
+  const geo=map.strategicGeography,from=$('geoFrom');from.replaceChildren();
+  for(const site of map.sites)if(site.type==='city')from.add(new Option(site.name,site.id));
+  $('geoDiagnostics').textContent=JSON.stringify(geo.diagnostics||{},null,2);
+  updateNeighbors();showCell();
+ }
+ function buildGeography(){
+  if(!box)return status('请先裁切范围或使用 V0.3 范围。');
+  status('正在计算交通辖区与通道…');
+  setTimeout(()=>{
+   try{
+    const map=makeGeography();installGeography(map);s.strategicEnabled=true;
+    status('交通辖区与通道已计算。');
+   }catch(e){status('交通计算失败 · '+e.message)}
+  },0);
+ }
+ $('geoBuild').onclick=buildGeography;
+ $('geoFrom').onchange=updateNeighbors;$('geoTo').onchange=updateRoutes;
+ $('geoRoute').onchange=()=>{const r=currentRoute();if(r)$('geoInfo').textContent='格数 '+r.tiles.length+' · 静态移动成本 '+JSON.stringify(r.costByKind);request()};
+ $('showRegions').onchange=$('showRoutes').onchange=request;
+ function endRoute(){
+  draftRoute=null;$('routeHint').hidden=true;$('routeActions').hidden=true;request();
+ }
+ $('routeEdit').onclick=()=>{
+  if(!$('geoFrom').value||!$('geoTo').value)return status('请先计算并选择两座相邻城市。');
+  draftRoute={from:$('geoFrom').value,to:$('geoTo').value,tiles:[]};
+  $('routeHint').hidden=false;$('routeActions').hidden=false;status('请从起城外缘开始依次选择通行格。');request();
+ };
+ $('routeCancel').onclick=endRoute;
+ $('routeUndo').onclick=()=>{draftRoute?.tiles.pop();request()};
+ $('routeSave').onclick=()=>{
+  if(!draftRoute||!draftRoute.tiles.length)return status('请先选择路线格。');
+  const {from,to,tiles}=draftRoute;
+  const overrides=(s.routeOverrides||[]).filter(r=>!(r.from===from&&r.to===to)&&!(r.from===to&&r.to===from));
+  overrides.push({from,to,tiles:tiles.slice()});
+  try{
+   const map=makeGeography({...s,routeOverrides:overrides});
+   const rejection=map.strategicGeography.diagnostics?.rejectedOverrides?.find(r=>r.from===from&&r.to===to);
+   if(rejection)throw Error(rejection.reason);
+   snapshot();s.routeOverrides=overrides;s.strategicEnabled=true;endRoute();changed('路线校订已保存。');installGeography(map);
+   $('geoFrom').value=from;updateNeighbors();$('geoTo').value=to;updateRoutes();
+  }catch(e){status('路线未保存 · '+e.message)}
+ };
+ $('routeRemove').onclick=()=>{
+  const from=$('geoFrom').value,to=$('geoTo').value;
+  const overrides=(s.routeOverrides||[]).filter(r=>!(r.from===from&&r.to===to)&&!(r.from===to&&r.to===from));
+  if(overrides.length===(s.routeOverrides||[]).length)return status('所选城市间没有校订路线。');
+  snapshot();s.routeOverrides=overrides;changed('已移除路线校订。');buildGeography();
+ };
+ function appendRoute(k){
+  const tiles=draftRoute.tiles,last=tiles.at(-1);
+  if(last===k){tiles.pop();request();return}
+  if(!geographyMap?.globalLookup||geographyMap.globalLookup[k]===undefined)return status('请选择裁切范围内的格子。');
+  if(last!==undefined&&!g.neighbors(last).includes(k))return status('路线须逐格相邻，退一格后可重新选择。');
+  tiles.push(k);select(k);request();
+ }
+ function loadV03(){
+  if(!globalThis.AsiaV03Editor){status('正在加载 V0.3 地图范围…');
+   const script=document.createElement('script');script.src=new URL('maps/asia-v03-editor.js',document.baseURI).href;
+   script.onload=()=>{script.remove();loadV03()};script.onerror=()=>{script.remove();status('V0.3 地图加载失败。')};document.head.append(script);return;
+  }
+  try{
+   const preset=globalThis.AsiaV03Editor;E.validateSave(preset.state,g);
+   snapshot();s=JSON.parse(JSON.stringify(preset.state));s.strategicEnabled=true;
+   box={...preset.box};selection.clear();selected=-1;selectedSite=-1;endRoute();
+   $('bounds').textContent='列 '+(box.left+1)+'–'+(box.right+1)+' · 行 '+(box.top+1)+'–'+(box.bottom+1)+' · '+(box.right-box.left+1)+' × '+(box.bottom-box.top+1);
+   changed('已载入 V0.3 范围 · '+preset.year);fitBox();panel('geography');buildGeography();
+  }catch(e){status('V0.3 地图加载失败 · '+e.message)}
+ }
+ $('v03').onclick=$('geoPreset').onclick=loadV03;
  $('siteList').onchange=()=>{
-  if($('siteList').value===''){selectedSite=-1;return}
+  if($('siteList').value===''){selectedSite=-1;$('siteInfo').textContent='';return}
   selectedSite=+$('siteList').value;const site=s.sites[selectedSite];if(site.k>=0)locate(site.k);
   $('siteName').value=site.name;$('siteType').value=site.type;
+  $('siteInfo').textContent=[site.zhou,site.unitName,site.county,...(site.aliases||[]),site.confidence,site.note,site.source].filter(Boolean).join(' · ');
  };
  $('siteSave').onclick=()=>{
   if(selected<0)return status('请先选择格子。');
   const index=selectedSite>=0?selectedSite:s.sites.findIndex(x=>x.k===selected);
-  const old=s.sites[index],site={...old,k:selected,name:$('siteName').value.trim(),type:$('siteType').value};
+  const old=s.sites[index];
+  const id=old?.id||(old?'legacy:'+old.k:'site:'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)));
+  const site={...old,id,k:selected,name:$('siteName').value.trim(),type:$('siteType').value};
   try{E.validateSite(site,{sites:s.sites.filter((_,i)=>i!==index)},g)}catch(e){return status(e.message)}
   snapshot();if(old)s.sites[index]=site;else s.sites.push(site);
   E.reconcileWater(s,g);selectedSite=-1;changed('城关已保存。');
@@ -589,7 +786,7 @@ if(typeof document!=='undefined') (() => {
   s.profiles.push({name,data:JSON.parse(JSON.stringify(p.data))});changed('已复制配置。');
   $('profile').value=String(s.profiles.length-1);profile=+$('profile').value;showProfile();
  };
- $('clearCrop').onclick=()=>{box=null;$('bounds').textContent='选择裁切后，在地图拖出范围。';updateTrialSites();request()};
+ $('clearCrop').onclick=()=>{box=null;clearGeography();if(draftRoute)endRoute();$('bounds').textContent='选择裁切后，在地图拖出范围。';updateTrialSites();request()};
  const trialBases=[],trialUnits=[];
  function updateTrialSites(){
   if(!trialBases.length)return;
@@ -633,7 +830,8 @@ if(typeof document!=='undefined') (() => {
   if(!box)return status('请先裁切包含两座城市的范围。');
   try{
    if((box.right-box.left+1)*(box.bottom-box.top+1)>40000)throw Error('试玩范围请缩小到四万格以内');
-   const title=$('cropName').value.trim()||'新战役',map=E.crop(s,t,g,box,title,+$('cropProfile').value);
+   const title=$('cropName').value.trim()||'新战役',map=E.crop(s,t,g,box,title,+$('cropProfile').value,
+    {strategic:!!s.strategicEnabled,rules});
    const config={title,names:[0,1].map(i=>$('trialName'+i).value.trim()),bases:trialBases.map(el=>el.value),
     mode:$('trialMode').value,limit:+$('trialLimit').value,
     rosters:trialUnits.map(units=>units.filter(u=>u.officer.value).map(u=>({name:u.officer.value,kind:+u.kind.value,hp:+u.hp.value})))};
@@ -702,14 +900,17 @@ if(typeof document!=='undefined') (() => {
   const base={height:Array.from(t.height),terrain:Array.from(t.terrain)};
   for(const key of ['cover','slope','flat','surface'])if(t[key])base[key]=Array.from(t[key]);
   if(t.surfaceNames)base.surfaceNames=Array.from(t.surfaceNames);
-  const file={...s,base};
+  const file={...s,base,editorView:{box}};
   download('东亚主地图.asia',JSON.stringify(file),'application/json');status('已下载主图和配置。');
  };
  $('open').onclick=()=>$('file').click();
  $('file').onchange=async()=>{
   const file=$('file').files[0];$('file').value='';if(!file)return;
   try{
-   const raw=JSON.parse(await file.text()),base=raw.base;
+   const raw=JSON.parse(await file.text()),base=raw.base,savedBox=raw.editorView?.box;
+   if(savedBox&&(!['left','top','right','bottom'].every(key=>Number.isInteger(savedBox[key]))||
+    savedBox.left<0||(savedBox.left&1)||savedBox.top<0||savedBox.right<savedBox.left||savedBox.bottom<savedBox.top||
+    savedBox.right>=g.n||savedBox.bottom>=g.m))throw Error('裁切范围无效');
    if(!base||!Array.isArray(base.height)||!Array.isArray(base.terrain)||base.height.length!==g.n*g.m||base.terrain.length!==g.n*g.m||
     base.height.some(v=>!Number.isInteger(v)||v< -500||v>9000)||base.terrain.some(v=>!Number.isInteger(v)||v<0||v>=E.landNames.length))throw Error('底图数据无效');
    E.validateSave(raw,g);
@@ -720,15 +921,17 @@ if(typeof document!=='undefined') (() => {
     metrics[key]=Uint8Array.from(base[key]);
    }else if(original[key]?.length===g.n*g.m)metrics[key]=original[key];
    if(base.surfaceNames!=null&&(!Array.isArray(base.surfaceNames)||base.surfaceNames.length>256||base.surfaceNames.some(v=>typeof v!=='string'||v.length>100)))throw Error('地表类别名称无效');
-   delete raw.base;t={height:Int16Array.from(base.height),terrain:Uint8Array.from(base.terrain),cover:base.cover?Uint8Array.from(base.cover):original.cover,...metrics,surfaceNames:base.surfaceNames||original.surfaceNames,credits:raw.credits||original.credits};s=raw;computeShade();
+   delete raw.base;delete raw.editorView;t={height:Int16Array.from(base.height),terrain:Uint8Array.from(base.terrain),cover:base.cover?Uint8Array.from(base.cover):original.cover,...metrics,surfaceNames:base.surfaceNames||original.surfaceNames,credits:raw.credits||original.credits};s=raw;computeShade();
    past.length=0;future.length=0;selection.clear();selected=-1;selectedSite=-1;reviewIndex=-1;box=null;
-   $('reviewInfo').textContent='';layer();changed('已打开 '+file.name);fit();
+   $('reviewInfo').textContent='';layer();changed('已打开 '+file.name);
+   if(savedBox){setBox(savedBox.top*g.n+savedBox.left,savedBox.bottom*g.n+savedBox.right);fitBox()}else fit();
   }catch(e){status('打开失败 · '+e.message)}
  };
  $('export').onclick=()=>{
   if(!box)return status('请先拖出裁切范围。');
   try{
-   const name=$('cropName').value.trim()||'新战役',data=E.crop(s,t,g,box,name,+$('cropProfile').value);
+   const name=$('cropName').value.trim()||'新战役',data=E.crop(s,t,g,box,name,+$('cropProfile').value,
+    {strategic:!!s.strategicEnabled,rules});
    download(name.replace(/[\\/:*?"<>|]/g,'_')+'.js','const battleMap='+JSON.stringify(data)+';\n','text/javascript');
    status('已导出战役'+(data.omitted.length?' · 边缘城关未导出：'+data.omitted.join('、'):''));
   }catch(e){status('导出失败 · '+e.message)}

@@ -371,10 +371,15 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=d69"></script><script src="game-data.js?v=intel1"></script>
+<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=d69"></script><script src="game-data.js?v=asia03"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
-<script src="asia-trial.js?v=d66"></script><script>globalThis.AsiaTrial=AsiaTrialTools.load();</script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=intel1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=d66"></script>
+<script>
+// Parser-blocking loading also supports opening the battle page from disk.
+if(new URLSearchParams(location.search).get('scenario')==='asia-v03')
+ document.write('<script src="maps/asia-v03.js?v=03"><'+'/script>');
+</script>
+<script src="asia-trial.js?v=d66"></script><script>globalThis.AsiaTrial=new URLSearchParams(location.search).get('scenario')==='asia-v03'?null:AsiaTrialTools.load();</script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=asia03"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=asia03"></script>
 <link rel="stylesheet" href="game-ui.css?v=intel2"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=intel1"></script>
 <script src="domestic.js?v=asia1"></script><script src="siege.js?v=intel1"></script>
@@ -698,11 +703,22 @@ function cityCenter(i,coord){
  return coord(i)
 }
 function cityArt(){
- return [...cities].filter(([p])=>!isGate(p)).map(([anchor])=>{
+ const citiesArt=[...cities].filter(([p])=>!isGate(p)).map(([anchor])=>{
   return '<g data-fort="'+anchor+'" transform="translate('+cityCenter(anchor,x)+' '+cityCenter(anchor,y)+')"><g transform="scale(1.8 1.58) translate(0 9)">'+paintedFeature('城池',anchor)+'</g></g>'
- }).join('')
+ }).join('');
+ const gatesArt=isAsiaV03?[...cities.keys()].filter(isGate).map(p=>'<g data-fort="'+p+'" transform="translate('+x(p)+' '+y(p)+')">'+paintedFeature(land[p],p)+'</g>').join(''):'';
+ return citiesArt+gatesArt
 }
 function landscape(){
+ if(isAsiaV03){
+  const palette={平原:'#c9b77e',草地:'#a4ad6b',戈壁:'#b6a476',林地:'#71865b',丘陵:'#a29668',山地:'#837e64',险峰:'#60695a',水域:'#568e9a',城池:'#c9b77e',城寨:'#c9b77e',关隘:'#c9b77e'};
+  const paths={};
+  for(const i of cells){
+   const color=palette[land[i]]||palette.平原;
+   (paths[color]??=[]).push('M'+(x(i)-31)+' '+(y(i)-27)+'h62v54h-62z');
+  }
+  return defs+Object.entries(paths).map(([color,parts])=>'<path fill="'+color+'" stroke="#625f4425" stroke-width="1" d="'+parts.join('')+'"/>').join('');
+ }
  if(terrainStyle===3)return defs+paintedLandscape(x,y);
  let art=defs+'<rect width="100%" height="100%" fill="'+terrainColors[terrainStyle][0]+'"/>';
  for(const i of cells)if(!cityCells.has(i)||isGate(i))art+='<g '+(isGate(i)?'data-fort="'+i+'" ':'')+'transform="translate('+x(i)+' '+y(i)+')">'+terrainTile(land[i],i,terrainStyle)+'</g>';
@@ -816,7 +832,7 @@ function scene(legal){
    layer+=tileShape('none',a.kind?'#ffab37':'#15efca',2.8,a.kind ? .94 : 1,a.kind?'6 3':'none')
   }
   if(i===selected?.p||i===proposal?.to)layer+=tileShape('none','#fff8d6',4,.98);
-  art+=`<g transform="translate(${x(i)} ${y(i)})">${layer}</g>`
+  if(layer)art+=`<g transform="translate(${x(i)} ${y(i)})">${layer}</g>`
  }
  if(viewer&&(view===2||view===0)){
   const line=supplyRoute(viewer),source=line?.[0];
@@ -859,6 +875,7 @@ function scene(legal){
  }
  art+='<g id="units">';
  for(const u of army.filter(u=>u.hp&&u.home==null).sort((a,b)=>Number(a===selected)-Number(b===selected)||a.p-b.p))art+=`<g data-army="${u.id}" transform="translate(${x(u.p)} ${y(u.p)})">${portrait(u)}</g>`;
+ if(isAsiaV03)return art+'</g><rect data-map-hit="true" width="100%" height="100%" fill="transparent" pointer-events="all"/>';
  return art+'</g>'+cells.map(i=>`<g class="${pass(i)?'tile':cityCells.has(i)?'cityHit':''}" data-cell="${i}" transform="translate(${x(i)} ${y(i)})"><rect x="-31" y="-27" width="62" height="54" fill="transparent" pointer-events="bounding-box"/></g>`).join('')
 }
 function actions(){
@@ -1279,8 +1296,24 @@ $('map').onpointerover=e=>{
  for(const t of $('map').querySelectorAll('[data-town]'))t.classList.toggle('hover',cell&&+t.dataset.town===anchorAt.get(+cell.dataset.cell));
  raiseUnit((cell&&at(+cell.dataset.cell))||selected)
 };
+function mapHit(e){
+ const point=new DOMPoint(e.clientX,e.clientY).matrixTransform($('map').getScreenCTM().inverse());
+ const c=Math.round((point.x-47)/62),r=Math.round((point.y-43)/54-(c&1)/2);
+ return c>=0&&c<W&&r>=0&&r<H?pos(c,r):null
+}
+if(isAsiaV03)$('map').onpointermove=e=>{
+ if(busy||e.pointerType==='touch')return;
+ const tile=mapHit(e),anchor=anchorAt.get(tile);
+ for(const t of $('map').querySelectorAll('[data-town]'))t.classList.toggle('hover',+t.dataset.town===anchor)
+};
 $('map').onpointerleave=()=>{$('map').querySelector('[data-town].hover')?.classList.remove('hover');if(!busy)raiseUnit(selected)};
-$('map').onclick=e=>{const g=e.target.closest('[data-cell]');if(g)tap(+g.dataset.cell)};
+$('map').onclick=e=>{
+ if(isAsiaV03&&e.target.closest('[data-map-hit]')){
+  const tile=mapHit(e);if(tile!=null)tap(tile);
+  return
+ }
+ const g=e.target.closest('[data-cell]');if(g)tap(+g.dataset.cell)
+};
 $('go').onclick=async()=>{
  if(!proposal||busy||finished)return;
  const a=proposal,u=army[selected.id];deployment=null;proposal=null;busy=true;showCard=false;paint();
@@ -1346,4 +1379,4 @@ if(campaign){
  }
 }
 setup()
-</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=asia1"></script></html>
+</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=asia03"></script></html>

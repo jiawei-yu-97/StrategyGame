@@ -64,3 +64,20 @@ aside{flex:none;width:320px;background:#19332e}
 .embedded aside h2{font-family:KaiTi,"Songti SC",serif;font-size:17px;letter-spacing:1px}
 .embedded #panelTabs button.active{background:#783b29;border-color:#b16b47;color:#ffe1af}
 .embedded .quickLayers{background:#162e27}
+
+/* Give the map room to show north–south routes on wide displays. */
+@media(min-width:761px){
+ body{height:max(100dvh,min(calc(64vw + 110px),1150px));overflow:auto}
+}
+.terrainKey{position:absolute;bottom:10px;right:10px;z-index:1;background:#102421ed;border:1px solid #526b60;border-radius:6px;padding:4px 8px;font-size:12px;max-width:min(360px,90%)}
+.terrainKey summary{cursor:pointer;color:var(--gold)}
+#terrainKey{display:flex;flex-wrap:wrap;gap:4px 9px}
+#terrainKey span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#terrainKey i{width:13px;height:13px;border:3px solid;display:inline-block;border-radius:2px}
+#geoDiagnostics{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+@media(max-width:760px){
+ body{height:max(100dvh,650px);overflow:auto}
+ #viewport{min-height:50dvh}
+ aside{height:30%;min-height:195px}
+ .terrainKey{bottom:4px;right:4px}
+}

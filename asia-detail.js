@@ -142,6 +142,12 @@ globalThis.AsiaDetail=(()=>{
    Math.max(...corners.map(p=>p[1]))>=0&&Math.min(...corners.map(p=>p[1]))<=h&&!pixels)load(request);
   const key=[ox,oy,scale,dx,w,h,layer,shade,contour,revision,!!pixels].join('|');
   if(cache?.key===key){ctx.drawImage(cache.canvas,0,0,w,h);return true}
+  // Reproject the last completed view while the new view is being sampled.
+  // This keeps the selected detail layer visible throughout a drag.
+  if(cache&&cache.layer===layer&&cache.shade===shade&&cache.contour===contour){
+   const ratio=scale/cache.scale;
+   ctx.drawImage(cache.canvas,ox-cache.ox*ratio,oy-cache.oy*ratio,cache.w*ratio,cache.h*ratio);
+  }
   if(pending===key)return false;
   pending=key;const id=++generation;
   const canvas=document.createElement('canvas'),factor=Math.min(1,Math.sqrt(500000/(w*h)));
@@ -159,7 +165,7 @@ globalThis.AsiaDetail=(()=>{
     if(color){const i=4*(row*canvas.width+col);image.data.set(color,i);image.data[i+3]=255}
    }
    if(row<canvas.height)setTimeout(render,0);
-   else{c.putImageData(image,0,0);cache={key,canvas};pending='';request()}
+   else{c.putImageData(image,0,0);cache={key,canvas,ox,oy,scale,w,h,layer,shade,contour};pending='';request()}
   }
   setTimeout(render,0);return false;
  }

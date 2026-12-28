@@ -15,14 +15,15 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <div class="bar sub"><span id="status" role="status">正在加载主图…</span><span class="subLinks"><a target="_top" href="editor.html?legacy=1">旧地图编辑器</a><a href="#credits">数据来源</a></span></div>
 </header>
 <main><div id="viewport">
-<div class="tools" aria-label="地图视图"><span>东亚主地图</span><button id="fit" title="显示完整东亚主地图">全图</button><button id="qin">秦川</button><button id="central">中原</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<div class="tools" aria-label="地图视图"><span>东亚主地图</span><button id="fit" title="显示完整东亚主地图">全图</button><button id="qin">秦川</button><button id="central">中原</button><button id="v03">西部 V0.3</button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
 <div class="quickLayers"><label>快速图层 <select id="quickLayer" aria-label="快速切换图层"></select></label>
 <label><input type="checkbox" id="shade" checked>阴影</label><label><input type="checkbox" id="showGrid" checked>格网</label>
 <label>等高线 <select id="contour"><option value="0">关闭</option><option value="100">100 m</option><option value="250">250 m</option><option value="500">500 m</option></select></label></div>
+<details class="terrainKey"><summary>格边颜色 · 游戏地形</summary><div id="terrainKey"></div></details>
 <canvas id="map" aria-label="东亚地图"></canvas>
 <output id="position">拖动平移 · 滚轮缩放</output></div>
 <aside>
-<nav id="panelTabs" aria-label="地图工具页签"><button data-panel="edit" class="active">编辑</button><button data-panel="layers">图层</button><button data-panel="sites">城关</button><button data-panel="profiles">朝代</button><button data-panel="crop">裁切</button><button data-panel="history">历史</button><button data-panel="trial">试玩</button></nav>
+<nav id="panelTabs" aria-label="地图工具页签"><button data-panel="edit" class="active">编辑</button><button data-panel="layers">图层</button><button data-panel="sites">城关</button><button data-panel="geography">交通</button><button data-panel="profiles">朝代</button><button data-panel="crop">裁切</button><button data-panel="history">历史</button><button data-panel="trial">试玩</button></nav>
 <section data-panel-body="edit"><h2>操作</h2><div class="row" id="modes">
 <button data-mode="pan" class="active">浏览</button><button data-mode="edit">编辑格</button><button data-mode="crop">裁切</button></div>
 <p id="cell" aria-live="polite">点击地图查看格子。</p></section>
@@ -40,9 +41,21 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <p>Ctrl 点击可增减选格。</p>
 <div class="row"><button id="apply">应用选格</button><button id="clearSelection">清除选择</button><button id="undo">撤销</button><button id="redo">重做</button></div>
 <label>检查说明<input id="reason" placeholder="待检查原因"></label><div class="row"><button id="mark">标记检查</button><button id="unmark">移除标记</button></div></section>
-<section data-panel-body="sites" hidden><h2>城关</h2><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
+<section data-panel-body="sites" hidden><h2>城关</h2><label>筛选<select id="siteFilter"><option value="">全部</option><option value="city">城市</option><option value="fort">城寨</option><option value="pass">关隘</option></select></label><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
 <label>名称<input id="siteName" maxlength="30"></label><label>类型<select id="siteType"><option value="city">城市</option><option value="pass">关隘</option><option value="fort">城寨</option></select></label>
+<p id="siteInfo"></p>
 <div class="row"><button id="siteSave">保存到选格</button><button id="siteDelete">删除</button></div></section>
+<section data-panel-body="geography" hidden><h2>交通辖区与通道</h2>
+<p>使用当前裁切范围计算。区域由城市出发，按静态步兵移动成本划分。</p>
+<div class="row"><button id="geoPreset">使用 V0.3 范围</button><button id="geoBuild">计算交通</button></div>
+<label><input id="showRegions" type="checkbox"> 显示交通辖区</label>
+<label><input id="showRoutes" type="checkbox" checked> 显示所选通道</label>
+<label>起城<select id="geoFrom"></select></label><label>邻城<select id="geoTo"></select></label>
+<label>路线<select id="geoRoute"></select></label><p id="geoInfo" role="status">选择范围后计算。</p>
+<div class="row"><button id="routeEdit">校订路线</button><button id="routeRemove">移除校订</button></div>
+<p id="routeHint" hidden>依次点击城市外缘的通行格，沿相邻格连接两城外缘。重复点击末格可撤回。</p>
+<div class="row" id="routeActions" hidden><button id="routeUndo">退一格</button><button id="routeSave">保存路线</button><button id="routeCancel">取消</button></div>
+<details><summary>检查结果</summary><pre id="geoDiagnostics"></pre></details></section>
 <section data-panel-body="profiles" hidden><h2>朝代配置</h2><label>配置<select id="profile"></select></label>
 <label>名称<input id="profileName" maxlength="40"></label><label>配置内容（JSON）<textarea id="profileData" rows="5"></textarea></label>
 <label>城关<select id="renameSite"></select></label><label>此朝代名称<input id="dynastyName" maxlength="30" placeholder="留空使用原名"></label>
@@ -71,5 +84,5 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <p>Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></section>
 </aside></main>
 <script src="officers.js"></script><script src="asia-trial.js"></script><script src="asia-detail.js?v=2"></script>
-<script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js"></script>
+<script src="game-data.js"></script><script src="asia-strategic.js"></script><script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js"></script>
 </body></html>

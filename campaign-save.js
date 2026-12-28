@@ -9,7 +9,7 @@
  const key=(new URLSearchParams(location.search).has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
-  return {version:2,achieved,legacy,scenarioId,campaign,player,round,side,held,secured,continuous,
+  return {version:2,achieved,legacy,scenarioId,campaign,mapRevision:isAsiaV03?activeMap.strategicGeography?.revision:undefined,player,round,side,held,secured,continuous,
    towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}
  }
  BattleLog.configure(snapshot);
@@ -50,6 +50,7 @@
    data=saved==='indexed'?await archive():JSON.parse(saved)
   }catch{resume.textContent='无法读取存档';return}
   if(data?.version!==2||data.scenarioId!==scenarioId||data.campaign!==campaign)return;
+  if(isAsiaV03&&data.mapRevision!==activeMap.strategicGeography?.revision){resume.textContent='地图版本已变化，无法读取此存档';return}
   ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog}=data);
   generals.splice(0,generals.length,...data.generals);
   lastEnemyPlan=null;
