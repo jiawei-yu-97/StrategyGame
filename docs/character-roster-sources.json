@@ -1,0 +1,11 @@
+{
+  "description":"公开人物元数据索引；属性数值只保留在 officers.js，事实依据按三组最终历史名录逐人追查。仅收录运行时 historicalOfficerNames，不收录 legacy 兼容人物或未确认候选。",
+  "runtimeHistoricalCount":340,
+  "runtimeLegacyCount":44,
+  "runtimeConsistency":{"historicalEqualsRuntimeMinusLegacy":true,"runtimeFormula":"historicalOfficerNames = Object.keys(officers) - legacyOfficerNames","perPersonRecord":"Use officers.js for four-dimensional attributes and the three final source files for volume/entryType/evidence/confidence; no duplicate attribute copy is published here."},
+  "releaseWhitelist":["officers.js","game-data.js","studio-officers.js","docs/character-roster-sources.json","docs/character-roster-integration.md","docs/decisions.md","docs/shu-volumes-audit.md","docs/shu-stage2-ledger.md","docs/shu-stage2-cross-era.md","docs/shu-stage2-evidence.md","tools/test_campaign.cjs"],
+  "entryAudit":{"sourceBacked":340,"正文OnlyOr后评不足":340,"notYetIndependentlyBackChecked":340,"shuAudit":{"ratings":73,"ledgerCovered":73,"missing":0,"stage2Reviewed":73,"independentPostReviewSufficient":1},"note":"当前每人均有《三国志》卷次/传名与事实锚点；蜀73/73已完成阶段二逐人正文与旁证可得性回查，其中仅诸葛亮政治有较充分独立后评角度。唐宋、明清、近现代后评并非每人都有，缺失者保留 confidence 与限制，不以同源转述补足。"},
+  "fields":["name","historicalKey","volume","entryType","evidence","confidence"],
+  "sources":{"蜀":".codex-roster-shu-index.json + .codex-roster-shu-ratings.json","魏":".codex-roster-wei-index.json + .codex-roster-wei-ratings.json","吴":".codex-roster-wu-index.json + .codex-roster-wu-ratings.json"},
+  "notes":"低置信人物保留 confidence 与 evidence 定位；新增人物无头像时工作台显示‘暂无头像’，沿用桌面/手机 fallback。吴书源中孙静出现卷46附传与卷51列传两条同名记录，均指同一吴宗室人物；集成按卷51主传优先，运行时只保留一个姓名键。魏后评与 confirmed 名单仅按魏方最终 coverage 消费。"
+}

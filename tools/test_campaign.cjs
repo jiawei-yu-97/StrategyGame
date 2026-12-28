@@ -3,7 +3,8 @@ const code=['officers','grain','battle','domestic','policy','siege'].map(f=>f===
 new Function('assert','location',code+'\n('+test.toString()+')()')(assert,{search:'?full'});
 function test(){
  init();
- assert.equal(Object.keys(officers).length,171);
+ assert(Object.keys(officers).length>=171);
+ assert(Object.values(officers).every(o=>o&&typeof o.faction==='string'&&o.aptitude&&['步兵','骑兵','弓兵','水军'].every(k=>o.aptitude[k])));
  assert.equal(cityOwner(),1);
  assert(depots.every(i=>pass(i)));
  assert(!land.includes('古道'));

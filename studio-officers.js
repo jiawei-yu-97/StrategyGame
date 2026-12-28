@@ -18,7 +18,8 @@ window.renderOfficers = function(root, api) {
     }
     return related
   }
-  let selected = Object.keys(data)[0] || '', query = '', faction = '', sort = 'name', promptTab = 0, gallery = false, missingOnly = false;
+  const selectableNames = typeof historicalOfficerNames !== 'undefined' ? new Set(historicalOfficerNames) : new Set(Object.keys(data));
+  let selected = [...selectableNames][0] || Object.keys(data)[0] || '', query = '', faction = '', sort = 'name', promptTab = 0, gallery = false, missingOnly = false;
   const checked = new Set(), portraits = new Set(api.portraitNames || []);
   let visibleEntries = [];
   const portraitVersions = new Map();
@@ -95,7 +96,7 @@ window.renderOfficers = function(root, api) {
   }
   function list() {
     const term = query.trim().toLowerCase();
-    const entries = Object.entries(data).filter(([name,o])=>(!faction || o.faction===faction) && (!missingOnly || !portraits.has(name)) &&
+    const entries = Object.entries(data).filter(([name,o])=>(selectableNames.has(name) || name===selected) && (!faction || o.faction===faction) && (!missingOnly || !portraits.has(name)) &&
       (!term || [name,o.faction,o.domestic_skill?.skill_id,o.military_skill?.skill_id].some(v=>String(v||'').toLowerCase().includes(term))));
     entries.sort(([a,x],[b,y])=> (sort==='name'?0:(y[sort]||0)-(x[sort]||0)) || nameOrder.compare(a,b));
     visibleEntries = entries;
@@ -120,7 +121,7 @@ window.renderOfficers = function(root, api) {
       };
     });
     container.querySelectorAll('[data-check]').forEach(b=>b.onchange=()=>{const name=entries[Number(b.dataset.check)][0];b.checked?checked.add(name):checked.delete(name);q('.oe-selected-count').textContent=checked.size+' 人';});
-    container.querySelectorAll('img').forEach(img=>img.onerror=()=>{img.style.visibility='hidden';});
+    container.querySelectorAll('img').forEach(img=>{const fallback=()=>{img.style.display='none';if(!img.parentNode.querySelector('.oe-empty'))img.insertAdjacentHTML('afterend','<span class="oe-empty">暂无头像</span>');};img.addEventListener('error',fallback,{once:true});if(img.complete&&img.naturalWidth===0)fallback();});
     q('.oe-selected-count').textContent=checked.size+' 人';q('.oe-select-visible').onclick=()=>{entries.forEach(([name])=>checked.add(name));list();};
   }
   function moveSelection(delta, focus=false) {
@@ -219,7 +220,7 @@ window.renderOfficers = function(root, api) {
     const box=q('.oe-detail'), o=data[selected];
     if(!o){box.textContent='请选择武将。';return;}
     const related=scenariosByName(selected);
-    box.innerHTML = `<div class="oe-main"><div class="oe-head"><img alt="武将头像"><div><h2>${esc(selected)}</h2>
+    box.innerHTML = `<div class="oe-main"><div class="oe-head">${portraits.has(selected)?'<img alt="武将头像">':'<span class="oe-empty oe-detail-empty">暂无头像</span>'}<div><h2>${esc(selected)}</h2>
       <label>势力 <input class="oe-edit-faction" value="${esc(o.faction)}" maxlength="30"></label>
       </div></div>
       <div class="oe-block"><h3>四维属性</h3>${fields.map(([k,n])=>`<label class="oe-stat"><span>${n}</span><input type="range" min="0" max="100" data-range="${k}" value="${o[k]}"><input type="number" min="0" max="100" data-num="${k}" value="${o[k]}"></label>${k==='intelligence'?'<p class="oe-note">主将智力影响野战中的兵种攻击、防御及地形攻击、防御修正。双方分别计算，具体数值可在部队详情查看。</p>':''}`).join('')}</div>
@@ -239,7 +240,7 @@ window.renderOfficers = function(root, api) {
       <label>缩放 <input class="oe-zoom" type="range" min="1" max="4" step=".01" value="1"></label>
       <button type="button" class="oe-upload">确认裁切并上传</button></div><small class="oe-upload-status" role="status"></small></div>
 </div>`;
-    const img=box.querySelector('img'); img.src=image(selected); img.onerror=()=>{img.onerror=null;img.style.visibility='hidden';};
+    const img=box.querySelector('.oe-head img'); if(img){img.style.display='none';img.addEventListener('load',()=>{if(img.naturalWidth)img.style.display='block';},{once:true});img.src=image(selected);img.addEventListener('error',()=>{img.style.display='none';if(!box.querySelector('.oe-detail-empty'))img.insertAdjacentHTML('afterend','<span class="oe-empty oe-detail-empty">暂无头像</span>');},{once:true});if(img.complete&&img.naturalWidth===0){img.dispatchEvent(new Event('error'));}}
     bindPrompts(box);
     box.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
       promptTab=Number(b.dataset.tab);
@@ -248,7 +249,7 @@ window.renderOfficers = function(root, api) {
       box.querySelectorAll('[data-prompt-panel]').forEach(panel=>{const i=Number(panel.dataset.promptPanel);panel.hidden=!((promptTab===0&&i===0)||(promptTab===1&&(i===1||i===2))||(promptTab===2&&i===3));});
     });
     box.querySelector('.oe-prev').onclick=()=>moveSelection(-1);box.querySelector('.oe-next').onclick=()=>moveSelection(1);
-    const current=box.querySelector('.oe-current');current.src=image(selected);current.onerror=()=>{current.style.visibility='hidden';};
+    const current=box.querySelector('.oe-current');current.src=image(selected);current.addEventListener('error',()=>{current.style.display='none';},{once:true});if(current.complete&&current.naturalWidth===0)current.style.display='none';
     bindCrop(box, selected);
     box.querySelector('.oe-edit-faction').onchange=e=>{o.faction=e.target.value.trim()||o.faction;e.target.value=o.faction;changed();factions();list();const prompts=portraitPrompts(selected,o.faction).map(([,value])=>value);box.querySelectorAll('[data-prompt]').forEach((field,i)=>{field.value=prompts[i];field.defaultValue=prompts[i];});};
     for(const [k] of fields) {
