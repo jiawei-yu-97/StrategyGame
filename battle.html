@@ -380,10 +380,10 @@ if(new URLSearchParams(location.search).get('scenario')==='asia-v03')
 </script>
 <script src="asia-trial.js?v=access04"></script><script>globalThis.AsiaTrial=new URLSearchParams(location.search).get('scenario')==='asia-v03'?null:AsiaTrialTools.load();</script>
 <script src="factions.js?v=ui9"></script><script src="battle.js?v=garrison1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=asia03"></script>
-<link rel="stylesheet" href="game-ui.css?v=intel2"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
+<link rel="stylesheet" href="game-ui.css?v=intel3"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=intel1"></script>
 <script src="domestic.js?v=asia1"></script><script src="siege.js?v=garrison1"></script>
-<script src="game-ui.js?v=intel3"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=intel2"></script>
+<script src="game-ui.js?v=intel4"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=intel2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -1210,7 +1210,6 @@ function paint(){
  const seals=(info.k===3?cargoChips(info):'')+[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
  $('more').innerHTML=seals;
  $('intelligenceBtn').innerHTML='<b>智力 '+st.intelligence+'</b><small>兵种与地形攻防修正 ›</small>';
- $('intelligenceBtn').title=intelligenceHelp();
  $('headStats').innerHTML=seals;
  $('cargoRule').hidden=info.k!==3;$('cargoRule').textContent=info.k===3?'车上粮与每种兵装最多每人 '+rules.cargo+'（本队 '+cargoLimit(info)+'），钱不限。粮与兵装只能在城中装卸；补给可给相邻友军，粮不超过其载粮上限。':'';
   $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');

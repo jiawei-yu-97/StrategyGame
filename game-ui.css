@@ -36,4 +36,3 @@
 .gui-officer .gui-aptitudes div{display:flex;align-items:center;justify-content:center;gap:8px;color:#f3ebdc;font:500 18px/1 Arial,sans-serif}
 .gui-officer .gui-aptitudes div>span{box-sizing:border-box;width:26px;border:1px solid #92764e;border-radius:3px;color:#dfc697;font:16px/24px SimSun,"Songti SC",serif}
 .gui-officer .gui-aura-bonus{margin-left:2px;color:#8fd19b;font-size:.75em;font-weight:700}
-.gui-intelligence-help{margin:6px 0;color:#dfc18e;font-size:12px;line-height:1.5}
