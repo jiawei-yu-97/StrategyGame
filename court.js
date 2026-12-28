@@ -401,8 +401,9 @@ function openCity(p,tab=0,keep=false){
       })
      },!mergeTarget,mergeTarget?'gold':'');
      add(row2,'small',mergeTarget?u.hp+' + '+mergeTarget.hp+' → '+(u.hp+mergeTarget.hp)+' 人':'','mergePreview');
-     // Row 3, left-aligned: 拆分… 解散… and 解除委托 when delegated.
+     // Row 3 (重组): 拆分… 解散… and 解除委托 when delegated.
      const row3=add(gTroop,'div','','row');
+     add(row3,'small','重组','rowLabel');
      button(row3,'拆分…',()=>splitDialog(u),u.hp<2);
      button(row3,'解散…',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
       formState.pop=undefined;disband(c,u);again()

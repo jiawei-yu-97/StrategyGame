@@ -40,6 +40,20 @@ globalThis.AsiaEditor = (() => {
   const access=s.access[k]??(water||storedTerrain===3?0:1);
   return {terrain,height,water,access,cover:t.cover?.[k]??0};
  }
+ function setTerrain(s,t,k,terrain,occupied=false){
+  if(terrain===5){
+   if(!s.waters[k])s.waters[k]='水域';
+   return;
+  }
+  const edit={...(s.edits[k]||{})};
+  const previous=cell(s,t,k);
+  // Preserve the effective access of legacy peaks when changing their terrain.
+  if((edit.terrain??t.terrain[k])===3&&s.access[k]===undefined)s.access[k]=previous.access;
+  edit.terrain=terrain;s.edits[k]=edit;
+  delete s.waters[k];
+  // Water beneath a site is restored when that site moves or is removed.
+  if(!occupied&&s.coveredWaters)delete s.coveredWaters[k];
+ }
  function footprint(site,g){
   if(site.type!=='city')return [site.k];
   return [site.k,...g.neighbors(site.k)];
@@ -139,7 +153,7 @@ globalThis.AsiaEditor = (() => {
    typeof r.from!=='string'||typeof r.to!=='string'||!Array.isArray(r.tiles)||!r.tiles.length||r.tiles.some(k=>!valid(k,g)))))throw Error('校订路线无效');
   return s;
  }
- return {landNames,terrainChoices,displayTerrain,fromEditor,initial,cell,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
+ return {landNames,terrainChoices,displayTerrain,fromEditor,initial,cell,setTerrain,footprint,reconcileWater,validateSite,bounds,crop,validateSave};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.AsiaEditor;
 
@@ -500,10 +514,10 @@ if(typeof document!=='undefined') (() => {
   const v=E.cell(s,t,selected),ll=g.lonLat(selected),r=s.review.find(r=>r.k===selected);
   const local=geographyMap?.globalLookup[selected],region=local===undefined?null:geographyMap.strategicGeography.regionByTile[local];
   const city=region?geographyMap.sites.find(site=>site.id===region):null;
-  $('cell').textContent='已选 '+selection.size+' 格 · 格 '+selected+' · '+ll.map(x=>x.toFixed(3)).join(' / ')+' · '+E.landNames[v.terrain]+' · '+v.height+' 米 · '+(v.access?'可进入':'不可进入')+
+  $('cell').textContent='已选 '+selection.size+' 格 · 格 '+selected+' · '+ll.map(x=>x.toFixed(3)).join(' / ')+' · '+(v.water?'水域':E.landNames[v.terrain])+' · '+v.height+' 米 · '+(v.access?'可进入':'不可进入')+
    (t.slope?' · 坡度 '+t.slope[selected]+'°':'')+(t.flat?' · 平坦 '+t.flat[selected]+'%':'')+
    (t.surfaceNames&&t.surface?' · '+(t.surfaceNames[t.surface[selected]]||'未知'):'')+
-   (v.water?' · '+v.water:'')+(r?' · '+r.reason:'')+(city?' · 交通辖城 '+city.name:'');
+   (v.water&&v.water!=='水域'?' · '+v.water:'')+(r?' · '+r.reason:'')+(city?' · 交通辖城 '+city.name:'');
   $('position').textContent='格 '+selected+' · '+ll.map(x=>x.toFixed(2)).join(' / ');
  }
  function select(k,add=false){
@@ -615,27 +629,18 @@ if(typeof document!=='undefined') (() => {
   if(mode==='crop')panel('crop');
  };
  E.terrainChoices.forEach(({name,code})=>$('terrain').add(new Option(name,code)));
- function applyEdit({z='',terrain='',access='',water=''}){
+ function applyEdit({z='',terrain='',access=''}){
   if(!selection.size)return status('请先选择格子。');
-  if(z===''&&terrain===''&&access===''&&water==='')return status('没有待应用的属性。');
+  if(z===''&&terrain===''&&access==='')return status('没有待应用的属性。');
   if(z!==''&&(!Number.isInteger(+z)||+z< -500||+z>9000))return status('海拔须为 -500 至 9000 的整数。');
   const occupied=new Set(s.sites.filter(x=>x.k>=0).flatMap(x=>E.footprint(x,g)));
   snapshot();let skipped=0;
   for(const k of selection){
-   const e={...(s.edits[k]||{})};
-   if(z!=='')e.height=+z;
+   if(z!=='')s.edits[k]={...(s.edits[k]||{}),height:+z};
    const blockedTerrain=terrain==='5'&&occupied.has(k);
-   // Editing a legacy peak keeps its previous effective access unless changed explicitly.
-   if(terrain!==''&&!blockedTerrain){
-    const previous=E.cell(s,t,k);
-    if((e.terrain??t.terrain[k])===3&&access===''&&s.access[k]===undefined)s.access[k]=previous.access;
-    e.terrain=+terrain;
-   }
-   s.edits[k]=e;
+   if(terrain!==''&&!blockedTerrain)E.setTerrain(s,t,k,+terrain,occupied.has(k));
    if(access==='auto')delete s.access[k];else if(access!=='')s.access[k]=+access;
-   if(blockedTerrain||water!==''&&occupied.has(k)){skipped++;continue}
-   if(water==='remove'){delete s.waters[k];if(E.cell(s,t,k).terrain===5){e.terrain=0;s.edits[k]=e}}
-   if(water==='set')s.waters[k]=$('waterName').value.trim()||'水域';
+   if(blockedTerrain)skipped++;
   }
   changed('已应用 '+selection.size+' 格'+(skipped?'，跳过城关水域 '+skipped+' 格':'')+'。',selection);
  }
@@ -650,7 +655,7 @@ if(typeof document!=='undefined') (() => {
   $('access').value='';
  };
  $('apply').onclick=()=>{
-  applyEdit({z:$('height').value,water:$('water').value});
+  applyEdit({z:$('height').value});
  };
  $('mark').onclick=()=>{
   if(selected<0)return status('请先选择格子。');
