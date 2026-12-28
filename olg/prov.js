@@ -1,5 +1,6 @@
 window.models = window.models || {};
 window.models['ONTARIO 49'] = {
+  pick: {count: 6, max: 49},
   source: 'https://www.olg.ca/en/lottery/play-ontario-49-encore/odds-and-payouts.html',
   note: 'One selection. Top two prizes assume no split. Adjust for sharing.',
   tiers: [
@@ -10,6 +11,7 @@ window.models['ONTARIO 49'] = {
   ]
 };
 window.models['LOTTARIO'] = {
+  pick: {count: 6, max: 45, lines: 2},
   source: 'https://www.olg.ca/en/lottery/play-lottario-encore/odds-and-payouts.html',
   note: 'Two selections. Starting jackpot assumes no split. Early Bird assumes a $200 share of $50,000. Enter zero if ineligible.',
   tiers: [
@@ -21,6 +23,8 @@ window.models['LOTTARIO'] = {
   ]
 };
 window.models['ENCORE'] = {
+  pick: {digits: 7},
+  pickNote: 'Sample number. OLG assigns ENCORE numbers at purchase.',
   source: 'https://www.olg.ca/en/lottery/play-encore/odds-and-payouts.html',
   note: 'Add-on only. Cost excludes the host ticket. Combined matches are separate tiers.',
   tiers: [

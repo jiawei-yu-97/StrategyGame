@@ -13,18 +13,21 @@ for(const day of ['All',...days]){
  el('days').append(button)
 }
 function ticket({name,price,time,rule,prize,ret,url,face:[amount,label,color],index,days:active}){
- const card=document.createElement('details')
+ const card=document.createElement('article')
  card.className='ticket'
  card.style.setProperty('--paper',color)
 
  const schedule=active.length===7?time:!active.length?'With eligible draw':
    `<div class="week" aria-label="${time}">${days.map(day=>`<span aria-hidden="true" class="${active.includes(day)?'on':''}">${day[0]}</span>`).join('')}</div>`
- card.innerHTML=`<summary>
+ card.innerHTML=`
  <div class="strip"><div><h2>${name}</h2><span class="big">${amount}</span><small>${label}</small></div>${window.ticketArt(index)}</div>
  <div class="metrics"><strong>${name==='ENCORE'?'Add ':''}$${price}${rule.includes('wager')||name==='PICK-4'?'+':''}</strong>${schedule}</div>
- <div class="bottom"><span class="preview"></span><b>Odds &amp; prizes</b><span class="plus">+</span></div>
- </summary>
- <div class="calc"></div><details class="info"><summary>How to play +</summary><b>${time}</b><p>${rule}</p><b>Prizes</b><p>${prize}</p><a target="_blank" rel="noopener" href="${url}">OLG rules ↗</a></details>`
+ <div class="picker">
+   <div class="pick-controls"><button type="button" aria-label="Quick Pick for ${name}">Quick Pick</button></div>
+   <output class="pick-result" aria-live="polite"></output>
+ </div>
+ <details><summary class="bottom"><span class="preview"></span><b>Odds &amp; prizes</b><span class="plus">+</span></summary>
+ <div class="calc"></div><details class="info"><summary>How to play +</summary><b>${time}</b><p>${rule}</p><b>Prizes</b><p>${prize}</p><a target="_blank" rel="noopener" href="${url}">OLG rules ↗</a></details></details>`
  attachCalculator(card,name,price)
  return card
 }

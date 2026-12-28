@@ -5,14 +5,18 @@
     for (let i = 1; i <= k; i++) x = x * (n - i + 1) / i;
     return x;
   };
-  const maxTotal = choose(52, 7);
-  const max = (matched, bonus) => 4 * choose(7, matched) * (bonus ? choose(44, 6 - matched) : choose(44, 7 - matched)) / maxTotal;
-  const classicTotal = choose(49, 6);
+  const maxPick = {count: 7, max: 52, lines: 4};
+  const classicPick = {count: 6, max: 49};
+  const grandPick = {count: 5, max: 49, extra: 7};
+  const maxTotal = choose(maxPick.max, maxPick.count);
+  const max = (matched, bonus) => maxPick.lines * choose(7, matched) * (bonus ? choose(44, 6 - matched) : choose(44, 7 - matched)) / maxTotal;
+  const classicTotal = choose(classicPick.max, classicPick.count);
   const classic = (matched, bonus) => choose(6, matched) * (bonus ? choose(42, 5 - matched) : choose(42, 6 - matched)) / classicTotal;
-  const grandTotal = choose(49, 5) * 7;
+  const grandTotal = choose(grandPick.max, grandPick.count) * grandPick.extra;
   const grand = (matched, hasGrand) => choose(5, matched) * choose(44, 5 - matched) * (hasGrand ? 1 : 6) / grandTotal;
 
   window.models['LOTTO MAX'] = {
+    pick: maxPick,
     source: 'https://www.olg.ca/en/frequently-asked-questions/lottery-games/lotto-max.html',
     note: 'Four selections. Main prizes assume no split and pool shares estimated from OLG allocations. Extra draws use the entered counts and prize per draw.',
     tiers: [
@@ -25,8 +29,8 @@
       ['4/7', max(4, false), 20, false],
       ['3/7 + bonus', max(3, true), 20, false],
       ['3/7 free play', max(3, false), 0, true],
-      ['MAXPLUS', 4 / maxTotal, 1000000, true],
-      ['MAXMILLIONS', 4 / maxTotal, 0, true]
+      ['MAXPLUS', maxPick.lines / maxTotal, 1000000, true],
+      ['MAXMILLIONS', maxPick.lines / maxTotal, 0, true]
     ]
   };
   const maxModel = window.models['LOTTO MAX'];
@@ -37,10 +41,12 @@
     tier[2]=Math.round(fund*share/tier[1]*100)/100;
   });
   maxModel.inputs = [['MAXPLUS draws', 10, 0, 90], ['MAXMILLIONS draws', 0, 0, 1000]];
-  maxModel.compute = ([plus, millions]) => maxModel.tiers.map((tier, i) => i === 9 ? [tier[0], 4 * plus / maxTotal, 100000, true] : i === 10 ? [tier[0], 4 * millions / maxTotal, 1000000, true] : tier.slice());
+  maxModel.compute = ([plus, millions]) => maxModel.tiers.map((tier, i) => i === 9 ? [tier[0], maxPick.lines * plus / maxTotal, 100000, true] : i === 10 ? [tier[0], maxPick.lines * millions / maxTotal, 1000000, true] : tier.slice());
   maxModel.tiers = maxModel.compute([10, 0]);
 
   window.models['LOTTO 6/49'] = {
+    pick: classicPick,
+    pickNote: 'Classic Draw numbers. OLG assigns the Gold Ball number at purchase.',
     source: 'https://www.olg.ca/en/lottery/play-lotto-649-encore/odds-and-payouts.html',
     note: 'Classic prizes assume sample shares. Gold Ball defaults to 5M plays and a new cycle.',
     tiers: [
@@ -60,6 +66,7 @@
   classicModel.compute = ([sales, balls, jackpot]) => classicModel.tiers.map((tier, i) => i === 7 ? [tier[0], (balls - 1) / (balls * sales), 1000000, false] : i === 8 ? [tier[0], 1 / (balls * sales), jackpot, false] : tier.slice());
 
   window.models['DAILY GRAND'] = {
+    pick: grandPick,
     source: 'https://www.olg.ca/en/lottery/play-daily-grand-encore/past-results.html',
     note: 'Top prizes use lump sums before sharing. Edit for a split or different annuity value.',
     tiers: [

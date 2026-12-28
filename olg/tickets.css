@@ -16,9 +16,9 @@ details{min-width:0}
 summary{list-style:none}
 summary::-webkit-details-marker{display:none}
 .strip{background:var(--paper);padding:10px 10px 10px 17px;position:relative;gap:0;min-height:122px;border-bottom:2px dashed #172139}
-.strip svg{display:block;width:40%;max-height:115px;overflow:visible}
+.strip svg{display:block;width:36%;max-height:115px;overflow:visible;flex-shrink:0}
 h2{font:italic 1000 clamp(23px,2.25vw,28px)/1 Arial,sans-serif;letter-spacing:-.055em;margin:0 0 13px}
-.big{display:block;font:bold 25px/1.1 Georgia,serif;letter-spacing:-.04em}
+.big{display:block;font:bold 25px/1.1 Georgia,serif;letter-spacing:-.04em;overflow-wrap:anywhere}
 small{font-size:12px;display:block;margin-top:3px}
 .metrics{padding:12px 15px;font-size:14px}
 .metrics strong{font-size:18px}
@@ -27,6 +27,12 @@ small{font-size:12px;display:block;margin-top:3px}
 .week .on{background:#172139;color:white}
 .bottom{display:flex;align-items:center;gap:9px;border-top:1px solid #deddd6;padding:10px 15px;font-size:13px}
 .bottom b{margin-left:auto}
+.picker{padding:0 15px 12px;font-size:14px}
+.pick-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.pick-controls button{background:#172139;color:white;border-color:#172139;padding:8px 14px;flex:none}
+.pick-controls select{max-width:100%;padding:7px 8px}
+.pick-result:not(:empty){display:grid;gap:4px;margin-top:8px;font-variant-numeric:tabular-nums}
+.pick-result span{font-weight:bold}
 meter{width:58px;height:14px;accent-color:#157558}
 .plus,#math span{font-size:20px;line-height:1}
 details[open]>summary .plus,#math[open] span{transform:rotate(45deg)}
@@ -52,7 +58,6 @@ nav{gap:4px;margin:10px 0 15px}button{flex:1;padding:8px 0;font-size:12px}
 .calc input::-webkit-inner-spin-button{appearance:none}
 .calc input:invalid{border:2px solid #a6391e}
 .controls,.params label{justify-content:space-between;margin:7px 0}
-.options select{width:100%;margin-top:4px}
 .totals{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#efefe8;padding:10px;border-radius:9px;margin:12px 0;font-weight:bold;overflow-wrap:anywhere}
 .totals small{font-weight:normal;margin:0 0 3px}
 .scale{width:100%;background:#e5c6b7;border-radius:6px;overflow:hidden}
