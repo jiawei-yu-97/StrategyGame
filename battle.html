@@ -369,14 +369,14 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=ui14"><script src="officers.js?v=d69"></script><script src="game-data.js?v=d71"></script>
+<link rel="stylesheet" href="domestic.css?v=intel1"><script src="officers.js?v=d69"></script><script src="game-data.js?v=intel1"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="asia-trial.js?v=d66"></script><script>globalThis.AsiaTrial=AsiaTrialTools.load();</script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=d71"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=d66"></script>
+<script src="factions.js?v=ui9"></script><script src="battle.js?v=intel1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=d66"></script>
 <link rel="stylesheet" href="game-ui.css?v=seal1"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
-<script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=ui3"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=ui3"></script>
-<script src="domestic.js?v=asia1"></script><script src="siege.js?v=ui15"></script>
-<script src="game-ui.js?v=aura2"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=ui17"></script>
+<script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=intel1"></script>
+<script src="domestic.js?v=asia1"></script><script src="siege.js?v=intel1"></script>
+<script src="game-ui.js?v=intel1"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=intel1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -1122,7 +1122,7 @@ function combatBreakdown(u,st){
  return '<h3>自身攻防计算</h3>'+row('兵种基础攻 / 防',rules.attack[u.k].toFixed(2)+' / '+rules.defense[u.k].toFixed(2))+
   row('有效统帅 '+st.t,factor(st.commandFactor))+row('经验 Lv.'+st.l,factor(st.experienceFactor))+row('亲兵',factor(st.guardFactor))+row('兵种适性',factor(st.aptitudeFactor))+
   row('组织度 · 攻',factor(st.orgAttackFactor))+row('组织度 · 防',factor(st.orgDefenseFactor))+
-  row('当前地形 · 防',factor(st.defenseTerrain))+row('当前攻击',st.atk.toFixed(2),true)+row('当前防御',st.def.toFixed(2),true)+'<span style="grid-column:1/-1">攻击时另计目标地形与兵种克制。</span>';
+  row('当前攻击',st.atk.toFixed(2),true)+row('当前防御',st.def.toFixed(2),true)+(st.modifiers?.matchAttack?'':'<span style="grid-column:1/-1">未指定目标时，当前攻击为基础攻。防御包含本格修正。</span>');
 }
 const cargoChips=u=>[uChip('粮','载粮',Math.round(u.carriedGrain||0)),uChip('钱','载钱',Math.round(u.carriedCash||0)),uChip('甲','步装',Math.round(u.carriedGear?.[0]||0)),uChip('马','战马',Math.round(u.carriedGear?.[1]||0)),uChip('弓','弓装',Math.round(u.carriedGear?.[2]||0))].join('');
 function paint(){
@@ -1165,7 +1165,8 @@ function paint(){
  }
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];
  $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':(pass(i)?(locations[i]?locations[i]+' · ':'')+land[i]+' 行军 '+tile[0][u.k]+terrainInfo(i,u.k):place(i)+' · 不可通行');
- const st=fieldStats(info);
+ const opponent=proposal&&[2,4,5].includes(proposal.kind)&&proposal.siege==null?at(proposal.to):null;
+ const st=fieldStats(info,opponent||undefined);
 
  const xpLevel=st.l,xpBase=xpLevel*(xpLevel-1)/2;
  $('experience').innerHTML=uRow('经验 '+Number((info.xp-xpBase).toFixed(2))+'/'+xpLevel,info.xp-xpBase,xpLevel,'#9db7e8');
@@ -1184,7 +1185,7 @@ function paint(){
  $('headStats').innerHTML=seals;
  $('cargoRule').hidden=info.k!==3;$('cargoRule').textContent=info.k===3?'车上粮与每种兵装最多每人 '+rules.cargo+'（本队 '+cargoLimit(info)+'），钱不限。粮与兵装只能在城中装卸；补给可给相邻友军，粮不超过其载粮上限。':'';
   $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');
- $('combatBreakdown').innerHTML=combatBreakdown(info,st);
+ $('combatBreakdown').innerHTML=intelligenceBreakdown(st,opponent?(generals[opponent.id]||'无主将'):null)+combatBreakdown(info,st);
  card.style.setProperty('--fc',colors[info.s]);
  card.style.setProperty('--fd',typeof Factions!=='undefined'?Factions.mix(colors[info.s],'#1d100c',.55):'#2a1712');
  $('detail').style.setProperty('--fc',colors[info.s]);

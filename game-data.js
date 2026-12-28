@@ -8,6 +8,7 @@ function aptitudeMultiplier(name,k,r=rules,people=officers){
  return r.aptitude?.[grade]??1
 }
 const rules={
+ intelligence:{neutral:50,scale:50,amplitude:.5,defenseWeight:1},
  aptitude:{C:1,B:1.1,A:1.2,S:1.3},
  commandRate:.01, experienceRate:.04, guardRate:.5,
  hold:3,damage:.16, troopReference:5000, troopExponent:.6, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
@@ -171,7 +172,16 @@ const officerExtras={"刘备军": ["诸葛亮", "法正", "黄权", "刘巴", "�
 
 // 战场和工作台共用的交战计算。地形、光环位置由调用方提供。
 const CombatFormula={
- stats(r,u,t,p,l,multiplier=1){
+ unitIntelligence(r,u){return Number.isFinite(u?.int)?u.int:r.intelligence.neutral},
+ intelligence(r,i){
+  const c=r.intelligence;
+  return c.amplitude*Math.tanh(((Number.isFinite(i)?i:c.neutral)-c.neutral)/c.scale)
+ },
+ modifier(r,base,i){
+  const delta=base===0?0:Math.abs(base-1)*CombatFormula.intelligence(r,i);
+  return {base,delta,value:base+delta}
+ },
+ stats(r,u,t,p,l,multiplier=1,intelligence=CombatFormula.unitIntelligence(r,u)){
   const [g,res,b]=r.guards;
   const bonus=u.w/100*(Math.min(u.hp,g)+b*Math.min(res,Math.max(0,u.hp-g)));
   const commandFactor=1+(t-50)*r.commandRate,experienceFactor=1+(l-1)*r.experienceRate;
@@ -179,13 +189,29 @@ const CombatFormula={
   const orgAttackFactor=r.org.attack[0]+r.org.attack[1]*u.org;
   const orgDefenseFactor=r.org.defence[0]+r.org.defence[1]*u.org;
   const quality=commandFactor*experienceFactor*guardFactor*multiplier;
-  return {t,p,l,bonus,commandFactor,experienceFactor,guardFactor,aptitudeFactor:multiplier,
+  return {t,p,l,intelligence:Number.isFinite(intelligence)?intelligence:r.intelligence.neutral,bonus,commandFactor,experienceFactor,guardFactor,aptitudeFactor:multiplier,
    orgAttackFactor,orgDefenseFactor,atk:r.attack[u.k]*quality*orgAttackFactor,def:r.defense[u.k]*quality*orgDefenseFactor}
  },
  field(r,st,k,tile,enemyK,enemyTile){
-  const match=enemyK!=null?r.match[k][enemyK]:1,attackTerrain=enemyTile?enemyTile[2][k]:1;
-  const defenseTerrain=tile[3]?.[k===3?0:k]??tile[1];
-  return {...st,atk:st.atk*attackTerrain*match,def:st.def*defenseTerrain,match,attackTerrain,defenseTerrain}
+  const i=Number.isFinite(st.intelligence)?st.intelligence:r.intelligence.neutral;
+  const f=CombatFormula.intelligence(r,i);
+  const modifier=base=>CombatFormula.modifier(r,base,i);
+  const incoming=enemyK!=null?r.match[enemyK][k]:null;
+  const modifiers={
+   matchAttack:enemyK!=null?modifier(r.match[k][enemyK]):null,
+   matchDefense:null,
+   terrainAttack:enemyTile?modifier(enemyTile[2][k]):null,
+   terrainDefense:modifier(terrainDefense(tile,k))
+  };
+  // 兵种防御的基准为 1，增量来自本次来袭的矩阵偏离量。
+  if(incoming!=null){
+   const delta=r.intelligence.defenseWeight*Math.abs(incoming-1)*f;
+   modifiers.matchDefense={base:1,delta,value:1+delta}
+  }
+  const match=modifiers.matchAttack?.value??1,attackTerrain=modifiers.terrainAttack?.value??1;
+  const defenseTerrain=modifiers.terrainDefense.value,matchDefense=modifiers.matchDefense?.value??1;
+  return {...st, intelligence:i,atk:st.atk*attackTerrain*match,def:st.def*defenseTerrain*matchDefense,
+   match,attackTerrain,defenseTerrain,matchDefense,modifiers}
  },
  troops(r,n){return !(n>0)?0:r.troopExponent===1?n:r.troopReference*(n/r.troopReference)**r.troopExponent},
  hit(r,u,v,a,b,kind=2,crit=1){

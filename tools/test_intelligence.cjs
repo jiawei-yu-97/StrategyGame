@@ -1,0 +1,73 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const source=['officers.js','game-data.js'].map(f=>fs.readFileSync(require.resolve('../'+f),'utf8')).join('\n');
+new Function('assert',source+'\n('+test.toString()+')()')(assert);
+function test(){
+ const close=(a,b)=>assert(Math.abs(a-b)<1e-12,`${a} != ${b}`);
+ const unit={k:0,hp:5000,w:50,org:100};
+ const stats=i=>CombatFormula.stats(rules,{...unit,int:i},50,50,1);
+ const flat=rules.terrain.平原;
+ const field=(i,k,tile,ek,et)=>CombatFormula.field(rules,stats(i),k,tile,ek,et);
+ assert.equal(CombatFormula.unitIntelligence(rules,{int:0}),0);
+ assert.equal(CombatFormula.unitIntelligence(rules,{}),rules.intelligence.neutral);
+ const sample=i=>field(i,1,flat,0,flat);
+ const a=sample(85).modifiers.matchAttack.value,b=sample(87).modifiers.matchAttack.value;
+ const m=rules.match[1][0],deviation=Math.abs(m-1);
+ assert(b>a&&b-a<.003);
+ close(a,m+deviation*CombatFormula.intelligence(rules,85));
+ close(field(85,0,flat,1,flat).modifiers.matchDefense.value,1+rules.intelligence.defenseWeight*deviation*CombatFormula.intelligence(rules,85));
+ const terrains=Object.values(rules.terrain);
+ const ints=[0,25,50,75,85,87,100];let cases=0,minRatio=Infinity,maxRatio=0;
+ for(let k=0;k<rules.match.length;k++)for(let e=0;e<rules.match.length;e++){
+  const m=rules.match[k][e];
+  for(const tile of terrains)for(const enemyTile of terrains){
+   const d=terrainDefense(enemyTile,e),t=enemyTile[2][k];
+   const atk=field(50,k,tile,e,enemyTile),def=field(50,e,enemyTile,k,tile);
+   assert.equal(atk.atk,stats(50).atk*t*m);
+   assert.equal(def.def,stats(50).def*d);
+   for(const i of ints)for(const j of ints){
+    const x=field(i,k,tile,e,enemyTile),y=field(j,e,enemyTile,k,tile);
+    assert(x.atk>=0&&y.def>0&&Number.isFinite(x.atk/y.def));
+    if(m>0){const ratio=x.modifiers.matchAttack.value/y.modifiers.matchDefense.value;
+     if(m>1)assert(ratio>1);else if(m<1)assert(ratio<1);else close(ratio,1);
+    }
+    const ratio=x.atk/y.def;minRatio=Math.min(minRatio,ratio);maxRatio=Math.max(maxRatio,ratio);cases++;
+   }
+  }
+ }
+ const no=field(85,0,rules.terrain.林地);
+ for(const key of ['matchAttack','matchDefense','terrainAttack'])assert.equal(no.modifiers[key],null);
+ assert(no.modifiers.terrainDefense);
+ const blocked=[[],1,[0,0,0,0]];
+ assert.equal(field(100,0,flat,1,blocked).attackTerrain,0);
+ console.log(`OK · intelligence ${cases} terrain and attribute combinations; effective ratio ${minRatio.toFixed(4)}–${maxRatio.toFixed(4)}`);
+}
+const runtime=fs.readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+require('./battle_source.cjs')()+'\n'+
+ ['grain','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
+new Function('assert',runtime+'\n('+runtimeTest.toString()+')()')(assert);
+function runtimeTest(){
+ init();
+ const u={...army[0],p:pos(15,14),int:50},v={...army.find(x=>x.s!==army[0].s),p:pos(16,14),int:50};
+ army=[u,v];refresh();
+ const tiles=Object.keys(rules.terrain);
+ const legacy=(a,b,kind=2)=>{
+  const x=stats(a),y=stats(b),tile=rules.terrain[land[b.p]];
+  const attack=x.atk*tile[2][a.k]*rules.match[a.k][b.k];
+  const defense=y.def*terrainDefense(tile,b.k);
+  return CombatFormula.hit(rules,a,b,{atk:attack},{def:defense,p:y.p},kind)[0]
+ };
+ for(const k of [0,1,2,3])for(const e of [0,1,2,3])for(const t of tiles)for(const q of tiles){
+  u.k=k;v.k=e;land[u.p]=t;land[v.p]=q;
+  const a=duel(u,v,2);
+  assert.equal(a.damage,legacy(u,v));
+  assert.equal(a.counter,canCounter(u,v)?legacy(v,u):0);
+ }
+ u.k=1;v.k=0;u.int=85;v.int=87;
+ assert.equal(duel(u,v,2).damage,hit(u,v)[0]);
+ assert.equal(duel(u,v,2).counter,hit(v,u)[0]);
+ const name=generals[u.id];generals[u.id]='';u.int=0;
+ assert.equal(stats(u).intelligence,rules.intelligence.neutral);
+ generals[u.id]=name;assert.equal(stats(u).intelligence,0);
+ delete u.int;assert.equal(stats(u).intelligence,rules.intelligence.neutral);
+ console.log('OK · runtime neutral damage, counterattack and missing intelligence');
+}

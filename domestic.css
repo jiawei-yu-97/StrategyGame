@@ -302,3 +302,10 @@
 #court .d1Grid .rowLabel,#court .d1Grid .gui-select>span{min-width:2.6em;color:#cdb98f;font-size:12px}
 #court .d1Grid input[type=number]{flex:none;width:7em}
 #court .d1Grid .planEffect{display:none}
+.intelligenceBreakdown{display:grid;gap:4px;padding:8px;border:1px solid #8e704b88;border-radius:4px;font-size:12px;font-variant-numeric:tabular-nums;background:#0003}
+.intelligenceBreakdown strong{color:#ffda91;font-size:13px}
+.intelligenceBreakdown small{color:#cdb98f}
+.intelligenceBreakdown>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.intelligenceBreakdown>div b{font-weight:600;text-align:right}
+#detail .combat-breakdown>.intelligenceBreakdown{grid-column:1/-1}
+#court .unitFacts .intelligenceBreakdown{margin-top:8px}

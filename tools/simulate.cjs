@@ -49,7 +49,7 @@ function simulate(){
  v.hp=0;w.p=pos(17,14);
  const through=()=>moves(u).some(a=>a.path.slice(1,-1).includes(pos(16,14)));
  assert(!through());u.hp=20000;assert(through());
- w.p=pos(16,14);Object.assign(u,{hp:3000,t:w.t});
+ w.p=pos(16,14);Object.assign(u,{hp:3000,t:w.t,int:50});w.int=50;
  const old=[land[w.p],land[u.p]];
  land[w.p]=land[u.p]='平原';refresh();
  const a=duel(u,w,2);assert.equal(a.damage,a.counter);

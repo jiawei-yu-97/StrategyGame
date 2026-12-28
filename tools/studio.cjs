@@ -81,6 +81,19 @@ function compile(src,d){
   numeric(r,ref,'规则');
   check(r.commandRate<.02,'统帅每点加成须小于 0.02');
   check(r.guardRate<=1,'亲兵贡献比例须为 0 至 1');
+  check(r.intelligence.scale>0&&r.intelligence.neutral<=100&&r.intelligence.amplitude<=1,'智力参数无效');
+  const formula=run('CombatFormula');
+  for(const i of [0,100]){
+   for(const tile of Object.values(r.terrain)){
+    const defenses=[tile[1],...Object.values(tile[3]||{})];
+    for(const base of defenses)check(formula.modifier(r,base,i).value>0,'智力修正后的地形防御须为正');
+    for(const base of tile[2])check(base===0||formula.modifier(r,base,i).value>0,'智力修正后的地形攻击须为正');
+   }
+   for(const base of r.match.flat()){
+    check(base===0||formula.modifier(r,base,i).value>0,'智力修正后的兵种攻击须为正');
+    check(1+r.intelligence.defenseWeight*Math.abs(base-1)*formula.intelligence(r,i)>0,'智力修正后的兵种防御须为正');
+   }
+  }
   check(Object.values(r.aptitude).every(x=>x>0),'兵种适性倍率须为正');
   check([r.troopReference,r.unitCap,r.crit.span,...r.defense,...r.move].every(x=>x>0),'兵力基准、上限、暴击跨度、防御和移动力须为正');
   delete old.rules.terrain.城寨;delete old.rules.terrain.戈壁;

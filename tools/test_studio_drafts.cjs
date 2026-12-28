@@ -9,7 +9,7 @@ async function run(){
  const search=node(),document={getElementById:el,createElement:()=>node(),querySelectorAll:s=>s==='[data-page]'?pages:[],querySelector:s=>s==='.oe-search'?search:null,addEventListener:(k,f)=>handlers[k]=f,body:{append(){}}};
  const data={officers:{a:{command:1}},scenarios:{},rules:{terrain:{城池:1,草地:2,城寨:1,戈壁:2}},grain:{}};
  let api;
- const context={document,localStorage,location:{hostname:'127.0.0.1',search:'',reload(){}},history:{replaceState(){}},fetch:async()=>({ok:true,json:async()=>({revision:'current',data:clone(data)})}),structuredClone,URLSearchParams,URL:{createObjectURL:()=>'',revokeObjectURL(){}},Blob,setTimeout,StudioScenarioRuntime:{ids:['hanzhong'],resolve:()=>({scenario:{title:'测试'}})},renderOfficers:(root,a)=>api=a,renderRules(){},renderScenarios(){},confirm:()=>true};
+ const context={document,localStorage,location:{hostname:'127.0.0.1',search:'',reload(){}},history:{replaceState(){}},fetch:async()=>({ok:true,json:async()=>({revision:'current',data:clone(data)})}),structuredClone,URLSearchParams,URL:{createObjectURL:()=>'',revokeObjectURL(){}},Blob,setTimeout,StudioScenarioRuntime:{ids:['hanzhong'],modeFor:()=> 'full',resolve:()=>({scenario:{title:'测试'}})},renderOfficers:(root,a)=>api=a,renderRules(){},renderScenarios(){},confirm:()=>true};
  vm.runInNewContext(source,context);await new Promise(r=>setImmediate(r));
  assert.equal(el('draftCount').textContent,'未保存 0');assert.equal(el('draftCount').hidden,false);
  assert.equal(el('draftRecovery').children.length,2);el('draftRecovery').children[1].click();assert.equal(downloads.length,1);

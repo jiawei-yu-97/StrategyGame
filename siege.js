@@ -30,7 +30,7 @@ function defenders(c){
  return {parts,hp,org:mean('org'),atk:mean('atk'),def:mean('def')*rules.terrain[land[c.p]][1],p:mean('p')}
 }
 function siege(u,c,to){
- const g=defenders(c),a=fieldStats(u);
+ const g=defenders(c),s=stats(u),a={...s,def:s.def*terrainDefense(rules.terrain[land[u.p]],u.k)};
  const damage=g.hp?Math.min(g.hp,Math.max(1,Math.round(rules.damage*u.hp*a.atk/g.def))):0;
  // 反击基数和攻城兵力相同。守军人数只决定各队在加权平均中的占比。
  const counter=Math.min(u.hp,Math.round(rules.damage*u.hp*g.atk/a.def));

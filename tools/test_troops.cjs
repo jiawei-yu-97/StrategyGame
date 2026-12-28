@@ -42,7 +42,7 @@ function test(){
   for(let i=0;i<4;i++){
    Object.assign(u,{hp:5000,org:100,w:75,used:false});
    const before={...v},preview=duel(u,v,2);
-   const st=fieldStats(v,u),target=fieldStats(u);
+   const st=fieldStats(v,u),target=fieldStats(u,v);
    const scale=exponent===1?v.hp:5000*(v.hp/5000)**exponent;
    assert.equal(preview.counter,Math.min(u.hp,Math.round(.16*scale*st.atk/target.def)));
    act(u,preview);

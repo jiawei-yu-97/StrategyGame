@@ -325,8 +325,10 @@ function auraEffect(u,key){
  return {value,source}
 }
 const effective=(u,key)=>auraEffect(u,key).value;
+// 无主将的驻军和旧档缺失属性均使用中性智力，真实武将的 0 仍有效。
+const unitIntelligence=u=>generals[u.id]?CombatFormula.unitIntelligence(rules,u):rules.intelligence.neutral;
 function stats(u){
- return CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(generals[u.id],u.k))
+ return CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(generals[u.id],u.k),unitIntelligence(u))
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
@@ -360,7 +362,7 @@ function effectiveTroops(n){
 }
 function hit(u,v,kind=2,crit=1){
  if(!(u.hp>0)||!(v.hp>0))return [0,0];
- return CombatFormula.hit(rules,u,v,fieldStats(u,v),fieldStats(v),kind,crit)
+ return CombatFormula.hit(rules,u,v,fieldStats(u,v),fieldStats(v,u),kind,crit)
 }
 // 暴击只作用于普攻（攻方对守方的直接伤害）。反击、战法、攻城和行军不掷骰。
 // 普攻和战法（奋击、震慑）都可暴击；反击、攻城、行军不暴击。
@@ -623,7 +625,7 @@ function ai(u){
   const probe={...u,p},power=stats(probe);
   const distance=goal===null?0:cityRoutes.get(goal)[p]??100;
   return -d*120-distance*190+(distance===1?1200:0)
-   +Math.min(3,support)*30+power.def*terrainDefense(rules.terrain[land[p]],u.k)*120+power.atk*60
+   +Math.min(3,support)*30+power.def*CombatFormula.modifier(rules,terrainDefense(rules.terrain[land[p]],u.k),power.intelligence).value*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(lines[u.s][p]?150:0)
  };
  const base=position(u.p);
