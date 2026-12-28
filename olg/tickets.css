@@ -73,4 +73,7 @@ td small,.note{color:#475063}
 caption{text-align:left;font-size:12px;padding:8px 0}
 .outcome{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid #b3b6ba;border-radius:10px}
 .outcome output{font-weight:bold;overflow-wrap:anywhere}
-.calc td input{width:100%;font-size:14px;padding-inline:3px}
+.calc .advanced{margin:10px 0}
+.calc .advanced summary{font-weight:bold;cursor:pointer}
+.calc .advanced summary::after{content:" ▸"}
+.calc .advanced[open] summary::after{content:" ▾"}

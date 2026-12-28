@@ -21,7 +21,7 @@
     const n = Number(pick);
     kenoVariants[`${pick} Pick`] = {
       pick: {count: n, max: kenoMax},
-      tiers: prizes.map(([match, prize]) => [`Match ${match}`, choose(20, match) * choose(50, n - match) / choose(kenoMax, n), prize, false]),
+      tiers: prizes.map(([match, prize]) => [`Match ${match}`, choose(20, match) * choose(50, n - match) / choose(kenoMax, n), prize]),
       note: `$1 per selection; choose ${pick} numbers. Prizes may be reduced if a prize category exceeds OLG's per-draw limit.`
     };
   }
@@ -35,14 +35,19 @@
     pick: {digits: 2},
     source: 'https://www.olg.ca/en/lottery/play-pick-2/past-results.html',
     note: '$2 per selection; the first-digit prize excludes an exact match. ENCORE is excluded.',
-    tiers: [['Both digits', 1 / 100, 99, false], ['First digit only', 9 / 100, 2, false]]
+    tiers: [['Both digits', 1 / 100, 99], ['First digit only', 9 / 100, 2]]
   };
-  const pick3Note = '$1 per selection. Actual prize is pari-mutuel and depends on the pool and winning shares. The editable default is a 50% payout fair-share illustration, assuming evenly distributed wagers, not an advertised prize; ENCORE excluded.';
+  const pick3Note = '$1 per selection. Actual prizes depend on the pool and winning shares. The default illustrates a 50% payout with evenly distributed wagers. Enter a different prize estimate in Advanced. ENCORE excluded.';
   const pick3Variants = {
-    'Straight': { tiers: [['Exact order', 1 / 1000, 500, true]], note: pick3Note },
-    '3-way Box (two identical)': { pick: {groups: [2, 1]}, tiers: [['Any order', 3 / 1000, 500 / 3, true]], note: pick3Note },
-    '6-way Box (three distinct)': { pick: {groups: [1, 1, 1]}, tiers: [['Any order', 6 / 1000, 500 / 6, true]], note: pick3Note }
+    'Straight': { tiers: [['Exact order', 1 / 1000, 500]], note: pick3Note },
+    '3-way Box (two identical)': { pick: {groups: [2, 1]}, tiers: [['Any order', 3 / 1000, 500 / 3]], note: pick3Note },
+    '6-way Box (three distinct)': { pick: {groups: [1, 1, 1]}, tiers: [['Any order', 6 / 1000, 500 / 6]], note: pick3Note }
   };
+  for (const variant of Object.values(pick3Variants)) {
+    const [label, chance, prize] = variant.tiers[0];
+    variant.advanced = [['Estimated prize ($)', Math.round(prize * 100) / 100, 0, 1e12, {integer: false}]];
+    variant.compute = ([estimatedPrize]) => [[label, chance, estimatedPrize]];
+  }
   models['PICK-3'] = {
     pick: {digits: 3},
     source: 'https://www.olg.ca/en/lottery/play-pick-3/past-results.html',
@@ -51,7 +56,7 @@
   const pick4Note = '$1 per selection. Prizes may be reduced if total draw prizes exceed $2 million; ENCORE excluded.';
   const pick4Variants = {};
   for (const [label, ways, prize, groups] of [['Straight', 1, 5000], ['4-way Box', 4, 1250, [3, 1]], ['6-way Box', 6, 800, [2, 2]], ['12-way Box', 12, 400, [2, 1, 1]], ['24-way Box', 24, 200, [1, 1, 1, 1]]]) {
-    pick4Variants[label] = { pick: {groups}, tiers: [[label, ways / 10000, prize, false]], note: pick4Note };
+    pick4Variants[label] = { pick: {groups}, tiers: [[label, ways / 10000, prize]], note: pick4Note };
   }
   models['PICK-4'] = {
     pick: {digits: 4},
@@ -68,7 +73,7 @@
   for (const [wager, payouts] of Object.entries(cashData)) {
     cashVariants[`$${wager} per POP`] = {
       price: Number(wager),
-      tiers: payouts.map(([prize, odds]) => [`$${prize.toLocaleString('en-CA')} prize`, 1 / odds, prize, false]),
+      tiers: payouts.map(([prize, odds]) => [`$${prize.toLocaleString('en-CA')} prize`, 1 / odds, prize]),
       note: `One POP and one draw, $${wager} wager. Odds are OLG's rounded published figures; the potential prize is randomly assigned when purchased.`
     };
   }
