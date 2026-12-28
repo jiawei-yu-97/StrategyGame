@@ -2,6 +2,7 @@
 const resourceNames={tax:"税",cash:"钱",grain:"粮",res:"预备役",pop:"人口",pros:"繁荣",0:"步装",1:"战马",2:"弓装"};
 // 朱印字章（I2）：每项一个红底小方印，写一个字。
 const sealChars={tax:'税',pop:'民',pros:'繁',cash:'钱',grain:'粮',res:'备',0:'甲',1:'马',2:'弓'};
+function intelligenceHelp(){return `智力影响部队的兵种攻击、兵种防御、地形攻击和地形防御。智力 ${rules.intelligence.neutral} 为中性，具体修正随对手兵种和地形变化。`}
 // 与交战公式共用拆解结果，保留四位小数以显示相近智力的差异。
 function intelligenceBreakdown(st,target){
  if(!st?.modifiers)return '';
@@ -43,6 +44,7 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
  const title=document.createElement('h2');title.textContent=name;text.append(title);
  if(unit){const type=typeof kindName==='function'&&kindName(unit.k);const sub=document.createElement('p');sub.className='gui-sub';sub.textContent=[typeof level==='function'?'Lv'+level(unit.xp):'',type||''].join(' ').trim();if(sub.textContent)text.append(sub)}
  const stats=document.createElement('div');stats.className='gui-stats';for(const [label,key] of [['统帅','command'],['武力','strength'],['智力','intelligence'],['政治','politics']]){const cell=document.createElement('div');const field={command:'t',politics:'poli'}[key],bonus=unit&&field&&typeof auraEffect==='function'?Math.round(auraEffect(unit,field).value-unit[field]):0;cell.innerHTML='<span class="gui-stat-label">'+label+'</span>'+rating(o[key])+(bonus>0?'<small class="gui-aura-bonus">(+'+bonus+')</small>':'');stats.append(cell)}text.append(stats);
+ const intelHelp=document.createElement('p');intelHelp.className='gui-intelligence-help';intelHelp.textContent=intelligenceHelp();text.append(intelHelp);
  for(const s of [o.domestic_skill,o.military_skill].filter(Boolean)){const book=skillBook.find(x=>x.name===s.skill_id);const p=document.createElement('p');p.className='gui-skill-line';const badge=document.createElement('span');badge.className='gui-skill gui-skill-'+s.level;badge.textContent=`${s.skill_id}${['','Ⅰ','Ⅱ','Ⅲ'][s.level]||s.level}`;p.append(badge,document.createTextNode(` · ${book?.description||''} ${book?.values_by_level?.[s.level]??''}${book?.effect_key?.endsWith('_pct')?'%':''}（候选）`));text.append(p)}
  if(o.aptitude){
   const row=document.createElement('div');row.className='gui-stats gui-aptitudes';

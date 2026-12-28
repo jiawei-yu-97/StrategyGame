@@ -118,7 +118,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
  <div class="launch"><a href="index.html" title="选择剧本 / 战役" aria-label="选择剧本 / 战役"><span>选择剧本 / 战役　</span>↗</a></div>
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
-<link rel="stylesheet" href="game-ui.css?v=seal1"><script src="game-ui.js?v=aura2"></script><script src="officers.js?v=d69"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=intel1"></script><script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-plan.js?v=intel1"></script><script src="docs/ai/benchmark-history.js"></script>
+<link rel="stylesheet" href="game-ui.css?v=intel2"><script src="game-ui.js?v=intel2"></script><script src="officers.js?v=d69"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=intel1"></script><script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-plan.js?v=intel1"></script><script src="docs/ai/benchmark-history.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵','运输队'];
@@ -146,6 +146,7 @@ function overview(question,columns,notes){
   <article id="${key}" tabindex="-1"><h3><em>0${i+1}</em>${title}</h3>
   ${text}${example?'<aside>'+example+'</aside>':''}</article>`).join('')}</div>`
 }
+const intelligenceSummary=()=>`主将的智力连续修正兵种攻击、兵种防御、地形攻击和地形防御。双方各用自己的智力，缺失时按中性 ${rules.intelligence.neutral} 处理。中性智力保留原倍率，兵种防御为 1。`;
 body.onclick=e=>{
  const button=e.target.closest('[data-go]');
  if(!button)return;
@@ -637,10 +638,15 @@ function combat(){
  const eq=s=>'<aside>'+s+'</aside>';
  const entries=[];
  function add(id,name,content){entries.push('<article tabindex="-1" id="'+id+'"'+(id==='flow'?' class="map"':'')+'><h3>'+name+'</h3>'+content+'</article>')}
+ const intel=rules.intelligence;
+ add('intelligence','智力修正 · 兵种与地形攻防',intelligenceSummary()+
+  eq('f(I) = '+intel.amplitude+' × tanh((I − '+intel.neutral+') / '+intel.scale+')<br>已有倍率 R(x,I) = x + |x − 1| × f(I)')+
+  table([['项目','取值与修正'],['兵种攻击','攻方对守方的克制 M，取 R(M, 攻方智力)'],['兵种防御','取来袭兵种克制偏离量，1 + '+intel.defenseWeight+' × |M − 1| × f(守方智力)'],['地形攻击','目标格的攻击倍率，取 R(T, 攻方智力)'],['地形防御','自身格的防御倍率，取 R(D, 守方智力)']])+
+  '<p>反击时交换攻守。中性兵种关系和地形倍率为 1 时，智力不产生额外修正。攻城沿用原规则。'+ref('lab','查看交锋试算 →')+'</p>');
  const steps=[
   [ref('attributes','主将')+' · 统帅与武力　'+ref('aura','光环')+' · 有效统帅　'+ref('experience','部队经验'),ref('quality','单兵质量')],
   ['单兵质量 × '+ref('type','兵种')+'基础值 × 适性倍率 × '+ref('order','组织度')+'攻防修正',ref('stats','单兵攻防')],
-  ['单兵攻防 × '+ref('terrain','地形')+'修正 × '+ref('match','兵种克制')+'（仅攻击）',ref('stats','有效攻防')],
+  ['单兵攻防 × '+ref('intelligence','智力修正')+'后的地形与兵种倍率',ref('stats','有效攻防')],
   [ref('troops','兵力')+'规模项 × 有效攻防比 × '+ref('action','战法')+'倍率 × '+k,ref('aftermath','伤害结算')],
   ['兵力扣除 · 政治修正组织度损失 · 经验更新',ref('examples','战斗示例')]
  ];
@@ -651,7 +657,7 @@ function combat(){
  grid('<small>横轴为实际兵力，纵轴为普攻伤害。攻防比 1，无伤亡上限。</small>'+curve('兵力与普攻伤害',20000,3200,[['α = '+alpha,n=>k*power(n)],['线性基准',n=>k*n]]),
  table([['兵力','线性','当前','S / N'],...[500,1000,2000,4000,5000,10000,15000,20000].map(n=>[n,hit(n,1),hit(n), (100*power(n)/n).toFixed(1)+'%'])]))+
  '低于参考点时，每人平均输出较高。规模项只参与计算，不增加可消耗人数。'+ref('split','查看分兵与连续反击'));
- add('attributes','主将','主将四维分别影响以下环节。'+table([['属性','野战作用'],['统帅',ref('aura','光环')+'修正后进入质量'],['武力','决定亲卫加成，按全队实际人数分摊'],['政治','有效政治提高恢复、降低受击组织损失'],['智力','汉中野战尚未接入']])+'<a href="#talent/atlas">查阅武将图鉴 →</a>');
+ add('attributes','主将','主将四维分别影响以下环节。'+table([['属性','野战作用'],['统帅',ref('aura','光环')+'修正后进入质量'],['武力','决定亲卫加成，按全队实际人数分摊'],['政治','有效政治提高恢复、降低受击组织损失'],['智力',ref('intelligence','修正兵种与地形攻防')]])+'<a href="#talent/atlas">查阅武将图鉴 →</a>');
  add('quality','单兵质量','质量 Q 同时放大攻击与防御。统帅、经验与亲卫系数独立相乘。亲卫按人数分段计算。'+eq('亲卫 = 武力 / 100 × [min(N, '+rules.guards[0]+') + '+rules.guards[2]+' × min('+rules.guards[1]+', max(0, N − '+rules.guards[0]+'))]<br>统帅系数 = 1 + (有效统帅 − 50) × '+rules.commandRate+'<br>经验系数 = 1 + ('+ref('experience','等级')+' − 1) × '+rules.experienceRate+'<br>亲卫系数 = 1 + 亲卫 / max(1, N) × '+rules.guardRate+'<br>Q = 统帅系数 × 经验系数 × 亲卫系数')+'武力 90 时，1000、3000、10000 人的亲卫系数分别为 '+[1000,3000,10000].map(n=>CombatFormula.stats(rules,{w:90,hp:n,k:0,org:100},50,50,1).guardFactor.toFixed(2)).join('、')+'。');
  add('aura','光环','同方其他在野部队按统帅、政治分别提供增益。每项只取最高正增益，来源可以不同。'+eq('增益 = (来源原值 − 自身原值) × 来源组织度 / 100 ÷ 2<sup>距离</sup>')+
  grid('<svg viewBox="0 0 300 156" role="img" aria-label="光环距离示意">'+[3,2,1].map((d,i)=>'<polygon points="'+Array.from({length:6},(_,j)=>[90+24*d*Math.cos(j*Math.PI/3),78+24*d*Math.sin(j*Math.PI/3)].join(',')).join(' ')+'" fill="'+['#eef1e7','#c2d8c9','#427766'][i]+'"/><text x="175" y="'+(30+i*49)+'">'+d+' 格 · '+['特设','85 起','75 起'][i]+'</text>').join('')+'<circle cx="90" cy="78" r="4" fill="white"/></svg>',
@@ -783,17 +789,17 @@ function march(){
  ])+fold('地形与损耗',table([['地形','步骑弓运消耗','步骑弓运攻击','防御'],...Object.entries(rules.terrain).filter(([t])=>t!=='城池').map(([t,[c,,a]])=>[t,c.join(' / '),a.join(' / '),defenseLabel(t)])])+table([['连续缺粮','组织损失','兵力损失'],...rules.hunger.map(([o,p],i)=>[i===3?'4+':i+1,o,p*100+'%'])])+'<p>表中为完全缺粮损失，部分缺粮按短缺比例计算。</p>');
 }
 function talent(query=''){
- body.innerHTML=overview('武将与能力',[
+ body.innerHTML='<aside>'+intelligenceSummary()+' <a href="#combat/intelligence">查看智力修正与公式 →</a></aside>'+overview('武将与能力',[
  ['人物能力',['四维属性','统帅、武力、智力、政治','stats'],['特技','按条件触发额外效果','skills']],
  ['任职场景',['带队与光环','影响本队或附近友军','stats'],['治理城市','太守政治影响城市结算','office']],
  ['作用结果',['战场','质量、光环与恢复','stats'],['城市','增长、征兵与生产','office']]
  ],[
- ['stats','四维属性','统帅影响单兵质量与训练效率，武力强化亲卫，政治影响战场恢复和受击组织损失。统帅与政治可通过光环影响友军。','<a href="#combat">查看战斗加成</a>　·　<button data-go="atlas">查询武将四维 ↓</button>'],
+ ['stats','四维属性','统帅影响单兵质量与训练效率，武力强化亲卫，智力修正兵种与地形攻防，政治影响战场恢复和受击组织损失。统帅与政治可通过光环影响友军。','<a href="#combat/intelligence">查看智力修正</a>　·　<button data-go="atlas">查询武将四维 ↓</button>'],
  ['skills','候选特技','图鉴中的候选特技列出适用对象、触发条件和效果限制。它们属于设计提案，尚未计入汉中战斗。协同攻击仍是候选机制，普通交锋只结算主动攻击与反击。','V3 以生涯巅峰评定四维。王平在名册中归蜀，汉中归曹军，出师北伐归蜀军。'],
  ['office','太守与调任','太守政治影响人口增长、繁荣、金钱、征兵、生产与施工。太守可选本城闲置武将或驻军主将，也可兼任本城一队主将；主将带队出城后，本城改由代理太守。武将按地形耗费调动，每轮可行 12 点。','<a href="#domestic">查看城市结算 →</a>']
  ])+
 
- '<h2 id="atlas" tabindex="-1">武将图鉴</h2><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',StudioScenarioRuntime.ids.map(id=>StudioScenarioRuntime.base(id).scenario.title))+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','统帅影响战斗质量，武力强化亲卫，智力修正兵种与地形攻防。政治使休整恢复倍率为 '+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治，受击组织损失倍率为 '+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
+ '<h2 id="atlas" tabindex="-1">武将图鉴</h2><p>主将智力修正兵种与地形攻防。<a href="#combat/intelligence">查看四项修正 →</a></p><div class="row"><input type="search" id="who" placeholder="姓名、统帅95、特技" aria-label="筛选武将">'+pick('战役 ','cast',StudioScenarioRuntime.ids.map(id=>StudioScenarioRuntime.base(id).scenario.title))+pick('归属 ','group',['全部','刘备军','曹军','未出场'])+pick('排序 ','sort',['名册','统帅','武力','智力','政治'])+'<small id="count"></small></div><div id="list" class="grid"></div>'+fold('属性与调动','政治使休整恢复倍率为 '+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治，受击组织损失倍率为 '+rules.disrupt.politics[0]+' − '+rules.disrupt.politics[1]+' × 有效政治。武将调动耗时取决于物理距离。<a href="#combat">试算光环 →</a>');
  $('#who').value=query;
  let cast=people;
  $('#cast').selectedIndex=StudioScenarioRuntime.ids.indexOf('hanzhong');

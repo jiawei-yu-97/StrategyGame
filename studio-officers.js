@@ -222,7 +222,7 @@ window.renderOfficers = function(root, api) {
     box.innerHTML = `<div class="oe-main"><div class="oe-head"><img alt="武将头像"><div><h2>${esc(selected)}</h2>
       <label>势力 <input class="oe-edit-faction" value="${esc(o.faction)}" maxlength="30"></label>
       </div></div>
-      <div class="oe-block"><h3>四维属性</h3>${fields.map(([k,n])=>`<label class="oe-stat"><span>${n}</span><input type="range" min="0" max="100" data-range="${k}" value="${o[k]}"><input type="number" min="0" max="100" data-num="${k}" value="${o[k]}"></label>`).join('')}</div>
+      <div class="oe-block"><h3>四维属性</h3>${fields.map(([k,n])=>`<label class="oe-stat"><span>${n}</span><input type="range" min="0" max="100" data-range="${k}" value="${o[k]}"><input type="number" min="0" max="100" data-num="${k}" value="${o[k]}"></label>${k==='intelligence'?'<p class="oe-note">主将智力影响野战中的兵种攻击、防御及地形攻击、防御修正。双方分别计算，具体数值可在部队详情查看。</p>':''}`).join('')}</div>
       <div class="oe-block"><h3>兵种适性</h3><div class="oe-aptitudes">${officerTypes.map(type=>`<label><span>${esc(type)}</span><select data-aptitude="${esc(type)}">${aptitudeGrades.map(grade=>`<option value="${esc(grade)}" ${(o.aptitude?.[type]||'C')===grade?'selected':''}>${esc(grade)}</option>`).join('')}</select></label>`).join('')}</div></div>
       <div class="oe-block"><h3>特技</h3>${skillControl(o,'domestic_skill','domestic','内政特技')}${skillControl(o,'military_skill','military','军事特技')}</div>
       <div class="oe-block"><h3>剧本关联</h3><p class="oe-note">${related.length?related.map(([,s])=>esc(s.title)).join('、'):'暂无开局名单关联'}</p></div>

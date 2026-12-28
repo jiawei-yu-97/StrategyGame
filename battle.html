@@ -233,6 +233,8 @@ body.immersive header{display:none}
 #unit .ubar{flex:1;height:6px;background:#0009;border-radius:3px;overflow:hidden}
 #unit .ubar i{display:block;height:100%}
 #unit #more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:7px 8px;background:#0005;border:1px solid #6b533388;border-radius:4px}
+#unit #intelligenceBtn{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px 8px;min-height:28px;border:1px solid #6b5333;border-radius:4px;background:#0005;color:#ffda91;font-size:12px;text-align:left;cursor:pointer}
+#unit #intelligenceBtn small{color:#cdb98f;font-size:11px}
 #unit .uchip{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
 #unit .uchip b{font:700 14px "Songti SC",STSong,serif;color:#ffda91}
 #unit .gui-chop{width:17px;height:17px;font-size:12px}
@@ -352,7 +354,7 @@ body.immersive header{display:none}
 <div id="queue" aria-label="行动队列"></div>
 <canvas id="mini" width="270" height="201" title="点击定位"></canvas>
 <div id="unit" hidden><button id="grip" class="ugrip" aria-label="收起或展开部队卡片" aria-expanded="true"></button><div class="ubanner"><button id="face" aria-label="武将属性" aria-haspopup="dialog" title="查看武将属性"></button><div class="uname"><b id="who"></b><span class="urank"><span class="lv" id="lv"></span><button id="detailBtn" class="udetail" aria-label="部队详细" aria-haspopup="dialog" aria-expanded="false" title="部队详细">详</button></span><span id="slimHp"></span></div><div id="headStats" class="ustats"></div><button id="slimGo" aria-label="确认行动">确认</button><button aria-label="收起部队卡片" id="fold">×</button></div>
-<div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
+<div class="ubody"><div id="stats"></div><div id="experience"></div><div id="more"></div><button id="intelligenceBtn" aria-haspopup="dialog" aria-controls="detail" aria-expanded="false"></button><div id="plan"></div><div class="uact"><div id="modes"></div><div id="skills"></div><button id="go">确认行动</button></div></div></div>
 <dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div><div id="combatBreakdown" class="combat-breakdown"></div><p id="cargoRule" class="cargoRule" hidden></p></div></dialog>
 </div>
 <div id="inspect"></div>
@@ -369,14 +371,14 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=intel1"><script src="officers.js?v=d69"></script><script src="game-data.js?v=intel1"></script>
+<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=d69"></script><script src="game-data.js?v=intel1"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="asia-trial.js?v=d66"></script><script>globalThis.AsiaTrial=AsiaTrialTools.load();</script>
 <script src="factions.js?v=ui9"></script><script src="battle.js?v=intel1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=d66"></script>
-<link rel="stylesheet" href="game-ui.css?v=seal1"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
+<link rel="stylesheet" href="game-ui.css?v=intel2"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=intel1"></script>
 <script src="domestic.js?v=asia1"></script><script src="siege.js?v=intel1"></script>
-<script src="game-ui.js?v=intel1"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=intel1"></script>
+<script src="game-ui.js?v=intel2"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=intel1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -1028,11 +1030,16 @@ function placeDetail(){
  detail.style.left=left+'px';
  detail.style.top=Math.max(0,Math.min(field.height-detail.offsetHeight,card.top-field.top))+'px'
 }
-function openDetail(){$('detail').show();$('detailBtn').setAttribute('aria-expanded','true');placeDetail()}
-function closeDetail(){const detail=$('detail');if(detail.open)detail.close();$('detailBtn').setAttribute('aria-expanded','false')}
+function openDetail(){$('detail').show();$('detailBtn').setAttribute('aria-expanded','true');$('intelligenceBtn').setAttribute('aria-expanded','true');placeDetail()}
+function closeDetail(){const detail=$('detail');if(detail.open)detail.close();$('detailBtn').setAttribute('aria-expanded','false');$('intelligenceBtn').setAttribute('aria-expanded','false')}
 $('detailBtn').onclick=()=>$('detail').open?closeDetail():openDetail();
+$('intelligenceBtn').onclick=()=>{
+ if(!$('detail').open)openDetail();
+ const section=$('combatBreakdown').querySelector('.intelligenceBreakdown'),detail=$('detail');
+ if(section)detail.scrollTop+=section.getBoundingClientRect().top-detail.getBoundingClientRect().top-36
+};
 $('detailClose').onclick=closeDetail;
-document.addEventListener('pointerdown',e=>{if($('detail').open&&!e.target.closest('#detail,#detailBtn,#scroll,#queue,#mini'))closeDetail()});
+document.addEventListener('pointerdown',e=>{if($('detail').open&&!e.target.closest('#detail,#detailBtn,#intelligenceBtn,#scroll,#queue,#mini'))closeDetail()});
 // 部队卡（S3）：电脑和手机横屏可拖动，位置记在 localStorage；手机竖屏是底部抽屉，不拖动。
 {
  const card=$('unit'),handle=card.querySelector('.ubanner'),key='battle.unitPosition';
@@ -1182,6 +1189,8 @@ function paint(){
  $('lv').innerHTML='<i>Lv</i>'+st.l;
  const seals=(info.k===3?cargoChips(info):'')+[uChip('攻','攻击',st.atk.toFixed(2)),uChip('防','防御',st.def.toFixed(2)),uChip('移','移动',rules.move[info.k]),uChip('控','控制圈',radius(info)+'圈')].join('');
  $('more').innerHTML=seals;
+ $('intelligenceBtn').innerHTML='<b>智力 '+st.intelligence+'</b><small>兵种与地形攻防修正 ›</small>';
+ $('intelligenceBtn').title=intelligenceHelp();
  $('headStats').innerHTML=seals;
  $('cargoRule').hidden=info.k!==3;$('cargoRule').textContent=info.k===3?'车上粮与每种兵装最多每人 '+rules.cargo+'（本队 '+cargoLimit(info)+'），钱不限。粮与兵装只能在城中装卸；补给可给相邻友军，粮不超过其载粮上限。':'';
   $('detailStats').innerHTML=uChip('暴','暴击率（普攻、战法）',critPercent(info)+'%');
