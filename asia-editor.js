@@ -795,7 +795,7 @@ if(typeof document!=='undefined') (() => {
  }
  function loadV03(){
   if(!globalThis.AsiaV03Editor){status('正在加载 V0.3 地图范围…');
-   const script=document.createElement('script');script.src=new URL('maps/asia-v03-editor.js?v=03b',document.baseURI).href;
+   const script=document.createElement('script');script.src=new URL('maps/asia-v03-editor.js?v=03c',document.baseURI).href;
    script.onload=()=>{script.remove();loadV03()};script.onerror=()=>{script.remove();status('V0.3 地图加载失败。')};document.head.append(script);return;
   }
   try{

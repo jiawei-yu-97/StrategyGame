@@ -58,6 +58,8 @@ function buildState(year=190){
  // The source map's existing edits remain the terrain basis. The historical
  // layer supplies sites afresh so the same county is never created twice.
  state.sites=[];
+ // The inherited 武都 label points to the modern urban area.
+ state.mapNames=state.mapNames.filter(label=>label.text!=='武都');
  editor.reconcileWater(state,grid);
  state.review=state.review.filter(item=>within(item.k)&&!/城关|城池|城下|占地/.test(item.reason));
  state.profiles=[{name:String(year)+' 年附近',data:{siteNames:{}}}];
