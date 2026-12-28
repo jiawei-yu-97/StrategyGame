@@ -70,4 +70,27 @@ function runtimeTest(){
  generals[u.id]=name;assert.equal(stats(u).intelligence,0);
  delete u.int;assert.equal(stats(u).intelligence,rules.intelligence.neutral);
  console.log('OK · runtime neutral damage, counterattack and missing intelligence');
+
+ const c=towns.get(sources[v.s]),cityTile=rules.terrain.城池;
+ v.home=v.p=c.p;v.int=87;v.k=1;c.res=1000;
+ const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,k:0,xp:0,t:0,w:0,poli:0};
+ const base=stats(v),reserveBase=stats(reserve);
+ const oldAttack=cityTile[2][v.k];
+ cityTile[2][v.k]=1.2; // 非中性城市攻击倍率用于验证反击确实乘入。
+ const stationedPower=fieldStats(v),guard=defenders(c),attack=siege(u,c,c.p);
+ assert.equal(stationedPower.atk,base.atk*cityTile[2][v.k]);
+ assert.equal(stationedPower.def,base.def*cityTile[1]);
+ assert.equal(guard.atk,(v.hp*stationedPower.atk+c.res*reserveBase.atk*cityTile[2][0])/guard.hp);
+ assert.equal(guard.def,(v.hp*stationedPower.def+c.res*reserveBase.def*cityTile[1])/guard.hp);
+ assert.equal(attack.counter,Math.min(u.hp,Math.round(rules.damage*u.hp*guard.atk/(stats(u).def*terrainDefense(rules.terrain[land[u.p]],u.k)))));
+ for(const tile of ['平原','林地','山地']){
+  land[c.p]=tile;
+  assert.deepEqual(fieldStats(v),stationedPower);
+  assert.deepEqual(siege(u,c,c.p),attack);
+ }
+ const deployed={...v,home:null,p:u.p};
+ land[deployed.p]='山地';
+ assert.equal(fieldStats(deployed).def,stats(deployed).def*CombatFormula.modifier(rules,terrainDefense(rules.terrain.山地,v.k),v.int).value);
+ cityTile[2][v.k]=oldAttack;
+ console.log('OK · city attack and defense, reserves, underlying terrain and return to field combat');
 }

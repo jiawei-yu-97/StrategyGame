@@ -118,7 +118,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
  <div class="launch"><a href="index.html" title="选择剧本 / 战役" aria-label="选择剧本 / 战役"><span>选择剧本 / 战役　</span>↗</a></div>
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
-<link rel="stylesheet" href="game-ui.css?v=intel2"><script src="game-ui.js?v=intel2"></script><script src="officers.js?v=d69"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=intel1"></script><script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-plan.js?v=intel1"></script><script src="docs/ai/benchmark-history.js"></script>
+<link rel="stylesheet" href="game-ui.css?v=intel2"><script src="game-ui.js?v=intel3"></script><script src="officers.js?v=skills1"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=intel1"></script><script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-plan.js?v=intel1"></script><script src="docs/ai/benchmark-history.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵','运输队'];
@@ -592,7 +592,7 @@ function simRender(){
   ['有效攻击',f(fA.atk),f(fD.atk)],
   ['有效防御',f(fA.def),f(fD.def)]]);
  const mods=[['matchAttack','兵种攻击'],['matchDefense','兵种防御'],['terrainAttack','地形攻击'],['terrainDefense','地形防御']];
- const fmtMod=x=>x?x.base.toFixed(4)+' '+(x.delta>=0?'+ ':'− ')+Math.abs(x.delta).toFixed(4)+' = '+x.value.toFixed(4):'待选目标';
+ const fmtMod=x=>x?x.base.toFixed(3)+' → '+x.value.toFixed(3):'待选目标';
  html+=table([['智力修正','攻方','守方'],...mods.map(([key,label])=>[label,fmtMod(fA.modifiers[key]),fmtMod(fD.modifiers[key])])]);
  if(first.legal)html+=table([['第一次交锋','数值'],
   ['有效兵力 S = '+rules.troopReference+' × (兵力 ÷ '+rules.troopReference+')<sup>'+rules.troopExponent+'</sup>',Math.round(fieldLab.effectiveTroops(rawA.hp))],
@@ -709,7 +709,7 @@ function combat(){
  add('split','分兵与连续反击','固定总兵力 2 万、攻防比 1。每队普攻一次，逐队取整后合计，不计反击、站位和目标上限。'+table([['编制',...alphas.map(a=>'α '+a)],...[1,2,4,5].map(m=>[m+' × '+20000/m,...alphas.map(a=>m*hit(20000/m,a))])])+
  '反击对照：四支 5000 人依次进攻同一支 2 万人部队。固定攻防比 1，仅更新伤亡。大队共损 3200 人，每次按受击前人数反击。'+table([['反击前兵力',...alphas],...[20000,19200,18400,17600].map(n=>[n,...alphas.map(a=>hit(n,a))]),['小队总损失',...alphas.map(sum)]])+'小队主动输出与大队多次反击都可能占优。实战还需观察残兵亲卫加成、组织度和可用攻击位置。');
  const army=fieldLab.opening;
- add('walls','攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役按无主将一级步兵计'],['城防','加权防御 × '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
+ add('walls','攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役按无主将一级步兵计'],['驻军攻防','用所属城关倍率。城池攻击 · 步骑弓运 '+rules.terrain.城池[2].join(' / ')+'，城池防御 '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
  add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),u.effectiveDefense.toFixed(3)])]));
  const labSide=(s,title,name,k,hp,l)=>{
   const o=officers[name],num=(key,label,v,min,max,step=1)=>'<label class="sim-field"><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" inputmode="numeric" value="'+v+'"></label>';
@@ -738,7 +738,7 @@ function combat(){
   const test=x=>fieldLab.trial(a,b,kind,x,d);
   const [sa,sb,r,c]=test(alphaValue),linear=test(1)[2];
   out.innerHTML=table([['部队','有效 A / D','损兵','剩余兵力','组织度'],...[[a,sa,r.counter,r.self],[b,sb,r.damage,r.loss]].map(([x,st,hp,loss])=>
-   [x.name+' · '+types[x.k],st.atk.toFixed(3)+' / '+st.def.toFixed(3),hp,x.hp-hp,x.org+' → '+(x.org-loss)])])+table([['智力修正','攻方','守方'],...['matchAttack','matchDefense','terrainAttack','terrainDefense'].map((key,i)=>{const fmt=x=>x?x.base.toFixed(4)+' '+(x.delta>=0?'+ ':'− ')+Math.abs(x.delta).toFixed(4)+' = '+x.value.toFixed(4):'待选目标';return [['兵种攻击','兵种防御','地形攻击','地形防御'][i],fmt(sa.modifiers[key]),fmt(sb.modifiers[key])]})])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
+   [x.name+' · '+types[x.k],st.atk.toFixed(3)+' / '+st.def.toFixed(3),hp,x.hp-hp,x.org+' → '+(x.org-loss)])])+table([['智力修正','攻方','守方'],...['matchAttack','matchDefense','terrainAttack','terrainDefense'].map((key,i)=>{const fmt=x=>x?x.base.toFixed(3)+' → '+x.value.toFixed(3):'待选目标';return [['兵种攻击','兵种防御','地形攻击','地形防御'][i],fmt(sa.modifiers[key]),fmt(sb.modifiers[key])]})])+eq(r.label+'造成 '+r.damage+' 人伤亡，'+(c?'反击造成 '+r.counter+' 人伤亡':'守方无法反击')+'。线性基准同条件下为 '+linear.damage+' / '+linear.counter+'。')
  }
  for(const s of ['A','D'])$('#lab'+s+'-off').oninput=e=>{
   const o=officers[e.target.value.trim()];

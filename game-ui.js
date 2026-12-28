@@ -3,18 +3,17 @@ const resourceNames={tax:"税",cash:"钱",grain:"粮",res:"预备役",pop:"人�
 // 朱印字章（I2）：每项一个红底小方印，写一个字。
 const sealChars={tax:'税',pop:'民',pros:'繁',cash:'钱',grain:'粮',res:'备',0:'甲',1:'马',2:'弓'};
 function intelligenceHelp(){return `智力影响部队的兵种攻击、兵种防御、地形攻击和地形防御。智力 ${rules.intelligence.neutral} 为中性，具体修正随对手兵种和地形变化。`}
-// 与交战公式共用拆解结果，保留四位小数以显示相近智力的差异。
+// 与交战公式共用拆解结果，倍率显示三位小数。
 function intelligenceBreakdown(st,target){
  if(!st?.modifiers)return '';
  const labels=[['matchAttack','兵种攻击'],['matchDefense','兵种防御'],['terrainAttack','地形攻击'],['terrainDefense','地形防御']];
  const rows=labels.map(([key,label])=>{
   const m=st.modifiers[key];
   if(!m)return `<div><span>${label}</span><small>待选目标</small></div>`;
-  const delta=m.delta;
-  return `<div><span>${label}</span><b>${m.base.toFixed(4)} ${delta<0?'−':'+'} ${Math.abs(delta).toFixed(4)} = ${m.value.toFixed(4)}</b></div>`;
+  return `<div><span>${label}</span><b>${m.base.toFixed(3)} → ${m.value.toFixed(3)}</b></div>`;
  }).join('');
  const name=target?String(target).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):'未指定目标';
- return `<section class="intelligenceBreakdown"><strong>智力修正 · ${st.intelligence}</strong><small>${name} · 原倍率 ± 增减 = 修正后倍率</small>${rows}</section>`;
+ return `<section class="intelligenceBreakdown"><strong>智力修正 · ${st.intelligence}</strong><small>${name} · 原倍率 → 修正后倍率</small>${rows}</section>`;
 }
 function chopSeal(ch,label){return `<span class="gui-chop" role="img" aria-label="${label}" title="${label}">${ch}</span>`}
 function resourceIcon(key){return chopSeal(sealChars[key]||'钱',resourceNames[key]||'钱')}

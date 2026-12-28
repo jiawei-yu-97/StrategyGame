@@ -6189,3 +6189,198 @@ const officers={
     "military_skill": null
   }
 };
+
+const skillBook=[
+ {
+  "name": "招贤",
+  "category": "domestic",
+  "effect_key": "recruitment_success_relative_pct",
+  "values_by_level": {
+   "1": 10,
+   "2": 20,
+   "3": 30
+  },
+  "description": "提高人才招揽成功率（相对值）；最终概率封顶100%。",
+  "status": "planned"
+ },
+ {
+  "name": "绥民",
+  "category": "domestic",
+  "effect_key": "population_growth_relative_pct",
+  "values_by_level": {
+   "1": 10,
+   "2": 20,
+   "3": 30
+  },
+  "description": "提高正向人口增长；不放大负增长。",
+  "status": "planned"
+ },
+ {
+  "name": "兴业",
+  "category": "domestic",
+  "effect_key": "money_income_relative_pct",
+  "values_by_level": {
+   "1": 5,
+   "2": 10,
+   "3": 15
+  },
+  "description": "提高城市金钱收入。",
+  "status": "planned"
+ },
+ {
+  "name": "屯田",
+  "category": "domestic",
+  "effect_key": "food_income_relative_pct",
+  "values_by_level": {
+   "1": 5,
+   "2": 10,
+   "3": 15
+  },
+  "description": "提高城市粮草收入。",
+  "status": "planned"
+ },
+ {
+  "name": "同心",
+  "category": "military",
+  "effect_key": "adjacent_org_recovery_flat",
+  "values_by_level": {
+   "1": 2,
+   "2": 3,
+   "3": 4
+  },
+  "description": "自然恢复阶段给一格内友军额外恢复组织度；来源与目标均须通粮，同类只取最高。",
+  "status": "proposal"
+ },
+ {
+  "name": "从容",
+  "category": "military",
+  "effect_key": "reorganization_org_recovery_flat",
+  "values_by_level": {
+   "1": 3,
+   "2": 5,
+   "3": 8
+  },
+  "description": "有补给且完成整顿时额外恢复组织度，每次整顿只结算一次；不涉及移动或撤退。",
+  "status": "proposal"
+ },
+ {
+  "name": "先登",
+  "category": "military",
+  "effect_key": "strong_attack_damage_relative_pct",
+  "values_by_level": {
+   "1": 5,
+   "2": 10,
+   "3": 15
+  },
+  "description": "强攻的伤害提高。",
+  "status": "proposal"
+ },
+ {
+  "name": "破阵",
+  "category": "military",
+  "effect_key": "strong_attack_enemy_org_loss_flat",
+  "values_by_level": {
+   "1": 3,
+   "2": 5,
+   "3": 8
+  },
+  "description": "成功发动强攻时额外削减目标组织度。",
+  "status": "proposal"
+ },
+ {
+  "name": "奔袭",
+  "category": "military",
+  "effect_key": "forced_march_org_cost_reduction_pct",
+  "values_by_level": {
+   "1": 20,
+   "2": 35,
+   "3": 50
+  },
+  "description": "降低急行军组织度消耗；正常行军不受影响，消耗非负。",
+  "status": "proposal"
+ },
+ {
+  "name": "山战",
+  "category": "military",
+  "effect_key": "terrain_combat_multiplier_relative_pct",
+  "values_by_level": {
+   "1": 5,
+   "2": 10,
+   "3": 15
+  },
+  "description": "部队所在格为山地或林地时攻防加成；不改变地形移动消耗。",
+  "status": "proposal"
+ },
+ {
+  "name": "坚守",
+  "category": "military",
+  "effect_key": "standby_damage_reduction_pct",
+  "values_by_level": {
+   "1": 5,
+   "2": 10,
+   "3": 15
+  },
+  "description": "处于待命状态且受击时减少兵力伤害。",
+  "status": "proposal"
+ },
+ {
+  "name": "治军",
+  "category": "military",
+  "effect_key": "hit_org_loss_reduction_pct",
+  "values_by_level": {
+   "1": 20,
+   "2": 35,
+   "3": 50
+  },
+  "description": "降低战斗受击导致的组织度损失；不降低招式、急行军或断粮消耗。",
+  "status": "proposal"
+ },
+ {
+  "name": "筹策",
+  "category": "military",
+  "effect_key": "tactic_org_cost_reduction_pct",
+  "values_by_level": {
+   "1": 10,
+   "2": 20,
+   "3": 30
+  },
+  "description": "降低主动战法（强攻、扰乱等，非普攻）的组织度消耗；至少消耗1点。",
+  "status": "proposal"
+ },
+ {
+  "name": "筹运",
+  "category": "military",
+  "effect_key": "logistics_support_org_recovery_flat",
+  "values_by_level": {
+   "1": 2,
+   "2": 4,
+   "3": 6
+  },
+  "description": "由辎重队提供额外组织度恢复；仅在后勤支援机制实装后启用，补给中断时无效。",
+  "status": "future"
+ },
+ {
+  "name": "亲卫",
+  "category": "military",
+  "effect_key": "bodyguard_bonus_relative_pct",
+  "values_by_level": {
+   "1": 10,
+   "2": 20,
+   "3": 30
+  },
+  "description": "提高武力对应的亲卫质量加成，不提高全军基础单兵质量。",
+  "status": "proposal"
+ },
+ {
+  "name": "水战",
+  "category": "military",
+  "effect_key": "naval_combat_multiplier_relative_pct",
+  "values_by_level": {
+   "1": 5,
+   "2": 10,
+   "3": 15
+  },
+  "description": "水战兵种攻防加成；水战模块未实装时不生效。",
+  "status": "future"
+ }
+];

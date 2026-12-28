@@ -76,7 +76,7 @@ window.renderRules=(root,api)=>{
    duel.innerHTML=side(0,b[8])+'<em>战</em>'+side(1,b[5]==='可攻击'?b[6]:b[5]);
    el.innerHTML=`<table><thead><tr><th>项目</th><th>修改前</th><th>当前</th></tr></thead><tbody>${['攻方攻击','攻方防御','守方攻击','守方防御','攻方有效兵力','射程判定','目标减兵','目标组织损失','反击减兵'].map((n,i)=>`<tr><th>${n}</th><td>${esc(a[i])}</td><td>${esc(b[i])}</td></tr>`).join('')}</tbody></table>`;
    const rows=[['matchAttack','兵种攻击'],['matchDefense','兵种防御'],['terrainAttack','地形攻击'],['terrainDefense','地形防御']];
-   const fmt=m=>m?m.base.toFixed(4)+' '+(m.delta>=0?'+ ':'− ')+Math.abs(m.delta).toFixed(4)+' = '+m.value.toFixed(4):'待选目标';
+   const fmt=m=>m?m.base.toFixed(3)+' → '+m.value.toFixed(3):'待选目标';
    el.innerHTML+='<h3>当前智力修正</h3><table><thead><tr><th>项目</th><th>攻方</th><th>守方</th></tr></thead><tbody>'+rows.map(([key,label])=>'<tr><th>'+label+'</th><td>'+fmt(b[9]?.[key])+'</td><td>'+fmt(b[10]?.[key])+'</td></tr>').join('')+'</tbody></table>';
   }catch(e){root.querySelector('.sr-duel').textContent='';el.textContent='参数无法计算，请检查输入。'}
  }

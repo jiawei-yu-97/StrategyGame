@@ -106,13 +106,14 @@ function scenarioResult(end){
 }
 const locations=Object.fromEntries(activeMap.labels.map(({i,name})=>[i,name]));
 const cities=new Map(),siteAt=new Map(),land=activeMap.land.slice();
+const siteTerrain=site=>site.type==='city'?'城池':site.type==='fort'?'城寨':'关隘';
 for(const site of siteByName.values()){
  const p=site.tiles[0];
  siteAt.set(p,site);locations[p]=site.name;
  cities.set(p,site.tiles);
- for(const i of site.tiles)land[i]=site.type==='city'?'城池':site.type==='fort'?'城寨':'关隘';
+ for(const i of site.tiles)land[i]=siteTerrain(site);
 }
-const isGate=i=>land[i]==='关隘'||land[i]==='城寨';
+const isGate=i=>siteAt.has(i)&&siteAt.get(i).type!=='city';
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
@@ -371,7 +372,12 @@ function merge(u,v){
   reinforce(u,v.hp,v.xp);v.hp=0;refresh()
 }
 const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
+function garrisonStats(u){
+ const st=stats(u),[,defense,attack]=rules.terrain[siteTerrain(siteAt.get(u.home))];
+ return {...st,atk:st.atk*attack[u.k],def:st.def*defense}
+}
 function fieldStats(u,v){
+ if(u.home!=null)return garrisonStats(u);
  return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null)
 }
 function starvation(u){

@@ -357,7 +357,6 @@ function openCity(p,tab=0,keep=false){
      add(facts,'h2','<span class="unitName">'+(n||'未任命')+'</span><span class="lvBadge" title="等级 '+level(u.xp)+'"><i>Lv</i>'+level(u.xp)+'</span>');
      const statGrid=add(facts,'dl','','unitStats');
      for(const [k,v] of [['兵种',kindName(u.k)],['兵力',u.hp+' / '+rules.unitCap],['经验',xpMeter(u)],['组织度',orgMeter(u)],['攻 / 防',st.atk.toFixed(2)+' / '+st.def.toFixed(2)]]){add(statGrid,'dt',k);add(statGrid,'dd',v)}
-     add(facts,'div',intelligenceBreakdown(st,null));
      const food=Grain.preview(u),fraction=1-food.shortage,base=20*(1+u.t/250+c.build[5]*.15),loss=food.shortage>1e-9?rules.hunger[Math.min(u.hungry||0,rules.hunger.length-1)][0]*food.shortage:0,afterLoss=Math.max(0,u.org-loss),gain=Math.min(u.cap-afterLoss,Math.round(base*fraction));
      const choices=trainingNames.map((t,i)=>{const f=trainingForecast(c,{...u,train:i});return [i,t+' · 经验 +'+f.xp.toFixed(2)+' / 组 '+(f.org>0?'+':'')+f.org.toFixed(1)]});
      add(facts,'small','预计休整 · 基础 +'+Math.round(base)+' · 配粮 '+Math.round(fraction*100)+'% · 缺粮组织 -'+loss.toFixed(1)+' · 净 '+(gain+afterLoss-u.org>=0?'+':'')+(gain+afterLoss-u.org).toFixed(1));

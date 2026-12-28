@@ -20,14 +20,14 @@ function campaignGoal(u){
 }
 // 以守军兵力为权重。预备役按无主将一级步兵计，保留独立组织度。
 function defenders(c){
- const parts=stationed(c).map(u=>({u,hp:u.hp,...stats(u),org:u.org}));
+ const parts=stationed(c).map(u=>({u,hp:u.hp,...garrisonStats(u),org:u.org}));
  if(c.res){
-  const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,k:0,xp:0,t:0,w:0,int:0,poli:0};
-  parts.push({...stats(reserve),hp:c.res,org:reserve.org})
+  const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,home:c.p,k:0,xp:0,t:0,w:0,int:0,poli:0};
+  parts.push({...garrisonStats(reserve),hp:c.res,org:reserve.org})
  }
  const hp=cityStrength(c);
  const mean=key=>parts.reduce((v,t)=>v+t.hp*t[key],0)/Math.max(1,hp);
- return {parts,hp,org:mean('org'),atk:mean('atk'),def:mean('def')*rules.terrain[land[c.p]][1],p:mean('p')}
+ return {parts,hp,org:mean('org'),atk:mean('atk'),def:mean('def'),p:mean('p')}
 }
 function siege(u,c,to){
  const g=defenders(c),s=stats(u),a={...s,def:s.def*terrainDefense(rules.terrain[land[u.p]],u.k)};
