@@ -118,7 +118,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
  <div class="launch"><a href="index.html" title="选择剧本 / 战役" aria-label="选择剧本 / 战役"><span>选择剧本 / 战役　</span>↗</a></div>
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
-<link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=intel4"></script><script src="officers.js?v=skills1"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=intel1"></script><script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-plan.js?v=intel1"></script><script src="docs/ai/benchmark-history.js"></script>
+<link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=water1"></script><script src="officers.js?v=skills1"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=water1"></script><script src="grain.js?v=water1"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-plan.js?v=water1"></script><script src="docs/ai/benchmark-history.js"></script>
 <script src="officer-history-sources.js"></script><script src="officer-history.js"></script><script src="officer-history-view.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
@@ -417,9 +417,10 @@ function auraEffect(u,key){
  return {value,source}
 }
 const effective=(u,key)=>auraEffect(u,key).value;
+const unitKind=u=>land[u.p]==='水域'?2:u.k;
 function stats(u){
  const name=Object.hasOwn(u,'name')?u.name:generals[u.id];
- const st=CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(name,u.k,rules),u.int);
+ const st=CombatFormula.stats(rules,{...u,k:unitKind(u)},effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(name,land[u.p]==='水域'?4:u.k,rules),u.int);
  const quality=st.commandFactor*st.experienceFactor*st.guardFactor;
  const orgA=st.orgAttackFactor,orgD=st.orgDefenseFactor;
  return {...st,quality,orgA,orgD}
@@ -430,13 +431,13 @@ function reinforce(u,n,xp=0){
 function merge(u,v){u.carriedGrain=(u.carriedGrain||0)+(v.carriedGrain||0);v.carriedGrain=0;reinforce(u,v.hp,v.xp);v.hp=0;refresh()}
 const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function fieldStats(u,v){
- return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null)
+ return CombatFormula.field(rules,stats(u),unitKind(u),rules.terrain[land[u.p]],v?unitKind(v):null,v?rules.terrain[land[v.p]]:null)
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
  return {org:Math.min(u.org,loss),hp:Math.ceil(u.hp*rate)}
 }
-const canCounter=(u,v)=>!(u.k===2&&v.k===2)&&dist(u.p,v.p)<=rules.range[v.k];
+const canCounter=(u,v)=>!(unitKind(u)===2&&unitKind(v)===2)&&dist(u.p,v.p)<=rules.range[unitKind(v)];
 function effectiveTroops(n){
  if(!(n>0))return 0;
  if(rules.troopExponent===1)return n;
@@ -464,7 +465,7 @@ function engage(a,b,distance,alpha){
 }
 function duel(u,v,kind,crit=1){
  const [damage,loss]=hit(u,v,kind,crit),counter=canCounter(u,v)?hit(v,u)[0]:0;
- return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
+ return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[unitKind(u)][kind-4]}
 }
 
  initField();refresh();
@@ -665,9 +666,9 @@ function combat(){
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 '+difficulties[1].cap+'，电脑按初、中、高级分别为 '+difficulties.map(d=>d.cap).join('、')+'。零组织仍可普通移动和反击。'+eq('攻击修正 = '+rules.org.attack[0]+' + '+rules.org.attack[1]+' × O　　防御修正 = '+rules.org.defence[0]+' + '+rules.org.defence[1]+' × O（2026-12-24 起影响减半）')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
  table([['收支','变化'],['原地休整','+'+rules.org.rest+'，乘 ('+rules.org.recover[0]+' + '+rules.org.recover[1]+' × 有效政治) 后四舍五入，至上限；不再按回合自然恢复'],['主动行动（普攻 / 强攻 / 扰乱）','−'+rules.costs[2]+' / −'+rules.costs[4]+' / −'+rules.costs[5]+'，须高于费用'],['急行军','额外步 '+rules.march[0]+' / 骑 '+rules.march[1]+' / 弓 '+rules.march[2]+' 点移动力，实际超出常规预算扣 '+rules.fatigue+'，须高于 '+rules.fatigue],['受击',ref('aftermath','按减员比例与政治结算')],...rules.hunger.map(([o,p],i)=>['断粮第 '+(i+1)+(i===3?'+':'')+' 回合','−'+o+'，另损兵 '+p*100+'%（完全缺粮，部分缺粮按比例）'])])+'<a href="#march/control">控制区 ZOC</a>　<a href="#march/food">粮道与补给</a>　<a href="#march/move">移动</a>');
- add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方兵种和所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),defenseLabel(t)])])+'险峰与非渡口河面阻断通行。城池使用独立攻城规则。');
+ add('terrain','地形','每次打击都看受击格。按攻击者兵种取攻击倍率，按守方兵种和所在格取防御倍率。反击时换格。'+table([['地形','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...Object.entries(rules.terrain).map(([t,[c,,a]])=>[t,t==='城池'?'城防专用':c.join(' / '),a.join(' / '),defenseLabel(t)])])+'山地按格子通行设置处理，水域经己方港渡上下岸。城池使用独立攻城规则。');
  add('match','兵种克制','行是攻击者，列是目标。反击交换行列。所有地形均生效，与受击格的地形倍率相乘。草地和戈壁共用参数。'+table([['攻方 ↓',...types],...types.map((t,i)=>[t,...rules.match[i]])]));
- add('stats','单兵攻防','基础值由兵种给出，带队武将按当前兵种的适性同时修正攻防（'+Object.entries(rules.aptitude).map(([g,m])=>g+' ×'+m).join('、')+'）。无将部队和运输队不加成。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × 适性倍率 × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × 智力修正后的地形攻击倍率 × 兵种攻击倍率'),eq('防御 = 兵种防御 × 适性倍率 × Q × 防御修正<br>有效 D = 防御 × 智力修正后的自身格防御倍率 × 兵种防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，在所有地形生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
+ add('stats','单兵攻防','基础值由兵种给出，带队武将按当前兵种的适性同时修正攻防（'+Object.entries(rules.aptitude).map(([g,m])=>g+' ×'+m).join('、')+'）。无将部队不加成，陆上运输队不加成。水域使用水军适性。选定目标后才能确定有效攻击。'+grid(eq('攻击 = '+ref('type','兵种攻击')+' × 适性倍率 × '+ref('quality','Q')+' × '+ref('order','攻击修正')+'<br>有效 A = 攻击 × 智力修正后的地形攻击倍率 × 兵种攻击倍率'),eq('防御 = 兵种防御 × 适性倍率 × Q × 防御修正<br>有效 D = 防御 × 智力修正后的自身格防御倍率 × 兵种防御倍率'))+'骑兵攻击弓兵时克制为 '+rules.match[1][2]+'，在所有地形生效。目标从平原换到林地，攻击地形倍率从 '+rules.terrain.平原[2][1]+' 降至 '+rules.terrain.林地[2][1]+'，防御倍率从 '+rules.terrain.平原[1]+' 升至 '+rules.terrain.林地[1]+'。');
  const intel=rules.intelligence;
  add('intelligence','智力修正 · 兵种与地形攻防',intelligenceSummary()+
   eq('f(I) = '+intel.amplitude+' × tanh((I − '+intel.neutral+') / '+intel.scale+')<br>已有倍率 R(x,I) = x + |x − 1| × f(I)')+
@@ -967,7 +968,7 @@ function cartography(){
  ['wall','城心、城墙与关隘','<p>城心：选一格，点 ＋城市。城心的六个邻格自动成为城墙。城心与城墙都不可进入。</p><p>关隘：选一格，点 ＋关隘。关隘可进入，可驻军。</p>','<p>城外一圈：六面城墙的相邻格，去掉重复位置，即部队从城外攻击城墙的位置。水域和不可进入的格不计。</p>'],
  ['build','战斗数据','<p>运行 <a href="tools/build_battle_map.py"><code>python3 tools/build_battle_map.py &lt;地图文件&gt; [输出目录]</code></a>。脚本用 Playwright 启动 Chrome，载入编辑器，读取地图，写出战斗数据。</p>','<ul><li><code>&lt;名称&gt;.js</code>：全局对象 battleMap，含格数 n × m、每格地貌（land）、城关（sites，含占格）、地名（labels）和底图路径。</li><li><code>&lt;名称&gt;.webp</code>：编辑器的程序渲染底图，画面渲染步骤会替换它。</li><li><code>&lt;名称&gt;.cells.json</code>：给出输出目录时写出。每格一项：高程、地貌、覆盖、水域、通行、是否手改、地貌类别。</li><li>不给输出目录时，输出到 maps/。</li><li>地图文件名只用汉字、字母、数字、点、短横线和下划线。</li></ul>'],
  ['art','画面渲染','<p>运行 <a href="tools/art/render_regions.py"><code>python3 tools/art/render_regions.py &lt;地图文件&gt; [--out 输出.webp] [--plan]</code></a>，生成战斗页使用的地形画。底图以真实高程为底，再按每格地貌设定起伏：平原与水域平坦，林地平滑并画出树冠，丘陵为小圆丘，山地为有脊线的大山块。</p>','<ul><li>地区风格：<a href="tools/art/regions.json">tools/art/regions.json</a> 按经纬度为每块选地区。第二个地区占 25% 以上时一并写入。六类地貌的文字描述见 <a href="docs/art/regions.md">docs/art/regions.md</a>。</li><li>切成 20 块（4 列 × 5 行，<a href="tools/art/stitch_map.py">stitch_map.py</a>）。每块由图像模型重绘，参考图只有该块的底图，每次约 $0.10。</li><li>检查：超过 25% 的 128 像素补丁（128 × 128 像素的方块）移动了 3 像素以上，或模型新增 1500 像素以上的湖，该块即被拒绝。每块最多尝试 4 次。</li><li>缓存：每块按底图与提示词的哈希（指纹）保存。改格后只重绘受影响的块。</li><li>拼接后，paint_water 按战斗数据重画所有水域格和河流，使水面与格子一致。</li><li>默认输出 maps/&lt;名称&gt;.webp。--plan 只列出要重绘的块，不调用模型；--base-only 只写底图，不调用模型。</li></ul>'],
- ['game','游戏中使用','<p>战斗页通过 id 为 scenario-map 的脚本标签载入地图，当前为 <code>maps/qinchuan-10km-v2.js</code>。每格的地貌决定移动消耗、守方防御和攻击倍率，数值来自 <a href="game-data.js">game-data.js</a> 的 rules.terrain。下表在页面载入时读取这些数值。</p>'+table([['地貌','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...rows])+'<p>水域格不可进入。山地格默认不可进入，手动设为可进入后才按上表消耗移动力。</p>','<ul><li>剧本的都城与目标按城关名称查找，名称须与地图一致。</li><li>城池（城心与城墙）使用攻城规则。<a href="#combat/walls">查看攻城结算 →</a></li></ul>'],
+ ['game','游戏中使用','<p>战斗页通过 id 为 scenario-map 的脚本标签载入地图，当前为 <code>maps/qinchuan-10km-v2.js</code>。每格的地貌决定移动消耗、守方防御和攻击倍率，数值来自 <a href="game-data.js">game-data.js</a> 的 rules.terrain。下表在页面载入时读取这些数值。</p>'+table([['地貌','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...rows])+'<p>水域经己方港渡上下岸，水上使用弓兵战斗参数和水军适性。山地格按通行设置消耗移动力。</p>','<ul><li>剧本的都城与目标按城关名称查找，名称须与地图一致。</li><li>城池（城心与城墙）使用攻城规则。<a href="#combat/walls">查看攻城结算 →</a></li></ul>'],
  ['add','新增地图','<p>按顺序执行。命令在仓库根目录运行。</p><ol><li>在编辑器中框选区域，建网，设定地貌、水域、通行、城关和地名。保存为地图文件 <code>&lt;名称&gt;.map</code>。</li><li><code>python3 tools/build_battle_map.py &lt;名称&gt;.map</code>，写出 maps/&lt;名称&gt;.js 和 maps/&lt;名称&gt;.webp。</li><li>在 <code>tools/art/regions.json</code> 的 assign 规则中，为新地图的经纬度范围指定地区。需要新地区时，在 regions 中加一条描述（见 docs/art/regions.md）。</li><li><code>python3 tools/art/render_regions.py &lt;名称&gt;.map --plan</code> 列出要重绘的块，不调用模型。确认后执行 <code>python3 tools/art/render_regions.py &lt;名称&gt;.map --out maps/&lt;名称&gt;.webp</code>，每块约 $0.10，缓存命中的块不重绘。</li><li>把 battle.html 中 scenario-map 脚本的 src 改为 maps/&lt;名称&gt;.js，并把本页 head 中的地图脚本改为同一文件。</li><li>运行 <code>node tools/test_data_source.cjs</code>，确认通过。</li></ol>',''],
  ])+
  fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+

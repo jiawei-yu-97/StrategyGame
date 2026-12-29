@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const sources=['officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js'];
+const sources=['officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle-water.js'];
 function context(search='',trial=null,saved=null,game=false){
  const c=vm.createContext({URLSearchParams,location:{search},studioTrial:trial});
  for(const file of sources){

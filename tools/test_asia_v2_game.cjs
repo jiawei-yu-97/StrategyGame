@@ -16,7 +16,9 @@ const sourceState=structuredClone(source);
 sourceState.sites=[];editor.reconcileWater(sourceState,grid);
 const siteTiles=new Set(map.sites.flatMap(s=>Array.from(s.tiles)));
 assert.equal(map.n,original.n);assert.equal(map.m,original.m);
-assert.deepEqual(Array.from(map.sites,s=>s.id).sort(),Array.from(original.sites,s=>s.id).sort());
+const originalIds=new Set(Array.from(original.sites,s=>s.id)),sourceIds=new Set(source.sites.map(s=>s.id));
+assert.ok(Array.from(map.sites,s=>s.id).every(id=>sourceIds.has(id)),'游戏站点必须来自主图');
+assert.ok([...originalIds].every(id=>map.sites.some(s=>s.id===id)),'旧站点不得丢失');
 let checked=0,terrainChecked=0;
 for(let i=0;i<map.localLookup.length;i++){
  const k=map.localLookup[i];
@@ -36,7 +38,7 @@ for(const edge of map.strategicGeography.edges)for(const route of edge.routes){
  routes++;
  for(const tile of route.tiles){
   assert.ok(!footprints.has(tile),String(tile));
-  assert.notEqual(map.access[tile],0,String(tile));
+  assert.ok(map.access[tile]!==0||map.land[tile]==='水域',String(tile));
  }
 }
 assert.ok(routes>0);

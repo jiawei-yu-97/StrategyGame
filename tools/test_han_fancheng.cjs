@@ -24,7 +24,8 @@ const reached=new Set([han[0]]),queue=[han[0]];
 for(let i=0;i<queue.length;i++)for(const j of neighbors(queue[i]))if(hanSet.has(j)&&!reached.has(j)){reached.add(j);queue.push(j)}
 assert.equal(reached.size,han.length,'汉水水域断流');
 const ford=map.localLookup.indexOf(364200);
-assert.ok(ford>=0&&map.land[ford]!=='水域'&&map.access[ford]!==0,'襄樊附近渡口无法通行');
+assert.ok(ford>=0&&map.land[ford]==='水域','襄樊附近应为汉水');
+assert.ok(fan.port?.waterTiles.includes(ford)&&xiang.port?.waterTiles.includes(ford),'两岸渡口须关联同一水格');
 assert.ok(Array.from(fan.tiles).some(k=>neighbors(k).includes(ford))&&Array.from(xiang.tiles).some(k=>neighbors(k).includes(ford)),'渡口未连接襄樊');
 const owned=new Set(sites.flatMap(s=>Array.from(s.tiles)));
 for(const k of han){assert.equal(map.land[k],'水域');assert.ok(!owned.has(k),'水域覆盖城关');}

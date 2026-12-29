@@ -48,10 +48,19 @@ globalThis.AsiaStrategic=(()=>{
   });
   const validCost=x=>Number.isFinite(x)&&x>0;
   // Site footprints replace underlying terrain, as in older exported maps.
-  const blocked=land.map((t,i)=>owner[i]===-1&&map.access?.[i]===0&&validCost(rules.terrain[t]?.[0]?.[0]));
+  const blocked=land.map((t,i)=>owner[i]===-1&&t!=='水域'&&map.access?.[i]===0&&validCost(rules.terrain[t]?.[0]?.[0]));
   const costs=land.map((t,i)=>blocked[i]?null:rules.terrain[t]?.[0]??null);
   const pass=costs.map(c=>validCost(c?.[0]));
-  const adj=Array.from({length:size},(_,k)=>neighbors(n,m,k).filter(j=>pass[j]));
+  // Water transitions use the same designated shore links as the battle map.
+  const shoreLinks=new Map();
+  for(const s of sites)if(s.port&&['port','ferry'].includes(s.port.kind))for(const a of s.tiles)for(const b of s.port.waterTiles||[]){
+   if(!shoreLinks.has(a))shoreLinks.set(a,new Set());shoreLinks.get(a).add(b);
+  }
+  const shoreStep=(a,b)=>{
+   const aw=land[a]==='水域',bw=land[b]==='水域';
+   return aw===bw||!!shoreLinks.get(aw?b:a)?.has(aw?a:b);
+  };
+  const adj=Array.from({length:size},(_,k)=>neighbors(n,m,k).filter(j=>pass[j]&&shoreStep(k,j)));
   return {n,m,size,land,owner,sites,ids,costs,pass,adj,validCost,blocked};
  }
  function replay(ctx,tiles,from,to){

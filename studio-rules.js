@@ -27,7 +27,7 @@ window.renderRules=(root,api)=>{
   return `<h3>${title}</h3><div class="sr-scroll"><table><thead><tr><th></th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><th>${esc(r)}</th>${cols.map((c,j)=>`<td>${number(get(i,j),paths(i,j),group)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  }
  function render(){
-  const r=api.data.rules, terrains=Object.keys(r.terrain), editableTerrains=terrains.filter(t=>t!=='城寨'&&t!=='戈壁');
+  const r=api.data.rules, terrains=Object.keys(r.terrain), editableTerrains=terrains.filter(t=>t!=='城寨'&&t!=='戈壁'&&t!=='水域');
   root.innerHTML=`<style>
   .sr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.sr-field{display:flex;flex-direction:column;gap:4px;min-width:0}.sr-field span,.sr-sub summary{font-size:13px}.sr-field input,.sr-scroll input,.sr-field select{width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #a6a9aa;border-radius:5px;background:transparent;color:inherit}.sr-sub{grid-column:1/-1;border:1px solid #9996;border-radius:6px;padding:10px}.sr-sub summary{cursor:pointer;font-weight:600}.sr-sub[open] summary{margin-bottom:10px}.sr-scroll{overflow:auto}.sr-scroll table{border-collapse:collapse;width:100%;text-align:center}.sr-scroll td,.sr-scroll th{padding:5px;border:1px solid #9995}.sr-scroll input{min-width:55px}.sr-panel{border:1px solid #9996;border-radius:9px;padding:14px;margin:14px 0}.sr-panel h3{margin:12px 0}.sr-muted{font-size:13px;opacity:.75}.sr-btn{cursor:pointer;padding:7px 12px}.sr-results{overflow:auto}.sr-results table{border-collapse:collapse;width:100%}.sr-results td,.sr-results th{padding:6px;border-bottom:1px solid #9995}
   </style>
@@ -56,8 +56,9 @@ window.renderRules=(root,api)=>{
  let distance=1,action=2;
  function calculate(r,officerData){
   const [a,b]=trial;
-  const stat=(u,v,i)=>CombatFormula.field(r,CombatFormula.stats(r,u,u.t,u.p,u.l,aptitudeMultiplier(selectedOfficer[i],u.k,r,officerData),u.int),u.k,r.terrain[u.terrain],v.k,r.terrain[v.terrain]);
-  const A=stat(a,b,0),B=stat(b,a,1),legal=distance<=r.range[a.k],counter=legal&&!(a.k===2&&b.k===2)&&distance<=r.range[b.k];
+  const kind=u=>u.terrain==='水域'?2:u.k,apt=u=>u.terrain==='水域'?4:u.k;
+  const stat=(u,v,i)=>CombatFormula.field(r,CombatFormula.stats(r,{...u,k:kind(u)},u.t,u.p,u.l,aptitudeMultiplier(selectedOfficer[i],apt(u),r,officerData),u.int),kind(u),r.terrain[u.terrain],kind(v),r.terrain[v.terrain]);
+  const A=stat(a,b,0),B=stat(b,a,1),legal=distance<=r.range[kind(a)],counter=legal&&!(kind(a)===2&&kind(b)===2)&&distance<=r.range[kind(b)];
   const [n,loss]=legal?CombatFormula.hit(r,a,b,A,B,action):[0,0];
   const back=counter?CombatFormula.hit(r,b,a,B,A)[0]:0;
   return [A.atk.toFixed(3),A.def.toFixed(3),B.atk.toFixed(3),B.def.toFixed(3),Math.round(CombatFormula.troops(r,a.hp)),legal?'可攻击':'超出射程',n,loss,counter?back:'无反击',A.modifiers,B.modifiers];
@@ -103,12 +104,12 @@ window.renderRules=(root,api)=>{
   if(el.matches?.('.sr-search')){findRule(false);return}
   if(el.dataset.group&&el.value!==''&&el.validity.valid&&Number.isFinite(el.valueAsNumber)){
    pathSet(api.data[el.dataset.group],JSON.parse(el.dataset.path),el.valueAsNumber);
-   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.changed();results();
+   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.data.rules.terrain.水域=api.data.rules.terrain.平原;api.changed();results();
   }else if(el.dataset.override){
    const path=JSON.parse(el.dataset.override),t=api.data.rules.terrain[path[1]];
    if(!el.validity.valid||el.valueAsNumber<0)return;
    t[3]??={};if(el.value==='')delete t[3][path[3]];else if(Number.isFinite(el.valueAsNumber))t[3][path[3]]=el.valueAsNumber;
-   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;
+   api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.data.rules.terrain.水域=api.data.rules.terrain.平原;
    api.changed();results();
   }else if(el.dataset.officer!==undefined){
    const i=Number(el.dataset.officer),o=api.data.officers[el.value];selectedOfficer[i]=el.value;
@@ -124,7 +125,7 @@ window.renderRules=(root,api)=>{
   if(btn.dataset.swap!==undefined){trial.reverse();selectedOfficer.reverse();render();return}
   const reset=e.target.closest('[data-reset]')?.dataset.reset;if(!reset)return;
   api.data[reset]=clone(reset==='rules'?rules:Grain.config);
-  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.changed();render();
+  api.data.rules.terrain.城寨=api.data.rules.terrain.城池;api.data.rules.terrain.戈壁=api.data.rules.terrain.草地;api.data.rules.terrain.水域=api.data.rules.terrain.平原;api.changed();render();
  };
  render();
 };

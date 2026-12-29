@@ -106,7 +106,14 @@ function scenarioResult(end){
 }
 const locations=Object.fromEntries(activeMap.labels.map(({i,name})=>[i,name]));
 const cities=new Map(),siteAt=new Map(),land=activeMap.land.slice();
+const waterTerrain={land};
 const siteTerrain=site=>site.type==='city'?'城池':site.type==='fort'?'城寨':'关隘';
+const unitKind=(u,p=u.p)=>BattleWater.effectiveKind(waterTerrain,p,u.k);
+const unitRange=(u,p=u.p)=>rules.range[unitKind(u,p)];
+const movementCost=(u,p)=>{
+ const k=BattleWater.effectiveKind(waterTerrain,p,u.k);
+ return rules.terrain[land[p]][0][k]*rules.move[u.k]/rules.move[k]
+};
 for(const site of siteByName.values()){
  const p=site.tiles[0];
  siteAt.set(p,site);locations[p]=site.name;
@@ -117,11 +124,12 @@ const isGate=i=>siteAt.has(i)&&siteAt.get(i).type!=='city';
 const cityCells=new Set([...cities.values()].flat());
 const cityDistances=cells.map(i=>Math.min(...cities.get(city).map(p=>dist(i,p))));
 const cityDistance=i=>cityDistances[i];
-const pass=i=>!cityCells.has(i)&&activeMap.access?.[i]!==0&&!!rules.terrain[land[i]];
+const pass=i=>!cityCells.has(i)&&(BattleWater.isWater(activeMap,i)||activeMap.access?.[i]!==0)&&!!rules.terrain[land[i]];
 const near=cells.map(i=>{
  const c=col(i),r=row(i),d=c%2?1:-1;
  return [[c,r-1],[c,r+1],[c-1,r],[c+1,r],[c-1,r+d],[c+1,r+d]]
- .filter(([a,b])=>a>=0&&a<W&&b>=0&&b<H).map(([a,b])=>pos(a,b)).filter(pass)
+ .filter(([a,b])=>a>=0&&a<W&&b>=0&&b<H).map(([a,b])=>pos(a,b))
+ .filter(j=>pass(j)&&BattleWater.canStep(activeMap,i,j))
 });
 const perimeter=anchor=>[...new Set(cities.get(anchor).flatMap(p=>near[p]))];
 const outskirts=perimeter(city);
@@ -351,7 +359,8 @@ const effective=(u,key)=>auraEffect(u,key).value;
 // 无主将的驻军和旧档缺失属性均使用中性智力，真实武将的 0 仍有效。
 const unitIntelligence=u=>generals[u.id]?CombatFormula.unitIntelligence(rules,u):rules.intelligence.neutral;
 function stats(u){
- return CombatFormula.stats(rules,u,effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(generals[u.id],u.k),unitIntelligence(u))
+ const k=unitKind(u),apt=BattleWater.aptitudeKind(waterTerrain,u.p,u.k);
+ return CombatFormula.stats(rules,{...u,k},effective(u,'t'),effective(u,'poli'),level(u.xp),aptitudeMultiplier(generals[u.id],apt),unitIntelligence(u))
 }
 function reinforce(u,n,xp=0){
  u.xp=(u.hp*u.xp+n*xp)/(u.hp+n);u.hp+=n;u.max=Math.max(u.max,u.hp)
@@ -378,13 +387,13 @@ function garrisonStats(u){
 }
 function fieldStats(u,v){
  if(u.home!=null)return garrisonStats(u);
- return CombatFormula.field(rules,stats(u),u.k,rules.terrain[land[u.p]],v?.k,v?rules.terrain[land[v.p]]:null)
+ return CombatFormula.field(rules,stats(u),unitKind(u),rules.terrain[land[u.p]],v?unitKind(v):null,v?rules.terrain[land[v.p]]:null)
 }
 function starvation(u){
  const [loss,rate]=rules.hunger[Math.min(u.hungry,rules.hunger.length-1)];
  return {org:Math.min(u.org,loss),hp:Math.ceil(u.hp*rate)}
 }
-const canCounter=(u,v)=>!(u.k===2&&v.k===2)&&dist(u.p,v.p)<=rules.range[v.k];
+const canCounter=(u,v)=>!(unitKind(u)===2&&unitKind(v)===2)&&dist(u.p,v.p)<=unitRange(v);
 function effectiveTroops(n){
  return CombatFormula.troops(rules,n)
 }
@@ -424,20 +433,21 @@ function withCrit(u,a){
 function duel(u,v,kind){
  const [damage,loss]=hit(u,v,kind),counter=canCounter(u,v)?hit(v,u)[0]:0;
  // 反击不削减攻方组织度；攻方只付出招式费用。
- return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[u.k][kind-4]}
+ return {kind,to:v.p,damage,loss,counter,self:Math.min(u.org,rules.costs[kind]),label:kind===2?'普攻':tactics[unitKind(u)][kind-4]}
 }
 function moves(u){
- const budget=rules.move[u.k],extra=u.org>rules.fatigue?rules.march[u.k]:0;
+ const budget=rules.move[u.k],startKind=unitKind(u),
+  extra=u.org>rules.fatigue?rules.march[startKind]*budget/rules.move[startKind]:0;
  const best=[],paths=[],queue=[u.p];best[u.p]=0;paths[u.p]=[u.p];
  for(const i of queue){
   if(i!==u.p&&strength(u)<2*zoc(u,i))continue;
   for(const j of roadLinks(i,u.s)){
-   const cost=best[i]+rules.terrain[land[j]][0][u.k];
-   if(cost>budget+extra||best[j]<=cost||at(j)?.s===1-u.s)continue;
+   const cost=best[i]+movementCost(u,j);
+   if(cost>budget+extra+1e-9||best[j]<=cost+1e-9||at(j)?.s===1-u.s)continue;
    best[j]=cost;paths[j]=[...paths[i],j];queue.push(j)
   }
  }
- const routes=[...new Set(queue)].filter(i=>i!==u.p&&!isGate(i)&&!at(i)).map(to=>({kind:+(best[to]>budget),to,path:paths[to]}));
+ const routes=[...new Set(queue)].filter(i=>i!==u.p&&!isGate(i)&&!at(i)).map(to=>({kind:+(best[to]>budget+1e-9),to,path:paths[to]}));
  // 友城只作终点，不能借城穿越敌方控制区。
  for(const c of towns.values()){
   if(c.s!==u.s||c.p===u.sortie)continue;
@@ -445,7 +455,7 @@ function moves(u){
    .sort((a,b)=>best[a]-best[b])[0];
   if(gate==null)continue;
   const to=cities.get(c.p).find(i=>near[i].includes(gate));
-  routes.push({kind:+(best[gate]+1>budget),to,path:[...paths[gate],to],enter:c.p})
+  routes.push({kind:+(best[gate]+1>budget+1e-9),to,path:[...paths[gate],to],enter:c.p})
  }
  return routes
 }
@@ -462,11 +472,11 @@ function options(u){
  if(u.sortie!=null)return acts;
   // 运输队补给（kind 10）：相邻友军；给出的粮不超过对方载粮上限，花费本队行动。
   if(u.k===3)for(const v of living(u.s))if(near[u.p].includes(v.p)&&handoverAmount(u,v)>0)acts.push({kind:10,to:v.p});
- for(const v of living(1-u.s))if(dist(u.p,v.p)<=rules.range[u.k])
-  for(const k of u.k===3?[2]:[2,4,5])if(u.org>rules.costs[k])acts.push(duel(u,v,k));
+ for(const v of living(1-u.s))if(dist(u.p,v.p)<=unitRange(u))
+  for(const k of unitKind(u)===3?[2]:[2,4,5])if(u.org>rules.costs[k])acts.push(duel(u,v,k));
  if(u.org>rules.costs[2])for(const c of towns.values()){
   if(c.s!==u.s)for(const i of cities.get(c.p).slice(isGate(c.p)?0:1))
-   if(dist(i,u.p)<=rules.range[u.k])acts.push(siege(u,c,i))
+   if(dist(i,u.p)<=unitRange(u))acts.push(siege(u,c,i))
  }
  return acts
 }
@@ -487,7 +497,7 @@ function marchDistances(u,target){
  const queue=(exits.get(target)??[target]).filter(p=>pass(p)&&!blocked.has(p)),cost=[];
  for(const p of queue)cost[p]=0;
  for(const p of queue){
-  const next=cost[p]+rules.terrain[land[p]][0][u.k];
+  const next=cost[p]+movementCost(u,p);
   for(const j of roadLinks(p,u.s))if(!blocked.has(j)&&!(cost[j]<=next)){
    cost[j]=next;queue.push(j)
   }
@@ -637,7 +647,7 @@ function ai(u){
  const goal=campaignGoal(u);
  const value=a=>{
   // 空城旁先清除能立即夺回城池的敌军，避免双方无限交替占领。
-  if(a.siege!=null&&!a.hp&&foes.some(v=>exits.get(a.siege).includes(v.p)&&dist(v.p,u.p)<=rules.range[u.k]))return -1;
+  if(a.siege!=null&&!a.hp&&foes.some(v=>exits.get(a.siege).includes(v.p)&&dist(v.p,u.p)<=unitRange(u)))return -1;
   if(a.siege!=null)return 5000+a.damage-a.counter+(a.damage===a.hp?15000:0);
   if(a.label){
    const v=at(a.to);
@@ -654,7 +664,7 @@ function ai(u){
   const probe={...u,p},power=stats(probe);
   const distance=goal===null?0:cityRoutes.get(goal)[p]??100;
   return -d*120-distance*190+(distance===1?1200:0)
-   +Math.min(3,support)*30+power.def*CombatFormula.modifier(rules,terrainDefense(rules.terrain[land[p]],u.k),power.intelligence).value*120+power.atk*60
+   +Math.min(3,support)*30+power.def*CombatFormula.modifier(rules,terrainDefense(rules.terrain[land[p]],unitKind(u,p)),power.intelligence).value*120+power.atk*60
    -Math.max(0,pressure-strength(u))*.035+(lines[u.s][p]?150:0)
  };
  const base=position(u.p);

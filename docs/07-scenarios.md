@@ -228,6 +228,12 @@ PC 与移动端使用相同的剧本数据、核心引擎与人物规则，并�
 
 在项目根目录将 Natural Earth 河流中心线压缩包保存为 `dist/geo/ne.zip`，运行 `node tools/build_asia_history.cjs` 重建，再运行 `node tools/test_asia_history.cjs` 检查坐标、来源、河段范围和生成结果。源压缩包仅用于本地重建。
 
+## 东亚 V2 港口与渡口
+
+汉水与长江按现代河线和约十公里格网生成。港口、渡口叠加在已有城关岸点，关联相邻水格。己方控制岸点后可上下岸，敌方岸点需先攻占。对岸示意点用于验证通行，具体古渡位置仍待核实。港口沿用城关的驻军和管理规则。
+
+运行 `node tools/test_asia_water_sites.cjs` 检查站点与水格，运行 `node tools/test_water_combat.cjs` 检查实际航行、战斗、驻港再出征和 AI 寻路。
+
 ## 待决问题
 
 - 地方势力是否开放主动增援和玩家选择？街亭位置、期限和守军规模待试玩。

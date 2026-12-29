@@ -261,11 +261,14 @@ function openCity(p,tab=0,keep=false){
     if(t.grainHunger>0||(r&&r.localSupplied+1e-9<r.local))warn.push('缺粮');
     if(t.gov===actingGovernor)warn.push('无太守');
    }
-   button(cityList,'<b>'+place(t.p)+'</b>'+(isGate(t.p)?' <small>关隘</small>':'')+warn.map(w=>'<span class="warn">'+w+'</span>').join(''),()=>openCity(t.p,tab),false,t.p===p?'city on':'city');
+   const port=siteAt.get(t.p)?.port;
+   button(cityList,'<b>'+place(t.p)+'</b>'+(port?' <small>'+(port.kind==='port'?'港口':'渡口')+'</small>':isGate(t.p)?' <small>关隘</small>':'')+warn.map(w=>'<span class="warn">'+w+'</span>').join(''),()=>openCity(t.p,tab),false,t.p===p?'city on':'city');
   }
   const head=add(main,'div','','courtHead');
   const field=localUnits(c),g=stationed(c);
   add(head,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(gate?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 守军 '+cityStrength(c)+'（含预备役 '+c.res+'）')+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
+  const port=siteAt.get(p)?.port;
+  if(port)add(head,'small',port.water+' · '+(port.kind==='port'?'港口':'渡口')+' · 部队可由此上下船');
   button(head,'返回地图',()=>{courtUnitDialog?.close();box.close();focusCell=p;clearSelection();center(p)},false,'backMap');
   if(!gate)add(main,'div',([['pop',c.pop],['pros',c.pros.toFixed(1)],['cash',+c.cash.toFixed(2)],['grain',Math.round(c.grain)+'/'+Math.floor(storage(c))],['res',c.res],...[0,1,2].map(k=>[k,c.gear[k]])]).map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'courtStats');
   const tabs=add(main,'nav','','courtTabs');

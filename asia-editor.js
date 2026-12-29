@@ -64,6 +64,12 @@ globalThis.AsiaEditor = (() => {
   if(site.type==='city'&&(parts.length!==7||parts.some(k=>!g.inside(k))))throw Error('城市必须有六个有效相邻格');
   const used=new Set(s.sites.filter(x=>x.k!==site.k).flatMap(x=>footprint(x,g)));
   if(parts.some(k=>used.has(k)))throw Error('城关占地重叠');
+  if(site.port!==undefined){
+   const p=site.port,adj=new Set(parts.flatMap(k=>g.neighbors(k)).filter(k=>!parts.includes(k)));
+   if(!p||!['port','ferry'].includes(p.kind)||typeof p.water!=='string'||!p.water.trim()||
+    !Array.isArray(p.waterTiles)||!p.waterTiles.length||new Set(p.waterTiles).size!==p.waterTiles.length||
+    p.waterTiles.some(k=>!valid(k,g)||!adj.has(k)))throw Error('港口或渡口须连接相邻水格');
+  }
  }
  function bounds(a,b,g){
   if(!valid(a,g)||!valid(b,g))throw Error('裁切范围无效');
@@ -103,7 +109,12 @@ globalThis.AsiaEditor = (() => {
    const name=typeof renamed==='string'&&renamed.trim()?renamed.trim():site.name;
    if(usedNames.has(name))throw Error('裁切城关名称重复 · '+name);
    usedNames.add(name);
-   sites.push({...rest,id:site.id||'legacy:'+site.k,name,displayName:name!==site.name?name:(site.displayName||site.name),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])});
+   const cropped={...rest,id:site.id||'legacy:'+site.k,name,displayName:name!==site.name?name:(site.displayName||site.name),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])};
+   if(site.port){
+    const waterTiles=site.port.waterTiles.filter(k=>globalLookup[k]!==undefined).map(k=>globalLookup[k]);
+    if(waterTiles.length)cropped.port={...site.port,waterTiles};else delete cropped.port;
+   }
+   sites.push(cropped);
   }
   const labels=[];
   for(const item of s.mapNames){
@@ -148,7 +159,15 @@ globalThis.AsiaEditor = (() => {
   for(const r of s.review)if(!dict(r)||(!valid(r.k,g)&&r.k!==-1)||typeof r.reason!=='string')throw Error('检查记录无效');
   // Migration can contain overlapping or unmapped sites. Keep them available
   // for repair in the editor when reopening a saved map.
-  for(const site of s.sites)if(!site||(!valid(site.k,g)&&site.k!==-1)||!['city','pass','fort'].includes(site.type)||typeof site.name!=='string'||!site.name.trim())throw Error('城关数据无效');
+  for(const site of s.sites){
+   if(!site||(!valid(site.k,g)&&site.k!==-1)||!['city','pass','fort'].includes(site.type)||typeof site.name!=='string'||!site.name.trim())throw Error('城关数据无效');
+   if(site.port!==undefined){
+    const parts=footprint(site,g),p=site.port,adj=new Set(parts.flatMap(k=>g.neighbors(k)).filter(k=>!parts.includes(k)));
+    if(!p||!['port','ferry'].includes(p.kind)||typeof p.water!=='string'||!p.water.trim()||
+     !Array.isArray(p.waterTiles)||!p.waterTiles.length||new Set(p.waterTiles).size!==p.waterTiles.length||
+     p.waterTiles.some(k=>!valid(k,g)||!adj.has(k)))throw Error('港口或渡口须连接相邻水格');
+   }
+  }
   if(s.routeOverrides!==undefined&&(!Array.isArray(s.routeOverrides)||s.routeOverrides.some(r=>!dict(r)||
    typeof r.from!=='string'||typeof r.to!=='string'||!Array.isArray(r.tiles)||!r.tiles.length||r.tiles.some(k=>!valid(k,g)))))throw Error('校订路线无效');
   return s;

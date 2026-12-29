@@ -209,13 +209,15 @@ for(const [k,v] of Object.entries(original))if(state.access[k]!==v)throw Error('
 // Apply the reviewed Han River layer and bank-side site placements last.
 // Water is intentionally impassable in the existing land movement rules.
 require('../asia-history.js');
-const {applyHanWater,applyHanSites}=require('./asia-han-water.cjs');
+const {applyHanWater,applyHanSites,applyYangtzeWater}=require('./asia-han-water.cjs');
 applyHanSites(state,grid,require('../asia-v03-places.js'));
 const hanWater=applyHanWater(state,grid,globalThis.AsiaHistory,editor);
+const yangtzeWater=applyYangtzeWater(state,grid,globalThis.AsiaHistory,editor);
+require('./asia-water-sites.cjs').applyWaterSites(state,grid,editor);
 const output=path.join(root,'maps/东亚地图V2.asia');
 if(output===path.join(root,'maps/东亚主地图.asia'))throw Error('拒绝覆盖来源');
 fs.writeFileSync(output,JSON.stringify(state));
 console.log(JSON.stringify({output,samples:samples.length,manual:Object.keys(original).length,
  weak:samples.filter(s=>s.w<1).length,spatialConfusion:confusion,added,unblocked,blocked,
- routes:routes.routes?.length,failed:routes.failed,opened:routes.opened,filled,filledComponents,hanWater:hanWater.length,
+ routes:routes.routes?.length,failed:routes.failed,opened:routes.opened,filled,filledComponents,hanWater:hanWater.length,yangtzeWater:yangtzeWater.length,
  access:count(Object.values(state.access))},null,2));

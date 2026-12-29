@@ -37,8 +37,9 @@ for(let ka=0;ka<4;ka++)for(let kd=0;kd<4;kd++)for(const org of orgs)for(const ki
  const b={name:names[1],k:kd,hp:troops[(i+1)%troops.length],t:(i*5+20)%100,w:(i*17+3)%100,int:50,poli:(i*3+40)%100,xp:(i+2)%7,org:100-org/2,tile:tiles[(i+2)%tiles.length]};
  const pick=s=>({t:s.t,p:s.p,l:s.l,bonus:s.bonus,atk:s.atk,def:s.def,match:s.match,attackTerrain:s.attackTerrain});
  const d=design.trial(a,b,kind,alpha,distance);
- assert.equal(d[0].match,rules.match[ka][kd]);
- assert.equal(d[1].match,rules.match[kd][ka]);
+ const ea=a.tile==='水域'?2:ka,eb=b.tile==='水域'?2:kd;
+ assert.equal(d[0].match,rules.match[ea][eb]);
+ assert.equal(d[1].match,rules.match[eb][ea]);
  const dh=design.engage(a,b,distance,alpha),du=dh.u,dv=dh.v;
  const want=JSON.stringify(battle(a,b,kind,alpha,distance,crit));
  const got=JSON.stringify([pick(d[0]),pick(d[1]),d[2],d[3],design.hit(du,dv,kind,crit),design.hit(dv,du,2,1),design.critChance(a.w,true),design.critChance(a.w,false)]);

@@ -14,13 +14,17 @@ const source=JSON.parse(fs.readFileSync(input,'utf8'));
 editor.validateSave(source,grid);
 const preset=globalThis.AsiaV03Editor;
 const state=structuredClone(source),terrain=state.base;
-delete state.base;delete state.editorView;
+delete state.editorView;
 // The reviewed map supplies terrain, edits, water and access. The published
 // preset supplies historical site identities and the scenario profile only.
 state.sites=structuredClone(preset.state.sites);
 // Apply the same historical site names and bank placements as the source map.
-const {applyHanSites}=require('./asia-han-water.cjs');
+const {applyHanSites,applyYangtzeWater}=require('./asia-han-water.cjs');
 applyHanSites(state,grid,require('../asia-v03-places.js'));
+require('../asia-history.js');
+applyYangtzeWater(state,grid,globalThis.AsiaHistory,editor);
+require('./asia-water-sites.cjs').applyWaterSites(state,grid,editor);
+delete state.base;
 state.profiles=structuredClone(preset.state.profiles);
 editor.reconcileWater(state,grid);
 // Match the editor's treatment of water beneath historical fortifications.

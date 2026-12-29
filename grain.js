@@ -4,7 +4,7 @@ const Grain=(()=>{
  // 一轮为一日。departure: 部队离城时每人领取的行粮。骑兵的驻军与野战口粮按两倍计。
  const config={production:.5,civilian:.25,garrison:.5,field:1,departure:2,capacity:10,granary:.25,initial:2.5,price:50,buyLimit:.5,cavalry:2,carryDays:3,shareDefault:50,lossPerStep:.01,lossCap:.4};
  // 骑兵耗粮加倍（驻军与野战）。
- const rations=u=>u.k===1?config.cavalry:1;
+ const rations=u=>(typeof unitKind==='function'?unitKind(u):u.k)===1?config.cavalry:1;
   // 载粮上限（粮草的携带量）。野战军为三日口粮；运输队（k=3）为每人 rules.cargo，装在车上，不从城市领行粮。
   const carryLimit=u=>u.k===3?u.hp*rules.cargo:u.hp*config.field*rations(u)*config.carryDays;
  const cap=c=>Math.max(0,c.pop*config.capacity*(1+(c.build?.[4]||0)*config.granary));

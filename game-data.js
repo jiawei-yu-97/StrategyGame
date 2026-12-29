@@ -1,7 +1,7 @@
 'use strict';
 // 数据与规则的唯一来源（D60）。游戏、设计工作台、测试和工具都读取此文件，不另存副本。
 // 只含常数与数据表，不访问页面或战斗状态。依赖 officers.js，须先加载。
-// 索引与出征兵种一致。3 是运输队，水军暂未开放出征。
+// 3 是运输队，4 为水军适性。水上作战使用弓兵战斗参数。
 const aptitudeTypes=['步兵','骑兵','弓兵',null,'水军'];
 function aptitudeMultiplier(name,k,r=rules,people=officers){
  const type=aptitudeTypes[k], grade=type&&people[name]?.aptitude?.[type];
@@ -34,6 +34,8 @@ const rules={
 // 城寨（街亭、雒城）的移动、防御与攻入修正与城池相同。
 rules.terrain.戈壁=rules.terrain.草地;
 rules.terrain.城寨=rules.terrain.城池;
+// 水面采用中性地形倍率，移动和作战兵种由 BattleWater 决定。
+rules.terrain.水域=rules.terrain.平原;
 function terrainDefense(tile,k){
  return tile[3]?.[k===3?0:k]??tile[1]
 }

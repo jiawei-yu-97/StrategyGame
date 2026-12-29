@@ -16,9 +16,9 @@ const fan=state.sites.find(s=>s.id==='fort:fancheng'),xiang=state.sites.find(s=>
 assert.equal(fan.k,364199);assert.equal(xiang.k,365305);assert.equal(state.waters[365304],'汉水');
 assert(grid.neighbors(fan.k).includes(365304)&&grid.neighbors(xiang.k).includes(365304));
 assert(!grid.neighbors(fan.k).includes(xiang.k),'两岸城关不可直接相邻');
-// The adjacent land hex represents the local crossing under current rules.
-const ford=364200,fordCell=editor.cell(state,state.base,ford);
-assert(!fordCell.water&&fordCell.access===1,'襄樊附近应保留可走陆格');
+const ford=364200;
+assert.equal(state.waters[ford],'汉水','襄樊渡口应覆盖局部河面');
+assert(fan.port?.waterTiles.includes(ford)&&xiang.port?.waterTiles.includes(ford),'两岸须关联同一水格');
 assert(grid.neighbors(fan.k).includes(ford)&&grid.neighbors(ford).includes(xiang.k),'渡口须连通两岸');
 for(const site of state.sites)for(const k of editor.footprint(site,grid))
  assert(!water.has(k),'汉水不可覆盖城关 '+site.name);

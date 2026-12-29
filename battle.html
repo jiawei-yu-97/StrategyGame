@@ -362,6 +362,7 @@ body.immersive header{display:none}
 <dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出压缩战报</button> <button id="traceJson">导出 JSON</button> <span id="observerControls"><label><input type="checkbox" id="showEnemyPlan" checked> 显示敌军计划</label> <button id="reviewEnemyPlan">重看敌军计划</button></span> <small id="saveStatus"></small></div><details open><summary>战报</summary><div class="row"><select id="logRound" aria-label="轮次"><option value="">全部轮次</option></select><select id="logSide" aria-label="阵营"><option value="">全部阵营</option><option value="0">刘军</option><option value="1">曹军</option></select><select id="logUnit" aria-label="部队"><option value="">全部部队</option></select></div><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
 <p>城市由城心和六面城墙组成。选中部队后点击射程内的黄色城墙，确认攻城。消灭驻军和预备役后占领城市，空城也需下令占领。占领当轮不计入连续守城轮次。两版均可进城、入关整编驻军。</p>
+<p>港口和渡口叠加在城关上，管理方式沿用原城关。部队从指定岸边上下船，在水面显示船形并使用主将的水军适性，登岸后恢复原兵种。</p>
 <p>点小地图定位。地图上双指或滚轮缩放。城市先供本地，再按可达距离供应野战军和关隘。敌军临城停产、停购。地图实时预计下轮配给，黄「缺」为部分供给，红「断」为无粮。本方回合开始按缺口结算损失。</p></details>
 <details><summary>行军与交战</summary><p>点关隘入关驻守，入关后结束行动。下回合点关隘选择驻军。点青绿实框行军，点橙色虚框急行，再点同格确认。可穿友军，不能叠放。兵力乘组织比例为有效军力。进入敌邻格时，低于相邻敌军有效军力之和的两倍就停步，仍可攻击。急行按兵种多走：步兵、弓兵两点，骑兵三点，消耗 10 组织。</p>
 <p>每队可先移动再攻击。未选目标时显示基础攻击和本格防御，交战时按受击格修正攻击。射程内同步全额反击，弓兵互射除外。重复点目标确认，点范围外空地或城关可委托行军，收起卡片取消选择。选择补给线图层查看粮源和路线，断路时虚线表示受阻路线。普通交战各得 1 XP，击破敌军（含反击）得 2 XP，夺城得 3 XP。原地训练得 ⅓ XP，最多练至四级。组织度只能靠原地休整恢复，休整量随政治影响提高；震慑与断粮造成组织损失。光环图层显示所选将领的覆盖，取同类最强效果。</p></details>
@@ -371,20 +372,20 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=skills1"></script><script src="game-data.js?v=asia04"></script>
+<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=skills1"></script><script src="game-data.js?v=water1"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script>
 // Parser-blocking loading also supports opening the battle page from disk.
 const mapQuery=new URLSearchParams(location.search);
 if(mapQuery.get('scenario')==='asia-v03')
- document.write('<script src="'+(mapQuery.get('map')==='v2'?'maps/asia-v2.js?v=01':'maps/asia-v03.js?v=05')+'"><'+'/script>');
+ document.write('<script src="'+(mapQuery.get('map')==='v2'?'maps/asia-v2.js?v=water1':'maps/asia-v03.js?v=05')+'"><'+'/script>');
 </script>
 <script src="asia-trial.js?v=access04"></script><script>globalThis.AsiaTrial=new URLSearchParams(location.search).get('scenario')==='asia-v03'?null:AsiaTrialTools.load();</script>
-<script src="factions.js?v=ui9"></script><script src="battle.js?v=garrison1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=asia03"></script>
+<script src="factions.js?v=ui9"></script><script src="battle-water.js?v=water1"></script><script src="battle.js?v=water1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=water1"></script>
 <link rel="stylesheet" href="game-ui.css?v=intel3"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
-<script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=intel1"></script>
-<script src="domestic.js?v=asia1"></script><script src="siege.js?v=garrison1"></script>
-<script src="game-ui.js?v=intel4"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=formation1"></script>
+<script src="grain.js?v=water1"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-economy.js?v=ui4"></script><script src="ai-plan.js?v=water1"></script>
+<script src="domestic.js?v=asia1"></script><script src="siege.js?v=water1"></script>
+<script src="game-ui.js?v=water1"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=water1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -599,7 +600,7 @@ async function animateAction(u,a){
   return
  }
  const victim=a.siege!=null?$('map').querySelector('[data-fort="'+a.siege+'"]'):$('map').querySelector('[data-army="'+at(a.to).id+'"]');
- const dx=x(a.to)-x(u.p),dy=y(a.to)-y(u.p),k=u.k;
+ const dx=x(a.to)-x(u.p),dy=y(a.to)-y(u.p),k=unitKind(u);
  const blade=`<path stroke="#321e10" stroke-width="5" d="M-24 0H-7"/>
  <path stroke="#c08b46" stroke-width="2" d="M-23 0H-6M-8 -6V6"/>
  <path fill="#d6dfe0" stroke="#322b25" d="M-7 -3Q12 -2 29 -7Q22 4 -7 3Z"/>
@@ -761,7 +762,7 @@ let spriteRepaint=0;addEventListener('fieldsprite',()=>{if(!spriteRepaint)sprite
 let rationPreview=[];
 function previewFood(u){return rationPreview[u.s]?.units.get(u.id)||Grain.preview(u)}
 function portrait(u){
- return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.s===player&&!u.used,previewFood(u).shortage>=1-1e-9?'断':previewFood(u).shortage>1e-9?'缺':false,fieldStats(u),col(u.p)===W-1,u)
+ return formation(u.k,colors[u.s],u.hp,u.org,level(u.xp),generals[u.id],armyStyle,u.s===player&&!u.used,previewFood(u).shortage>=1-1e-9?'断':previewFood(u).shortage>1e-9?'缺':false,fieldStats(u),col(u.p)===W-1,u,BattleWater.isWater(activeMap,u.p))
 }
 function route(path,color,dash){
  if(!path||path.length<2)return '';
@@ -860,6 +861,11 @@ function scene(legal){
    const governor=owner<0?null:isGate(i)&&town.gov===actingGovernor?'空缺':town.gov;
    const caption=governor?faction+'（'+governor+'）':faction;
    const color=owner<0?'#ffe287':sideText(owner);
+   const port=siteAt.get(i)?.port;
+   if(port){
+    const px=isGate(i)?x(i)+23:cityCenter(i,x)+52,py=isGate(i)?y(i)-10:cityCenter(i,y)-25;
+    art+='<g class="port-mark" transform="translate('+px+' '+py+')"><title>'+(port.kind==='port'?'港口':'渡口')+'</title><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#235e6c" stroke="#c3e8e5" stroke-width="1.5"/>'+textAt(0,5,port.kind==='port'?'港':'渡',12,'#e3ffff')+'</g>';
+   }
    if(isGate(i)){
     const count=cityStrength(town);
     art+='<g data-town="'+i+'">'+textAt(x(i),y(i)-17,name,12,color)+
@@ -1137,8 +1143,9 @@ $('face').onclick=()=>{
 function terrainInfo(i,k){
  const tile=rules.terrain[land[i]];
  if(!tile)return '不可通行';
+ if(k!=null)k=BattleWater.effectiveKind(activeMap,i,k);
  const pct=v=>(v>1?'+':'')+Math.round((v-1)*100)+'%';
- const attack=k==null?tile[2].slice(0,3).map((v,j)=>'步骑弓'[j]+pct(v)).join(' '):'步骑弓运'[k]+pct(tile[2][k]);
+ const attack=k==null?tile[2].slice(0,3).map((v,j)=>'步骑弓'[j]+pct(v)).join(' '):(BattleWater.isWater(activeMap,i)?'水':'步骑弓运'[k])+pct(tile[2][k]);
  const defense=k==null&&tile[3]?[0,1,2].map(j=>'步骑弓'[j]+pct(terrainDefense(tile,j))).join(' '):pct(terrainDefense(tile,k));
  return ' · 攻入 '+attack+' · 防守 '+defense
 }
@@ -1147,8 +1154,9 @@ const uRow=(label,v,max,color)=>`<div class="urow"><small>${label}</small><span 
 const uChip=(seal,label,v)=>`<span class="uchip">${chopSeal(seal,label)}<b>${v}</b></span>`;
 function combatBreakdown(u,st){
  const factor=n=>'×'+n.toFixed(3),row=(label,value,total=false)=>`<span${total?' class="total"':''}>${label}</span><b${total?' class="total"':''}>${value}</b>`;
- return '<h3>自身攻防计算</h3>'+row('兵种基础攻 / 防',rules.attack[u.k].toFixed(2)+' / '+rules.defense[u.k].toFixed(2))+
-  row('有效统帅 '+st.t,factor(st.commandFactor))+row('经验 Lv.'+st.l,factor(st.experienceFactor))+row('亲兵',factor(st.guardFactor))+row('兵种适性',factor(st.aptitudeFactor))+
+ const k=unitKind(u);
+ return '<h3>自身攻防计算</h3>'+row('兵种基础攻 / 防',rules.attack[k].toFixed(2)+' / '+rules.defense[k].toFixed(2))+
+  row('有效统帅 '+st.t,factor(st.commandFactor))+row('经验 Lv.'+st.l,factor(st.experienceFactor))+row('亲兵',factor(st.guardFactor))+row(BattleWater.isWater(activeMap,u.p)?'水军适性':'兵种适性',factor(st.aptitudeFactor))+
   row('组织度 · 攻',factor(st.orgAttackFactor))+row('组织度 · 防',factor(st.orgDefenseFactor))+
   row('当前攻击',st.atk.toFixed(2),true)+row('当前防御',st.def.toFixed(2),true)+(st.modifiers?.matchAttack?'':'<span style="grid-column:1/-1">未指定目标时，当前攻击为基础攻。防御包含本格修正。</span>');
 }
@@ -1192,7 +1200,7 @@ function paint(){
   return
  }
  const i=focusCell,info=proposal?u:at(i)||u,tile=rules.terrain[land[i]];
- $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':(pass(i)?(locations[i]?locations[i]+' · ':'')+land[i]+' 行军 '+tile[0][u.k]+terrainInfo(i,u.k):place(i)+' · 不可通行');
+ $('ground').textContent=proposal?.siege!=null?place(proposal.siege)+' · '+proposal.label:proposal?.enter!=null?place(proposal.enter)+' · 友方驻地':(pass(i)?(locations[i]?locations[i]+' · ':'')+land[i]+' 行军 '+tile[0][unitKind(u,i)]+terrainInfo(i,u.k):place(i)+' · 不可通行');
  const opponent=proposal&&[2,4,5].includes(proposal.kind)&&proposal.siege==null?at(proposal.to):null;
  const st=fieldStats(info,opponent||undefined);
 
@@ -1220,19 +1228,19 @@ function paint(){
  $('detail').style.setProperty('--fc',colors[info.s]);
  $('detail').style.setProperty('--fd',card.style.getPropertyValue('--fd'));
  $('face').style.borderColor=colors[info.s];
- $('who').innerHTML='<b class="whoName">'+(generals[info.id]||'无主将')+(info.delegation?' <span style="color:#56aaff">委</span>':'')+'</b><small class="whoSub">'+kindName(info.k)+' · '+names[info.s]+'</small>';
+ $('who').innerHTML='<b class="whoName">'+(generals[info.id]||'无主将')+(info.delegation?' <span style="color:#56aaff">委</span>':'')+'</b><small class="whoSub">'+kindName(info.k)+(BattleWater.isWater(activeMap,info.p)?' · 舟行':'')+' · '+names[info.s]+'</small>';
  $('who').style.color=typeof Factions!=='undefined'?Factions.ink(names[info.s]):'#fff4e0';
  $('slimHp').textContent='兵力 '+info.hp+'/'+rules.unitCap;
  $('stats').innerHTML=uRow('兵力 '+info.hp+'/'+rules.unitCap,info.hp,rules.unitCap,'#d9ae56')+uRow('组织度 '+Number(info.org.toFixed(2))+'/'+info.cap,info.org,info.cap,'#50d986');
  placeDetail();
  const choices=options(u);
  $('unit').scrollTop=0;
- const skills=tactics[u.k];
+ const skills=tactics[unitKind(u)];
  const target=proposal?.label||proposal?.kind===10?proposal.to:null;
  const hits=[2,4,5],menu=mode===7||hits.includes(mode);
  const available=id=>choices.some(a=>a.kind===id);
  // 运输队没有战法：普攻直接列出，补给为固定按钮。
-  const transport=u.k===3;
+  const transport=unitKind(u)===3;
   const ids=deployment?[]:transport?(u.moved?[2,10,6]:[2,10,3,8,6]):u.moved?[7,6]:[7,3,8,6];
  const active=u.s===player&&!u.used;
  function selectMode(m){

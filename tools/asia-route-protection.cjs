@@ -23,7 +23,18 @@ function applyRoutes(state,grid,terrain,originalAccess={}) {
  state.access??={};
  const original=new Map(Object.entries(originalAccess).map(([k,v])=>[+k,v]));
  const land=k=>state.edits?.[k]?.terrain??terrain.terrain[k];
- const protectedBlocked=k=>original.get(k)===0||original.get(k)!==1&&(land(k)===5||!!state.waters?.[k]);
+ const wet=k=>land(k)===5||!!state.waters?.[k];
+ const protectedBlocked=k=>original.get(k)===0||wet(k);
+ // Only managed shore cells can switch between land and water.
+ const links=new Map();
+ for(const site of state.sites||[]){
+  const footprint=site.type==='city'?[site.k,...grid.neighbors(site.k)]:[site.k];
+  for(const shore of footprint)for(const w of site.port?.waterTiles||[])
+   if(grid.neighbors(shore).includes(w)){
+    if(!links.has(shore))links.set(shore,new Set());
+    links.get(shore).add(w);
+   }
+ }
  const defaultAccess=k=>state.waters?.[k]||land(k)===5||land(k)===3?0:1;
  const access=k=>state.access[k]??defaultAccess(k);
  const cost=k=>{
@@ -37,9 +48,10 @@ function applyRoutes(state,grid,terrain,originalAccess={}) {
   const ax=a%n,bx=b%n,ay=Math.floor(a/n)+(ax&1)*.5,by=Math.floor(b/n)+(bx&1)*.5;
   return Math.hypot((ax-bx)*Math.sqrt(3)/2,ay-by);
  }
- function path(a,b){
+ function path(a,b,allowWater=false){
   const targets=b instanceof Set?b:null;
-  if(a<0||(!targets&&b<0)||protectedBlocked(a)||(!targets&&protectedBlocked(b)))return null;
+  const blocked=k=>wet(k)?!allowWater:protectedBlocked(k);
+  if(a<0||(!targets&&b<0)||blocked(a)||(!targets&&blocked(b)))return null;
   if(targets?targets.has(a):a===b)return [a];
   const dist=new Float64Array(size).fill(Infinity),prev=new Int32Array(size).fill(-1),q=new Heap();
   dist[a]=0;q.push({k:a,g:0,f:targets?0:distance(a,b)});
@@ -47,7 +59,12 @@ function applyRoutes(state,grid,terrain,originalAccess={}) {
    const {k,g}=q.pop();if(g!==dist[k])continue;
    if(targets?targets.has(k):k===b){const p=[];for(let j=k;j>=0;j=prev[j])p.push(j);return p.reverse()}
    for(const j of grid.neighbors(k)){
-    const next=g+cost(j);if(next>=dist[j])continue;
+    if(blocked(j))continue;
+    if(wet(k)!==wet(j)){
+     const shore=wet(k)?j:k,water=wet(k)?k:j;
+     if(!allowWater||!links.get(shore)?.has(water))continue;
+    }
+    const next=g+(wet(j)?2:cost(j));if(next>=dist[j])continue;
     dist[j]=next;prev[j]=k;q.push({k:j,g:next,f:next+(targets?0:distance(j,b))});
    }
   }
@@ -67,11 +84,11 @@ function applyRoutes(state,grid,terrain,originalAccess={}) {
  const report={routes:[],failed:[],opened:0};
  function connect(name,points){
   const segments=[];for(let i=1;i<points.length;i++){
-   const p=path(points[i-1],points[i]);
+   const p=path(points[i-1],points[i])||path(points[i-1],points[i],true);
    if(!p){report.failed.push({name,segment:i});return false}segments.push(p);
   }
   const tiles=segments.flatMap((p,i)=>i?p.slice(1):p);
-  for(const k of tiles)if(access(k)===0&&!original.has(k)){
+  for(const k of tiles)if(!wet(k)&&access(k)===0&&!original.has(k)){
    state.access[k]=1;report.opened++;
   }
   report.routes.push({name,tiles});return true;
@@ -102,10 +119,10 @@ function applyRoutes(state,grid,terrain,originalAccess={}) {
  const network=new Set(report.routes.flatMap(r=>r.tiles));
  for(const site of sites.filter(s=>s.type!=='city'&&Number.isInteger(s.k)&&s.k>=0)){
   if(network.has(site.k))continue;
-  const tiles=path(site.k,network);
+  const tiles=path(site.k,network)||path(site.k,network,true);
   if(!tiles){report.failed.push({name:site.name,segment:1});continue}
   for(const k of tiles){
-   if(access(k)===0&&!original.has(k)){state.access[k]=1;report.opened++}
+   if(!wet(k)&&access(k)===0&&!original.has(k)){state.access[k]=1;report.opened++}
    network.add(k);
   }
   report.routes.push({name:site.name+'支线',tiles});

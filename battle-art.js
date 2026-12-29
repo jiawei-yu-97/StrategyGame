@@ -136,11 +136,12 @@ function fieldSpriteHref(name,colour){
  img.src=globalThis.FIELD_SPRITES?.[name]||src;
  return src;
 }
-function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null){
+function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge=false,unit=null,afloat=false){
   // 运输队（k=3）沿用步兵画面，左下角加「辎」章。
   const art=k===3?0:k;
   const dot=c;   // faction colour (Factions.color of the side name)
-  const formationArt=v===3
+  const ship=`<g class="unit-ship" stroke="#36271c" stroke-linejoin="round"><path d="M-38 10Q-27 26 11 26Q28 24 34 10L21 15 -27 15Z" fill="#784c32" stroke-width="2"/><path d="M-32 14Q-9 23 25 16" fill="none" stroke="#d7a663" stroke-width="2"/><path d="M-15 13V0H4V15M-19 1L-10 -6 8 -1 12 2Z" fill="${c}" stroke-width="1.5"/><path d="M15 13V-8L27 -5 15 0" fill="${c}" stroke-width="1.4"/><path d="M-37 28Q-22 24 -9 29T21 28" fill="none" stroke="#9adbe0" stroke-width="2"/></g>`;
+  const formationArt=afloat?ship:v===3
    ? `<image href="${fieldSpriteHref('shu'+art,c)}" x="-38" y="-12" width="64" height="47" preserveAspectRatio="none"/>`
    : '<g transform="translate(-9 12) scale(.95)">'+soldiers(art,c,v)+'</g>';
   // 左侧肖像 20x25（3:4 图顶部对齐），右侧文字：兵种圆点与名字、兵力 · Lv、组织度细条。
@@ -158,7 +159,7 @@ function formation(k,c,hp,org,lv,name,v,ready=false,hungry=false,stats,rightEdge
     ${selectedUnit?'<rect x="-33" y="-47" width="68" height="38" rx="4" fill="none" stroke="#ffdf86" stroke-width="1.6"/>':''}
     ${portraitImg}
     <circle cx="-4" cy="-37" r="5.5" fill="${dot}" stroke="#1d130c" stroke-width=".9"/>
-    <text x="-4" y="-34" font-size="7.5" fill="#fff" text-anchor="middle">${k===3?'辎':['步','骑','弓'][k]}</text>
+    <text x="-4" y="-34" font-size="7.5" fill="#fff" text-anchor="middle">${afloat?'舟':k===3?'辎':['步','骑','弓'][k]}</text>
     ${textAt(nameX,-34,name,11).replace('<text ','<text style="text-anchor:start" ')}
     ${textAt(-8,-21,hp+' · Lv'+lv,10,'#fff2cb').replace('<text ','<text style="text-anchor:start" ')}
     ${bar}

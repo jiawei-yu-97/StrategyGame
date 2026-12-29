@@ -51,7 +51,7 @@ function showOfficer(name,unit){const o=officers[name];if(!o)return;const d=docu
    seal.textContent=type[0];
    seal.setAttribute('aria-label',type);
    cell.append(seal,grade);
-   cell.title=type==='水军'?'水军适性预留':'攻防 ×'+rules.aptitude[grade];
+   cell.title=type+' · 攻防 ×'+(rules.aptitude[grade]??1);
    row.append(cell)
   }
   text.append(row)

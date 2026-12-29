@@ -1,9 +1,9 @@
 'use strict';
 // The existing Natural Earth reference is modern and approximate at 10 km.
 // Rasterize the connected Han River segments into one hex-wide game waterway.
-function applyHanWater(state, grid, history, editor) {
-  const segments=history.rivers.filter(r=>r.name==='汉水');
-  if(segments.length!==4)throw Error('汉水参考河线段数异常');
+function applyRiverWater(state, grid, history, editor, name, expected) {
+  const segments=history.rivers.filter(r=>r.name===name);
+  if(segments.length!==expected)throw Error(name+'参考河线段数异常');
   const cells=new Set();
   function connect(a,b) {
     if(a<0||b<0)throw Error('河线超出格网');
@@ -44,8 +44,18 @@ function applyHanWater(state, grid, history, editor) {
     const cluster=[k];handled.add(k);
     for(let i=0;i<cluster.length;i++)for(const j of grid.neighbors(cluster[i]))
       if(conflicts.has(j)&&!handled.has(j)){handled.add(j);cluster.push(j)}
-    const exits=[...new Set(cluster.flatMap(j=>grid.neighbors(j).filter(n=>cells.has(n))))];
+    let exits=[...new Set(cluster.flatMap(j=>grid.neighbors(j).filter(n=>cells.has(n))))];
     if(exits.length<2)continue;
+    // A line through a multi-hex city can touch several sides of its
+    // footprint. Retain the two most distant exits and route one bank-side
+    // channel, leaving land access around the other sides of the city.
+    let pair=[exits[0],exits[1]],longest=-1;
+    for(const a of exits)for(const b of exits)if(a<b){
+      const [x,y]=grid.xy(a),[u,v]=grid.xy(b),d=(x-u)**2+(y-v)**2;
+      if(d>longest){longest=d;pair=[a,b]}
+    }
+    for(const exit of exits)if(!pair.includes(exit))cells.delete(exit);
+    exits=pair;
     const ring=new Set(cluster);
     for(let i=0,front=[...cluster];i<5;i++){
       const next=[];
@@ -63,22 +73,33 @@ function applyHanWater(state, grid, history, editor) {
           seen.add(j);queue.push([...p,j]);
         }
       }
-      if(!route)throw Error('城关附近无法绕行汉水 '+k);
+      if(!route)throw Error('城关附近无法绕行'+name+' '+k);
       for(const j of route)cells.add(j);
     }
   }
-  // Preserve existing manually recorded Han River water, including local
+  // Preserve existing manually recorded water, including local
   // two-cell bends along the upper course.
-  for(const [k,name] of Object.entries(state.waters))if(name==='汉江'||name==='汉水'){
-    cells.add(+k);state.waters[k]='汉水';
+  for(const [k,waterName] of Object.entries(state.waters))if(waterName===name||(name==='汉水'&&waterName==='汉江')){
+    cells.add(+k);state.waters[k]=name;
   }
   for(const k of cells) {
     if(state.waters[k]&&state.waters[k]!=='水域')continue;
-    state.waters[k]='汉水';
+    state.waters[k]=name;
   }
   editor.reconcileWater(state,grid);
   return [...cells];
 }
+function applyHanWater(state,grid,history,editor){
+  const cells=applyRiverWater(state,grid,history,editor,'汉水',4);
+  // Widen one hex at the crossing to prevent a land-only shortcut between
+  // Fancheng and Xiangyang. This is a schematic game-scale adjustment.
+  const crossing=364200;
+  if(state.sites.some(s=>editor.footprint(s,grid).includes(crossing)))throw Error('襄樊渡口与城关重叠');
+  state.waters[crossing]='汉水';
+  if(!cells.includes(crossing))cells.push(crossing);
+  return cells;
+}
+function applyYangtzeWater(state,grid,history,editor){return applyRiverWater(state,grid,history,editor,'长江',5)}
 function applyHanSites(state,grid,places) {
   const {fortCounties,mapV2Placements}=places;
   for(const site of state.sites) {
@@ -99,4 +120,4 @@ function applyHanSites(state,grid,places) {
     }
   }
 }
-module.exports={applyHanWater,applyHanSites};
+module.exports={applyHanWater,applyHanSites,applyYangtzeWater};

@@ -14,7 +14,7 @@ const AITactics=(()=>{
    const covered=new Set(),power=(friend||d===2?strength(v):d?strength(v):Math.round(v.hp/1000)*1000)/5000;
    for(const p of stops){
     if(!friend)movement[p]+=power;
-    const r=friend||d?rules.range[v.k]:1;
+    const r=friend||d?unitRange(v,p):1;
     for(let y=Math.max(0,row(p)-r);y<=Math.min(H-1,row(p)+r);y++)
      for(let x=Math.max(0,col(p)-r);x<=Math.min(W-1,col(p)+r);x++){
       const q=pos(x,y);if(dist(q,p)<=r)covered.add(q)
@@ -34,7 +34,7 @@ const AITactics=(()=>{
   return {movement,attack,focus,support,traffic,food:Grain.forecast(s)}
  }
  function attacks(u,p){
-  const result=[],r=rules.range[u.k],actor={...u,p};
+  const result=[],r=unitRange(u,p),actor={...u,p,home:null};
   for(const v of living(1-u.s))if(dist(p,v.p)<=r)
    for(const k of [2,4,5])if(actor.org>rules.costs[k])result.push(duel(actor,v,k));
   if(actor.org>rules.costs[2])for(const c of towns.values())if(c.s!==u.s){
@@ -80,7 +80,7 @@ const AITactics=(()=>{
      if(m.type==='GARRISON')parts.objective-=.2;
      if(p===slot)parts.position+=1.15;
      if(reserved.has(p)&&reserved.get(p)!==u.id)parts.formation-=1.4;
-     parts.position+=CombatFormula.modifier(rules,terrainDefense(rules.terrain[land[p]],u.k),unitIntelligence(u)).value-1+(m.defend?Math.min(.8,map.traffic[p]):0);
+     parts.position+=CombatFormula.modifier(rules,terrainDefense(rules.terrain[land[p]],unitKind(u,p)),unitIntelligence(u)).value-1+(m.defend?Math.min(.8,map.traffic[p]):0);
      parts.formation+=Math.min(.6,map.support[p]*.09);
      parts.threat=-Math.min(1.8,map.attack[p]*.12+Math.max(0,map.focus[p]-1)*.15)*(1.4-ag)*(m.urgent?.25:1);
      const linked=lines[u.s][p]||near[p].some(i=>lines[u.s][i]);
