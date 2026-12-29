@@ -152,7 +152,7 @@ globalThis.AsiaV03Places=(()=>{
  // 县名与军事地标分开保存。街泉与街亭的对应存在争议，作为候选处理。
  const fortCounties={
   'fort:jieting':['街泉','街亭','街泉县与街亭的对应有争议，县名暂取候选'],
-  'fort:fancheng':['邓','樊城','樊城邻近邓县，县属及具体格位待核'],
+  'fort:fancheng':[null,'樊城','汉水北岸，与襄阳隔江相望；邓县治所位于北侧邓城遗址，县属仍待核'],
   'fort:zhong':['襄阳','襄阳','208 年后襄阳郡治'],
   'fort:pixian':['郫','郫县'], 'fort:fuxian':['涪','涪县'],
   'fort:shangyong':['上庸','上庸'], 'place:fangling':['房陵','房陵'],
@@ -161,6 +161,11 @@ globalThis.AsiaV03Places=(()=>{
   'fort:xinye':['新野','新野'], 'fort:bo':['僰道','僰道'],
   'fort:lu':['临江','临江'], 'fort:zhu':['朱提','朱提']
  };
- return {sources,places:[...cities,...laterCities,...military(forts,'fort'),...military(passes,'pass')],changes,administrativeParents,fortCounties};
+ // At 10 km resolution the river crosses the original Xiangyang cell. The
+ // V2 game grid uses the nearest suitable southern bank cell for the city.
+ const mapV2Placements={
+  'fort:zhong':{k:365305,note:'V2 按汉水格网移至南岸邻格；原始经纬度仍为襄阳历史地望'}
+ };
+ return {sources,places:[...cities,...laterCities,...military(forts,'fort'),...military(passes,'pass')],changes,administrativeParents,fortCounties,mapV2Placements};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=globalThis.AsiaV03Places;

@@ -46,6 +46,9 @@ function currentPlaces(year){
   }
   if(p.type==='pass')return p;
   const [county,landmark,caveat]=fortCounties[p.id]&&p.type==='fort'?fortCounties[p.id]:[p.county,p.name];
+  // Some forts have a known landmark but no securely identified county seat.
+  if(!county&&p.type==='fort'&&landmark&&p.unitName)return {...p,county:null,landmark,
+   name:p.unitName+'-'+landmark,note:caveat?p.note+'。'+caveat:p.note};
   if(!p.unitName||!county)throw Error('缺少郡县名称 · '+p.id);
   const countyName=county.endsWith('县')||county.endsWith('道')?county:county+'县';
   return {...p,county:countyName,landmark,name:p.unitName+'-'+countyName,

@@ -1,0 +1,31 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const ctx={};
+for(const f of ['officers.js','game-data.js','maps/asia-v2.js','asia-strategic.js'])vm.runInNewContext(read(f),ctx,{filename:f});
+const map=ctx.AsiaV03Map,rules=vm.runInNewContext('rules',ctx);
+const sites=map.sites;
+const fan=sites.find(s=>s.id==='fort:fancheng');
+const xiang=sites.find(s=>s.landmark==='襄阳');
+assert.ok(fan,'缺少樊城');assert.ok(xiang,'缺少襄阳');
+assert.match(fan.name,/樊城/,'樊城显示名错误');
+assert.ok(fan.tiles.every(k=>!xiang.tiles.includes(k)),'襄樊占格重叠');
+assert.deepEqual(Array.from(ctx.AsiaStrategic.validate(map,rules,map.strategicGeography)),[]);
+assert.deepEqual(Array.from(map.strategicGeography.diagnostics.isolatedCities),[]);
+const han=Object.entries(map.waters).filter(([,name])=>name==='汉江'||name==='汉水').map(([k])=>+k);
+assert.ok(han.length>0,'缺少汉水水域');
+const neighbors=k=>ctx.AsiaStrategic.neighbors(map.n,map.m,k);
+const hanSet=new Set(han);
+assert.ok(!fan.tiles.some(k=>neighbors(k).some(j=>xiang.tiles.includes(j))),'襄樊之间应保留汉水');
+assert.ok(Array.from(fan.tiles).some(k=>neighbors(k).some(j=>hanSet.has(j)&&neighbors(j).some(t=>xiang.tiles.includes(t)))),'襄樊之间缺少汉水');
+const reached=new Set([han[0]]),queue=[han[0]];
+for(let i=0;i<queue.length;i++)for(const j of neighbors(queue[i]))if(hanSet.has(j)&&!reached.has(j)){reached.add(j);queue.push(j)}
+assert.equal(reached.size,han.length,'汉水水域断流');
+const ford=map.localLookup.indexOf(364200);
+assert.ok(ford>=0&&map.land[ford]!=='水域'&&map.access[ford]!==0,'襄樊附近渡口无法通行');
+assert.ok(Array.from(fan.tiles).some(k=>neighbors(k).includes(ford))&&Array.from(xiang.tiles).some(k=>neighbors(k).includes(ford)),'渡口未连接襄樊');
+const owned=new Set(sites.flatMap(s=>Array.from(s.tiles)));
+for(const k of han){assert.equal(map.land[k],'水域');assert.ok(!owned.has(k),'水域覆盖城关');}
+console.log(JSON.stringify({fan:fan.name,xiang:xiang.name,hanWater:han.length,routes:map.strategicGeography.diagnostics.routeCount}));

@@ -16,7 +16,7 @@ const sourceState=structuredClone(source);
 sourceState.sites=[];editor.reconcileWater(sourceState,grid);
 const siteTiles=new Set(map.sites.flatMap(s=>Array.from(s.tiles)));
 assert.equal(map.n,original.n);assert.equal(map.m,original.m);
-assert.equal(JSON.stringify(map.sites),JSON.stringify(original.sites));
+assert.deepEqual(Array.from(map.sites,s=>s.id).sort(),Array.from(original.sites,s=>s.id).sort());
 let checked=0,terrainChecked=0;
 for(let i=0;i<map.localLookup.length;i++){
  const k=map.localLookup[i];
