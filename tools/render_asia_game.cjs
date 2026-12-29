@@ -52,6 +52,14 @@ function hanzhongBounds() {
  }
  const map = vm.runInContext('AsiaMapCrop.hanzhong(AsiaV03Map, rules)', context);
  const first = map.localLookup[0];
+ if (art) {
+  const waters = {};
+  map.localLookup.forEach((k, i) => {
+   const water = editor.cell(source, base, k).water;
+   if (water) waters[i] = water;
+  });
+  fs.writeFileSync(output + '.json', JSON.stringify({n:map.n, m:map.m, waters}));
+ }
  return {left:first % grid.n, top:Math.floor(first / grid.n), n:map.n, m:map.m};
 }
 

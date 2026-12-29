@@ -1,6 +1,8 @@
 """East Asia adapter for regions-v3. Prepare references, then validate and merge painted tiles."""
 import argparse
 import hashlib
+import io
+import json
 import math
 from pathlib import Path
 import subprocess
@@ -9,6 +11,7 @@ import sys
 import numpy as np
 from PIL import Image
 import render_regions as rr
+import asia_water
 
 HERE = Path(__file__).resolve().parent
 PROMPT = rr.PROMPT.format(
@@ -30,7 +33,9 @@ def weights(axis, i):
                       b-axis[i+1][0] if i+1 < len(axis) else 0)
 
 
-def process(base, folder, limit, out, generate=False):
+def process(base, folder, limit, out, generate=False, grid=None):
+    if grid:
+        base, water_mask = asia_water.guide(base, grid)
     xs, ys = spans(base.width, limit), spans(base.height, limit)
     print(f"{len(xs)} x {len(ys)} = {len(xs)*len(ys)} tiles")
     folder.mkdir(parents=True, exist_ok=True)
@@ -80,9 +85,28 @@ def process(base, folder, limit, out, generate=False):
         box = (0, top, base.width, end)
         raw = np.asarray(base.crop(box), np.int16)
         wet = (raw[:, :, 2]-raw[:, :, 0] > 25).astype(float)
+        if grid:
+            wet = water_mask[top:end]
         strip = rr.paint_water(painted.crop(box), wet)
+        if grid:
+            # Keep depth and highlights, but make shallow water distinguishable from forest.
+            pixels = np.asarray(strip, np.float32) + wet[..., None] * [-39, 3, 19]
+            strip = Image.fromarray(np.clip(pixels, 0, 255).astype('uint8'))
         base.paste(strip.crop((0, y-top, base.width, min(y+512, end)-top)), (0, y))
-    base.save(out, format='WEBP', quality=92)
+    if grid:
+        base = asia_water.finish_banks(base, grid)
+    encoded = io.BytesIO()
+    base.save(encoded, format='WEBP', quality=92)
+    if grid:
+        scores = asia_water.coverage(Image.open(encoded), grid)
+        failed = [k for k, ratio in scores.items() if ratio <= .5]
+        if failed:
+            raise ValueError(f'Insufficient water coverage: {failed}')
+        if scores:
+            print(f'Water cells: {len(scores)}, minimum {min(scores.values()):.2%}, '
+                  f'mean {np.mean(list(scores.values())):.2%}')
+        (folder/'coverage.json').write_text(json.dumps(scores, indent=2), encoding='utf8')
+    Path(out).write_bytes(encoded.getvalue())
 
 
 if __name__ == '__main__':
@@ -100,4 +124,5 @@ if __name__ == '__main__':
     path = a.folder/'base.png'
     subprocess.run(['node', str(HERE.parent/'render_asia_game.cjs'), '--art',
                     *(['--hanzhong'] if a.hanzhong else []), str(a.map), str(path)], check=True)
-    process(Image.open(path).convert('RGB'), a.folder, a.limit, a.out, a.generate)
+    grid = json.loads(path.with_suffix('.png.json').read_text(encoding='utf8')) if a.hanzhong else None
+    process(Image.open(path).convert('RGB'), a.folder, a.limit, a.out, a.generate, grid)
