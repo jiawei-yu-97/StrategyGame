@@ -717,7 +717,7 @@ function cityArt(){
 function landscape(){
  if(globalThis.HanzhongV2){
   const grid=cells.filter(pass).map(i=>tileOutline(x(i)-31,y(i)-27)).join('');
-  return defs+'<image id="asiaSurface" href="maps/asia-v2-hanzhong-game.webp?v=1" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
+  return defs+'<image id="asiaSurface" href="maps/asia-v2-hanzhong-regions.webp?v=67fed18" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
    '<path d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
  }
  if(isAsiaV03){
