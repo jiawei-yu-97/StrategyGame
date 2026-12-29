@@ -6,14 +6,14 @@ window.Atlas=(()=>{
   [170,151,125],[230,226,206],[75,146,153],[118,157,129],[151,156,117]];
  const stone=[[172,173,117],[144,145,110],[126,132,115],[148,136,115],[211,200,170]];
  const labels=[];
- function terrain(d,i,z,code,shade){
+ function terrain(d,i,z,code,shade,{width=W,heightAt=elev,slopeAt=Terrain.slope}={}){
   const cover=colors[code===100?9:code/10-1]||colors[2];
   const high=Math.min(3.99,z/1100),low=Math.floor(high),t=high-low;
-  const ridges=Terrain.slope(i);
+  const ridges=slopeAt(i);
   const blend=Math.min(.88,.22+ridges/62+z/11000);
-  const x=i%W,y=(i-x)/W;
+  const x=i%width,y=(i-x)/width;
   const grain=(Math.imul(i^i>>>11,1597334677)>>>26)/1100;
-  const light=shade?1+clamp((2*z-elev(i-(x?1:0))-elev(i-(y?W:0)))/360,-.48,.48):1;
+  const light=shade?1+clamp((2*z-heightAt(i-(x?1:0))-heightAt(i-(y?width:0)))/360,-.48,.48):1;
   for(let c=0;c<3;c++){
    const bed=stone[low][c]*(1-t)+stone[low+1][c]*t;
    d[4*i+c]=((1-blend)*cover[c]+blend*bed)*(light+grain-.03);
