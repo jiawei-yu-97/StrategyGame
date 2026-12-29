@@ -1075,10 +1075,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 55,
+    "command": 62,
     "strength": 35,
-    "intelligence": 70,
-    "politics": 85,
+    "intelligence": 78,
+    "politics": 88,
     "domestic_skill": {
       "skill_id": "绥民",
       "level": 2
@@ -1093,9 +1093,9 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 80,
-    "strength": 83,
-    "intelligence": 66,
+    "command": 82,
+    "strength": 76,
+    "intelligence": 68,
     "politics": 69,
     "domestic_skill": null,
     "military_skill": {
@@ -1111,10 +1111,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 82,
-    "strength": 88,
+    "command": 85,
+    "strength": 84,
     "intelligence": 65,
-    "politics": 55,
+    "politics": 53,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "先登",
@@ -1129,10 +1129,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 84,
-    "strength": 79,
-    "intelligence": 71,
-    "politics": 65,
+    "command": 87,
+    "strength": 78,
+    "intelligence": 82,
+    "politics": 68,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "治军",
@@ -1147,10 +1147,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 78,
-    "strength": 88,
-    "intelligence": 68,
-    "politics": 49,
+    "command": 80,
+    "strength": 92,
+    "intelligence": 64,
+    "politics": 45,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "先登",
@@ -1165,10 +1165,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 61,
-    "strength": 87,
-    "intelligence": 47,
-    "politics": 29,
+    "command": 58,
+    "strength": 94,
+    "intelligence": 42,
+    "politics": 25,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "亲卫",
@@ -1183,10 +1183,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 63,
-    "strength": 87,
+    "command": 62,
+    "strength": 93,
     "intelligence": 48,
-    "politics": 33,
+    "politics": 31,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "亲卫",
@@ -1201,10 +1201,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 74,
-    "strength": 81,
+    "command": 76,
+    "strength": 83,
     "intelligence": 57,
-    "politics": 60,
+    "politics": 59,
     "domestic_skill": null,
     "military_skill": null
   },
@@ -1216,10 +1216,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 79,
-    "strength": 78,
-    "intelligence": 77,
-    "politics": 73,
+    "command": 82,
+    "strength": 77,
+    "intelligence": 80,
+    "politics": 74,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "同心",
@@ -1252,9 +1252,9 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 79,
+    "command": 80,
     "strength": 75,
-    "intelligence": 77,
+    "intelligence": 78,
     "politics": 71,
     "domestic_skill": null,
     "military_skill": null
@@ -1282,10 +1282,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 72,
+    "command": 75,
     "strength": 86,
-    "intelligence": 57,
-    "politics": 48,
+    "intelligence": 58,
+    "politics": 43,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "奔袭",
@@ -1300,10 +1300,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 78,
+    "command": 80,
     "strength": 65,
-    "intelligence": 84,
-    "politics": 86,
+    "intelligence": 86,
+    "politics": 90,
     "domestic_skill": {
       "skill_id": "兴业",
       "level": 1
@@ -1318,10 +1318,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 80,
+    "command": 84,
     "strength": 55,
-    "intelligence": 84,
-    "politics": 84,
+    "intelligence": 88,
+    "politics": 88,
     "domestic_skill": {
       "skill_id": "兴业",
       "level": 1
@@ -1336,10 +1336,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 81,
-    "strength": 75,
-    "intelligence": 77,
-    "politics": 74,
+    "command": 84,
+    "strength": 76,
+    "intelligence": 82,
+    "politics": 70,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "奔袭",
@@ -1354,10 +1354,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 80,
-    "strength": 68,
-    "intelligence": 78,
-    "politics": 78,
+    "command": 84,
+    "strength": 67,
+    "intelligence": 83,
+    "politics": 82,
     "domestic_skill": {
       "skill_id": "绥民",
       "level": 2
@@ -1390,10 +1390,10 @@ const officers={
       "水军": "C"
     },
     "faction": "魏",
-    "command": 75,
-    "strength": 78,
-    "intelligence": 62,
-    "politics": 55,
+    "command": 78,
+    "strength": 79,
+    "intelligence": 64,
+    "politics": 51,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "奔袭",
@@ -1408,10 +1408,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 89,
+    "command": 84,
     "strength": 78,
-    "intelligence": 88,
-    "politics": 89,
+    "intelligence": 84,
+    "politics": 90,
     "domestic_skill": {
       "skill_id": "招贤",
       "level": 3
@@ -1431,7 +1431,7 @@ const officers={
     "faction": "蜀",
     "command": 89,
     "strength": 35,
-    "intelligence": 89,
+    "intelligence": 90,
     "politics": 95,
     "domestic_skill": {
       "skill_id": "兴业",
@@ -1450,10 +1450,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 69,
+    "command": 80,
     "strength": 40,
-    "intelligence": 89,
-    "politics": 83,
+    "intelligence": 90,
+    "politics": 84,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "筹策",
@@ -1468,10 +1468,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 66,
+    "command": 78,
     "strength": 38,
-    "intelligence": 89,
-    "politics": 80,
+    "intelligence": 92,
+    "politics": 82,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "筹策",
@@ -1486,10 +1486,10 @@ const officers={
       "水军": "A"
     },
     "faction": "蜀",
-    "command": 89,
-    "strength": 89,
-    "intelligence": 80,
-    "politics": 60,
+    "command": 91,
+    "strength": 94,
+    "intelligence": 82,
+    "politics": 62,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "治军",
@@ -1504,10 +1504,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 87,
-    "strength": 89,
+    "command": 89,
+    "strength": 94,
     "intelligence": 67,
-    "politics": 36,
+    "politics": 42,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "破阵",
@@ -1522,10 +1522,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 83,
-    "strength": 89,
-    "intelligence": 77,
-    "politics": 68,
+    "command": 86,
+    "strength": 85,
+    "intelligence": 78,
+    "politics": 69,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "从容",
@@ -1540,9 +1540,9 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 83,
-    "strength": 89,
-    "intelligence": 57,
+    "command": 84,
+    "strength": 86,
+    "intelligence": 58,
     "politics": 37,
     "domestic_skill": null,
     "military_skill": {
@@ -1558,10 +1558,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 85,
-    "strength": 89,
-    "intelligence": 69,
-    "politics": 52,
+    "command": 87,
+    "strength": 93,
+    "intelligence": 67,
+    "politics": 48,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "先登",
@@ -1576,10 +1576,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 86,
-    "strength": 89,
-    "intelligence": 77,
-    "politics": 54,
+    "command": 89,
+    "strength": 78,
+    "intelligence": 78,
+    "politics": 48,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "山战",
@@ -1612,10 +1612,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 84,
-    "strength": 72,
-    "intelligence": 80,
-    "politics": 65,
+    "command": 88,
+    "strength": 74,
+    "intelligence": 86,
+    "politics": 70,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "坚守",
@@ -1648,10 +1648,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 70,
-    "strength": 75,
-    "intelligence": 65,
-    "politics": 35,
+    "command": 72,
+    "strength": 74,
+    "intelligence": 63,
+    "politics": 31,
     "domestic_skill": null,
     "military_skill": null
   },
@@ -1741,10 +1741,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 78,
-    "strength": 65,
-    "intelligence": 73,
-    "politics": 70,
+    "command": 80,
+    "strength": 64,
+    "intelligence": 76,
+    "politics": 73,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "治军",
@@ -1759,10 +1759,10 @@ const officers={
       "水军": "B"
     },
     "faction": "蜀",
-    "command": 82,
-    "strength": 78,
-    "intelligence": 79,
-    "politics": 82,
+    "command": 86,
+    "strength": 79,
+    "intelligence": 84,
+    "politics": 87,
     "domestic_skill": {
       "skill_id": "绥民",
       "level": 2
@@ -1780,10 +1780,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 78,
-    "strength": 65,
-    "intelligence": 75,
-    "politics": 82,
+    "command": 82,
+    "strength": 68,
+    "intelligence": 78,
+    "politics": 86,
     "domestic_skill": {
       "skill_id": "绥民",
       "level": 2
@@ -1852,10 +1852,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 75,
+    "command": 78,
     "strength": 55,
-    "intelligence": 78,
-    "politics": 84,
+    "intelligence": 82,
+    "politics": 88,
     "domestic_skill": {
       "skill_id": "绥民",
       "level": 1
@@ -1870,10 +1870,10 @@ const officers={
       "水军": "C"
     },
     "faction": "蜀",
-    "command": 71,
+    "command": 78,
     "strength": 43,
-    "intelligence": 86,
-    "politics": 89,
+    "intelligence": 91,
+    "politics": 93,
     "domestic_skill": {
       "skill_id": "招贤",
       "level": 2
@@ -1998,7 +1998,7 @@ const officers={
     "faction": "蜀",
     "command": 35,
     "strength": 25,
-    "intelligence": 78,
+    "intelligence": 76,
     "politics": 82,
     "domestic_skill": null,
     "military_skill": null
@@ -2013,7 +2013,7 @@ const officers={
     "faction": "蜀",
     "command": 40,
     "strength": 25,
-    "intelligence": 77,
+    "intelligence": 76,
     "politics": 87,
     "domestic_skill": {
       "skill_id": "绥民",
@@ -2965,10 +2965,10 @@ const officers={
       "水军": "A"
     },
     "faction": "吴",
-    "command": 50,
-    "strength": 50,
-    "intelligence": 50,
-    "politics": 50,
+    "command": 78,
+    "strength": 63,
+    "intelligence": 82,
+    "politics": 70,
     "domestic_skill": null,
     "military_skill": {
       "skill_id": "水战",
@@ -4151,9 +4151,9 @@ const officers={
   "徐奕": {
     "faction": "魏",
     "command": 35,
-    "strength": 30,
-    "intelligence": 68,
-    "politics": 78,
+    "strength": 25,
+    "intelligence": 70,
+    "politics": 80,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4165,10 +4165,10 @@ const officers={
   },
   "何夔": {
     "faction": "魏",
-    "command": 45,
-    "strength": 35,
-    "intelligence": 70,
-    "politics": 80,
+    "command": 48,
+    "strength": 30,
+    "intelligence": 74,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4181,9 +4181,9 @@ const officers={
   "邢颙": {
     "faction": "魏",
     "command": 35,
-    "strength": 30,
-    "intelligence": 68,
-    "politics": 78,
+    "strength": 25,
+    "intelligence": 70,
+    "politics": 82,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4197,8 +4197,8 @@ const officers={
     "faction": "魏",
     "command": 30,
     "strength": 25,
-    "intelligence": 65,
-    "politics": 72,
+    "intelligence": 66,
+    "politics": 78,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4210,10 +4210,10 @@ const officers={
   },
   "司马芝": {
     "faction": "魏",
-    "command": 40,
-    "strength": 30,
-    "intelligence": 70,
-    "politics": 82,
+    "command": 42,
+    "strength": 25,
+    "intelligence": 76,
+    "politics": 86,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4225,10 +4225,10 @@ const officers={
   },
   "刘放": {
     "faction": "魏",
-    "command": 30,
-    "strength": 25,
-    "intelligence": 78,
-    "politics": 82,
+    "command": 32,
+    "strength": 20,
+    "intelligence": 82,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4240,10 +4240,10 @@ const officers={
   },
   "孙资": {
     "faction": "魏",
-    "command": 30,
-    "strength": 25,
-    "intelligence": 78,
-    "politics": 82,
+    "command": 32,
+    "strength": 20,
+    "intelligence": 82,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4255,10 +4255,10 @@ const officers={
   },
   "刘馥": {
     "faction": "魏",
-    "command": 55,
+    "command": 62,
     "strength": 35,
-    "intelligence": 70,
-    "politics": 82,
+    "intelligence": 78,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4270,10 +4270,10 @@ const officers={
   },
   "温恢": {
     "faction": "魏",
-    "command": 45,
+    "command": 52,
     "strength": 30,
-    "intelligence": 70,
-    "politics": 80,
+    "intelligence": 76,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4285,10 +4285,10 @@ const officers={
   },
   "苏则": {
     "faction": "魏",
-    "command": 55,
-    "strength": 40,
-    "intelligence": 68,
-    "politics": 76,
+    "command": 68,
+    "strength": 45,
+    "intelligence": 78,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4300,10 +4300,10 @@ const officers={
   },
   "郑浑": {
     "faction": "魏",
-    "command": 45,
-    "strength": 30,
-    "intelligence": 68,
-    "politics": 80,
+    "command": 52,
+    "strength": 25,
+    "intelligence": 80,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4315,10 +4315,10 @@ const officers={
   },
   "仓慈": {
     "faction": "魏",
-    "command": 45,
-    "strength": 30,
-    "intelligence": 65,
-    "politics": 78,
+    "command": 48,
+    "strength": 25,
+    "intelligence": 75,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4330,10 +4330,10 @@ const officers={
   },
   "李通": {
     "faction": "魏",
-    "command": 65,
-    "strength": 70,
-    "intelligence": 55,
-    "politics": 45,
+    "command": 70,
+    "strength": 78,
+    "intelligence": 62,
+    "politics": 52,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4345,10 +4345,10 @@ const officers={
   },
   "吕虔": {
     "faction": "魏",
-    "command": 60,
+    "command": 62,
     "strength": 55,
-    "intelligence": 62,
-    "politics": 65,
+    "intelligence": 70,
+    "politics": 72,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4361,9 +4361,9 @@ const officers={
   "庞淯": {
     "faction": "魏",
     "command": 45,
-    "strength": 40,
+    "strength": 62,
     "intelligence": 58,
-    "politics": 55,
+    "politics": 60,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4375,10 +4375,10 @@ const officers={
   },
   "阎温": {
     "faction": "魏",
-    "command": 55,
-    "strength": 45,
-    "intelligence": 60,
-    "politics": 55,
+    "command": 70,
+    "strength": 55,
+    "intelligence": 66,
+    "politics": 60,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4392,7 +4392,7 @@ const officers={
     "faction": "魏",
     "command": 30,
     "strength": 25,
-    "intelligence": 88,
+    "intelligence": 82,
     "politics": 58,
     "aptitude": {
       "步兵": "C",
@@ -4450,10 +4450,10 @@ const officers={
   },
   "曹昂": {
     "faction": "魏",
-    "command": 45,
-    "strength": 55,
-    "intelligence": 50,
-    "politics": 45,
+    "command": 55,
+    "strength": 65,
+    "intelligence": 45,
+    "politics": 40,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4467,8 +4467,8 @@ const officers={
     "faction": "魏",
     "command": 20,
     "strength": 20,
-    "intelligence": 75,
-    "politics": 40,
+    "intelligence": 78,
+    "politics": 35,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4482,8 +4482,8 @@ const officers={
     "faction": "魏",
     "command": 25,
     "strength": 20,
-    "intelligence": 82,
-    "politics": 65,
+    "intelligence": 88,
+    "politics": 68,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4497,8 +4497,8 @@ const officers={
     "faction": "魏",
     "command": 35,
     "strength": 25,
-    "intelligence": 72,
-    "politics": 78,
+    "intelligence": 76,
+    "politics": 80,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4512,8 +4512,8 @@ const officers={
     "faction": "魏",
     "command": 25,
     "strength": 20,
-    "intelligence": 70,
-    "politics": 65,
+    "intelligence": 74,
+    "politics": 68,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4525,10 +4525,10 @@ const officers={
   },
   "刘劭": {
     "faction": "魏",
-    "command": 25,
+    "command": 28,
     "strength": 20,
-    "intelligence": 78,
-    "politics": 72,
+    "intelligence": 90,
+    "politics": 76,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4540,10 +4540,10 @@ const officers={
   },
   "傅嘏": {
     "faction": "魏",
-    "command": 35,
+    "command": 45,
     "strength": 25,
-    "intelligence": 78,
-    "politics": 76,
+    "intelligence": 88,
+    "politics": 78,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4555,10 +4555,10 @@ const officers={
   },
   "陈矫": {
     "faction": "魏",
-    "command": 35,
+    "command": 38,
     "strength": 25,
-    "intelligence": 70,
-    "politics": 80,
+    "intelligence": 76,
+    "politics": 86,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4570,10 +4570,10 @@ const officers={
   },
   "徐宣": {
     "faction": "魏",
-    "command": 30,
+    "command": 35,
     "strength": 25,
-    "intelligence": 68,
-    "politics": 78,
+    "intelligence": 72,
+    "politics": 82,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4585,10 +4585,10 @@ const officers={
   },
   "卫臻": {
     "faction": "魏",
-    "command": 35,
+    "command": 40,
     "strength": 25,
-    "intelligence": 68,
-    "politics": 78,
+    "intelligence": 74,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4600,10 +4600,10 @@ const officers={
   },
   "卢毓": {
     "faction": "魏",
-    "command": 30,
-    "strength": 25,
-    "intelligence": 70,
-    "politics": 82,
+    "command": 35,
+    "strength": 20,
+    "intelligence": 78,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4616,9 +4616,9 @@ const officers={
   "和洽": {
     "faction": "魏",
     "command": 30,
-    "strength": 25,
-    "intelligence": 68,
-    "politics": 80,
+    "strength": 20,
+    "intelligence": 76,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4630,10 +4630,10 @@ const officers={
   },
   "常林": {
     "faction": "魏",
-    "command": 35,
-    "strength": 30,
-    "intelligence": 68,
-    "politics": 82,
+    "command": 42,
+    "strength": 25,
+    "intelligence": 74,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4645,10 +4645,10 @@ const officers={
   },
   "杨俊": {
     "faction": "魏",
-    "command": 30,
-    "strength": 25,
-    "intelligence": 70,
-    "politics": 76,
+    "command": 35,
+    "strength": 20,
+    "intelligence": 78,
+    "politics": 82,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4660,10 +4660,10 @@ const officers={
   },
   "赵俨": {
     "faction": "魏",
-    "command": 55,
+    "command": 62,
     "strength": 35,
-    "intelligence": 72,
-    "politics": 82,
+    "intelligence": 78,
+    "politics": 86,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4675,10 +4675,10 @@ const officers={
   },
   "裴潜": {
     "faction": "魏",
-    "command": 45,
+    "command": 58,
     "strength": 30,
-    "intelligence": 70,
-    "politics": 82,
+    "intelligence": 76,
+    "politics": 86,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4690,10 +4690,10 @@ const officers={
   },
   "韩暨": {
     "faction": "魏",
-    "command": 30,
+    "command": 42,
     "strength": 25,
-    "intelligence": 68,
-    "politics": 78,
+    "intelligence": 74,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4705,10 +4705,10 @@ const officers={
   },
   "崔林": {
     "faction": "魏",
-    "command": 35,
+    "command": 52,
     "strength": 25,
-    "intelligence": 70,
-    "politics": 82,
+    "intelligence": 78,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4720,10 +4720,10 @@ const officers={
   },
   "高柔": {
     "faction": "魏",
-    "command": 30,
+    "command": 40,
     "strength": 25,
-    "intelligence": 70,
-    "politics": 82,
+    "intelligence": 79,
+    "politics": 88,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4735,10 +4735,10 @@ const officers={
   },
   "王观": {
     "faction": "魏",
-    "command": 55,
+    "command": 60,
     "strength": 40,
-    "intelligence": 68,
-    "politics": 75,
+    "intelligence": 75,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4750,10 +4750,10 @@ const officers={
   },
   "孙静": {
     "faction": "吴",
-    "command": 50,
-    "strength": 50,
-    "intelligence": 50,
-    "politics": 50,
+    "command": 68,
+    "strength": 62,
+    "intelligence": 64,
+    "politics": 72,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4765,10 +4765,10 @@ const officers={
   },
   "孙亮": {
     "faction": "吴",
-    "command": 50,
-    "strength": 50,
-    "intelligence": 50,
-    "politics": 50,
+    "command": 28,
+    "strength": 20,
+    "intelligence": 48,
+    "politics": 35,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4780,10 +4780,10 @@ const officers={
   },
   "孙休": {
     "faction": "吴",
-    "command": 50,
-    "strength": 50,
-    "intelligence": 50,
-    "politics": 50,
+    "command": 45,
+    "strength": 25,
+    "intelligence": 68,
+    "politics": 68,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4795,10 +4795,10 @@ const officers={
   },
   "孙皓": {
     "faction": "吴",
-    "command": 50,
-    "strength": 50,
-    "intelligence": 50,
-    "politics": 50,
+    "command": 30,
+    "strength": 25,
+    "intelligence": 55,
+    "politics": 15,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4810,10 +4810,10 @@ const officers={
   },
   "刘繇": {
     "faction": "群雄",
-    "command": 68,
+    "command": 62,
     "strength": 55,
     "intelligence": 72,
-    "politics": 70,
+    "politics": 74,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4825,10 +4825,10 @@ const officers={
   },
   "笮融": {
     "faction": "吴",
-    "command": 45,
+    "command": 35,
     "strength": 60,
-    "intelligence": 35,
-    "politics": 20,
+    "intelligence": 30,
+    "politics": 15,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4842,8 +4842,8 @@ const officers={
     "faction": "群雄",
     "command": 58,
     "strength": 45,
-    "intelligence": 68,
-    "politics": 78,
+    "intelligence": 70,
+    "politics": 82,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4857,8 +4857,8 @@ const officers={
     "faction": "吴",
     "command": 35,
     "strength": 42,
-    "intelligence": 55,
-    "politics": 72,
+    "intelligence": 58,
+    "politics": 75,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4871,9 +4871,9 @@ const officers={
   "谢夫人": {
     "faction": "吴",
     "command": 25,
-    "strength": 30,
+    "strength": 20,
     "intelligence": 45,
-    "politics": 60,
+    "politics": 58,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4886,7 +4886,7 @@ const officers={
   "徐夫人": {
     "faction": "吴",
     "command": 25,
-    "strength": 30,
+    "strength": 20,
     "intelligence": 45,
     "politics": 58,
     "aptitude": {
@@ -4901,9 +4901,9 @@ const officers={
   "步夫人": {
     "faction": "吴",
     "command": 30,
-    "strength": 35,
-    "intelligence": 50,
-    "politics": 75,
+    "strength": 25,
+    "intelligence": 55,
+    "politics": 78,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4915,10 +4915,10 @@ const officers={
   },
   "潘夫人": {
     "faction": "吴",
-    "command": 20,
-    "strength": 25,
-    "intelligence": 40,
-    "politics": 45,
+    "command": 15,
+    "strength": 20,
+    "intelligence": 30,
+    "politics": 20,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4931,9 +4931,9 @@ const officers={
   "全夫人": {
     "faction": "吴",
     "command": 25,
-    "strength": 30,
+    "strength": 20,
     "intelligence": 45,
-    "politics": 50,
+    "politics": 62,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4946,9 +4946,9 @@ const officers={
   "朱夫人": {
     "faction": "吴",
     "command": 25,
-    "strength": 30,
+    "strength": 20,
     "intelligence": 45,
-    "politics": 52,
+    "politics": 60,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4960,10 +4960,10 @@ const officers={
   },
   "何姬": {
     "faction": "吴",
-    "command": 25,
-    "strength": 28,
-    "intelligence": 42,
-    "politics": 48,
+    "command": 20,
+    "strength": 20,
+    "intelligence": 38,
+    "politics": 45,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4976,9 +4976,9 @@ const officers={
   "滕夫人": {
     "faction": "吴",
     "command": 25,
-    "strength": 30,
+    "strength": 20,
     "intelligence": 45,
-    "politics": 55,
+    "politics": 62,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -4990,7 +4990,7 @@ const officers={
   },
   "孙皎": {
     "faction": "吴",
-    "command": 76,
+    "command": 78,
     "strength": 78,
     "intelligence": 65,
     "politics": 58,
@@ -5005,9 +5005,9 @@ const officers={
   },
   "孙奂": {
     "faction": "吴",
-    "command": 78,
+    "command": 80,
     "strength": 80,
-    "intelligence": 65,
+    "intelligence": 66,
     "politics": 60,
     "aptitude": {
       "步兵": "C",
@@ -5020,7 +5020,7 @@ const officers={
   },
   "孙辅": {
     "faction": "吴",
-    "command": 74,
+    "command": 76,
     "strength": 76,
     "intelligence": 62,
     "politics": 58,
@@ -5050,10 +5050,10 @@ const officers={
   },
   "孙匡": {
     "faction": "吴",
-    "command": 55,
-    "strength": 65,
-    "intelligence": 55,
-    "politics": 50,
+    "command": 45,
+    "strength": 55,
+    "intelligence": 50,
+    "politics": 45,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5065,10 +5065,10 @@ const officers={
   },
   "孙韶": {
     "faction": "吴",
-    "command": 80,
+    "command": 82,
     "strength": 78,
     "intelligence": 70,
-    "politics": 62,
+    "politics": 64,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5080,10 +5080,10 @@ const officers={
   },
   "周昭": {
     "faction": "吴",
-    "command": 45,
-    "strength": 35,
-    "intelligence": 68,
-    "politics": 65,
+    "command": 42,
+    "strength": 30,
+    "intelligence": 70,
+    "politics": 66,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5095,10 +5095,10 @@ const officers={
   },
   "程秉": {
     "faction": "吴",
-    "command": 50,
+    "command": 48,
     "strength": 30,
-    "intelligence": 78,
-    "politics": 76,
+    "intelligence": 82,
+    "politics": 80,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5110,10 +5110,10 @@ const officers={
   },
   "陈表": {
     "faction": "吴",
-    "command": 72,
-    "strength": 58,
-    "intelligence": 58,
-    "politics": 74,
+    "command": 74,
+    "strength": 60,
+    "intelligence": 66,
+    "politics": 76,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5125,10 +5125,10 @@ const officers={
   },
   "张温": {
     "faction": "吴",
-    "command": 58,
-    "strength": 63,
-    "intelligence": 77,
-    "politics": 83,
+    "command": 55,
+    "strength": 35,
+    "intelligence": 82,
+    "politics": 86,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5140,10 +5140,10 @@ const officers={
   },
   "陆瑁": {
     "faction": "吴",
-    "command": 61,
-    "strength": 55,
-    "intelligence": 59,
-    "politics": 85,
+    "command": 52,
+    "strength": 30,
+    "intelligence": 65,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5155,10 +5155,10 @@ const officers={
   },
   "朱据": {
     "faction": "吴",
-    "command": 76,
-    "strength": 81,
-    "intelligence": 66,
-    "politics": 59,
+    "command": 70,
+    "strength": 78,
+    "intelligence": 70,
+    "politics": 64,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5170,10 +5170,10 @@ const officers={
   },
   "孙登": {
     "faction": "吴",
-    "command": 71,
-    "strength": 69,
-    "intelligence": 84,
-    "politics": 54,
+    "command": 38,
+    "strength": 55,
+    "intelligence": 82,
+    "politics": 72,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5185,10 +5185,10 @@ const officers={
   },
   "谢景": {
     "faction": "吴",
-    "command": 77,
-    "strength": 57,
-    "intelligence": 79,
-    "politics": 87,
+    "command": 68,
+    "strength": 50,
+    "intelligence": 76,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5200,10 +5200,10 @@ const officers={
   },
   "孙虑": {
     "faction": "吴",
-    "command": 75,
-    "strength": 62,
-    "intelligence": 59,
-    "politics": 84,
+    "command": 30,
+    "strength": 58,
+    "intelligence": 62,
+    "politics": 70,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5215,10 +5215,10 @@ const officers={
   },
   "孙和": {
     "faction": "吴",
-    "command": 59,
-    "strength": 66,
-    "intelligence": 77,
-    "politics": 83,
+    "command": 58,
+    "strength": 52,
+    "intelligence": 78,
+    "politics": 82,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5230,10 +5230,10 @@ const officers={
   },
   "孙霸": {
     "faction": "吴",
-    "command": 77,
-    "strength": 57,
-    "intelligence": 79,
-    "politics": 87,
+    "command": 30,
+    "strength": 52,
+    "intelligence": 70,
+    "politics": 68,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5245,10 +5245,10 @@ const officers={
   },
   "孙奋": {
     "faction": "吴",
-    "command": 74,
-    "strength": 56,
-    "intelligence": 80,
-    "politics": 76,
+    "command": 25,
+    "strength": 50,
+    "intelligence": 55,
+    "politics": 45,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5260,10 +5260,10 @@ const officers={
   },
   "吕岱": {
     "faction": "吴",
-    "command": 59,
-    "strength": 53,
-    "intelligence": 80,
-    "politics": 62,
+    "command": 65,
+    "strength": 58,
+    "intelligence": 78,
+    "politics": 68,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5275,10 +5275,10 @@ const officers={
   },
   "周鲂": {
     "faction": "吴",
-    "command": 79,
-    "strength": 78,
-    "intelligence": 76,
-    "politics": 52,
+    "command": 72,
+    "strength": 70,
+    "intelligence": 82,
+    "politics": 55,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5290,10 +5290,10 @@ const officers={
   },
   "钟离牧": {
     "faction": "吴",
-    "command": 77,
-    "strength": 80,
-    "intelligence": 84,
-    "politics": 59,
+    "command": 68,
+    "strength": 70,
+    "intelligence": 80,
+    "politics": 58,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5305,10 +5305,10 @@ const officers={
   },
   "潘濬": {
     "faction": "吴",
-    "command": 61,
-    "strength": 69,
-    "intelligence": 58,
-    "politics": 80,
+    "command": 65,
+    "strength": 55,
+    "intelligence": 70,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5320,10 +5320,10 @@ const officers={
   },
   "胡综": {
     "faction": "吴",
-    "command": 56,
-    "strength": 78,
-    "intelligence": 71,
-    "politics": 89,
+    "command": 55,
+    "strength": 65,
+    "intelligence": 72,
+    "politics": 78,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5335,10 +5335,10 @@ const officers={
   },
   "徐详": {
     "faction": "吴",
-    "command": 58,
-    "strength": 61,
-    "intelligence": 59,
-    "politics": 84,
+    "command": 55,
+    "strength": 45,
+    "intelligence": 62,
+    "politics": 70,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5350,9 +5350,9 @@ const officers={
   },
   "吴范": {
     "faction": "吴",
-    "command": 75,
-    "strength": 78,
-    "intelligence": 82,
+    "command": 60,
+    "strength": 55,
+    "intelligence": 75,
     "politics": 55,
     "aptitude": {
       "步兵": "C",
@@ -5365,10 +5365,10 @@ const officers={
   },
   "刘惇": {
     "faction": "吴",
-    "command": 71,
-    "strength": 73,
-    "intelligence": 59,
-    "politics": 59,
+    "command": 60,
+    "strength": 50,
+    "intelligence": 58,
+    "politics": 60,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5380,10 +5380,10 @@ const officers={
   },
   "赵达": {
     "faction": "吴",
-    "command": 66,
-    "strength": 76,
-    "intelligence": 67,
-    "politics": 67,
+    "command": 55,
+    "strength": 45,
+    "intelligence": 65,
+    "politics": 50,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5395,10 +5395,10 @@ const officers={
   },
   "滕胤": {
     "faction": "吴",
-    "command": 74,
-    "strength": 66,
-    "intelligence": 69,
-    "politics": 83,
+    "command": 68,
+    "strength": 55,
+    "intelligence": 68,
+    "politics": 80,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5410,10 +5410,10 @@ const officers={
   },
   "孙峻": {
     "faction": "吴",
-    "command": 68,
-    "strength": 50,
-    "intelligence": 81,
-    "politics": 72,
+    "command": 62,
+    "strength": 52,
+    "intelligence": 60,
+    "politics": 48,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5425,10 +5425,10 @@ const officers={
   },
   "孙綝": {
     "faction": "吴",
-    "command": 72,
-    "strength": 43,
-    "intelligence": 73,
-    "politics": 68,
+    "command": 55,
+    "strength": 40,
+    "intelligence": 52,
+    "politics": 35,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5440,10 +5440,10 @@ const officers={
   },
   "濮阳兴": {
     "faction": "吴",
-    "command": 62,
-    "strength": 65,
-    "intelligence": 85,
-    "politics": 75,
+    "command": 58,
+    "strength": 55,
+    "intelligence": 72,
+    "politics": 65,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5455,10 +5455,10 @@ const officers={
   },
   "王蕃": {
     "faction": "吴",
-    "command": 74,
-    "strength": 75,
+    "command": 62,
+    "strength": 55,
     "intelligence": 78,
-    "politics": 56,
+    "politics": 72,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5470,10 +5470,10 @@ const officers={
   },
   "楼玄": {
     "faction": "吴",
-    "command": 56,
-    "strength": 49,
-    "intelligence": 62,
-    "politics": 86,
+    "command": 50,
+    "strength": 40,
+    "intelligence": 65,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5485,10 +5485,10 @@ const officers={
   },
   "贺邵": {
     "faction": "吴",
-    "command": 79,
-    "strength": 81,
-    "intelligence": 83,
-    "politics": 53,
+    "command": 60,
+    "strength": 45,
+    "intelligence": 78,
+    "politics": 58,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5500,10 +5500,10 @@ const officers={
   },
   "韦曜": {
     "faction": "吴",
-    "command": 73,
-    "strength": 46,
+    "command": 55,
+    "strength": 35,
     "intelligence": 75,
-    "politics": 84,
+    "politics": 70,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5515,10 +5515,10 @@ const officers={
   },
   "华核": {
     "faction": "吴",
-    "command": 61,
-    "strength": 53,
-    "intelligence": 79,
-    "politics": 60,
+    "command": 55,
+    "strength": 35,
+    "intelligence": 78,
+    "politics": 72,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5545,10 +5545,10 @@ const officers={
   },
   "常播": {
     "faction": "蜀",
-    "command": 50,
-    "strength": 40,
+    "command": 48,
+    "strength": 35,
     "intelligence": 58,
-    "politics": 48,
+    "politics": 62,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5563,7 +5563,7 @@ const officers={
     "command": 50,
     "strength": 40,
     "intelligence": 58,
-    "politics": 48,
+    "politics": 68,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5575,10 +5575,10 @@ const officers={
   },
   "诸葛融": {
     "faction": "吴",
-    "command": 62,
+    "command": 55,
     "strength": 45,
-    "intelligence": 65,
-    "politics": 40,
+    "intelligence": 62,
+    "politics": 45,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5590,10 +5590,10 @@ const officers={
   },
   "吕据": {
     "faction": "吴",
-    "command": 50,
-    "strength": 50,
-    "intelligence": 50,
-    "politics": 50,
+    "command": 58,
+    "strength": 62,
+    "intelligence": 60,
+    "politics": 55,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5605,10 +5605,10 @@ const officers={
   },
   "朱异": {
     "faction": "吴",
-    "command": 75,
-    "strength": 72,
-    "intelligence": 70,
-    "politics": 55,
+    "command": 72,
+    "strength": 68,
+    "intelligence": 65,
+    "politics": 48,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5620,10 +5620,10 @@ const officers={
   },
   "卞皇后（武宣卞太后）": {
     "faction": "魏",
-    "command": 20,
-    "strength": 25,
-    "intelligence": 62,
-    "politics": 70,
+    "command": 15,
+    "strength": 15,
+    "intelligence": 55,
+    "politics": 72,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5635,10 +5635,10 @@ const officers={
   },
   "甄氏（文昭甄皇后）": {
     "faction": "魏",
-    "command": 20,
-    "strength": 25,
-    "intelligence": 60,
-    "politics": 62,
+    "command": 15,
+    "strength": 15,
+    "intelligence": 50,
+    "politics": 55,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -5650,9 +5650,9 @@ const officers={
   },
   "郭女王（文德郭皇后）": {
     "faction": "魏",
-    "command": 20,
-    "strength": 25,
-    "intelligence": 65,
+    "command": 15,
+    "strength": 15,
+    "intelligence": 62,
     "politics": 68,
     "aptitude": {
       "步兵": "C",
@@ -5665,10 +5665,10 @@ const officers={
   },
   "毛皇后（明悼毛皇后）": {
     "faction": "魏",
-    "command": 20,
-    "strength": 25,
-    "intelligence": 55,
-    "politics": 58,
+    "command": 15,
+    "strength": 15,
+    "intelligence": 48,
+    "politics": 45,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
@@ -6073,7 +6073,7 @@ const officers={
     "command": 62,
     "strength": 35,
     "intelligence": 82,
-    "politics": 85,
+    "politics": 84,
     "aptitude": {
       "步兵": "C",
       "骑兵": "C",
