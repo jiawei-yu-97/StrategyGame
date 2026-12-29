@@ -119,6 +119,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
 <link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=intel4"></script><script src="officers.js?v=skills1"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=intel1"></script><script src="grain.js?v=ui8"></script><script src="ai-tactics.js?v=intel1"></script><script src="ai-plan.js?v=intel1"></script><script src="docs/ai/benchmark-history.js"></script>
+<script src="officer-history-sources.js"></script><script src="officer-history.js"></script><script src="officer-history-view.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
 const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵','运输队'];
@@ -944,7 +945,8 @@ function scenariosPage(){
    const intro=StudioScenarioRuntime.resolve(id,studioScenarios[id]).scenario.intro;
    return [esc(title+' · '+year),mode==='battle'?'战斗版':'完全版','<a href="'+url+'">'+esc(intro||title)+' ↗</a>']
   })
-  ])+'<a href="#map">查看秦川城关分布 →</a></article></div>'+forcesArticle()
+  ])+'<a href="#map">查看秦川城关分布 →</a></article></div>'+forcesArticle()+OfficerHistoryView.markup();
+ OfficerHistoryView.mount(officers)
 }
 function cartography(){
  const {battleMap:m,land,pass,perimeter,gridRow,col}=fieldLab;
