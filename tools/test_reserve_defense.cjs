@@ -4,23 +4,59 @@ const code=fs.readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+requir
  ['grain','domestic','siege','policy'].map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');
 new Function('assert',code+'\n('+test.toString()+')()')(assert);
 function test(){
- init();
- const attacker=army[0],c=towns.get(sources[1]),guard=army.find(u=>u.s===c.s);
- army=[attacker,guard];guard.p=guard.home=c.p;guard.hp=1000;c.res=2000;c.reserveOrg=70;
- const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,home:c.p,k:0,xp:0,t:0,w:0,int:0,poli:0};
- const base=garrisonStats(reserve),station=garrisonStats(guard),g=defenders(c);
- assert.equal(g.atk,(guard.hp*station.atk+c.res*base.atk*rules.attack[3]/rules.attack[0])/g.hp);
- assert.equal(g.def,(guard.hp*station.def+c.res*base.def*rules.defense[3]/rules.defense[0])/g.hp);
- assert.equal(g.hp,3000);assert.equal(g.org,(guard.hp*guard.org+c.res*c.reserveOrg)/g.hp);
- const before=cityStrength(c),attack={...siege(attacker,c),damage:300,counter:0,self:0};
- resolveSiege(attacker,attack);
- assert.equal(before-cityStrength(c),300);assert.equal(guard.hp,900);assert.equal(c.res,1800);
- Object.assign(attacker,{k:3,home:null,p:exits.get(c.p)[0],carriedGrain:12,carriedCash:5,carriedGear:[1,2,3]});
- c.grain=storageLimit(c,'grain')-2;
- const grain=c.grain,cash=c.cash,gear=[...c.gear];
- resolveSiege(attacker,{siege:c.p,damage:cityStrength(c),counter:0,self:0});
- assert.equal(attacker.home,c.p);assert.equal(attacker.carriedGrain,10);
- assert.equal(c.grain,grain+2);assert.equal(c.cash,cash+5);
- assert.deepEqual(c.gear,gear.map((n,i)=>n+i+1));
- console.log('OK · reserve combat strength and proportional casualties');
+ function setup(){
+  init();
+  const attacker=army[0],c=towns.get(sources[1]),guard=army.find(u=>u.s===c.s);
+  army=[attacker,guard];guard.p=guard.home=c.p;guard.hp=1000;c.res=2000;c.reserveOrg=70;
+  return {attacker,c,guard};
+ }
+ function attack(attacker,c,damage){
+  resolveSiege(attacker,{...siege(attacker,c),damage,counter:0,self:0});
+ }
+ {
+  const {attacker,c,guard}=setup();
+  const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,home:c.p,k:0,xp:0,t:0,w:0,int:0,poli:0};
+  const base=garrisonStats(reserve),station=garrisonStats(guard),g=defenders(c);
+  assert.equal(g.atk,(guard.hp*station.atk+c.res*base.atk*rules.attack[3]/rules.attack[0])/g.hp);
+  assert.equal(g.def,(guard.hp*station.def+c.res*base.def*rules.defense[3]/rules.defense[0])/g.hp);
+  assert.equal(g.hp,3000);assert.equal(g.org,(guard.hp*guard.org+c.res*c.reserveOrg)/g.hp);
+  const weights=g.parts.map(p=>p.hp/Math.sqrt(p.def));
+  const expected=300*weights[0]/(weights[0]+weights[1]);
+  const before=cityStrength(c);
+  attack(attacker,c,300);
+  assert.equal(before-cityStrength(c),300);
+  assert.ok(Math.abs((1000-guard.hp)-expected)<=1,'guard casualties follow hp / sqrt(defense)');
+  assert.equal((1000-guard.hp)+(2000-c.res),300);
+ }
+ {
+  const {attacker,c,guard}=setup();
+  c.res=0;guard.xp=0;
+  const veteran={...guard,hp:1000,xp:10000};army.push(veteran);
+  const parts=defenders(c).parts;
+  assert.ok(parts[1].def>parts[0].def,'veteran has higher actual defense');
+  attack(attacker,c,400);
+  assert.equal(2000-cityStrength(c),400);
+  assert.ok(veteran.hp>guard.hp,'higher-defense veteran suffers fewer casualties');
+ }
+ {
+  const {attacker,c,guard}=setup();
+  c.res=0;guard.hp=100;guard.xp=0;
+  const veteran={...guard,hp:900,xp:10000};army.push(veteran);
+  attack(attacker,c,990);
+  assert.equal(guard.hp,0,'casualties capped at unit size');
+  assert.equal(veteran.hp,10,'excess casualties redistributed');
+  assert.equal(cityStrength(c),10);
+ }
+ {
+  const {attacker,c,guard}=setup();
+  Object.assign(attacker,{k:3,home:null,p:exits.get(c.p)[0],carriedGrain:12,carriedCash:5,carriedGear:[1,2,3]});
+  c.grain=storageLimit(c,'grain')-2;
+  const grain=c.grain,cash=c.cash,gear=[...c.gear],side=attacker.s;
+  attack(attacker,c,cityStrength(c));
+  assert.equal(guard.hp,0);assert.equal(c.res,0);assert.equal(c.s,side);
+  assert.equal(attacker.home,c.p);assert.equal(attacker.carriedGrain,10);
+  assert.equal(c.grain,grain+2);assert.equal(c.cash,cash+5);
+  assert.deepEqual(c.gear,gear.map((n,i)=>n+i+1));
+ }
+ console.log('OK · reserve combat strength, weighted casualties, cap redistribution and capture');
 }

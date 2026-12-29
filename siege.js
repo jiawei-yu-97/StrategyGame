@@ -51,10 +51,30 @@ function campaignResult(end){
 }
 function resolveSiege(u,a){
  const c=towns.get(a.siege),g=defenders(c);
- let hp=g.hp,remaining=a.damage;
- for(const t of g.parts){
-  const casualties=Math.round(remaining*t.hp/hp);
-  remaining-=casualties;hp-=t.hp;
+ // 以人数除以单兵防御力的平方根分摊，满额后由其余守军继续承担。
+ let remaining=Math.min(g.hp,a.damage);
+ let active=g.parts.map((t,i)=>({i,cap:t.hp,weight:t.hp/Math.sqrt(Math.max(Number.EPSILON,t.def)),loss:0})).filter(t=>t.cap>0);
+ const allocation=Array(g.parts.length).fill(0);
+ while(active.length&&remaining>0){
+  const weight=active.reduce((sum,t)=>sum+t.weight,0);
+  const capped=active.filter(t=>remaining*t.weight/weight>=t.cap);
+  if(capped.length){
+   for(const t of capped){allocation[t.i]=t.cap;remaining-=t.cap}
+   active=active.filter(t=>!capped.includes(t));
+   continue
+  }
+  for(const t of active){
+   const exact=remaining*t.weight/weight;
+   t.loss=Math.floor(exact);t.fraction=exact-t.loss;
+   allocation[t.i]=t.loss
+  }
+  let remainder=remaining-active.reduce((sum,t)=>sum+t.loss,0);
+  active.sort((a,b)=>b.fraction-a.fraction||a.i-b.i);
+  for(const t of active)if(remainder>0){allocation[t.i]++;remainder--}
+  break
+ }
+ for(const [i,t] of g.parts.entries()){
+  const casualties=allocation[i];
   if(t.u){
    t.u.hp-=casualties;t.u.xp+=a.counter===u.hp?2:1;
   }else{
