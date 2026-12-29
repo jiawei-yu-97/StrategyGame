@@ -25,7 +25,7 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <aside>
 <nav id="panelTabs" aria-label="地图工具页签"><button data-panel="edit" class="active">编辑</button><button data-panel="layers">图层</button><button data-panel="sites">城关</button><button data-panel="geography">交通</button><button data-panel="profiles">朝代</button><button data-panel="crop">裁切</button><button data-panel="history">历史</button><button data-panel="trial">试玩</button></nav>
 <section data-panel-body="edit"><h2>操作</h2><div class="row" id="modes">
-<button data-mode="pan" class="active">浏览</button><button data-mode="edit">编辑格</button><button data-mode="crop">裁切</button></div>
+<button data-mode="pan" class="active" aria-pressed="true">浏览</button><button data-mode="edit" aria-pressed="false">编辑格</button><button data-mode="box" aria-pressed="false">框选</button><button data-mode="crop" aria-pressed="false">裁切</button></div>
 <p id="cell" aria-live="polite">点击地图查看格子。</p></section>
 <section data-panel-body="layers" hidden><h2>地理图层</h2>
 <label>显示图层<select id="layer"><option value="height">原始海拔设色</option><option value="surface">地表覆盖</option><option value="landform">格子地貌</option><option value="slope">坡度</option><option value="flat">平坦占比</option><option value="suggest">通行建议</option><option value="terrain" selected>游戏地形</option><option value="access">人工通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
@@ -36,7 +36,7 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <label>地形<select id="terrain"><option value="">保持原值</option></select></label>
 <label>海拔（米）<input id="height" type="number" min="-500" max="9000" placeholder="保持原值"></label>
 <label>通行<select id="access"><option value="">保持原值</option><option value="auto">自动</option><option value="1">可进入</option><option value="0">不可进入</option></select></label>
-<p>在地形中选择水域或陆地类型后立即生效。通行选择后立即生效。Ctrl 点击可增减选格。海拔需点击应用海拔。</p>
+<p>点「框选」或按住 Shift 拖动，选中与矩形相交的格子。Ctrl 点击可增减选格，Ctrl 拖框可追加。地形和通行选择后立即生效，海拔需点击应用海拔。</p>
 <div class="row"><button id="apply">应用海拔</button><button id="clearSelection">清除选择</button><button id="undo">撤销</button><button id="redo">重做</button></div>
 <label>检查说明<input id="reason" placeholder="待检查原因"></label><div class="row"><button id="mark">标记检查</button><button id="unmark">移除标记</button></div></section>
 <section data-panel-body="sites" hidden><h2>城关</h2><label>筛选<select id="siteFilter"><option value="">全部</option><option value="city">城市</option><option value="fort">城寨</option><option value="pass">关隘</option></select></label><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
@@ -82,5 +82,5 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <p>Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></section>
 </aside></main>
 <script src="officers.js"></script><script src="asia-trial.js?v=03b"></script><script src="asia-detail.js?v=2"></script>
-<script src="game-data.js"></script><script src="asia-strategic.js?v=03b"></script><script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js?v=03e"></script>
+<script src="game-data.js"></script><script src="asia-strategic.js?v=03b"></script><script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js?v=03f"></script>
 </body></html>

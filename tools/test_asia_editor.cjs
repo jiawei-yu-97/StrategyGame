@@ -163,9 +163,41 @@ if(process.argv.includes('--browser')||mock) (async()=>{
    await page.locator('#undo').click();assert.match(await page.locator('#status').textContent(),/已撤销/);
    await page.locator('#redo').click();assert.match(await page.locator('#status').textContent(),/已重做/);
    await page.locator('#panelTabs [data-panel="sites"]').click();
+   await page.locator('#fit').click();
    await page.locator('#siteList').selectOption('0');
    await page.locator('#panelTabs [data-panel="edit"]').click();
    const multi=await page.locator('#map').boundingBox();
+   const cx=multi.x+multi.width/2,cy=multi.y+multi.height/2;
+   const boxMode=page.locator('[data-mode="box"]');
+   await boxMode.click();
+   assert.equal(await boxMode.getAttribute('aria-pressed'),'true');
+   if(mobile){
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx+5,y:cy+1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cx+10,y:cy+4}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.detach();
+   }else{
+    await page.mouse.move(cx+5,cy+1);
+    await page.mouse.down();
+    await page.mouse.move(cx+10,cy+4);
+    await page.mouse.up();
+   }
+   // The strip crosses a column boundary at 14px zoom without covering either cell center.
+   await page.waitForFunction(()=>document.querySelector('#cell').textContent.includes('已选 2 格'));
+   await page.locator('[data-mode="pan"]').click();
+   if(!mobile){
+    await page.keyboard.down('Shift');
+    await page.keyboard.down('Control');
+    await page.mouse.move(cx-10,cy+4);
+    await page.mouse.down();
+    await page.mouse.move(cx-5,cy+1);
+    await page.keyboard.up('Shift');
+    await page.mouse.up();
+    await page.keyboard.up('Control');
+    assert.match(await page.locator('#cell').textContent(),/已选 3 格/);
+   }
+   await page.mouse.click(cx,cy);
    await page.keyboard.down('Control');
    await page.mouse.click(multi.x+multi.width/2+20,multi.y+multi.height/2);
    await page.keyboard.up('Control');

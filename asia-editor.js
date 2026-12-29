@@ -220,6 +220,22 @@ if(typeof document!=='undefined') (() => {
   if(c<0||c>=g.n||r<0||r>=g.m)return -1;
   const k=r*g.n+c;return g.inside(k)?k:-1;
  }
+ function selectBox(drag,x,y){
+  const [left,top]=world(Math.min(drag.x,x),Math.min(drag.y,y));
+  const [right,bottom]=world(Math.max(drag.x,x),Math.max(drag.y,y));
+  if(!drag.add){selection.clear();selected=-1}
+  for(let c=Math.max(0,Math.ceil(left/dx-.5));c<=Math.min(g.n-1,Math.floor(right/dx+.5));c++){
+   const offset=(c&1)*.5;
+   const first=Math.max(0,Math.ceil(top-offset-.5)),last=Math.min(g.m-1,Math.floor(bottom-offset+.5));
+   for(let row=first;row<=last;row++){
+    const k=row*g.n+c;
+    if(g.inside(k)){selection.add(k);selected=k}
+   }
+  }
+  const end=hit(x,y);
+  if(selection.has(end))selected=end;
+  showCell();request();
+ }
  function color(k){
   if(!g.inside(k))return dark;
   const v=E.cell(s,t,k),layer=$('layer').value;
@@ -417,9 +433,13 @@ if(typeof document!=='undefined') (() => {
    const [a,b]=screen(box.left*dx-rx,box.top-.5),[c,d]=screen(box.right*dx+rx,box.bottom+1);
    ctx.fillStyle='#efc66a33';ctx.fillRect(a,b,c-a,d-b);ctx.strokeStyle='#ffdf91';ctx.lineWidth=2;ctx.strokeRect(a,b,c-a,d-b);
   }
-  // Corner markers leave terrain borders and the access square visible.
+  // Corner markers leave terrain borders and the access square visible at editing zoom.
+  const halfWidth=rx*scale,halfHeight=.5*scale;
+  if(scale<3)ctx.fillStyle='#ffdf91aa';
   for(const k of selection){
-   const [x,y]=screen(...center(k)),halfWidth=rx*scale,halfHeight=.5*scale;
+   const [x,y]=screen(...center(k));
+   if(x+halfWidth<0||x-halfWidth>w||y+halfHeight<0||y-halfHeight>h)continue;
+   if(scale<3){ctx.fillRect(x-halfWidth,y-halfHeight,halfWidth*2,halfHeight*2);continue}
    const cell=E.cell(s,t,k);
    ctx.strokeStyle=borderColors[cell.water?5:cell.terrain];ctx.lineWidth=1.5;
    ctx.strokeRect(x-halfWidth,y-halfHeight,halfWidth*2,halfHeight*2);
@@ -434,6 +454,13 @@ if(typeof document!=='undefined') (() => {
     ctx.moveTo(a-sx*arm,b);ctx.lineTo(a,b);ctx.lineTo(a,b-sy*arm);
    }
    ctx.stroke();
+  }
+  if(drag?.end){
+   const [x,y]=drag.end;
+   const left=Math.min(drag.x,x),top=Math.min(drag.y,y);
+   const width=Math.abs(x-drag.x),height=Math.abs(y-drag.y);
+   ctx.fillStyle='#64dcf040';ctx.fillRect(left,top,width,height);
+   ctx.strokeStyle='#aaf5ff';ctx.lineWidth=2;ctx.strokeRect(left,top,width,height);
   }
  }
  function drawGeography(){
@@ -572,11 +599,13 @@ if(typeof document!=='undefined') (() => {
   return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))};
  }
  canvas.onpointerdown=e=>{
+  if(e.button!==0)return;
   const [x,y]=pointer(e),k=hit(x,y);
   pointers.set(e.pointerId,[x,y]);canvas.setPointerCapture(e.pointerId);
-  if(pointers.size>1){drag=null;pinch=gesture();return}
-  drag={id:e.pointerId,x,y,ox,oy,k,moved:false,add:e.ctrlKey||e.metaKey};
-  if(mode==='crop'&&k>=0){setBox(k,k);request()}
+  if(pointers.size>1){drag=null;pinch=gesture();request();return}
+  const action=mode==='box'||(e.shiftKey&&mode!=='crop'&&!draftRoute)?'box':mode;
+  drag={id:e.pointerId,x,y,ox,oy,k,action,moved:false,add:e.ctrlKey||e.metaKey};
+  if(action==='crop'&&k>=0){setBox(k,k);request()}
  };
  canvas.onpointermove=e=>{
   if(pointers.has(e.pointerId))pointers.set(e.pointerId,pointer(e));
@@ -587,20 +616,26 @@ if(typeof document!=='undefined') (() => {
   if(!drag||drag.id!==e.pointerId)return;
   const [x,y]=pointer(e);
   if(Math.hypot(x-drag.x,y-drag.y)>3)drag.moved=true;
-  if(mode==='pan'&&drag.moved){view='custom';ox=drag.ox+x-drag.x;oy=drag.oy+y-drag.y;request()}
-  if(mode==='crop'&&drag.k>=0){const k=hit(x,y);if(k>=0){setBox(drag.k,k);request()}}
+  if(drag.action==='pan'&&drag.moved){view='custom';ox=drag.ox+x-drag.x;oy=drag.oy+y-drag.y;request()}
+  if(drag.action==='box'&&drag.moved){drag.end=[x,y];request()}
+  if(drag.action==='crop'&&drag.k>=0){const k=hit(x,y);if(k>=0){setBox(drag.k,k);request()}}
  };
  canvas.onpointerup=e=>{
   pointers.delete(e.pointerId);
   if(pinch){if(pointers.size<2)pinch=null;return}
   if(!drag||drag.id!==e.pointerId)return;
-  if(!drag.moved&&mode!=='crop'){
-   if(draftRoute&&drag.k>=0)appendRoute(drag.k);else select(drag.k,drag.add);
-  }
+  const finished=drag;
   drag=null;
+  if(finished.action==='box'){
+   const [x,y]=pointer(e);
+   if(finished.moved||Math.hypot(x-finished.x,y-finished.y)>3)selectBox(finished,x,y);
+   else select(finished.k,finished.add);
+  }else if(!finished.moved&&finished.action!=='crop'){
+   if(draftRoute&&finished.k>=0)appendRoute(finished.k);else select(finished.k,finished.add);
+  }
  };
- canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;pinch=null};
- canvas.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=pointer(e);zoom(Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
+ canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;pinch=null;request()};
+ canvas.addEventListener('wheel',e=>{e.preventDefault();if(drag?.action==='box')return;const [x,y]=pointer(e);zoom(Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
  $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('fit').onclick=()=>{fit();status('已显示完整主图。')};
  $('qin').onclick=()=>{
   const keys=(globalThis.AsiaQinchuan.lookup||[]).filter(k=>k>=0&&k<g.n*g.m);
@@ -620,7 +655,12 @@ if(typeof document!=='undefined') (() => {
   request();status('已定位中原，可在历史地理参考中设置双方基地。');
  };
  function setMode(value){
-  mode=value;for(const el of $('modes').children)el.classList.toggle('active',el.dataset.mode===value);
+  if(mode!==value&&drag){drag=null;request()}
+  mode=value;
+  for(const el of $('modes').children){
+   const active=el.dataset.mode===value;
+   el.classList.toggle('active',active);el.setAttribute('aria-pressed',active);
+  }
   canvas.style.cursor=mode==='pan'?'grab':'crosshair';
  }
  $('modes').onclick=e=>{
