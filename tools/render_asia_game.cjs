@@ -104,7 +104,8 @@ async function render() {
    cellContext.putImageData(pixels, 0, 0);
 
    const image = document.createElement('canvas');
-   const cellWidth = tiles.length ? 31 : 6, cellHeight = tiles.length ? 27 : 7;
+   const cellWidth = tiles.length ? (art ? 42 : 31) : 6;
+   const cellHeight = tiles.length ? (art ? 36 : 27) : 7;
    image.width = n * cellWidth;
    image.height = Math.ceil((m + .5) * cellHeight);
    const ctx = image.getContext('2d');

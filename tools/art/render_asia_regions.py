@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 import render_regions as rr
 import asia_water
 
@@ -45,7 +45,8 @@ def process(base, folder, limit, out, generate=False, grid=None):
     for r, (y, bottom) in enumerate(ys):
         for c, (x, right) in enumerate(xs):
             src = base.crop((x, y, right, bottom))
-            src.thumbnail((1080, 1200))
+            if not grid:
+                src.thumbnail((1080, 1200))
             key = hashlib.sha256(PROMPT.encode()+src.tobytes()).hexdigest()[:12]
             name = f'{r}-{c}-{key}'
             ref = folder/f'{name}.png'
@@ -58,8 +59,16 @@ def process(base, folder, limit, out, generate=False, grid=None):
             for attempt in range(5):
                 if hit.exists():
                     ai = Image.open(hit).convert('RGB')
-                    check = ai.resize(src.size, Image.Resampling.LANCZOS)
-                    accepted = rr.tile_ok(src, check)
+                    try:
+                        if grid and (ai.width < src.width or ai.height < src.height):
+                            raise ValueError(f'Painting is smaller than {src.size}')
+                        check = ai.resize(src.size, Image.Resampling.LANCZOS)
+                        if grid:
+                            check = asia_water.restore_land(check, water_mask[y:bottom, x:right])
+                        accepted = rr.tile_ok(src, check)
+                    except ValueError as error:
+                        print(name, error)
+                        accepted = False
                     print(name, 'accepted', accepted)
                     if accepted:
                         break
@@ -71,7 +80,18 @@ def process(base, folder, limit, out, generate=False, grid=None):
                 Image.open(result.stdout.strip().splitlines()[-1]).save(hit)
             w = weights(ys, r)[:, None] * weights(xs, c)
             area = canvas[y:bottom, x:right]
-            area[:, :, :3] += np.asarray(ai.resize((right-x, bottom-y)), np.float32)*w[..., None]
+            tile = check if grid else ai.resize((right-x, bottom-y))
+            rgb = np.asarray(tile, np.float32)
+            if grid:
+                # Blend broad colours across the overlap, but switch tree crowns
+                # and other fine strokes in a narrow band to avoid double images.
+                coarse = np.asarray(tile.filter(ImageFilter.GaussianBlur(5)), np.float32)
+                def detail(t):
+                    return t**4 / (t**4 + (1-t)**4)
+                sharp = detail(weights(ys, r))[:, None] * detail(weights(xs, c))
+                area[:, :, :3] += coarse*w[..., None] + (rgb-coarse)*sharp[..., None]
+            else:
+                area[:, :, :3] += rgb*w[..., None]
             area[:, :, 3] += w
     if not out:
         return
@@ -114,10 +134,12 @@ if __name__ == '__main__':
     p.add_argument('map', type=Path)
     p.add_argument('folder', type=Path)
     p.add_argument('--hanzhong', action='store_true')
-    p.add_argument('--limit', type=int, default=1440)
+    p.add_argument('--limit', type=int)
     p.add_argument('--out', type=Path)
     p.add_argument('--generate', action='store_true')
     a = p.parse_args()
+    if a.limit is None:
+        a.limit = 1152 if a.hanzhong else 1440
     if a.limit < 512 or (a.generate and not a.out):
         p.error('limit >= 512; --generate requires --out')
     a.folder.mkdir(parents=True, exist_ok=True)

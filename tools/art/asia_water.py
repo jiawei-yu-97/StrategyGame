@@ -3,6 +3,28 @@
 import numpy as np
 
 
+def restore_land(image, wet):
+    """Replace painted streams outside mapped water with adjacent land texture."""
+    from scipy import ndimage
+    from PIL import Image
+    rgb = np.array(image.convert('RGB'))
+    blue = rgb[:, :, 2].astype(np.int16) - rgb[:, :, 0] > 15
+    extra = blue & ~ndimage.binary_dilation(wet > .5, iterations=4)
+    if not extra.any():
+        return image
+    # Only retint thin invented streams. A large lake has no recoverable
+    # land detail and must be repainted instead of stretching shore pixels.
+    if ndimage.binary_erosion(extra, iterations=10).any():
+        raise ValueError('Unmapped open water: repaint this tile')
+    keep = ~(blue | ndimage.binary_dilation(extra, iterations=1))
+    weight = ndimage.gaussian_filter(keep.astype(np.float32), 6)[extra]
+    shade = np.clip(rgb[extra].mean(1) / 100, .7, 1.1)
+    for channel in rgb.transpose(2, 0, 1):
+        land = ndimage.gaussian_filter(channel.astype(np.float32)*keep, 6)[extra]
+        channel[extra] = np.clip(shade*land/np.maximum(weight, 1e-5), 0, 255)
+    return Image.fromarray(rgb)
+
+
 def mask(size, n, m, waters):
     """Return a float32 water coverage image, in the map's staggered grid."""
     width, height = map(int, size)
