@@ -1429,9 +1429,9 @@ const officers={
       "水军": "B"
     },
     "faction": "蜀",
-    "command": 89,
+    "command": 92,
     "strength": 35,
-    "intelligence": 90,
+    "intelligence": 93,
     "politics": 95,
     "domestic_skill": {
       "skill_id": "兴业",

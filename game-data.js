@@ -40,6 +40,13 @@ function terrainDefense(tile,k){
  return tile[3]?.[k===3?0:k]??tile[1]
 }
 const actingGovernor='代理太守';
+// 汉中 V2 试验场。征调为玩法指定，非参战史实。其余人选由当年履历补足。
+const hanzhongV2Config={
+ year:217,
+ places:{成都:'city:shu',长安:'city:jingzhao',南郑:'city:hanzhong',冀县:'city:hanyang',涪县:'fort:fuxian',江州:'city:ba'},
+ callups:['简雍 吴懿 关平 蒋琬 李严 马良 伊籍 董和 陈震 许靖 秦宓 麋竺 孙乾 彭羕 廖立 刘琰 向朗 张裔 杨洪 费诗 李恢',
+  '曹仁 夏侯惇 满宠 贾诩 程昱 刘晔 董昭 陈群 华歆 王朗 蒋济 桓阶 臧霸 乐进 于禁 庞德 曹彰 曹丕 钟繇 贾逵 杜畿 文聘 辛毗 杨阜 牵招 徐邈 苏则']
+};
 // 地图 V0.3 完全版验证配置，独立于正式剧本目录。
 const asiaV03Scenario={
  title:'地图 V0.3 · 验证场景',year:'约 190 年地理截面',intro:'使用后期武将配置验证陇右、汉中与关中的城务、补给和作战。',

@@ -1,0 +1,34 @@
+'use strict';
+// 由同一份汉中剧本派生试验场，使用独立存档键。
+globalThis.HanzhongV2=(()=>{
+ const map=globalThis.AsiaV03Map=AsiaMapCrop.hanzhong(AsiaV03Map,rules);
+ const base=StudioScenarioRuntime.base('hanzhong'),s=base.scenario,key='hanzhong-v2';
+ const sites=new Map(map.sites.map(v=>[v.id,v.name]));
+ const aliases=Object.fromEntries(Object.entries(hanzhongV2Config.places).map(([name,id])=>[name,sites.get(id)]));
+ const home=n=>aliases[n]||n;
+ const regions=districts[key]={};
+ cityData[key]={};gateGuards[key]=base.guards;
+ for(const [n,data] of Object.entries(base.cities))cityData[key][home(n)]=data;
+ for(const site of map.sites){
+  const side=site.zhou==='益州'||site.id==='pass:jianmen'?0:1;
+  regions[site.name]=[side,actingGovernor]
+ }
+ for(const [n,d] of Object.entries(base.districts))if(Object.hasOwn(regions,home(n)))regions[home(n)]=d;
+ s.bases=s.bases.map(home);s.target=home(s.target);
+ s.bases.forEach((n,i)=>regions[n]=[i,s.governors[i]]);
+ const assigned=[[],[]];
+ for(const [side,n] of Object.values(regions))if(n!==actingGovernor)assigned[side].push(n);
+ s.troops=['',''];s.garrisons={};
+ for(const [n,side,town,k,hp,xp] of base.roster){
+  assigned[side].push(n);s.troops[side]+=(s.troops[side]?' ':'')+n;
+  s.garrisons[n]=home(town);s.units[n]=[k,hp,xp]
+ }
+ const occupied=new Set(assigned.flat());
+ for(const side of [0,1])assigned[side].push(...(s.free[side]+' '+hanzhongV2Config.callups[side]).split(/\s+/).filter(Boolean));
+ const lists=HanzhongRoster.assign(hanzhongV2Config.year,{assigned});
+ for(const side of [0,1])s.free[side]=lists[side].filter(n=>!occupied.has(n)).join(' ');
+ s.title=map.title;
+ s.intro=lists.map((a,i)=>s.names[i]+' '+a.length+' 人').join('，')+'。含剧本征调，增援武将在成都、长安待命。';
+ s.objectiveText='刘备军稳守南郑'+s.hold+'轮或夺长安，曹军夺成都。';
+ return s
+})();
