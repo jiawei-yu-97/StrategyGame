@@ -538,7 +538,7 @@ function act(u,a,delegated=false){
   if(origin&&a.enter!==origin.p)leaveCity(origin,u);
   u.previousCell=u.p;u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
-   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot&&depot.training!=null)u.train=depot.training;receiveCargo(depot,u)
+   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot&&depot.training!=null)u.train=depot.training;receiveCargo(depot,u);if(!predicting&&typeof showCargoNotice==='function')showCargoNotice(depot,u)
   }else{
    u.p=a.to;u.used=false;
    u.used=!options(u).some(b=>b.label||b.kind===10)

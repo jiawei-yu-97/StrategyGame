@@ -46,3 +46,21 @@ G.settle(0);const totalAfter=city.grain+second.grain+field.carriedGrain;
 assert(Math.abs(totalBefore+production-local-consumption-transportLoss-totalAfter)<1e-7,'grain must be conserved');
 const once=totalAfter;assert.equal(G.settle(0),null);assert.equal(city.grain+second.grain+field.carriedGrain,once);
 console.log('Transport and carried-grain conservation passed');
+
+// 非城市库存优先供给驻军和预备役，按需求比例分配；预测不改变库存。
+context.round++;context.towns=new Map();gate.s=0;gate.res=20;gate.grain=30;context.towns.set(4,gate);
+const localUnit={id:40,s:0,k:0,p:4,home:4,hp:100,org:100,carriedGrain:0};context.army=[localUnit];
+const localForecast=G.forecast(0),localDemand=localForecast.demands.find(d=>d.gate===gate);
+assert.equal(gate.grain,30);assert.equal(localForecast.units.get(40).supplied,25);assert.equal(localDemand.gateInfo.supplied,5);
+G.settle(0);assert.equal(gate.grain,0);
+context.round++;gate.grain=100;const surplus=G.forecast(0);assert.equal(surplus.units.get(40).shortage,0);assert.equal(surplus.siteRemaining.get(4),100-localUnit.hp*.5-gate.res*.5);
+G.settle(0);assert.equal(gate.grain,surplus.siteRemaining.get(4));
+console.log('Non-city local grain allocation and conservation passed');
+
+// 可达城市有粮时先用据点库存，再向城市请求余缺。
+context.round++;city.s=0;city.pop=0;city.res=0;city.grain=100;city.grainShare=100;context.towns.set(0,city);
+gate.grain=30;gate.res=20;localUnit.hp=100;localUnit.carriedGrain=0;
+const fallback=G.forecast(0),unitDemand=fallback.demands.find(d=>d.unit===localUnit),reserveDemand=fallback.demands.find(d=>d.gate===gate);
+assert.equal(unitDemand.localUsed,25);assert.equal(reserveDemand.localUsed,5);
+assert.equal(fallback.cities.get(0).fieldSupplied,30);assert.equal(fallback.units.get(40).shortage,0);
+G.settle(0);assert.equal(gate.grain,0);assert.equal(city.grain,70);

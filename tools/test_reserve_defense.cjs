@@ -16,10 +16,11 @@ function test(){
  resolveSiege(attacker,attack);
  assert.equal(before-cityStrength(c),300);assert.equal(guard.hp,900);assert.equal(c.res,1800);
  Object.assign(attacker,{k:3,home:null,p:exits.get(c.p)[0],carriedGrain:12,carriedCash:5,carriedGear:[1,2,3]});
+ c.grain=storageLimit(c,'grain')-2;
  const grain=c.grain,cash=c.cash,gear=[...c.gear];
  resolveSiege(attacker,{siege:c.p,damage:cityStrength(c),counter:0,self:0});
- assert.equal(attacker.home,c.p);assert(!hasCargo(attacker));
- assert.equal(c.grain,grain+12);assert.equal(c.cash,cash+5);
+ assert.equal(attacker.home,c.p);assert.equal(attacker.carriedGrain,10);
+ assert.equal(c.grain,grain+2);assert.equal(c.cash,cash+5);
  assert.deepEqual(c.gear,gear.map((n,i)=>n+i+1));
  console.log('OK · reserve combat strength and proportional casualties');
 }

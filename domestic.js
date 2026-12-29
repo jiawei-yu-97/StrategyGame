@@ -32,6 +32,7 @@ let transfers;
 const stationed=c=>army.filter(u=>u.hp&&u.home===c.p);
 const localUnits=c=>living(c.s).filter(u=>perimeter(c.p).includes(u.p));
 const storage=c=>Grain.cap(c);
+const storageLimit=(c,item)=>item==='grain'?storage(c):isGate(c.p)?(item==='cash'?rules.siteStorage.cash:rules.siteStorage.gear):Infinity;
 const capability=kind=>({reorganize:['城市','关隘','城寨'].includes(kind),appoint:['城市','关隘','城寨'].includes(kind),production:kind==='城市',transfer:['城市','关隘','城寨','独立粮仓'].includes(kind)});
 function transferTurns(from,to,s){
  const costs=[],queue=[from];costs[from]=0;
@@ -191,10 +192,10 @@ function disband(c,u){
 function canDeploy(c,u){
  return !!generals[u.id]&&!u.used&&stationed(c).includes(u)&&moves(sortiePreview(u)).some(a=>a.enter==null)
 }
-// 改编（城中，花费本队本轮行动）：步兵转运输队归还步装；转回须卸空并消耗步装。
+// 改编（城中，花费本队本轮行动）：战斗兵种转运输队归还对应装备；转回步兵须卸空并消耗步装。
 function convertUnit(c,u,k){
   if(isGate(c.p)||!stationed(c).includes(u)||u.s!==side||u.used||!(u.hp>0))return false;
-  if(k===3&&u.k===0){c.gear[0]+=u.hp;u.k=3;u.carriedGrain??=0;u.carriedCash??=0;u.carriedGear??=[0,0,0]}
+  if(k===3&&Number.isInteger(u.k)&&u.k>=0&&u.k<=2){c.gear[u.k]+=u.hp;u.k=3;u.carriedGrain??=0;u.carriedCash??=0;u.carriedGear??=[0,0,0]}
   else if(k===0&&u.k===3&&!hasCargo(u)&&c.gear[0]>=u.hp){c.gear[0]-=u.hp;u.k=0}
   else return false;
   u.used=true;return true
@@ -202,14 +203,15 @@ function convertUnit(c,u,k){
 // 装卸（城中）：item 为 'grain'、'cash' 或兵装编号 0、1、2；dir 为 'in'（城到车）或 'out'（车到城）。
 const cargoHeld=(u,item)=>Number.isInteger(item)?(u.carriedGear?.[item]||0):item==='grain'?(u.carriedGrain||0):(u.carriedCash||0);
 function cargoRoom(c,u,item,dir){
-  if(isGate(c.p)||u.k!==3||u.s!==c.s||!stationed(c).includes(u))return 0;
+  if(!c||u.k!==3||u.s!==c.s||!stationed(c).includes(u))return 0;
   const held=cargoHeld(u,item);
   if(dir==='in'){
     const stock=Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash;
     const limit=item==='cash'?Infinity:cargoLimit(u)-held;
     return Math.max(0,Math.floor(Math.min(stock,limit)))
   }
-  return Math.max(0,held)
+  const stock=Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash;
+  return Math.max(0,Math.min(held,storageLimit(c,item)-stock))
 }
 function validCargoMove(c,u,item,dir,amount){
  const max=cargoRoom(c,u,item,dir);
@@ -231,12 +233,17 @@ function applyCargo(c,u,deltas){
  return true
 }
 function receiveCargo(c,u){
- if(!c||isGate(c.p)||c.s!==u.s)return;
- if(u.k!==3){c.grain+=u.carriedGrain||0;u.carriedGrain=0;return}
- // 拆分部队后货物可能有小数，入库时连同尾数一起交接。
- c.grain+=u.carriedGrain||0;u.carriedGrain=0;
- c.cash+=u.carriedCash||0;u.carriedCash=0;
- for(const [i,n] of (u.carriedGear||[]).entries()){c.gear[i]+=n;u.carriedGear[i]=0}
+ if(!c||c.s!==u.s)return;
+ const items=u.k===3?cargoItems:['grain'];
+ for(const item of items){
+  const held=cargoHeld(u,item),stock=Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash;
+  const amount=Math.max(0,Math.min(held,storageLimit(c,item)-stock));
+  if(Number.isInteger(item)){u.carriedGear??=[0,0,0];c.gear[item]+=amount;u.carriedGear[item]-=amount}
+  else if(item==='grain'){c.grain+=amount;u.carriedGrain=held-amount}
+  else{c.cash+=amount;u.carriedCash=held-amount}
+ }
+ const remaining=items.map(item=>[item,cargoHeld(u,item)]).filter(([,n])=>n>1e-9);
+ if(remaining.length&&!predicting)historyLog.unshift(place(c.p)+' · 仓储已满，部队 '+u.id+' 留存 '+remaining.map(([item,n])=>(item==='grain'?'粮':item==='cash'?'钱':['步装','战马','弓装'][item])+Math.round(n)).join('、'));
 }
 function trainUnit(c,u){
  const fraction=Math.max(0,1-(Grain.info(u).shortage||0));

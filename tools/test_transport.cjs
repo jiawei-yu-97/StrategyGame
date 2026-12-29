@@ -50,28 +50,50 @@ function test(designSrc){
  city.gear[1]=6000;assert.equal(cargoRoom(city,u,1,'in'),5000,'each gear type has its own 100 per soldier limit');
  assert(!moveCargo(city,u,1,'in',5001));
  city.cash=1e6;assert(moveCargo(city,u,'cash','in',1000000),'cash is unlimited');assert.equal(u.carriedCash,1e6);
- // 粮仓已满仍可手动卸粮。
- city.grain=500;
- assert.equal(cargoRoom(city,u,'grain','out'),5000);
- assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,1000);
- assert.equal(cargoRoom(city,u,'grain','out'),4500);
+ // 满仓禁止卸粮；钱和兵装仍可卸下。
+ city.grain=1000;
+ assert.equal(cargoRoom(city,u,'grain','out'),0);
+ assert(!moveCargo(city,u,'grain','out',1));
  assert(moveCargo(city,u,0,'out',300));assert.equal(city.gear[0],300);assert.deepEqual(u.carriedGear,[0,0,0]);
- // 批量调整先验证全部项目。入城时货物全部入库。
- city.grain=900;city.cash=50;
- assert(!applyCargo(city,u,{cash:20,2:401}));assert.equal(city.cash,50);
+ // 批量调整先验证全部项目，不因粮食满仓而部分执行。
+ city.cash=50;
+ assert(!applyCargo(city,u,{grain:-1,cash:20}));assert.equal(city.cash,50);
+ city.grain=950;
+ assert.equal(cargoRoom(city,u,'grain','out'),50);
+ assert(!moveCargo(city,u,'grain','out',51));
  assert(applyCargo(city,u,{grain:-50,cash:20,0:1,1:2,2:3}));
  assert.deepEqual(u.carriedGear,[1,2,3]);assert.equal(city.cash,30);
- assert.equal(u.carriedGrain,4450);
- receiveCargo(city,u);
- assert.equal(city.grain,5400);assert.equal(u.carriedGrain,0);
+ assert.equal(u.carriedGrain,4950);
+ city.grain=900;receiveCargo(city,u);
+ assert.equal(city.grain,1000);assert.equal(u.carriedGrain,4850);
  assert.equal(city.cash,1000050);assert.deepEqual(city.gear,[300,6000,400]);
  assert.equal(u.carriedCash,0);assert.deepEqual(u.carriedGear,[0,0,0]);
- city.grain=1000;u.carriedGrain=30.5;u.carriedCash=12;u.carriedGear=[0.5,1,2];
+ // 入城时只卸到上限，余粮留车；其他货物正常卸下。
+ city.grain=999.5;u.carriedGrain=30.5;u.carriedCash=12;u.carriedGear=[0.5,1,2];
  place(u,exits.get(city.p)[0],3);
  act(u,{kind:0,to:city.p,path:[u.p,city.p],enter:city.p});
  assert.equal(u.home,city.p);assert.equal(city.gear[0],300.5);
- assert.equal(city.grain,1030.5);assert.equal(city.cash,1000062);assert.deepEqual(city.gear,[300.5,6001,402]);assert(!hasCargo(u));
- u.carriedGrain=.5;assert(applyCargo(city,u,{grain:-.5}));assert.equal(city.grain,1031);assert(!hasCargo(u));
+ assert.equal(city.grain,1000);assert.equal(u.carriedGrain,30);assert.equal(city.cash,1000062);assert.deepEqual(city.gear,[300.5,6001,402]);
+ city.grain=999.5;u.carriedGrain=.5;assert(applyCargo(city,u,{grain:-.5}));assert.equal(city.grain,1000);assert(!hasCargo(u));
+ // 各非城市据点均有低容量储存。
+ for(const site of towns.values())if(isGate(site.p)){
+  assert(storageLimit(site,'grain')>0,'non-city grain capacity');
+  const saved={s:site.s,grain:site.grain,cash:site.cash,gear:site.gear};
+  Object.assign(site,{s:0,grain:storageLimit(site,'grain')-2,cash:0,gear:[0,0,0]});
+  Object.assign(u,{home:site.p,p:site.p,k:3,carriedGrain:5,carriedCash:0,carriedGear:[0,0,0]});
+  assert.equal(cargoRoom(site,u,'grain','out'),2);
+  receiveCargo(site,u);assert.equal(site.grain,storageLimit(site,'grain'));assert.equal(u.carriedGrain,3);
+  const cashCap=storageLimit(site,'cash'),gearCap=storageLimit(site,0);
+  Object.assign(site,{cash:cashCap-2,gear:[gearCap,gearCap-1,gearCap-3]});
+  Object.assign(u,{carriedCash:5,carriedGear:[5,5,2]});
+  assert.equal(cargoRoom(site,u,'cash','out'),2);assert.equal(cargoRoom(site,u,0,'out'),0);
+  assert.equal(cargoRoom(site,u,1,'out'),1);assert.equal(cargoRoom(site,u,2,'out'),2);
+  receiveCargo(site,u);
+  assert.equal(site.cash,cashCap);assert.equal(u.carriedCash,3);
+  assert.deepEqual(site.gear,[gearCap,gearCap,gearCap-1]);assert.deepEqual(u.carriedGear,[5,4,0]);
+  Object.assign(site,saved);
+ }
+ Object.assign(u,{home:city.p,p:city.p});
  // 超仓库存结算后只因供应而减少，停产直到库存回落。
  const savedHp=army.map(v=>v.hp),savedSides=[...towns.values()].map(c=>c.s);
  for(const v of army)v.hp=0;

@@ -14,6 +14,8 @@ const rules={
  hold:3,damage:.16, troopReference:5000, troopExponent:.6, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  // 运输队（k=3）每人载粮 cargo，兵装每种每人 cargo，载钱不限。
  cargo:100,
+ // 非城市据点各资源独立上限，兵装按种类分别计算。
+ siteStorage:{grain:100000,cash:10000,gear:10000},
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
  crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},

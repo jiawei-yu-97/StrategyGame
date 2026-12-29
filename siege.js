@@ -80,7 +80,7 @@ function resolveSiege(u,a){
  if(u.hp>0&&u.home==null&&exits.get(c.p)?.includes(u.p)){
   u.previousCell=u.p;u.p=u.home=c.p;
   if(c.training!=null)u.train=c.training;
-  receiveCargo(c,u)
+  receiveCargo(c,u);if(!predicting&&typeof showCargoNotice==='function')showCargoNotice(c,u)
  }
  releaseCommander(u)
 }

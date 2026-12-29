@@ -345,6 +345,7 @@ body.immersive header{display:none}
 .cargoNote,.cargoMsg{display:block;color:#cdb98f;overflow-wrap:anywhere}
 .cargoRule{margin:8px 0 0;font-size:14px;color:#e2c182;overflow-wrap:anywhere}
 .cargoRow input[type=range]{accent-color:#e2b965;min-height:30px;padding:0}
+#cargoAlert{position:fixed;z-index:1000;top:1rem;left:50%;transform:translateX(-50%);max-width:min(90vw,36rem);padding:.7rem 1rem;background:#422d1b;color:#fff;border:1px solid #e8ba6c;border-radius:.5rem;box-shadow:0 3px 15px #0008} #cargoAlert button{margin-left:.8rem}
 </style>
 <header><div><small>建安二十三年 · 秋冬　/　218 年</small><h1>汉中之战（战斗版）</h1></div><a href="index.html">选择战役</a></header>
 <div class="top"><b id="turn"></b><div id="balance"></div><div id="hold"></div></div>
@@ -358,7 +359,7 @@ body.immersive header{display:none}
 <dialog id="detail" aria-label="部队详细"><div class="dhead"><b>部队详细</b><button id="detailClose" aria-label="关闭部队详细">×</button></div><div class="dbody"><div id="ground"></div><div id="warning"></div><div id="detailStats" class="ustats"></div><div id="combatBreakdown" class="combat-breakdown"></div><p id="cargoRule" class="cargoRule" hidden></p></div></dialog>
 </div>
 <div id="inspect"></div>
-<div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
+<div id="cargoAlert" role="status" hidden><span></span><button type="button" aria-label="关闭提示" onclick="this.parentElement.hidden=true">关闭</button></div><div id="bottom"><button id="menu">菜单</button><button id="next">下一队</button><button id="full">全屏</button><button class="gold" id="end">结束回合</button><p id="hint" aria-live="polite"></p></div></div></main>
 <dialog id="sheet"><div class="row"><a href="index.html">选择战役</a><button id="reset">重开</button><button id="hideSheet">关闭 ×</button></div><div><button id="saveGame">保存战局</button> <button id="traceGame">导出压缩战报</button> <button id="traceJson">导出 JSON</button> <span id="observerControls"><label><input type="checkbox" id="showEnemyPlan" checked> 显示敌军计划</label> <button id="reviewEnemyPlan">重看敌军计划</button></span> <small id="saveStatus"></small></div><details open><summary>战报</summary><div class="row"><select id="logRound" aria-label="轮次"><option value="">全部轮次</option></select><select id="logSide" aria-label="阵营"><option value="">全部阵营</option><option value="0">刘军</option><option value="1">曹军</option></select><select id="logUnit" aria-label="部队"><option value="">全部部队</option></select></div><div id="log"></div></details>
 <details open><summary>战略目标 · 阳平对峙</summary>
 <p>城市由城心和六面城墙组成。选中部队后点击射程内的黄色城墙，确认攻城。消灭驻军和预备役后占领城市，空城也需下令占领。占领当轮不计入连续守城轮次。两版均可进城、入关整编驻军。</p>
@@ -372,7 +373,7 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=hz217"></script><script src="game-data.js?v=transport2"></script>
+<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=hz217"></script><script src="game-data.js?v=depot1"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script>
 // Parser-blocking loading also supports opening the battle page from disk.
@@ -384,11 +385,11 @@ if(mapQuery.get('map')==='v2'&&!mapQuery.has('scenario')){
  document.write('<script src="'+(mapQuery.get('map')==='v2'?'maps/asia-v2.js?v=water1':'maps/asia-v03.js?v=05')+'"><'+'/script>');
 </script>
 <script src="asia-trial.js?v=access04"></script><script>globalThis.AsiaTrial=new URLSearchParams(location.search).get('scenario')==='asia-v03'?null:AsiaTrialTools.load();</script>
-<script src="factions.js?v=ui9"></script><script src="battle-water.js?v=water1"></script><script src="battle.js?v=hz217"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=water1"></script>
+<script src="factions.js?v=ui9"></script><script src="battle-water.js?v=water1"></script><script src="battle.js?v=depot1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=water1"></script>
 <link rel="stylesheet" href="game-ui.css?v=intel3"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
-<script src="grain.js?v=transport2"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-economy.js?v=transport2"></script><script src="ai-plan.js?v=water1"></script>
-<script src="domestic.js?v=transport2"></script><script src="siege.js?v=transport2"></script>
-<script src="game-ui.js?v=water1"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=transport2"></script>
+<script src="grain.js?v=depot1"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-economy.js?v=transport2"></script><script src="ai-plan.js?v=water1"></script>
+<script src="domestic.js?v=depot1"></script><script src="siege.js?v=depot1"></script>
+<script src="game-ui.js?v=water1"></script><script src="policy.js?v=ui15"></script><script src="court.js?v=depot1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),x=i=>16+31+62*col(i),y=i=>43+54*gridRow(i);
@@ -1169,6 +1170,15 @@ function combatBreakdown(u,st){
   row('当前攻击',st.atk.toFixed(2),true)+row('当前防御',st.def.toFixed(2),true)+(st.modifiers?.matchAttack?'':'<span style="grid-column:1/-1">未指定目标时，当前攻击为基础攻。防御包含本格修正。</span>');
 }
 const cargoChips=u=>[uChip('粮','载粮',Math.round(u.carriedGrain||0)),uChip('钱','载钱',Math.round(u.carriedCash||0)),uChip('甲','步装',Math.round(u.carriedGear?.[0]||0)),uChip('马','战马',Math.round(u.carriedGear?.[1]||0)),uChip('弓','弓装',Math.round(u.carriedGear?.[2]||0))].join('');
+function showCargoNotice(c,u){
+ if(!c||u.s!==player)return;
+ const items=u.k===3?cargoItems:['grain'];
+ const remaining=items.map(item=>[item,cargoHeld(u,item)]).filter(([,n])=>n>1e-9);
+ if(!remaining.length)return;
+ const labels={grain:'粮',cash:'钱',0:'步装',1:'战马',2:'弓装'},notice=document.getElementById('cargoAlert');
+ notice.querySelector('span').textContent=place(c.p)+'仓满，'+remaining.map(([item,n])=>labels[item]+' '+n.toLocaleString()).join('、')+(u.k===3?' 留在运输队车上。':' 随部队保留。');
+ notice.hidden=false;
+}
 function paint(){
  rationPreview=[Grain.forecast(0),Grain.forecast(1)];
  const u=selected,f=area[focusCell];
