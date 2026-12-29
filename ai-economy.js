@@ -46,7 +46,7 @@ const AIEconomy=(()=>{
    const reserve=Math.max(0,Math.ceil((view.pressure||0)*.7-stationed(c).reduce((n,u)=>n+u.hp*u.org/100,0)));
    for(const u of stationed(c).filter(u=>generals[u.id]&&!u.used)){
     const missing=Math.max(0,Math.ceil(u.max*config.reinforceFraction-u.hp));
-    const amount=Math.floor(Math.min(missing,Math.max(0,c.res-reserve),c.gear[u.k],rules.unitCap-u.hp));
+    const amount=Math.floor(Math.min(missing,Math.max(0,c.res-reserve),u.k===3?Infinity:c.gear[u.k],rules.unitCap-u.hp));
     if(amount>0&&recruit(c,u.k,amount,u))events.push({type:'reinforce',site:c.p,unitId:u.id,amount});
    }
    // 城里只剩预备役时也要编成部队，才能出城防守或反击：有闲置武将和装备就编，留 1000 预备役守城。

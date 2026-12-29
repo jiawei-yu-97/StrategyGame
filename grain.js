@@ -23,7 +23,7 @@ const Grain=(()=>{
   const cities=[...towns.values()].filter(c=>c.s===s&&!isGate(c.p)).sort((a,b)=>a.p-b.p);
   const results=new Map(),units=new Map();
   for(const c of cities){
-   const g=stationed(c),production=besieged(c)?0:c.pop*config.production;
+   const g=stationed(c),production=besieged(c)||c.grain>cap(c)?0:c.pop*config.production;
    const civilian=c.pop*config.civilian,garrison=(c.res+g.reduce((n,u)=>n+u.hp*rations(u),0))*config.garrison;
    const available=Math.max(0,c.grain+production);
    const local=civilian+garrison,localSupplied=Math.min(available,local);

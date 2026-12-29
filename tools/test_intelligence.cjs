@@ -52,8 +52,8 @@ function runtimeTest(){
  const tiles=Object.keys(rules.terrain);
  const legacy=(a,b,kind=2)=>{
   const x=stats(a),y=stats(b),tile=rules.terrain[land[b.p]];
-  const attack=x.atk*tile[2][a.k]*rules.match[a.k][b.k];
-  const defense=y.def*terrainDefense(tile,b.k);
+  const attack=x.atk*tile[2][unitKind(a)]*rules.match[unitKind(a)][unitKind(b)];
+  const defense=y.def*terrainDefense(tile,unitKind(b));
   return CombatFormula.hit(rules,a,b,{atk:attack},{def:defense,p:y.p},kind)[0]
  };
  for(const k of [0,1,2,3])for(const e of [0,1,2,3])for(const t of tiles)for(const q of tiles){
@@ -62,7 +62,7 @@ function runtimeTest(){
   assert.equal(a.damage,legacy(u,v));
   assert.equal(a.counter,canCounter(u,v)?legacy(v,u):0);
  }
- u.k=1;v.k=0;u.int=85;v.int=87;
+ land[u.p]=land[v.p]='平原';u.k=1;v.k=0;u.int=85;v.int=87;
  assert.equal(duel(u,v,2).damage,hit(u,v)[0]);
  assert.equal(duel(u,v,2).counter,hit(v,u)[0]);
  const name=generals[u.id];generals[u.id]='';u.int=0;
@@ -80,8 +80,8 @@ function runtimeTest(){
  const stationedPower=fieldStats(v),guard=defenders(c),attack=siege(u,c,c.p);
  assert.equal(stationedPower.atk,base.atk*cityTile[2][v.k]);
  assert.equal(stationedPower.def,base.def*cityTile[1]);
- assert.equal(guard.atk,(v.hp*stationedPower.atk+c.res*reserveBase.atk*cityTile[2][0])/guard.hp);
- assert.equal(guard.def,(v.hp*stationedPower.def+c.res*reserveBase.def*cityTile[1])/guard.hp);
+ assert.equal(guard.atk,(v.hp*stationedPower.atk+c.res*(reserveBase.atk*cityTile[2][0]*rules.attack[3]/rules.attack[0]))/guard.hp);
+ assert.equal(guard.def,(v.hp*stationedPower.def+c.res*(reserveBase.def*cityTile[1]*rules.defense[3]/rules.defense[0]))/guard.hp);
  assert.equal(attack.counter,Math.min(u.hp,Math.round(rules.damage*u.hp*guard.atk/(stats(u).def*terrainDefense(rules.terrain[land[u.p]],u.k)))));
  for(const tile of ['平原','林地','山地']){
   land[c.p]=tile;

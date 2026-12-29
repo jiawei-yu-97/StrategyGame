@@ -314,7 +314,7 @@ function openCity(p,tab=0,keep=false){
       preview.textContent='原队 '+(u.hp-amount.valueAsNumber)+' 人 · 新队 '+amount.value+' 人（无主将）';
      }
      amount.oninput=update;
-     slider.oninput=()=>{amount.value=slider.value;update()};
+     slider.oninput=()=>{amount.value=+slider.value===0?0:Math.max(0,held+Math.round(+slider.value-held));update()};
      d.onclose=()=>d.remove();
      update();d.showModal();amount.focus();amount.select()
     }
@@ -325,16 +325,16 @@ function openCity(p,tab=0,keep=false){
      add(d,'h2','组建部队');
      const form=add(d,'div','','recruitForm');
      const stock=add(form,'small','','recruitStock');
-     const updateStock=()=>{stock.textContent='预备役 '+c.res+' · '+resourceNames[formState.kind]+' '+c.gear[formState.kind]};
-     form.append(gameSelect('兵种',types.slice(0,3).map((t,i)=>[i,t+'兵']),formState.kind,v=>{formState.kind=v;updateStock()}));
+     const updateStock=()=>{stock.textContent='预备役 '+c.res+(formState.kind===3?'':' · '+resourceNames[formState.kind]+' '+c.gear[formState.kind]);amount.title=(formState.kind===3?'无需兵装':'每人消耗一份装备')+' · 每队上限 '+rules.unitCap};
+     form.append(gameSelect('兵种',types.map((t,i)=>[i,i===3?'运输队':t+'兵']),formState.kind,v=>{formState.kind=v;updateStock()}));
      const label=add(form,'label','人数'),amount=add(label,'input');
      amount.type='number';amount.min=1;amount.step=1;amount.inputMode='numeric';amount.value=formState.amount;
-     amount.title='每人消耗一份装备 · 每队上限 '+rules.unitCap;amount.setAttribute('aria-label','组建人数');
+     amount.setAttribute('aria-label','组建人数');
      amount.oninput=()=>formState.amount=amount.value;
      const msg=add(d,'small','','recruitMsg');
      const actions=add(d,'div','','row');
      button(actions,'取消',()=>d.close());
-     button(actions,'组建',()=>{if(recruit(c,formState.kind,+amount.value)){d.close();again()}else msg.textContent='请检查人数、预备役及装备（每队上限 '+rules.unitCap+'）。'},false,'gold');
+     button(actions,'组建',()=>{if(recruit(c,formState.kind,+amount.value)){d.close();again()}else msg.textContent='请检查人数、预备役'+(formState.kind===3?'':'及装备')+'（每队上限 '+rules.unitCap+'）。'},false,'gold');
      d.onclose=()=>d.remove();
      updateStock();d.showModal();amount.focus();
     }
@@ -373,13 +373,13 @@ function openCity(p,tab=0,keep=false){
      select(gPlan,'方针',choices,u.train,v=>u.train=v);
      const eff=trainingForecast(c,{...u,train:u.train});
      add(gPlan,'small','经验 +'+eff.xp.toFixed(2)+' · 组织 '+(eff.org>0?'+':'')+eff.org.toFixed(1)+' / 轮','planEffect');
-     if(!gate&&u.k!==3){const limit=Math.max(0,Math.min(c.res,c.gear[u.k],rules.unitCap-u.hp));
+     if(!gate){const limit=Math.max(0,Math.min(c.res,u.k===3?Infinity:c.gear[u.k],rules.unitCap-u.hp));
       // Row 1 (补兵): label, amount, button, preview.
       const row1=add(gTroop,'div','','row');
       add(row1,'small','补兵','rowLabel');
       const count=add(row1,'input');count.type='number';count.min=1;count.value=formState.counts[u.id]??Math.min(1000,limit);count.setAttribute('aria-label','补兵人数');
       count.max=limit;
-      const fill=button(row1,'补兵',()=>{if(recruit(c,u.k,+count.value,u)){formState.pop=undefined;again()}else {count.setCustomValidity('请检查人数、预备役及装备');count.reportValidity()}});
+      const fill=button(row1,'补兵',()=>{if(recruit(c,u.k,+count.value,u)){formState.pop=undefined;again()}else {count.setCustomValidity(u.k===3?'请检查人数及预备役':'请检查人数、预备役及装备');count.reportValidity()}});
       const preview=add(row1,'small','','reinforcement');
       const updatePreview=()=>{
        const amount=count.valueAsNumber,valid=amount>=1&&amount<=limit&&Number.isInteger(amount);
@@ -408,7 +408,7 @@ function openCity(p,tab=0,keep=false){
      const row3=add(gTroop,'div','','row');
      add(row3,'small','重组','rowLabel');
      button(row3,'拆分…',()=>splitDialog(u),u.hp<2);
-     button(row3,'解散…',()=>ask('解散部队','解散「'+describe(u)+'」？兵员归民，装备入库，经验清零。','确认解散',()=>{
+     button(row3,'解散…',()=>ask('解散部队','解散「'+describe(u)+'」？'+(u.k===3?'兵员归入预备役，经验清零。':'兵员归民，装备入库，经验清零。'),'确认解散',()=>{
       formState.pop=undefined;disband(c,u);again()
      }),u.k===3&&hasCargo(u),'danger');
      if(u.delegation)button(row3,'解除委托',()=>{formState.pop=undefined;delete u.delegation;again()});
@@ -416,9 +416,9 @@ function openCity(p,tab=0,keep=false){
       const row4=add(gTroop,'div','','row');
       add(row4,'small','运输','rowLabel');
       button(row4,'转运输队',()=>{if(convertUnit(c,u,3))again()},gate||u.k!==0||u.used);
-      button(row4,'转步兵',()=>{if(convertUnit(c,u,0))again()},gate||u.k!==3||u.used||hasCargo(u));
+      button(row4,'转步兵',()=>{if(convertUnit(c,u,0))again()},gate||u.k!==3||u.used||hasCargo(u)||c.gear[0]<u.hp);
       button(row4,'装卸…',()=>{formState.cargo=u.id;view()},gate||u.k!==3);
-      add(row4,'small',u.k===3?(hasCargo(u)?'车上有货，卸空后才能转回步兵':'装卸不花费行动'):'转运输队花费本轮行动','mergePreview');
+      add(row4,'small',u.k===3?(hasCargo(u)?'车上有货，卸空后才能转回步兵':c.gear[0]<u.hp?'转步兵需要 '+u.hp+' 步装':'转步兵消耗 '+u.hp+' 步装'):'步兵转运输队退还步装，花费本轮行动','mergePreview');
       // Footer: 关闭, then 出征 (gold).
      const ready=canDeploy(c,u);
      const foot=add(d,'div','','unitFoot');
@@ -432,7 +432,7 @@ function openCity(p,tab=0,keep=false){
       const d=add(box,'dialog','','cargoDialog');
       d.setAttribute('aria-label','装卸');
       add(d,'h2','装卸 · '+(generals[u.id]||'无主将')+' · 运输队 '+u.hp+' 人');
-      add(d,'small','粮与每种兵装最多 '+rules.cargo+' 每人（上限 '+cargoLimit(u)+'），钱不限。入城自动卸货，仓满时余粮留车。','cargoNote');
+      add(d,'small','粮与每种兵装最多 '+rules.cargo+' 每人（上限 '+cargoLimit(u)+'），钱不限。入城自动卸下全部货物。','cargoNote');
       const msg=add(d,'small','','cargoMsg');
       const list=add(d,'div','','cargoRows');
       const stock=item=>Math.floor(Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash);
@@ -447,12 +447,12 @@ function openCity(p,tab=0,keep=false){
        slider.type='range';amount.type='number';amount.inputMode='numeric';
        for(const el of [slider,amount]){
         el.min=held-cargoRoom(c,u,item,'out');el.max=held+cargoRoom(c,u,item,'in');
-        el.step=1;el.value=held;el.disabled=el.min===el.max;
+        el.step=Number.isInteger(held)?1:'any';el.value=held;el.disabled=el.min===el.max;
         el.setAttribute('aria-label',label+'车上数量');
        }
        amount.required=true;
        const update=()=>{
-        const n=Math.round(amount.valueAsNumber-held);
+        const n=amount.valueAsNumber===0?-held:Math.round(amount.valueAsNumber-held);
         changes[item]=n;
         if(!amount.validity.valid){info.textContent='请输入 '+amount.min+' 至 '+amount.max;return}
         slider.value=amount.value;

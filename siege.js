@@ -18,12 +18,13 @@ function campaignGoal(u){
  if(u.s===1)return sources[0];
  return towns.get(sources[1]).s===1?sources[1]:null
 }
-// 以守军兵力为权重。预备役按无主将一级步兵计，保留独立组织度。
+// 以守军兵力为权重。预备役使用步兵地形，单兵攻防按运输队基础倍率计算。
 function defenders(c){
  const parts=stationed(c).map(u=>({u,hp:u.hp,...garrisonStats(u),org:u.org}));
  if(c.res){
   const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,home:c.p,k:0,xp:0,t:0,w:0,int:0,poli:0};
-  parts.push({...garrisonStats(reserve),hp:c.res,org:reserve.org})
+  const power=garrisonStats(reserve);
+  parts.push({...power,atk:power.atk*rules.attack[3]/rules.attack[0],def:power.def*rules.defense[3]/rules.defense[0],hp:c.res,org:reserve.org})
  }
  const hp=cityStrength(c);
  const mean=key=>parts.reduce((v,t)=>v+t.hp*t[key],0)/Math.max(1,hp);
@@ -79,7 +80,7 @@ function resolveSiege(u,a){
  if(u.hp>0&&u.home==null&&exits.get(c.p)?.includes(u.p)){
   u.previousCell=u.p;u.p=u.home=c.p;
   if(c.training!=null)u.train=c.training;
-  if(!isGate(c.p)&&u.k!==3){c.grain=(c.grain||0)+(u.carriedGrain||0);u.carriedGrain=0}
+  receiveCargo(c,u)
  }
  releaseCommander(u)
 }

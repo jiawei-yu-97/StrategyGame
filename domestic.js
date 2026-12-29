@@ -131,8 +131,8 @@ function buildHouse(c,k){
 }
 const occupied=c=>c.build.reduce((a,b)=>a+b,0)+c.queue.length;
 function recruit(c,k,n,u){
- if(isGate(c.p)||!Number.isInteger(k)||k<0||k>2||!Number.isInteger(n)||n<=0||c.res<n||c.gear[k]<n||(u?u.hp:0)+n>rules.unitCap||u&&(!stationed(c).includes(u)||u.k!==k))return false;
- c.res-=n;c.gear[k]-=n;
+ if(isGate(c.p)||!Number.isInteger(k)||k<0||k>3||!Number.isInteger(n)||n<=0||c.res<n||(k!==3&&c.gear[k]<n)||(u?u.hp:0)+n>rules.unitCap||u&&(!stationed(c).includes(u)||u.k!==k))return false;
+ c.res-=n;if(k!==3)c.gear[k]-=n;
  if(u){u.org=(u.hp*u.org+n*c.reserveOrg)/(u.hp+n);reinforce(u,n);}
  else{
   u={id:army.length,s:c.s,k,hp:n,max:n,xp:0,org:c.reserveOrg,cap:caps[c.s],p:c.p,home:c.p,train:c.training??2,credit:0,hungry:0,used:false,moved:false};
@@ -180,18 +180,22 @@ function splitUnit(c,u,n){
 }
 function disband(c,u){
  if(!stationed(c).includes(u))return;
- // 运输队车上有货时不能解散，须先卸货；解散的兵员归入步装（改编时兵装不变）。
+ // 运输队须卸空才能解散，兵员返回预备役；其他兵种归还人口和兵装。
   if(u.k===3&&hasCargo(u))return;
-  changeOffice(c,'',u);c.pop+=u.hp;c.gear[u.k===3?0:u.k]+=u.hp;u.hp=u.xp=0
+  changeOffice(c,'',u);
+  if(u.k===3){
+   c.reserveOrg=(c.res*c.reserveOrg+u.hp*u.org)/(c.res+u.hp);c.res+=u.hp
+  }else{c.pop+=u.hp;c.gear[u.k]+=u.hp}
+  u.hp=u.xp=0
 }
 function canDeploy(c,u){
  return !!generals[u.id]&&!u.used&&stationed(c).includes(u)&&moves(sortiePreview(u)).some(a=>a.enter==null)
 }
-// 改编（城中，花费本队本轮行动）：步兵转运输队，或运输队转回步兵。转回前车上须无货。兵装和兵员不变。
+// 改编（城中，花费本队本轮行动）：步兵转运输队归还步装；转回须卸空并消耗步装。
 function convertUnit(c,u,k){
   if(isGate(c.p)||!stationed(c).includes(u)||u.s!==side||u.used||!(u.hp>0))return false;
-  if(k===3&&u.k===0){u.k=3;u.carriedGrain??=0;u.carriedCash??=0;u.carriedGear??=[0,0,0]}
-  else if(k===0&&u.k===3&&!hasCargo(u))u.k=0;
+  if(k===3&&u.k===0){c.gear[0]+=u.hp;u.k=3;u.carriedGrain??=0;u.carriedCash??=0;u.carriedGear??=[0,0,0]}
+  else if(k===0&&u.k===3&&!hasCargo(u)&&c.gear[0]>=u.hp){c.gear[0]-=u.hp;u.k=0}
   else return false;
   u.used=true;return true
 }
@@ -205,13 +209,14 @@ function cargoRoom(c,u,item,dir){
     const limit=item==='cash'?Infinity:cargoLimit(u)-held;
     return Math.max(0,Math.floor(Math.min(stock,limit)))
   }
-  // 卸粮不超过本城仓储。
-  const room=item==='grain'?Math.max(0,storage(c)-c.grain):Infinity;
-  return Math.max(0,Math.floor(Math.min(held,room)))
+  return Math.max(0,held)
+}
+function validCargoMove(c,u,item,dir,amount){
+ const max=cargoRoom(c,u,item,dir);
+ return amount>0&&amount<=max&&(Number.isInteger(amount)||(dir==='out'&&amount===max))
 }
 function moveCargo(c,u,item,dir,amount){
-  const max=cargoRoom(c,u,item,dir);
-  if(!Number.isInteger(amount)||amount<1||amount>max)return false;
+  if(!validCargoMove(c,u,item,dir,amount))return false;
   const sign=dir==='in'?1:-1;
   if(Number.isInteger(item)){u.carriedGear??=[0,0,0];c.gear[item]-=sign*amount;u.carriedGear[item]+=sign*amount}
   else if(item==='grain'){c.grain-=sign*amount;u.carriedGrain=(u.carriedGrain||0)+sign*amount}
@@ -221,7 +226,7 @@ function moveCargo(c,u,item,dir,amount){
 const cargoItems=['grain','cash',0,1,2];
 function applyCargo(c,u,deltas){
  const moves=cargoItems.map(item=>[item,deltas[item]??0]);
- if(moves.some(([item,n])=>!Number.isInteger(n)||Math.abs(n)>cargoRoom(c,u,item,n>0?'in':'out')))return false;
+ if(moves.some(([item,n])=>n!==0&&!validCargoMove(c,u,item,n>0?'in':'out',Math.abs(n))))return false;
  for(const [item,n] of moves)if(n)moveCargo(c,u,item,n>0?'in':'out',Math.abs(n));
  return true
 }
@@ -229,8 +234,7 @@ function receiveCargo(c,u){
  if(!c||isGate(c.p)||c.s!==u.s)return;
  if(u.k!==3){c.grain+=u.carriedGrain||0;u.carriedGrain=0;return}
  // 拆分部队后货物可能有小数，入库时连同尾数一起交接。
- const grain=Math.min(u.carriedGrain||0,Math.max(0,storage(c)-c.grain));
- c.grain+=grain;u.carriedGrain=(u.carriedGrain||0)-grain;
+ c.grain+=u.carriedGrain||0;u.carriedGrain=0;
  c.cash+=u.carriedCash||0;u.carriedCash=0;
  for(const [i,n] of (u.carriedGear||[]).entries()){c.gear[i]+=n;u.carriedGear[i]=0}
 }
@@ -267,7 +271,7 @@ function musterAI(s){
    if(recruit(c,k,Math.min(c.res,c.gear[k],rules.unitCap)))changeOffice(c,c.free[0],army.at(-1))
   }
   for(const u of stationed(c)){
-   recruit(c,u.k,Math.min(c.res,c.gear[u.k],Math.max(0,8000-u.hp)),u);
+   recruit(c,u.k,Math.min(c.res,u.k===3?Infinity:c.gear[u.k],Math.max(0,8000-u.hp)),u);
    if(!generals[u.id]||u.used||scenario?.defenders.includes(generals[u.id])&&c.p===u.defendedSite)continue;
    const preview=sortiePreview(u),goal=campaignGoal(u);
    const distance=cityRoutes.get(goal)??toCity;

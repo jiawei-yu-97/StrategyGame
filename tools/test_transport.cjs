@@ -13,8 +13,8 @@ function test(designSrc){
  const cities=()=>[...towns.values()].filter(c=>c.s===0&&!isGate(c.p));
  const city=cities()[0];
  const place=(u,p,k)=>Object.assign(u,{home:null,p,k,org:100,cap:100,used:false,moved:false});
- // 1. 数值：攻防为步兵一半，移动与地形同步兵，对所有地形攻击为 1，无克制。
- assert.equal(rules.attack[3],rules.attack[0]/2);assert.equal(rules.defense[3],rules.defense[0]/2);assert.equal(rules.move[3],10);assert.equal(rules.march[3],2);assert.equal(rules.range[3],1);
+ // 1. 数值：基础攻防低于步兵，地形消耗同步兵，对所有地形攻击为 1，无克制。
+ assert.equal(rules.attack[3],rules.attack[0]*.7);assert.equal(rules.defense[3],rules.defense[0]*.7);assert.equal(rules.move[3],8);assert.equal(rules.march[3],2);assert.equal(rules.range[3],1);
  for(const [name,[move,def,atk]] of Object.entries(rules.terrain)){
   assert.equal(move[3],move[0],name+' move');assert.equal(atk[3],1,name+' attack');
  }
@@ -23,21 +23,21 @@ function test(designSrc){
  const base=army[0],foot=Object.assign({...base},{k:0,hp:1000,org:100,cap:100}),cart={...foot,k:3};
  const sf=stats(foot),sc=stats(cart);
  const footAptitude=aptitudeMultiplier(generals[foot.id],0);
- assert(Math.abs(sc.atk-sf.atk*.5/footAptitude)<1e-12,'transport attack ignores aptitude');
- assert(Math.abs(sc.def-sf.def*.5/footAptitude)<1e-12,'transport defence ignores aptitude');
+ assert(Math.abs(sc.atk-sf.atk*rules.attack[3]/rules.attack[0]/footAptitude)<1e-12,'transport attack ignores aptitude');
+ assert(Math.abs(sc.def-sf.def*rules.defense[3]/rules.defense[0]/footAptitude)<1e-12,'transport defence ignores aptitude');
  assert.equal(critChance(cart),critChance(foot),'crit chance as for any unit');
- // 2. 改编：城中步兵与运输队互转，花费本轮行动，兵装不变。
+ // 2. 改编：退还步装，转回时消耗步装。
  const u=army.find(v=>v.s===0);
  Object.assign(u,{home:city.p,p:city.p,hp:500,k:0,used:false,carriedGrain:0});
  const gear=[...city.gear];
  assert(convertUnit(city,u,3));assert.equal(u.k,3);assert.equal(u.used,true);
- assert.deepEqual(city.gear,gear,'conversion changes no gear');
+ assert.equal(city.gear[0],gear[0]+500);
  assert(!convertUnit(city,u,0),'no second conversion in the same turn');
  u.used=false;u.carriedGrain=10;assert(!convertUnit(city,u,0),'cargo must be unloaded before converting back');
- u.carriedGrain=0;assert(convertUnit(city,u,0));assert.equal(u.k,0);
+ u.carriedGrain=0;city.gear[0]=499;assert(!convertUnit(city,u,0));city.gear[0]=gear[0]+500;assert(convertUnit(city,u,0));assert.equal(u.k,0);assert.deepEqual(city.gear,gear);
  const enemyUnit=army.find(v=>v.s===1);
  assert(!convertUnit(city,enemyUnit,3),'only the side that owns the city may convert');
- // 3. 装卸上限：城中库存与每人上限；钱不限；卸粮不超过仓储。
+ // 3. 装卸上限：城中库存与每人上限；钱不限；卸货不受仓储限制。
  Object.assign(u,{k:3,hp:50,used:false,carriedGrain:0,carriedCash:0,carriedGear:[0,0,0]});
  Object.assign(city,{grain:1000,cash:500,gear:[300,200,400],pop:100,build:[0,0,0,0,0,0]});
  assert.equal(cargoRoom(city,u,'grain','in'),1000);
@@ -50,27 +50,37 @@ function test(designSrc){
  city.gear[1]=6000;assert.equal(cargoRoom(city,u,1,'in'),5000,'each gear type has its own 100 per soldier limit');
  assert(!moveCargo(city,u,1,'in',5001));
  city.cash=1e6;assert(moveCargo(city,u,'cash','in',1000000),'cash is unlimited');assert.equal(u.carriedCash,1e6);
- // 卸粮：不超过本城仓储（pop 100 × capacity 10 = 1000）；卸兵装不设上限。
+ // 粮仓已满仍可手动卸粮。
  city.grain=500;
- assert.equal(cargoRoom(city,u,'grain','out'),500);
- assert(!moveCargo(city,u,'grain','out',501));assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,1000);
- assert.equal(cargoRoom(city,u,'grain','out'),0);
+ assert.equal(cargoRoom(city,u,'grain','out'),5000);
+ assert(moveCargo(city,u,'grain','out',500));assert.equal(city.grain,1000);
+ assert.equal(cargoRoom(city,u,'grain','out'),4500);
  assert(moveCargo(city,u,0,'out',300));assert.equal(city.gear[0],300);assert.deepEqual(u.carriedGear,[0,0,0]);
- // 批量调整先验证全部项目。入城时保留放不下的粮，钱与兵装全部入库。
+ // 批量调整先验证全部项目。入城时货物全部入库。
  city.grain=900;city.cash=50;
  assert(!applyCargo(city,u,{cash:20,2:401}));assert.equal(city.cash,50);
  assert(applyCargo(city,u,{grain:-50,cash:20,0:1,1:2,2:3}));
  assert.deepEqual(u.carriedGear,[1,2,3]);assert.equal(city.cash,30);
  assert.equal(u.carriedGrain,4450);
  receiveCargo(city,u);
- assert.equal(city.grain,1000);assert.equal(u.carriedGrain,4400);
+ assert.equal(city.grain,5400);assert.equal(u.carriedGrain,0);
  assert.equal(city.cash,1000050);assert.deepEqual(city.gear,[300,6000,400]);
  assert.equal(u.carriedCash,0);assert.deepEqual(u.carriedGear,[0,0,0]);
- city.grain=0;u.carriedGrain=30;u.carriedGear=[0.5,0,0];
+ city.grain=1000;u.carriedGrain=30.5;u.carriedCash=12;u.carriedGear=[0.5,1,2];
  place(u,exits.get(city.p)[0],3);
  act(u,{kind:0,to:city.p,path:[u.p,city.p],enter:city.p});
  assert.equal(u.home,city.p);assert.equal(city.gear[0],300.5);
- assert.equal(city.grain,30);assert(!hasCargo(u));
+ assert.equal(city.grain,1030.5);assert.equal(city.cash,1000062);assert.deepEqual(city.gear,[300.5,6001,402]);assert(!hasCargo(u));
+ u.carriedGrain=.5;assert(applyCargo(city,u,{grain:-.5}));assert.equal(city.grain,1031);assert(!hasCargo(u));
+ // 超仓库存结算后只因供应而减少，停产直到库存回落。
+ const savedHp=army.map(v=>v.hp),savedSides=[...towns.values()].map(c=>c.s);
+ for(const v of army)v.hp=0;
+ for(const c of towns.values())if(c!==city&&c.s===0)c.s=-1;
+ Object.assign(city,{grain:2000,pop:100,res:0,grainShare:0});
+ const over=Grain.forecast(0).cities.get(city.p);
+ assert.equal(over.production,0);assert.equal(over.remaining,1975);
+ round++;Grain.settle(0);assert.equal(city.grain,1975);
+ army.forEach((v,i)=>v.hp=savedHp[i]);[...towns.values()].forEach((c,i)=>c.s=savedSides[i]);
  // 4. 车上货物：兵员减少时保留；被消灭后清空。
  Object.assign(u,{hp:50,carriedGrain:800,carriedCash:40,carriedGear:[10,20,30]});
  u.hp=5;refresh();assert.equal(u.carriedGrain,800,'cargo stays when soldiers die');assert.deepEqual(u.carriedGear,[10,20,30]);
@@ -88,13 +98,13 @@ function test(designSrc){
  Object.assign(t2,{home:c2.p,p:c2.p,k:3,hp:20,used:false,carriedGrain:50,carriedCash:5,carriedGear:[1,2,3]});
  assert(combine(c2,t1,t2));assert.equal(t1.carriedGrain,650);assert.equal(t1.carriedCash,125);assert.deepEqual(t1.carriedGear,[61,2,3]);
  assert.equal(t2.hp,0);assert.equal(t2.carriedGrain,0);
- // 6. 解散：车上有货时不能解散；卸空后兵员归入步装。
- const stock=c2.gear[0],hp=t1.hp;
+ // 6. 解散：车上有货时不能解散；卸空后兵员归入预备役。
+ const stock=c2.gear[0],hp=t1.hp,res=c2.res,pop=c2.pop,org=c2.reserveOrg,unitOrg=t1.org;
  disband(c2,t1);assert(t1.hp>0,'cannot disband a loaded transport');
  t1.carriedGrain=0;t1.carriedCash=0;t1.carriedGear=[0,0,0];
- disband(c2,t1);assert.equal(t1.hp,0);assert.equal(c2.gear[0],stock+hp,'soldiers return to 步装');
- // 7. 募兵不接受运输队。
- assert.equal(recruit(c2,3,10),false);
+ disband(c2,t1);assert.equal(t1.hp,0);assert.equal(c2.gear[0],stock);assert.equal(c2.res,res+hp);assert.equal(c2.pop,pop);assert.equal(c2.reserveOrg,(res*org+hp*unitOrg)/(res+hp));
+ // 7. 运输队组建与补员不消耗兵装。
+ const beforeGear=[...c2.gear],beforeRes=c2.res;assert(recruit(c2,3,10));const newCart=army.at(-1);assert(recruit(c2,3,5,newCart));assert.equal(newCart.hp,15);assert.equal(c2.res,beforeRes-15);assert.deepEqual(c2.gear,beforeGear);
  // 8. 补给：相邻友军，给出的粮不超过对方载粮上限（步兵 hp×1×1×3，运输队 hp×100）。
  init(0,d);
  const carrier=army.find(v=>v.s===0),helper=army.find(v=>v.s===0&&v!==carrier),foe=army.find(v=>v.s===1);

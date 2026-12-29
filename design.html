@@ -118,7 +118,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
  <div class="launch"><a href="index.html" title="选择剧本 / 战役" aria-label="选择剧本 / 战役"><span>选择剧本 / 战役　</span>↗</a></div>
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
-<link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=water1"></script><script src="officers.js?v=hz217"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=water1"></script><script src="grain.js?v=water1"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-plan.js?v=water1"></script><script src="docs/ai/benchmark-history.js"></script>
+<link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=water1"></script><script src="officers.js?v=hz217"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="game-data.js?v=transport2"></script><script src="grain.js?v=transport2"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-plan.js?v=water1"></script><script src="docs/ai/benchmark-history.js"></script>
 <script src="officer-history-sources.js"></script><script src="officer-history.js"></script><script src="officer-history-view.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
@@ -661,7 +661,7 @@ function combat(){
  table([['统帅 85 → 65','相邻','两格'],['来源组织 100','+10','+5'],['来源组织 50','+5','+2.5']]))+'单项低于 75 无常规光环。三格须该属性有特殊配置。六角环仅示意距离。');
  const xp=l=>1+(Math.max(1,l)-1)*rules.experienceRate;
  add('experience','部队经验','经验 XP 累计至 L × (L − 1) / 2 时达到 L 级。野战双方各得 1 XP，击破对手改得 2。攻占城市得 2。'+grid(curve('等级与经验系数',10,Math.max(1.01,xp(10)),[['等级 → 经验系数',l=>xp(Math.max(1,l))]]),table([['等级','累计 XP','质量中的经验系数'],...[1,2,3,4,5,10].map(l=>[l,l*(l-1)/2,xp(l).toFixed(3)])]))+'补给充足且未移动时，野外训练每次 +⅓ XP，上限 '+rules.training+' XP。实战可继续升级，等级无上限。补员和合并按实际人数加权 XP，新兵按 0 计。');
- add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。运输队（k=3）攻防为步兵一半，移动与地形同步兵，无克制、无战法，可普攻、补给、行军、休整和收兵；每人可载粮 '+rules.cargo+'、每种兵装 '+rules.cargo+'，载钱不限，在城中一次确认各项装卸，入己方城市自动卸货，仓满时余粮留车。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
+ add('type','兵种','兵种提供基础数值。射程按格计，移动力按地形扣除。运输队（k=3）基础攻防为步兵的' + Math.round(100*rules.attack[3]/rules.attack[0]) + '%，地形消耗同步兵，无克制、无战法，可普攻、补给、行军、休整和收兵；每人可载粮 '+rules.cargo+'、每种兵装 '+rules.cargo+'，载钱不限，在城中一次确认各项装卸，入己方城市自动卸货，仓满仍可卸粮。'+table([['兵种','攻击','防御','射程','移动力'],...types.map((t,i)=>[t,rules.attack[i],rules.defense[i],rules.range[i],rules.move[i]])]));
  const atk=o=>rules.org.attack[0]+rules.org.attack[1]*o,def=o=>rules.org.defence[0]+rules.org.defence[1]*o;
  add('order','组织度','组织度 O 衡量持续作战能力。玩家上限 '+difficulties[1].cap+'，电脑按初、中、高级分别为 '+difficulties.map(d=>d.cap).join('、')+'。零组织仍可普通移动和反击。'+eq('攻击修正 = '+rules.org.attack[0]+' + '+rules.org.attack[1]+' × O　　防御修正 = '+rules.org.defence[0]+' + '+rules.org.defence[1]+' × O（2026-12-24 起影响减半）')+
  grid(curve('组织度与倍率',116,1.2,[['攻击修正',atk],['防御修正',def]]),table([['组织度','攻击','防御'],...[0,25,50,75,100,115].map(o=>[o,atk(o).toFixed(3),def(o).toFixed(3)])]))+
@@ -711,7 +711,7 @@ function combat(){
  add('split','分兵与连续反击','固定总兵力 2 万、攻防比 1。每队普攻一次，逐队取整后合计，不计反击、站位和目标上限。'+table([['编制',...alphas.map(a=>'α '+a)],...[1,2,4,5].map(m=>[m+' × '+20000/m,...alphas.map(a=>m*hit(20000/m,a))])])+
  '反击对照：四支 5000 人依次进攻同一支 2 万人部队。固定攻防比 1，仅更新伤亡。大队共损 3200 人，每次按受击前人数反击。'+table([['反击前兵力',...alphas],...[20000,19200,18400,17600].map(n=>[n,...alphas.map(a=>hit(n,a))]),['小队总损失',...alphas.map(sum)]])+'小队主动输出与大队多次反击都可能占优。实战还需观察残兵亲卫加成、组织度和可用攻击位置。');
  const army=fieldLab.opening;
- add('walls','攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役按无主将一级步兵计'],['驻军攻防','用所属城关倍率。城池攻击 · 步骑弓运 '+rules.terrain.城池[2].join(' / ')+'，城池防御 '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
+ add('walls','攻城','<p>选择射程内的一格城墙发动攻击。六面共用守军，打另一面仍会消耗同一批驻军和预备役。城心不可选作攻击目标。</p>'+table([['环节','结算'],['守军','驻军与预备役按人数加权，预备役采用运输队基础攻防、步兵城关倍率与自身组织度'],['驻军攻防','用所属城关倍率。城池攻击 · 步骑弓运 '+rules.terrain.城池[2].join(' / ')+'，城池防御 '+rules.terrain.城池[1]],['交锋','攻城伤害与反击均以攻方兵力为基数'],['易主','清空驻军和预备役，保留库存和工程']])+'<a href="#map/wall">查看城墙与外围 →</a>');
  add('opening','汉中开局','战斗版 · 中级 · 首回合行动前。按初始位置计算光环和本格防御，攻击尚未计入目标地形与克制。组织度均为 100。'+table([['部队','地形','兵力','等级','统帅 → 有效','有效政治','攻击','防御'],...army.map(u=>[roster[u.id][0]+' · '+types[u.k],u.tile,u.hp,u.l,roster[u.id][5]+' → '+u.t.toFixed(1),u.p.toFixed(1),u.atk.toFixed(3),u.effectiveDefense.toFixed(3)])]));
  const labSide=(s,title,name,k,hp,l)=>{
   const o=officers[name],num=(key,label,v,min,max,step=1)=>'<label class="sim-field"><span>'+label+'</span><input id="lab'+s+'-'+key+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" inputmode="numeric" value="'+v+'"></label>';
@@ -760,7 +760,7 @@ function domestic(){
  ['draft','征兵','征兵将民间人口转入预备役，自然增长补充人口。','预备役参与城防，也可用于组建和补员。'],
  ['food','粮草','城市每轮生产和消费粮草，库存有上限。城外围有敌军即遭封锁，停止生产且不能购粮。','每人每轮 · 平民产 '+Grain.config.production+' 耗 '+Grain.config.civilian+'，驻军、预备役和关隘守军耗 '+Grain.config.garrison+'，野战军耗 '+Grain.config.field+'（骑兵按两倍计）。<br>1 钱购 '+Grain.config.price+' 粮，每轮限购平民数的 '+(Grain.config.buyLimit*100)+'%。<a href="#march/food">配给顺序 →</a>'],
  ['build','建设与生产','太守政治影响内政效率；施工受容量限制，粮仓提高储粮上限。装备与战马生产受产能、预算和资金限制。','完工建筑从下回合参与经济结算。'],
- ['army','部队整编','每支部队最多 '+rules.unitCap+' 人，组建、补员与合并都不能超过。训练方针按城设置：本城驻军、新组建部队和入城部队都按本城方针，单队仍可另设。补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
+ ['army','部队整编','每支部队最多 '+rules.unitCap+' 人，组建、补员与合并都不能超过。训练方针按城设置：本城驻军、新组建部队和入城部队都按本城方针，单队仍可另设。补员与合并按人数加权经验和组织度；拆分后新队无主将，继承原队状态。缺粮时暂停训练。驻军休整在下个己方回合开始结算，按实配比例恢复，饥饿另扣组织。','步兵、弓兵使用装备，骑兵使用战马。运输队直接从预备役组建，空载解散归还预备役，无需兵装。部队覆灭后，主将按六角格距离返回最近本方城市，进入闲置名册。无城时等待收复城市。'],
  ['defense','城关防御','驻军和预备役共同参加城防。关隘初始守军编为步兵部队，可直接出关或整编。','战斗版保留驻军管理，关闭政策、营建、征兵和装备生产。']
  ])+'<div class="notes"><article id="calculator" tabindex="-1" style="grid-column:1/-1"><h3>粮草收入计算器</h3><p>每轮为一日，结算一次。输入城内外的部队人数，算出当日产出、消耗、结余和粮仓上限。常数取自 <code>grainConfig</code>。</p><div class="calcGrid">'+
  [['cPop','人口',120000],['cRes','预备役',10000],['cIn','城内步、弓、运输',0],['cInCav','城内骑',0],['cOut','城外步、弓、运输',0],['cOutCav','城外骑',0],['cGranary','粮仓等级',0],['cGrain','当前粮草',300000]].map(([id,label,v])=>'<label class="calcField"><span>'+label+'</span><input id="'+id+'" type="number" min="0" step="1" inputmode="numeric" value="'+v+'"></label>').join('')+
@@ -768,11 +768,11 @@ function domestic(){
  // 粮草收入计算器：每项与 grain.js 的 forecast 同式。被围时产出为 0。
  function calc(){
   const g=Grain.config,n=id=>Math.max(0,+$('#'+id).value||0),pop=n('cPop'),res=n('cRes'),inf=n('cIn'),infCav=n('cInCav'),out=n('cOut'),outCav=n('cOutCav'),level=n('cGranary'),stock=n('cGrain'),siege=$('#cSiege').checked;
-  const production=siege?0:pop*g.production,civilian=pop*g.civilian,garrison=(res+inf+infCav*2)*g.garrison,field=(out+outCav*2)*g.field;
+  const cap=pop*g.capacity*(1+level*g.granary),production=siege||stock>cap?0:pop*g.production,civilian=pop*g.civilian,garrison=(res+inf+infCav*2)*g.garrison,field=(out+outCav*2)*g.field;
   const eq=s=>'<aside>'+s+'</aside>';
-  const net=production-civilian-garrison-field,cap=pop*g.capacity*(1+level*g.granary),fmt=x=>(Math.round(x*100)/100).toLocaleString();
+  const net=production-civilian-garrison-field,fmt=x=>(Math.round(x*100)/100).toLocaleString();
   const days=net>=0?'':stock<=0?'库存为零，已断粮':'库存 '+fmt(stock)+' ÷ 每日短缺 '+fmt(-net)+' ≈ '+fmt(stock/-net)+' 天';
-  $('#calcResult').innerHTML=eq('产出 = 人口 × '+g.production+(siege?' × 0（被围）':'')+' = '+fmt(production)+'<br>平民消耗 = 人口 × '+g.civilian+' = '+fmt(civilian)+'<br>驻军消耗 = (预备役 + 城内步 + 城内骑 × 2) × '+g.garrison+' = '+fmt(garrison)+'<br>野战消耗 = (城外步 + 城外骑 × 2) × '+g.field+' = '+fmt(field)+'<br>结余 = 产出 − 平民 − 驻军 − 野战 = '+(net>=0?'+':'−')+fmt(Math.abs(net))+'<br>粮仓上限 = 人口 × '+g.capacity+' × (1 + 粮仓等级 × '+g.granary+') = '+fmt(cap)+(net<0?'<br>'+days:''))
+  $('#calcResult').innerHTML=eq('产出 = 人口 × '+g.production+(siege?' × 0（被围）':stock>cap?' × 0（超仓）':'')+' = '+fmt(production)+'<br>平民消耗 = 人口 × '+g.civilian+' = '+fmt(civilian)+'<br>驻军消耗 = (预备役 + 城内步 + 城内骑 × 2) × '+g.garrison+' = '+fmt(garrison)+'<br>野战消耗 = (城外步 + 城外骑 × 2) × '+g.field+' = '+fmt(field)+'<br>结余 = 产出 − 平民 − 驻军 − 野战 = '+(net>=0?'+':'−')+fmt(Math.abs(net))+'<br>粮仓上限 = 人口 × '+g.capacity+' × (1 + 粮仓等级 × '+g.granary+') = '+fmt(cap)+(net<0?'<br>'+days:''))
  }
  for(const id of ['cPop','cRes','cIn','cInCav','cOut','cOutCav','cGranary','cGrain','cSiege'])$('#'+id).oninput=$('#'+id).onchange=calc;calc()
 }
