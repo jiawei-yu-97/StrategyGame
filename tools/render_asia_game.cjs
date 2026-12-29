@@ -2,13 +2,16 @@
 // Export the East Asia editor save through the game terrain shader.
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const grid = require('../asia-grid.js');
 const editor = require('../asia-editor.js');
 require('../asia-history.js');
 
 const root = path.resolve(__dirname, '..');
-const input = path.resolve(process.argv[2] || path.join(root, 'maps', '东亚地图V2.asia'));
-const output = path.resolve(process.argv[3] || path.join(root, 'maps', 'asia-v2-game.webp'));
+const detailed = process.argv.includes('--hanzhong');
+const [inputArg, outputArg] = process.argv.slice(2).filter(arg => arg !== '--hanzhong');
+const input = path.resolve(inputArg || path.join(root, 'maps', '东亚地图V2.asia'));
+const output = path.resolve(outputArg || path.join(root, 'maps', detailed ? 'asia-v2-hanzhong-game.webp' : 'asia-v2-game.webp'));
 const source = JSON.parse(fs.readFileSync(input, 'utf8'));
 editor.validateSave(source, grid);
 const base = source.base;
@@ -40,27 +43,58 @@ const rivers = globalThis.AsiaHistory.rivers.map(river => river.points.map(point
 }));
 const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || '../dist/lib/playwright/driver/package');
 
+function hanzhongBounds() {
+ const context = vm.createContext({});
+ for (const file of ['officers.js', 'game-data.js', 'maps/asia-v2.js', 'asia-strategic.js', 'asia-map-crop.js']) {
+  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
+ }
+ const map = vm.runInContext('AsiaMapCrop.hanzhong(AsiaV03Map, rules)', context);
+ const first = map.localLookup[0];
+ return {left:first % grid.n, top:Math.floor(first / grid.n), n:map.n, m:map.m};
+}
+
+function detailTiles({left, top, n, m}) {
+ const keys = new Set();
+ for (let row = top; row <= top + m; row++) {
+  for (let col = left; col <= left + n; col++) {
+   const [lon, lat] = grid.unproject(grid.origin[0] + col * grid.dx, grid.origin[1] - row * grid.dy);
+   keys.add(Math.floor((lon - 60) / 2) + '_' + Math.floor((57 - lat) / 2));
+  }
+ }
+ return Array.from(keys, key => {
+  const text = fs.readFileSync(path.join(root, 'maps/asia-tiles', key + '.js'), 'utf8');
+  const data = text.match(/'([A-Za-z0-9+/=]+)'/)[1];
+  return [key, data];
+ });
+}
+
 async function render() {
  const browser = await chromium.launch({channel:'chrome'});
  try {
   const page = await browser.newPage();
   await page.addScriptTag({content:'const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));'});
   await page.addScriptTag({path:path.join(root, 'editor-atlas.js')});
-  const result = await page.evaluate(({n, m, height, slope, cover, rivers}) => {
+  await page.addScriptTag({path:path.join(root, 'asia-grid.js')});
+  const bounds = detailed ? hanzhongBounds() : {left:0, top:0, n:grid.n, m:grid.m};
+  const tiles = detailed ? detailTiles(bounds) : [];
+  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles}) => {
+   const {n:columns, dx, dy, origin, unproject} = AsiaGrid;
    const cells = document.createElement('canvas');
    cells.width = n;
    cells.height = m;
    const cellContext = cells.getContext('2d');
    const pixels = cellContext.createImageData(n, m);
-   const raster = {width:n, heightAt:i => height[i], slopeAt:i => slope[i]};
-   for (let i = 0; i < height.length; i++) {
-    if (cover[i] === 80) pixels.data.set([56, 136, 157, 255], i * 4);
-    else if (cover[i]) Atlas.terrain(pixels.data, i, height[i], cover[i], true, raster);
+   const globalIndex = i => (top + Math.floor(i / n)) * columns + left + i % n;
+   const raster = {width:n, heightAt:i => height[globalIndex(i)], slopeAt:i => slope[globalIndex(i)]};
+   for (let i = 0; i < n * m; i++) {
+    const k = globalIndex(i);
+    if (cover[k] === 80) pixels.data.set([56, 136, 157, 255], i * 4);
+    else if (cover[k]) Atlas.terrain(pixels.data, i, height[k], cover[k], true, raster);
    }
    cellContext.putImageData(pixels, 0, 0);
 
    const image = document.createElement('canvas');
-   const cellWidth = 6, cellHeight = 7;
+   const cellWidth = tiles.length ? 31 : 6, cellHeight = tiles.length ? 27 : 7;
    image.width = n * cellWidth;
    image.height = Math.ceil((m + .5) * cellHeight);
    const ctx = image.getContext('2d');
@@ -70,27 +104,72 @@ async function render() {
     ctx.drawImage(cells, col, 0, 1, m,
      col * cellWidth, (col & 1) * cellHeight / 2, cellWidth, m * cellHeight);
    }
+   if (tiles.length) {
+    const detail = new Map();
+    const decode = document.createElement('canvas');
+    decode.width = decode.height = 722;
+    const decoder = decode.getContext('2d', {willReadFrequently:true});
+    for (const [key, data] of tiles) {
+     const tile = new Image();
+     tile.src = 'data:image/webp;base64,' + data;
+     await tile.decode();
+     decoder.drawImage(tile, 0, 0);
+     detail.set(key, decoder.getImageData(0, 0, 722, 722).data);
+    }
+    const surface = ctx.getImageData(0, 0, image.width, image.height);
+    const elevations = new Int16Array(image.width * image.height);
+    const classes = new Uint8Array(elevations.length);
+    const slopes = new Uint8Array(elevations.length);
+    const sampleHeight = (data, index) => data[index] * 256 + data[index + 1] - 1024;
+    for (let y = 0; y < image.height; y++) {
+     for (let x = 0; x < image.width; x++) {
+      const [lon, lat] = unproject(origin[0] + (left + (x + .5) / cellWidth - .5) * dx,
+       origin[1] - (top + (y + .5) / cellHeight - .5) * dy);
+      const gx = (lon - 60) * 360, gy = (57 - lat) * 360;
+      const tx = Math.floor(gx / 720), ty = Math.floor(gy / 720);
+      const data = detail.get(tx + '_' + ty);
+      if (!data) throw new Error('缺少汉中精细地形瓦片 ' + tx + '_' + ty);
+      const p = 4 * ((Math.floor(gy - ty * 720) + 1) * 722 + Math.floor(gx - tx * 720) + 1);
+      const i = y * image.width + x;
+      elevations[i] = Math.max(0, sampleHeight(data, p));
+      classes[i] = data[p + 2];
+      slopes[i] = Math.atan(Math.hypot(
+       (sampleHeight(data, p + 4) - sampleHeight(data, p - 4)) / (618 * Math.cos(lat * Math.PI / 180)),
+       (sampleHeight(data, p + 2888) - sampleHeight(data, p - 2888)) / 618)) * 180 / Math.PI;
+     }
+    }
+    const detailRaster = {width:image.width, heightAt:i => elevations[i], slopeAt:i => slopes[i]};
+    for (let i = 0; i < elevations.length; i++) {
+     const p = i * 4;
+     if (classes[i] === 80 || surface.data[p] === 56 && surface.data[p + 1] === 136 && surface.data[p + 2] === 157) {
+      surface.data.set([56, 136, 157, 255], p);
+     } else {
+      Atlas.terrain(surface.data, i, elevations[i], classes[i], true, detailRaster);
+     }
+    }
+    ctx.putImageData(surface, 0, 0);
+   }
    ctx.lineCap = ctx.lineJoin = 'round';
    ctx.beginPath();
    for (const points of rivers) {
     points.forEach(([x, y], index) => {
-     if (index === 0) ctx.moveTo(x * cellWidth, y * cellHeight);
-     else ctx.lineTo(x * cellWidth, y * cellHeight);
+     if (index === 0) ctx.moveTo((x - left) * cellWidth, (y - top) * cellHeight);
+     else ctx.lineTo((x - left) * cellWidth, (y - top) * cellHeight);
     });
    }
-   ctx.lineWidth = 2.4;
+   ctx.lineWidth = tiles.length ? 4 : 2.4;
    ctx.strokeStyle = '#defbffb0';
    ctx.stroke();
-   ctx.lineWidth = 1.4;
+   ctx.lineWidth = tiles.length ? 2.5 : 1.4;
    ctx.strokeStyle = '#0069ab';
    ctx.stroke();
 
    const url = image.toDataURL('image/webp', .92);
    if (!url.startsWith('data:image/webp;base64,')) throw new Error('WebP 编码失败');
    return {width:image.width, height:image.height, data:url.split(',')[1]};
-  }, {n:grid.n, m:grid.m, height, slope, cover, rivers});
+  }, {bounds, height, slope, cover, rivers, tiles});
   fs.writeFileSync(output, Buffer.from(result.data, 'base64'));
-  console.log(`${grid.n} × ${grid.m} cells → ${result.width} × ${result.height} WebP · ${output}`);
+  console.log(`${bounds.n} × ${bounds.m} cells → ${result.width} × ${result.height} WebP · ${output}`);
  } finally {
   await browser.close();
  }

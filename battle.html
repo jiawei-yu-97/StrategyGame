@@ -716,11 +716,8 @@ function cityArt(){
 }
 function landscape(){
  if(globalThis.HanzhongV2){
-  const {n:columns,m:rows}=AsiaGrid, first=activeMap.localLookup[0];
-  const left=first%columns, top=Math.floor(first/columns);
   const grid=cells.filter(pass).map(i=>tileOutline(x(i)-31,y(i)-27)).join('');
-  return defs+'<svg x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" overflow="hidden">'+
-   '<image id="asiaSurface" href="maps/asia-v2-game.webp?v=1" x="'+(-left*62)+'" y="'+(-top*54)+'" width="'+columns*62+'" height="'+Math.ceil((rows+.5)*7)*54/7+'" preserveAspectRatio="none"/></svg>'+
+  return defs+'<image id="asiaSurface" href="maps/asia-v2-hanzhong-game.webp?v=1" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
    '<path d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
  }
  if(isAsiaV03){
