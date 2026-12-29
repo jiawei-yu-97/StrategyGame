@@ -9,7 +9,9 @@ require('../asia-history.js');
 
 const root = path.resolve(__dirname, '..');
 const detailed = process.argv.includes('--hanzhong');
-const [inputArg, outputArg] = process.argv.slice(2).filter(arg => arg !== '--hanzhong');
+const art = process.argv.includes('--art');
+const [inputArg, outputArg] = process.argv.slice(2).filter(arg => !['--hanzhong','--art'].includes(arg));
+if (art && !outputArg?.endsWith('.png')) throw Error('--art 需要独立的 PNG 输出路径');
 const input = path.resolve(inputArg || path.join(root, 'maps', '东亚地图V2.asia'));
 const output = path.resolve(outputArg || path.join(root, 'maps', detailed ? 'asia-v2-hanzhong-game.webp' : 'asia-v2-game.webp'));
 const source = JSON.parse(fs.readFileSync(input, 'utf8'));
@@ -77,7 +79,7 @@ async function render() {
   await page.addScriptTag({path:path.join(root, 'asia-grid.js')});
   const bounds = detailed ? hanzhongBounds() : {left:0, top:0, n:grid.n, m:grid.m};
   const tiles = detailed ? detailTiles(bounds) : [];
-  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles}) => {
+  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, edits}) => {
    const {n:columns, dx, dy, origin, unproject} = AsiaGrid;
    const cells = document.createElement('canvas');
    cells.width = n;
@@ -141,6 +143,15 @@ async function render() {
     const detailRaster = {width:image.width, heightAt:i => elevations[i], slopeAt:i => slopes[i]};
     for (let i = 0; i < elevations.length; i++) {
      const p = i * 4;
+     if (art) {
+      const col = Math.floor(i % image.width / cellWidth);
+      const row = Math.floor(Math.floor(i / image.width) / cellHeight - (col & 1) / 2);
+      const k = (top + row) * columns + left + col;
+      if (row >= 0 && row < m && edits[k]) {
+       if (edits[k].height != null) elevations[i] = height[k];
+       if (edits[k].terrain != null) classes[i] = cover[k];
+      }
+     }
      if (classes[i] === 80 || surface.data[p] === 56 && surface.data[p + 1] === 136 && surface.data[p + 2] === 157) {
       surface.data.set([56, 136, 157, 255], p);
      } else {
@@ -164,12 +175,13 @@ async function render() {
    ctx.strokeStyle = '#0069ab';
    ctx.stroke();
 
-   const url = image.toDataURL('image/webp', .92);
+   const url = art ? image.toDataURL('image/png') : image.toDataURL('image/webp', .92);
+   if (art && url.startsWith('data:image/png')) return {width:image.width,height:image.height,data:url.split(',')[1]};
    if (!url.startsWith('data:image/webp;base64,')) throw new Error('WebP 编码失败');
    return {width:image.width, height:image.height, data:url.split(',')[1]};
-  }, {bounds, height, slope, cover, rivers, tiles});
+  }, {bounds, height, slope, cover, rivers, tiles, art, edits:art ? source.edits : {}});
   fs.writeFileSync(output, Buffer.from(result.data, 'base64'));
-  console.log(`${bounds.n} × ${bounds.m} cells → ${result.width} × ${result.height} WebP · ${output}`);
+  console.log(`${bounds.n} × ${bounds.m} cells → ${result.width} × ${result.height} · ${output}`);
  } finally {
   await browser.close();
  }

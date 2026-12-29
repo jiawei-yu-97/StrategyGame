@@ -149,3 +149,16 @@ Charlie uses this page to replace one officer's portrait at a time. It runs on a
 - Enlarge: click the current portrait, the 现在 and 新头像 images, the 第 1 步结果 and the uploaded still. The lightbox closes on click, Esc or ×. 「在新标签打开」 opens the full file: `ArtAssets/portraits-v1/final/<name>.png` when it exists, else `assets/portraits/full/<name>.jpg`.
 - Persistence: every job is written to `ArtAssets/portrait-editor/jobs.json` (file paths and log, no image bytes) on each change and loaded at startup. A job that was running when the server stopped loads as failed with 「服务器重启，处理中断」. A finished job not yet accepted or rejected shows again when its officer is selected, and the grid marks that officer 待定.
 - Recovery: a result lost before `jobs.json` existed can be added by hand to `jobs.json` as a done job (`state`, `output` for the final image, `intermediate` for step 1), with a log line 「从服务器重启前的结果恢复」.
+
+### 东亚 V2 · regions-v3 试绘
+
+使用 Python 3.10+、NumPy、SciPy、Pillow，以及游戏底图脚本所需的 Node、Playwright 和 Chrome。脚本沿用编辑器存档、兰伯特投影和河线。汉中叠加精细高程瓦片与人工修订，全幅沿用游戏全图的格级高程。
+
+```sh
+python tools/art/render_asia_regions.py maps/东亚地图V2.asia dist/hzart --hanzhong --limit 3000
+python tools/art/render_asia_regions.py maps/东亚地图V2.asia dist/hzart --hanzhong --limit 3000 --out dist/hz.webp
+```
+
+第一次导出整幅试绘参考和 prompt.txt。将重绘结果放到参考图旁，文件名在 .png 前加 -paint，再执行第二行。已配置原有 gia 的环境可加 --generate 自动生成缺失或不合格的图块，最多尝试四次。默认不请求付费服务。公开样图使用内置绘图工具，以同范围精细游戏 WebP 为参照，经存档重新渲染校验、校水。
+
+去掉 --hanzhong 使用全幅，去掉 --limit 使用默认重叠分块。每块先按参考分辨率检查位移和新增水域，再按余弦权重拼接，最后从无损底图恢复水系。参考图缩小后校验，不能保证每个格子完全对齐。交付前检查接缝和河岸。
