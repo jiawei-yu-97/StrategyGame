@@ -375,8 +375,9 @@ body.immersive header{display:none}
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script>
 // Parser-blocking loading also supports opening the battle page from disk.
-if(new URLSearchParams(location.search).get('scenario')==='asia-v03')
- document.write('<script src="maps/asia-v03.js?v=05"><'+'/script>');
+const mapQuery=new URLSearchParams(location.search);
+if(mapQuery.get('scenario')==='asia-v03')
+ document.write('<script src="'+(mapQuery.get('map')==='v2'?'maps/asia-v2.js?v=01':'maps/asia-v03.js?v=05')+'"><'+'/script>');
 </script>
 <script src="asia-trial.js?v=access04"></script><script>globalThis.AsiaTrial=new URLSearchParams(location.search).get('scenario')==='asia-v03'?null:AsiaTrialTools.load();</script>
 <script src="factions.js?v=ui9"></script><script src="battle.js?v=garrison1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=asia03"></script>
