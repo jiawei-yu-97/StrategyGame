@@ -115,7 +115,8 @@ function renderPolicy(c, root, again, grainForecast) {
   const row = document.createElement('div'); row.className = 'policy-field';
   const name = document.createElement('span'); name.innerHTML = (icon != null ? resourceIcon(icon) + ' ' : '') + label;
   const input = document.createElement('input');
-  Object.assign(input, { type: 'number', inputMode: 'decimal', min: 0, max, step: range?1:.001, value, required: true, disabled });
+  Object.assign(input, { type: 'number', inputMode: 'decimal', min: 0, step: range?1:.001, value, required: true, disabled });
+  if (Number.isFinite(max)) input.max = max;
   input.setAttribute('aria-label', label);
   row.append(name, input);
   fields.push(input);

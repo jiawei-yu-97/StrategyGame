@@ -48,7 +48,7 @@ const economy={
  buildings:['兵器厂','马厩','市场','农田','粮仓','军营'],
  price:36,work:400,slots:8,
  // 依次为步装、战马、弓装的每件成本，单位为贯。
- taxMax:domesticRules.taxMax,draftMax:domesticRules.draftMax,budgetMax:40,cost:[.5,1,.5],
+ taxMax:domesticRules.taxMax,draftMax:domesticRules.draftMax,budgetMax:Infinity,cost:[.5,1,.5],
  governor:{craft:.012},transfer:3
 };
 // 剧本可直接指定 populationTier；未指定的城市默认小型。

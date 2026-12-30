@@ -195,7 +195,7 @@ new_experience = (old_strength * old_experience + recruits * level_1_experience)
 
 ### 7.2 装备与战马自动生产
 
-玩家分别指定每回合用于步兵装备、弓兵装备和战马的金钱预算，系统自动生产。
+玩家分别指定每回合用于步兵装备、弓兵装备和战马的金钱预算，预算不设固定上限，系统自动生产。
 
 ```text
 actual_production <= effective_production_capacity

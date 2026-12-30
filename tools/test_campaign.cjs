@@ -34,6 +34,13 @@ function test(){
  const expectedFoot=Math.floor(8/economy.cost[0]);
  const expectedBow=Math.floor((10-expectedFoot*economy.cost[0])/economy.cost[2]);
  assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[expectedFoot,0,expectedBow]);assert.equal(base.cash,0);
+ // Large budgets remain limited by shared workshop capacity and available cash.
+ const abundant=policyClone(base);Object.assign(abundant,{pop:0,res:0,cash:10000,budget:[1000,1000,1000],gear:[0,0,0],gov:actingGovernor,build:[1,1,0,0,0,0]});
+ const capacity=productionCapacity(abundant), made=economyStep(abundant).made;
+ assert.deepEqual(made,[capacity[0],capacity[1],0]);
+ const scarce=policyClone(base);Object.assign(scarce,{pop:0,res:0,cash:10,budget:[1000,1000,1000],gear:[0,0,0],gov:actingGovernor,build:[1,1,0,0,0,0]});
+ const scarceMade=economyStep(scarce).made;
+ assert.deepEqual(scarceMade,[Math.floor(10/economy.cost[0]),0,0]);assert.equal(scarce.cash,0);
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
  init();
  const start=towns.get(sources[0]),lord=army[0];
