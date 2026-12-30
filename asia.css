@@ -105,3 +105,6 @@ aside{flex:none;width:320px;background:#19332e}
  .mapToolbar .quickLayers{font-size:11px}
  #panelTabs button{padding:4px 6px;font-size:12px}
 }
+
+.buildingTools { display:flex; flex-wrap:wrap; gap:4px; }
+#siteList { width:100%; min-height:9em; }

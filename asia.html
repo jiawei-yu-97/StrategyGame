@@ -6,7 +6,7 @@ const rootClass=document.documentElement.classList;
 if(new URLSearchParams(location.search).get('embedded')==='1'||window.self!==window.top)rootClass.add('embedded');
 if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==='8792')rootClass.add('localStudio');
 </script>
-<link rel="stylesheet" href="asia.css?v=03b"></head>
+<link rel="stylesheet" href="asia.css?v=buildings1"></head>
 <body>
 <header>
 <div class="bar"><strong>山河志 <small class="localTitle">本地编辑器</small><small class="offlineTitle">东亚主地图</small></strong>
@@ -23,13 +23,13 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <canvas id="map" aria-label="东亚地图"></canvas>
 <output id="position">拖动平移 · 滚轮缩放</output></div>
 <aside>
-<nav id="panelTabs" aria-label="地图工具页签"><button data-panel="edit" class="active">编辑</button><button data-panel="layers">图层</button><button data-panel="sites">城关</button><button data-panel="geography">交通</button><button data-panel="profiles">朝代</button><button data-panel="crop">裁切</button><button data-panel="history">历史</button><button data-panel="trial">试玩</button></nav>
+<nav id="panelTabs" aria-label="地图工具页签"><button data-panel="edit" class="active">编辑</button><button data-panel="layers">图层</button><button data-panel="sites">建筑</button><button data-panel="geography">交通</button><button data-panel="profiles">朝代</button><button data-panel="crop">裁切</button><button data-panel="history">历史</button><button data-panel="trial">试玩</button></nav>
 <section data-panel-body="edit"><h2>操作</h2><div class="row" id="modes">
 <button data-mode="pan" class="active" aria-pressed="true">浏览</button><button data-mode="edit" aria-pressed="false">编辑格</button><button data-mode="box" aria-pressed="false">框选</button><button data-mode="crop" aria-pressed="false">裁切</button></div>
 <p id="cell" aria-live="polite">点击地图查看格子。</p></section>
 <section data-panel-body="layers" hidden><h2>地理图层</h2>
 <label>显示图层<select id="layer"><option value="height">原始海拔设色</option><option value="surface">地表覆盖</option><option value="landform">格子地貌</option><option value="slope">坡度</option><option value="flat">平坦占比</option><option value="suggest">通行建议</option><option value="terrain" selected>游戏地形</option><option value="access">人工通行</option><option value="water">水域</option><option value="review">待检查</option></select></label>
-<label><input type="checkbox" id="showSites" checked> 城关和地名</label>
+<label><input type="checkbox" id="showSites" checked> 建筑和地名</label>
 <label><input type="checkbox" id="showReview"> 标记待检查</label>
 <p id="detailHint" hidden></p><p id="legend"></p><div class="row"><button id="previousReview">上一项</button><button id="nextReview">下一项</button></div><p id="reviewInfo"></p></section>
 <section data-panel-body="edit"><h2>格子属性</h2>
@@ -39,10 +39,13 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <p>点「框选」或按住 Shift 拖动，选中与矩形相交的格子。Ctrl 点击可增减选格，Ctrl 拖框可追加。地形和通行选择后立即生效，海拔需点击应用海拔。</p>
 <div class="row"><button id="apply">应用海拔</button><button id="clearSelection">清除选择</button><button id="undo">撤销</button><button id="redo">重做</button></div>
 <label>检查说明<input id="reason" placeholder="待检查原因"></label><div class="row"><button id="mark">标记检查</button><button id="unmark">移除标记</button></div></section>
-<section data-panel-body="sites" hidden><h2>城关</h2><label>筛选<select id="siteFilter"><option value="">全部</option><option value="city">城市</option><option value="fort">城寨</option><option value="pass">关隘</option></select></label><label>定位<select id="siteList"><option value="">选择城关</option></select></label>
-<label>名称<input id="siteName" maxlength="30"></label><label>类型<select id="siteType"><option value="city">城市</option><option value="pass">关隘</option><option value="fort">城寨</option></select></label>
-<p id="siteInfo"></p>
-<div class="row"><button id="siteSave">保存到选格</button><button id="siteDelete">删除</button></div></section>
+<section data-panel-body="sites" hidden><h2>建筑</h2>
+<div class="row buildingTools" id="buildingTools" aria-label="建筑工具"><button data-building-tool="select" class="active" aria-pressed="true">选择</button><button data-building-tool="city" aria-pressed="false">城池</button><button data-building-tool="fort" aria-pressed="false">城寨</button><button data-building-tool="pass" aria-pressed="false">关隘</button><button data-building-tool="port" aria-pressed="false">港口</button><button data-building-tool="ferry" aria-pressed="false">渡口</button><button data-building-tool="delete" aria-pressed="false">删除</button></div>
+<label>搜索<input id="siteSearch" type="search" placeholder="按名称搜索"></label><label>类型筛选<select id="siteFilter"><option value="">全部</option><option value="city">城池</option><option value="fort">城寨</option><option value="pass">关隘</option><option value="port">港口</option><option value="ferry">渡口</option></select></label>
+<label><input id="siteCropOnly" type="checkbox"> 仅裁切范围</label><label>建筑列表<select id="siteList" size="6" aria-label="建筑列表"></select></label>
+<div id="siteDetails" hidden><label>名称<input id="siteName" maxlength="30"></label><label>类型<select id="siteType"><option value="city">城池</option><option value="fort">城寨</option><option value="pass">关隘</option></select></label><label>港渡设施<select id="sitePortKind"><option value="">无</option><option value="port">港口</option><option value="ferry">渡口</option></select></label>
+<label>中心格编号<input id="siteK" type="number" min="0"></label><p id="siteCoordinates"></p><div id="sitePortFields" hidden><label>水域名称<input id="siteWater" maxlength="30"></label><fieldset><legend>相邻水格</legend><div id="siteWaterTiles"></div></fieldset></div><p id="siteInfo"></p>
+<div class="row"><button id="siteSave">保存属性</button><button id="siteMove">移动</button><button id="siteCopy">复制</button><button id="siteDelete">删除</button><button id="siteRemovePort" hidden>移除港渡</button></div></div></section>
 <section data-panel-body="geography" hidden><h2>交通辖区与通道</h2>
 <p>使用当前裁切范围计算。区域由城市出发，按静态步兵移动成本划分。</p>
 <div class="row"><button id="geoPreset">使用 V0.3 范围</button><button id="geoBuild">计算交通</button></div>
@@ -82,5 +85,5 @@ if(location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==
 <p>Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></section>
 </aside></main>
 <script src="officers.js"></script><script src="asia-trial.js?v=03b"></script><script src="asia-detail.js?v=2"></script>
-<script src="game-data.js"></script><script src="asia-strategic.js?v=water1"></script><script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-editor.js?v=water1"></script>
+<script src="game-data.js"></script><script src="asia-strategic.js?v=water1"></script><script src="asia-grid.js"></script><script src="asia-terrain.js"></script><script src="asia-qinchuan.js"></script><script src="asia-history.js"></script><script src="asia-buildings.js?v=1"></script><script src="asia-editor.js?v=buildings1"></script>
 </body></html>

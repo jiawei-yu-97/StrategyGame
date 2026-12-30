@@ -225,8 +225,8 @@ if(typeof document!=='undefined') (() => {
   }
  }
  const dx=Math.sqrt(3)/2,rx=dx/2,past=[],future=[],selection=new Set();
- let scale=1,ox=0,oy=0,w=0,h=0,view='full',mode='pan',selected=-1,selectedSite=-1,box=null,drag=null,pinch=null,cache=null,frame=0,profile=0,reviewSet=new Set(),reviewIndex=-1;
- let geographyMap=null,draftRoute=null,borderCache=null;
+ let scale=1,ox=0,oy=0,w=0,h=0,view='full',mode='pan',selected=-1,box=null,drag=null,pinch=null,cache=null,frame=0,profile=0,reviewSet=new Set(),reviewIndex=-1;
+ let geographyMap=null,draftRoute=null,borderCache=null,buildings=null,buildingHover=-1;
  const borderWords=borderColors.map(c=>ink(c).word);
  const blockedInk=ink('#a82970');
  const pointers=new Map();
@@ -413,6 +413,14 @@ if(typeof document!=='undefined') (() => {
    }
   }
   drawGeography();
+  const buildingPreview=buildings?.preview();
+  if(buildingPreview&&$('showSites').checked){
+   for(const k of buildingPreview.waterOptions||[])mark(k,'#50da6a55','#73f38b');
+   for(const k of buildingPreview.waterSelected||[])mark(k,'#35d5ef88','#a1f7ff');
+   for(const k of buildingPreview.footprint||[])mark(k,buildingPreview.valid?'#f5d57977':'#f0444488',buildingPreview.valid?'#ffe7a1':'#ff6767');
+   const selectedBuilding=s.sites[buildingPreview.selectedIndex];
+   if(selectedBuilding&&selectedBuilding.k>=0)for(const k of E.footprint(selectedBuilding,g))mark(k,'#ffe3a322','#ffe2a0');
+  }
   if($('showSites').checked){
    ctx.font='bold 12px system-ui';ctx.textBaseline='middle';
    const labels=[];
@@ -428,7 +436,7 @@ if(typeof document!=='undefined') (() => {
    }
    for(const site of s.sites){
     if(site.k<0||site.k>=g.n*g.m)continue;
-    if($('siteFilter').value&&site.type!==$('siteFilter').value)continue;
+    if($('siteFilter').value&&site.type!==$('siteFilter').value&&site.port?.kind!==$('siteFilter').value)continue;
     const [x,y]=center(site.k),[a,b]=screen(x,y);
     if(a< -80||a>w+80||b< -20||b>h+20)continue;
     ctx.fillStyle='#f4d19a';ctx.strokeStyle='#4a2d1e';ctx.lineWidth=2;
@@ -437,6 +445,13 @@ if(typeof document!=='undefined') (() => {
     else if(site.type==='fort'){ctx.moveTo(a,b-5);ctx.lineTo(a+5,b+4);ctx.lineTo(a-5,b+4);ctx.closePath()}
     else ctx.arc(a,b,4,0,Math.PI*2);
     ctx.fill();ctx.stroke();
+    if(site.port){
+     ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+     ctx.fillStyle='#116a98';ctx.strokeStyle='#d9f6ff';ctx.lineWidth=1.5;
+     ctx.beginPath();ctx.arc(a+9,b-7,7,0,Math.PI*2);ctx.fill();ctx.stroke();
+     ctx.fillStyle='#fff';ctx.fillText(site.port.kind==='ferry'?'渡':'港',a+9,b-7);
+     ctx.textAlign='start';ctx.font='bold 12px system-ui';
+    }
     if(scale>3){ctx.strokeStyle='#1d3029';ctx.lineWidth=3;place(site.name,a,b)}
    }
    for(const label of s.mapNames){
@@ -538,9 +553,7 @@ if(typeof document!=='undefined') (() => {
  }
  function refresh(){
   $('credits').textContent=s.credits||t.credits||'';
-  $('siteList').replaceChildren(new Option('选择城关',''));
-  s.sites.forEach((site,i)=>{if(!$('siteFilter').value||site.type===$('siteFilter').value)$('siteList').add(new Option(site.name,i))});
-  if(selectedSite>=0&&selectedSite<s.sites.length)$('siteList').value=String(selectedSite);
+  buildings?.refresh();
   const rename=$('renameSite'),previous=rename.value;
   rename.replaceChildren(new Option('选择城关',''));
   s.sites.forEach((site,i)=>rename.add(new Option(site.name,i)));
@@ -612,6 +625,7 @@ if(typeof document!=='undefined') (() => {
   view='custom';select(k);scale=Math.max(scale,14);const [x,y]=center(k);
   ox=w/2-x*scale;oy=h/2-y*scale;request();
  }
+ function hoverBuilding(k){if(k!==buildingHover){buildingHover=k;buildings?.hover(k)}}
  function pointer(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
  function gesture(){
   const [a,b]=[...pointers.values()];
@@ -621,8 +635,9 @@ if(typeof document!=='undefined') (() => {
   if(e.button!==0)return;
   const [x,y]=pointer(e),k=hit(x,y);
   pointers.set(e.pointerId,[x,y]);canvas.setPointerCapture(e.pointerId);
-  if(pointers.size>1){drag=null;pinch=gesture();request();return}
-  const action=mode==='box'||(e.shiftKey&&mode!=='crop'&&!draftRoute)?'box':mode;
+  if(pointers.size>1){buildings?.cancelDrag();buildingHover=-1;drag=null;pinch=gesture();request();return}
+  let action=mode==='box'||(e.shiftKey&&mode!=='crop'&&!draftRoute)?'box':mode;
+  if(action==='pan'&&!draftRoute&&$('showSites').checked&&e.pointerType!=='touch'&&buildings?.startDrag(k))action='building';
   drag={id:e.pointerId,x,y,ox,oy,k,action,moved:false,add:e.ctrlKey||e.metaKey};
   if(action==='crop'&&k>=0){setBox(k,k);request()}
  };
@@ -632,8 +647,10 @@ if(typeof document!=='undefined') (() => {
    const next=gesture();zoom(next.d/pinch.d,pinch.x,pinch.y);
    ox+=next.x-pinch.x;oy+=next.y-pinch.y;pinch=next;request();return;
   }
-  if(!drag||drag.id!==e.pointerId)return;
   const [x,y]=pointer(e);
+  if(!drag){hoverBuilding(hit(x,y));return}
+  if(drag.id!==e.pointerId)return;
+  if(drag.action==='building')hoverBuilding(hit(x,y));
   if(Math.hypot(x-drag.x,y-drag.y)>3)drag.moved=true;
   if(drag.action==='pan'&&drag.moved){view='custom';ox=drag.ox+x-drag.x;oy=drag.oy+y-drag.y;request()}
   if(drag.action==='box'&&drag.moved){drag.end=[x,y];request()}
@@ -645,15 +662,19 @@ if(typeof document!=='undefined') (() => {
   if(!drag||drag.id!==e.pointerId)return;
   const finished=drag;
   drag=null;
-  if(finished.action==='box'){
+  if(finished.action==='building'){
+   const [x,y]=pointer(e);
+   if(finished.moved)buildings?.endDrag(hit(x,y));else{buildings?.cancelDrag();buildingHover=-1;buildings?.click(finished.k)}
+  }else if(finished.action==='box'){
    const [x,y]=pointer(e);
    if(finished.moved||Math.hypot(x-finished.x,y-finished.y)>3)selectBox(finished,x,y);
    else select(finished.k,finished.add);
   }else if(!finished.moved&&finished.action!=='crop'){
-   if(draftRoute&&finished.k>=0)appendRoute(finished.k);else select(finished.k,finished.add);
+   if(draftRoute&&finished.k>=0)appendRoute(finished.k);else if(finished.action==='pan'&&$('showSites').checked&&buildings?.accepts(finished.k))buildings.click(finished.k);else select(finished.k,finished.add);
   }
  };
- canvas.onpointercancel=e=>{pointers.delete(e.pointerId);drag=null;pinch=null;request()};
+ canvas.onpointercancel=e=>{pointers.delete(e.pointerId);buildings?.cancelDrag();buildingHover=-1;drag=null;pinch=null;request()};
+ canvas.onpointerleave=()=>{if(!drag)hoverBuilding(-1)};
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(drag?.action==='box')return;const [x,y]=pointer(e);zoom(Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
  $('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('fit').onclick=()=>{fit();status('已显示完整主图。')};
  $('qin').onclick=()=>{
@@ -732,8 +753,8 @@ if(typeof document!=='undefined') (() => {
  }
  $('nextReview').onclick=()=>reviewStep(1);
  $('previousReview').onclick=()=>{if(reviewIndex<0)reviewIndex=0;reviewStep(-1)};
- $('undo').onclick=()=>{if(!past.length)return;future.push(JSON.stringify(s));s=JSON.parse(past.pop());changed('已撤销。')};
- $('redo').onclick=()=>{if(!future.length)return;past.push(JSON.stringify(s));s=JSON.parse(future.pop());changed('已重做。')};
+ $('undo').onclick=()=>{if(!past.length)return;future.push(JSON.stringify(s));s=JSON.parse(past.pop());buildings?.reset();changed('已撤销。')};
+ $('redo').onclick=()=>{if(!future.length)return;past.push(JSON.stringify(s));s=JSON.parse(future.pop());buildings?.reset();changed('已重做。')};
  const legend={terrain:'平原 · 丘陵 · 山地 · 林地 · 水域 · 沙漠 · 草地 · 戈壁',height:'低地绿青，随海拔升高转为赭褐和雪白。',surface:'ESA CCI 地表覆盖主类别，现代覆盖仅供参考。',landform:'按高程和起伏估计的格子地貌。',slope:'绿色 <5° · 黄绿 5–15° · 橙色 15–25° · 红色 ≥25°',flat:'棕色 <10% · 黄褐 10–30% · 浅绿 30–60% · 青绿 ≥60%。统计坡度小于 5° 的采样比例。',suggest:'绿为易行，橙为困难，红为险阻。按当前通行与坡度估计。',access:'绿色可进入，填色方块表示不可进入',water:'蓝色表示水域',review:'黄色表示待检查'};
  function layer(){
   cache=null;reviewSet=new Set(s.review.map(r=>r.k));
@@ -758,6 +779,7 @@ if(typeof document!=='undefined') (() => {
  $('shade').onchange=()=>{cache=null;request()};
  $('showGrid').onchange=$('contour').onchange=request;
  function panel(name){
+  if(name!=='sites')buildings?.reset();
   document.querySelectorAll('[data-panel-body]').forEach(el=>el.hidden=el.dataset.panelBody!==name);
   document.querySelectorAll('#panelTabs button').forEach(el=>{el.classList.toggle('active',el.dataset.panel===name);el.setAttribute('aria-pressed',String(el.dataset.panel===name))});
   setMode(name==='crop'?'crop':'pan');
@@ -767,7 +789,7 @@ if(typeof document!=='undefined') (() => {
   e.preventDefault();panel('layers');$('credits').scrollIntoView({block:'nearest'});
  };
  panel('edit');
- $('siteFilter').onchange=()=>{selectedSite=-1;$('siteInfo').textContent='';refresh();request()};
+ buildings=globalThis.AsiaBuildings?.create({getState:()=>s,getTerrain:()=>t,grid:g,terrain:t,editor:E,snapshot,changed,request,locate,status,getBox:()=>box,openPanel:()=>panel('sites'),setMapMode:()=>setMode('pan')});
  function currentRoute(){
   const edge=geographyMap?.strategicGeography?.edges.find(e=>e.from===$('geoFrom').value&&e.to===$('geoTo').value);
   return edge?.routes.find(r=>r.id===$('geoRoute').value);
@@ -860,32 +882,12 @@ if(typeof document!=='undefined') (() => {
   try{
    const preset=globalThis.AsiaV03Editor;E.validateSave(preset.state,g);
    snapshot();s=JSON.parse(JSON.stringify(preset.state));s.strategicEnabled=true;
-   box={...preset.box};selection.clear();selected=-1;selectedSite=-1;endRoute();
+   buildings?.reset();box={...preset.box};selection.clear();selected=-1;endRoute();
    $('bounds').textContent='列 '+(box.left+1)+'–'+(box.right+1)+' · 行 '+(box.top+1)+'–'+(box.bottom+1)+' · '+(box.right-box.left+1)+' × '+(box.bottom-box.top+1);
    changed('已载入 V0.3 范围 · '+preset.year);fitBox();panel('geography');buildGeography();
   }catch(e){status('V0.3 地图加载失败 · '+e.message)}
  }
  $('v03').onclick=$('geoPreset').onclick=loadV03;
- $('siteList').onchange=()=>{
-  if($('siteList').value===''){selectedSite=-1;$('siteInfo').textContent='';return}
-  selectedSite=+$('siteList').value;const site=s.sites[selectedSite];if(site.k>=0)locate(site.k);
-  $('siteName').value=site.name;$('siteType').value=site.type;
-  $('siteInfo').textContent=[site.zhou,site.unitName,site.county,...(site.aliases||[]),site.confidence,site.note,site.source].filter(Boolean).join(' · ');
- };
- $('siteSave').onclick=()=>{
-  if(selected<0)return status('请先选择格子。');
-  const index=selectedSite>=0?selectedSite:s.sites.findIndex(x=>x.k===selected);
-  const old=s.sites[index];
-  const id=old?.id||(old?'legacy:'+old.k:'site:'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)));
-  const site={...old,id,k:selected,name:$('siteName').value.trim(),type:$('siteType').value};
-  try{E.validateSite(site,{sites:s.sites.filter((_,i)=>i!==index)},g)}catch(e){return status(e.message)}
-  snapshot();if(old)s.sites[index]=site;else s.sites.push(site);
-  E.reconcileWater(s,g);selectedSite=-1;changed('城关已保存。');
- };
- $('siteDelete').onclick=()=>{
-  const i=selectedSite>=0?selectedSite:s.sites.findIndex(x=>x.k===selected);if(i<0)return status('请选择城关中心格。');
-  snapshot();s.sites.splice(i,1);E.reconcileWater(s,g);selectedSite=-1;changed('城关已删除。');
- };
  $('profile').onchange=()=>{profile=+$('profile').value;showProfile()};
  $('renameSite').onchange=()=>{
   try{
@@ -1055,7 +1057,7 @@ if(typeof document!=='undefined') (() => {
    }else if(original[key]?.length===g.n*g.m)metrics[key]=original[key];
    if(base.surfaceNames!=null&&(!Array.isArray(base.surfaceNames)||base.surfaceNames.length>256||base.surfaceNames.some(v=>typeof v!=='string'||v.length>100)))throw Error('地表类别名称无效');
    delete raw.base;delete raw.editorView;t={height:Int16Array.from(base.height),terrain:Uint8Array.from(base.terrain),cover:base.cover?Uint8Array.from(base.cover):original.cover,...metrics,surfaceNames:base.surfaceNames||original.surfaceNames,credits:raw.credits||original.credits};s=raw;computeShade();
-   past.length=0;future.length=0;selection.clear();selected=-1;selectedSite=-1;reviewIndex=-1;box=null;
+   buildings?.reset();past.length=0;future.length=0;selection.clear();selected=-1;reviewIndex=-1;box=null;
    $('reviewInfo').textContent='';layer();changed('已打开 '+file.name);
    if(savedBox){setBox(savedBox.top*g.n+savedBox.left,savedBox.bottom*g.n+savedBox.right);fitBox()}else fit();
   }catch(e){status('打开失败 · '+e.message)}
