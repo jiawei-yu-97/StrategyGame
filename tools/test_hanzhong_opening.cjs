@@ -10,7 +10,7 @@ function check(){
  const source=cityData.hanzhong,places=hanzhongV2Config.places;
  for(const [name,id] of Object.entries(places)){
   const site=[...siteAt.values()].find(s=>s.id===id);assert(site,'缺少地图城市 '+id);
-  const c=towns.get(site.tiles[0]),expected=source[name];assert(c&&expected,'缺少城市数据 '+name);
+  const c=towns.get(site.tiles[0]),expected=cityData['hanzhong-donghan'][site.name];assert(c&&expected,'缺少城市数据 '+name);
   assert.equal(c.pop,expected.pop,name+' 开局人口');
   assert.equal(c.populationTier,expected.populationTier,name+' 人口档位');
   assert(c.pop<=cityPopulationCap(c),name+' 人口超过上限');
@@ -22,5 +22,14 @@ function check(){
   assert(row.localSupplied+1e-6>=row.local,name+' 开局驻军缺粮');
  }
  assert.equal(Object.keys(source).length,Object.keys(places).length);
+ for(const [id,expected] of Object.entries(hanzhongV2Config.mapPopulation)){
+  const site=[...siteAt.values()].find(s=>s.id===id);assert(site,id);
+  const c=towns.get(site.tiles[0]);assert.equal(c.pop,expected.pop,id+' 开局人口');
+  assert(c.pop<=cityPopulationCap(c),id+' 人口超过上限');
+  assert(c.grain<=Grain.cap(c),id+' 开局官粮超过上限');
+  assert(c.civilGrain>=c.pop*Grain.config.civilian,id+' 民粮不足一轮');
+ }
+ const capital=[...siteAt.values()].find(s=>s.id==='city:jingzhao');
+ assert.equal(cityData['hanzhong-donghan'][capital.name].pop+hanzhongV2Config.mapPopulation['city:fufeng'].pop,source.长安.pop,'三辅人口不重复');
  console.log('汉中各城人口、容量与开局粮草测试通过');
 }

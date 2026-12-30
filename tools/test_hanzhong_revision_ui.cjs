@@ -47,6 +47,9 @@ async function main(){
     await send('Page.navigate',{url});
     let ready=false;for(let i=0;i<150;i++){try{ready=await evaluate("document.readyState==='complete' && !!document.querySelector('#launch')");if(ready)break}catch{}await sleep(100)}
     assert(ready,'battle page failed to load');
+    const scripts=await evaluate("[...document.scripts].map(s=>s.getAttribute('src')).filter(Boolean)");
+    for(const file of ['maps/asia-hanzhong','asia-map-crop','hanzhong-v2'])
+      assert(scripts.includes(file+'.js?v=donghan2'),file+' cache version');
     await evaluate("document.querySelector('#launch').click()");
     await sleep(350);
     const state=await evaluate(`(()=>{const c=[...towns.values()].find(c=>c.s===player&&!isGate(c.p));if(!c)throw Error('No player city');

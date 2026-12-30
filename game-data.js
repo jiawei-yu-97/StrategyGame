@@ -71,6 +71,8 @@ const actingGovernor='代理太守';
 // 汉中 V2 试验场。征调为玩法指定，非参战史实。其余人选由当年履历补足。
 const hanzhongV2Config={
  year:217,
+ // 140 年郡级登记口数，代表各城市辖区。长安原含三辅，拆出右扶风。
+ mapPopulation:{'city:fufeng':{pop:93091},'city:longxi':{pop:29637},'city:wudu':{pop:81728},'city:anding':{pop:29060},'city:jincheng':{pop:18947},'city:beidi':{pop:18637},'city:qianwei':{pop:411378,populationTier:'medium'},'city:guanghan-suguo':{pop:205652}},
  places:{成都:'city:shu',长安:'city:jingzhao',南郑:'city:hanzhong',冀县:'city:hanyang',涪县:'fort:fuxian',江州:'city:ba'},
  callups:['简雍 吴懿 关平 蒋琬 李严 马良 伊籍 董和 陈震 许靖 秦宓 麋竺 孙乾 彭羕 廖立 刘琰 向朗 张裔 杨洪 费诗 李恢',
   '曹仁 夏侯惇 满宠 贾诩 程昱 刘晔 董昭 陈群 华歆 王朗 蒋济 桓阶 臧霸 乐进 于禁 庞德 曹彰 曹丕 钟繇 贾逵 杜畿 文聘 辛毗 杨阜 牵招 徐邈 苏则']

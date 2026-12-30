@@ -134,6 +134,7 @@ if __name__ == '__main__':
     p.add_argument('map', type=Path)
     p.add_argument('folder', type=Path)
     p.add_argument('--hanzhong', action='store_true')
+    p.add_argument('--master', action='store_true', help='Use the compiled master-map campaign crop')
     p.add_argument('--limit', type=int)
     p.add_argument('--out', type=Path)
     p.add_argument('--generate', action='store_true')
@@ -145,6 +146,7 @@ if __name__ == '__main__':
     a.folder.mkdir(parents=True, exist_ok=True)
     path = a.folder/'base.png'
     subprocess.run(['node', str(HERE.parent/'render_asia_game.cjs'), '--art',
-                    *(['--hanzhong'] if a.hanzhong else []), str(a.map), str(path)], check=True)
+                    *(['--hanzhong'] if a.hanzhong else []),
+                    *(['--master'] if a.master else []), str(a.map), str(path)], check=True)
     grid = json.loads(path.with_suffix('.png.json').read_text(encoding='utf8')) if a.hanzhong else None
     process(Image.open(path).convert('RGB'), a.folder, a.limit, a.out, a.generate, grid)

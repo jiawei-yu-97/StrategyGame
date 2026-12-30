@@ -4,7 +4,7 @@ const ctx=vm.createContext({});
 for(const f of ['officers.js','game-data.js','asia-grid.js','asia-strategic.js','asia-map-crop.js','maps/asia-hanzhong.js'])
  vm.runInContext(fs.readFileSync(require.resolve('../'+f),'utf8'),ctx,{filename:f});
 const rules=vm.runInContext('rules',ctx),source=ctx.AsiaV03Map,map=ctx.AsiaMapCrop.hanzhong(source,rules);
-assert.equal(source.title,'汉中之战 · 东汉地图');
+assert.equal(source.title,'汉中之战');
 assert.equal(map.n,source.n);assert.equal(map.m,source.m);
 for(let i=0;i<map.n*map.m;i++){
  for(const field of ['land','height','cover','access','waters','localLookup'])assert.equal(map[field][i],source[field][i],field+' '+i);
@@ -17,4 +17,4 @@ for(const site of map.sites){
 }
 assert.equal(JSON.stringify(map.edges),JSON.stringify(source.edges),'道路边应保留');
 assert.equal(JSON.stringify(Array.from(ctx.AsiaStrategic.validate(map,rules,map.strategicGeography))),'[]','战略路线验证');
-console.log('汉中东汉地图地形、道路、地点与战略路线测试通过');
+console.log('汉中地图地形、道路、地点与战略路线测试通过');

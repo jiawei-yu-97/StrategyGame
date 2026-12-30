@@ -373,7 +373,7 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=hz217"></script><script src="game-data.js?v=donghan1"></script>
+<link rel="stylesheet" href="domestic.css?v=intel2"><script src="officers.js?v=hz217"></script><script src="game-data.js?v=donghan2"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="place-name.js?v=donghan1"></script>
 <script>
@@ -383,21 +383,21 @@ const hanzhongEntry=!mapQuery.has('legacy')&&
  (mapQuery.get('scenario')==='hanzhong'||!mapQuery.has('scenario')&&(!mapQuery.has('map')||mapQuery.get('map')==='hanzhong'));
 if(hanzhongEntry){
  for(const file of ['asia-grid','asia-strategic','asia-map-crop','maps/asia-hanzhong'])
-  document.write('<script src="'+file+'.js?v=donghan1"><'+'/script>');
+  document.write('<script src="'+file+'.js?v=donghan2"><'+'/script>');
  document.write('<script>globalThis.HanzhongMap=globalThis.AsiaV03Map;<'+'/script>');
  for(const file of ['officer-history','officer-history-sources','hanzhong-roster','hanzhong-v2'])
-  document.write('<script src="'+file+'.js?v=donghan1"><'+'/script>');
+  document.write('<script src="'+file+'.js?v=donghan2"><'+'/script>');
 }else if(mapQuery.get('map')==='v2'&&!mapQuery.has('scenario')){
  for(const file of ['asia-grid','asia-strategic','asia-map-crop','maps/asia-v2','officer-history','officer-history-sources','hanzhong-roster','hanzhong-v2'])
-  document.write('<script src="'+file+'.js?v=hz218"><'+'/script>');
+  document.write('<script src="'+file+'.js?v=hz219"><'+'/script>');
 }else if(mapQuery.get('scenario')==='asia-v03')
  document.write('<script src="'+(mapQuery.get('map')==='v2'?'maps/asia-v2.js?v=water1':'maps/asia-v03.js?v=05')+'"><'+'/script>');
 </script>
 <script src="asia-trial.js?v=access04"></script><script>globalThis.AsiaTrial=new URLSearchParams(location.search).get('scenario')==='asia-v03'?null:AsiaTrialTools.load();</script>
-<script src="factions.js?v=ui9"></script><script src="battle-water.js?v=water1"></script><script src="battle.js?v=donghan1"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=water1"></script>
+<script src="factions.js?v=ui9"></script><script src="battle-water.js?v=water1"></script><script src="battle.js?v=donghan2"></script><script src="crit-art.js?v=crit3"></script><script src="crit.js?v=crit6"></script><script src="field-sprites.js?v=ui9"></script><script src="battle-art.js?v=water1"></script>
 <link rel="stylesheet" href="game-ui.css?v=intel3"><link rel="stylesheet" href="policy.css?v=ui12"><link rel="stylesheet" href="theme-l3a.css?v=ui11">
 <script src="grain.js?v=economy1"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-economy.js?v=economy1"></script><script src="ai-plan.js?v=water1"></script>
-<script src="domestic.js?v=economy1"></script><script src="siege.js?v=economy1"></script>
+<script src="domestic.js?v=economy2"></script><script src="siege.js?v=economy1"></script>
 <script src="game-ui.js?v=donghan1"></script><script src="policy.js?v=donghan1"></script><script src="court.js?v=donghan1"></script>
 <script>
 'use strict';
@@ -727,7 +727,7 @@ function cityArt(){
 function landscape(){
  if(globalThis.HanzhongV2){
   const grid=cells.filter(pass).map(i=>tileOutline(x(i)-31,y(i)-27)).join('');
-  const image=globalThis.HanzhongMap?'maps/asia-hanzhong-game.webp?v=donghan1':'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
+  const image=globalThis.HanzhongMap?'maps/asia-hanzhong-game.webp?v=render2':'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
   return defs+'<image id="asiaSurface" href="'+image+'" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
    '<path d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
  }

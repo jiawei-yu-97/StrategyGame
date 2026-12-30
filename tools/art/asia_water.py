@@ -25,7 +25,7 @@ def restore_land(image, wet):
     return Image.fromarray(rgb)
 
 
-def mask(size, n, m, waters):
+def mask(size, n, m, waters, smooth=False):
     """Return a float32 water coverage image, in the map's staggered grid."""
     width, height = map(int, size)
     if width <= 0 or height <= 0 or n <= 0 or m <= 0:
@@ -90,6 +90,12 @@ def mask(size, n, m, waters):
             if (nr, nc) in cells:
                 bridge(ax, ay, (nc + .5) * sx,
                        (nr + .5 + .5 * (nc % 2)) * sy)
+    # Smooth the union of adjacent cells before extracting the shoreline. This
+    # removes the repeated round lobes at each cell without shifting the river.
+    if smooth:
+        from scipy import ndimage
+        field = ndimage.gaussian_filter(result, min(sx, sy) * .24)
+        return np.clip((field - .37) / .08 + .5, 0, 1).astype(np.float32)
     return result
 
 
@@ -105,7 +111,7 @@ def cells(size, n, m, waters):
 def guide(base, grid):
     from scipy import ndimage
     from PIL import Image
-    wet = mask(base.size, **grid)
+    wet = mask(base.size, **grid, smooth=True)
     raw = np.array(base.convert('RGB'))
     blue = raw[:, :, 2].astype(int) - raw[:, :, 0] > 25
     # Replace block-shaped editor water while retaining fine tributaries.

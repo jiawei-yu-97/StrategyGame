@@ -292,6 +292,7 @@ function initField(player=0,difficulty=1){
   if(c.s>=0)c.reserveOrg=caps[c.s];
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]});
   else if(cityData[key]?.[name])Object.assign(c,cityFigures(cityData[key][name]));
+  if(!isGate(p)&&key==='hanzhong-donghan')Object.assign(c,hanzhongV2Config.mapPopulation[siteAt.get(p).id]||{});
  }
  for(const [name,[s,home]] of Object.entries(studioSnapshot?.stationed||{})){
   const p=findSite(home)?.tiles[0],town=towns.get(p);

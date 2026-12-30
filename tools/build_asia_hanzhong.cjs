@@ -20,7 +20,7 @@ const {left,top}=globalThis.AsiaV03Editor.box;
 const box={left,top,right:Math.max(...footprint('city:jingzhao').map(k=>k%grid.n)),
  bottom:Math.max(...['city:shu','city:ba'].flatMap(id=>footprint(id).map(k=>Math.floor(k/grid.n))))};
 editor.reconcileWater(source,grid);
-const map=editor.crop(source,source.base,grid,box,'汉中之战 · 东汉地图',0,
+const map=editor.crop(source,source.base,grid,box,'汉中之战',0,
  {strategic:true,rules:ctx.rulesForMap,mapId:'asia-hanzhong-master'});
 const errors=strategic.validate(map,ctx.rulesForMap,map.strategicGeography);
 if(errors.length)throw Error(errors.slice(0,20).join('\n'));

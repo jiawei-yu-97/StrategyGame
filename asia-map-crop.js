@@ -45,7 +45,7 @@ globalThis.AsiaMapCrop=(()=>{
   const changan=get('city:jingzhao'),south=[get('city:shu'),get('city:ba')];
   return crop(source,{left:0,top:0,right:Math.max(...changan.tiles.map(i=>i%source.n)),
    bottom:Math.max(...south.flatMap(s=>s.tiles.map(i=>Math.floor(i/source.n))))},rules,
-   {title:'汉中之战 · 东亚 V2',mapId:'asia-v2-hanzhong'});
+   {title:'汉中之战',mapId:'asia-v2-hanzhong'});
  }
  return {crop,hanzhong};
 })();
