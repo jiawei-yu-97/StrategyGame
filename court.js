@@ -330,7 +330,7 @@ function openCity(p,tab=0,keep=false){
      const msg=add(d,'small','','recruitMsg');
      const actions=add(d,'div','','row');
      button(actions,'取消',()=>d.close());
-     button(actions,'组建',()=>{if(recruit(c,formState.kind,+amount.value)){d.close();again()}else msg.textContent='请检查人数、预备役'+(formState.kind===3?'':'及装备')+'（每队上限 '+rules.unitCap+'）。'},false,'gold');
+     button(actions,'组建',()=>{if(recruit(c,formState.kind,+amount.value)){formState.sel=army.at(-1).id;d.close();again();box.querySelector('[data-troop="'+formState.sel+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'})}else msg.textContent='请检查人数、预备役'+(formState.kind===3?'':'及装备')+'（每队上限 '+rules.unitCap+'）。'},false,'gold');
      d.onclose=()=>d.remove();
      updateStock();d.showModal();amount.focus();
     }

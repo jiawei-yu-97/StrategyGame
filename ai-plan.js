@@ -71,9 +71,9 @@ const AIPlan=(()=>{
   }
  }
  // Estimate the time available for relief from actual marching costs.
- function assess(s,v,units){
+ function assess(s,v,units,route){
   const travel=u=>{
-   const path=marchDistances(u,v.p);
+   const path=route(u,v.p);
    const n=u.home==null?path[u.p]:Math.min(...exits.get(u.home).map(p=>path[p]??999));
    return Math.ceil((n??distance(v.p,u.p))/rules.move[u.k])
   };
@@ -93,14 +93,19 @@ const AIPlan=(()=>{
  // Cache reverse routes for the duration of a single allocation only.
  function travelTable(){
   const routes=new Map();
-  return (u,p)=>{
-   if(u.home===p)return 0;
+  const route=(u,p)=>{
    const key=[u.s,u.k,p].join('/');
    if(!routes.has(key))routes.set(key,marchDistances(u,p));
-   const cost=routes.get(key);
+   return routes.get(key)
+  };
+  const travel=(u,p)=>{
+   if(u.home===p)return 0;
+   const cost=route(u,p);
    const start=u.home==null?cost[u.p]:Math.min(...exits.get(u.home).map(i=>cost[i]??Infinity));
    return Number.isFinite(start)?Math.max(1,Math.ceil((start+1)/rules.move[u.k])):Infinity
-  }
+  };
+  travel.route=route;
+  return travel
  }
  function deploy(s,missions,sites){
   const map=AITactics.influence(s,current.difficulty),taken=new Set();
@@ -146,8 +151,8 @@ const AIPlan=(()=>{
  function replan(s,st,sites,urgent){
   const d=current.difficulty,a=CONFIG.aggression[current.aggression],units=army.filter(u=>u.hp&&u.s===s);
   const home=sites.filter(v=>v.s===s);
-  for(const v of home)Object.assign(v,assess(s,v,units));
   const eta=travelTable(),previous=new Map(),changes=[];
+  for(const v of home)Object.assign(v,assess(s,v,units,eta.route));
   for(const m of st.missions||[])for(const id of m.assignedUnitIds)previous.set(id,m);
   const candidates=goals(s).map(g=>{
    const v=sites.find(v=>v.p===g.p),defend=v.s===s;
@@ -339,8 +344,8 @@ const AIPlan=(()=>{
   st.nodes=0;st.ms=0;st.actions=0;
   const events=AIEconomy.manage(s,analyze(s));
   const sites=analyze(s),units=army.filter(u=>u.hp&&u.s===s);
-  for(const v of sites)if(v.s===s)Object.assign(v,assess(s,v,units));
   const travel=travelTable();
+  for(const v of sites)if(v.s===s)Object.assign(v,assess(s,v,units,travel.route));
   for(const v of sites)if(v.s===s){
    v.committed=units.filter(u=>u.home!==v.p&&!u.hungry&&st.missions?.find(m=>m.assignedUnitIds.includes(u.id))?.targetSite===v.p&&travel(u,v.p)<=Math.max(1,v.enemyETA))
     .reduce((sum,u)=>sum+strength(u),0)
