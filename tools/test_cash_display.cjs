@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.resolve(__dirname, '..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const context = vm.createContext({});
+vm.runInContext(read('game-ui.js'), context);
+const run = expression => vm.runInContext(expression, context);
+assert.equal(run('cashDisplay(12.49)'), (12).toLocaleString());
+assert.equal(run('cashDisplay(12.5)'), (13).toLocaleString());
+assert.equal(run('cashSigned(-0.1)'), (0).toLocaleString());
+assert.equal(run('cashSigned(1.6)'), '+' + (2).toLocaleString());
+assert.equal(run('cashSigned(-1.6)'), (-2).toLocaleString());
+assert.match(read('court.js'), /cashDisplay\(value\)/);
+assert.match(read('battle.html'), /cashDisplay\(u\.carriedCash/);
+assert.match(read('policy.js'), /cur\.salary,nxt\.salary,cashDisplay/);
+console.log('金额整数显示测试通过');

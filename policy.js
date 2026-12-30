@@ -59,7 +59,7 @@ function policyWork(c) {
  return Math.floor(100 * Math.max(0,1 + politicsDelta(c) * domesticRules.politicsEffect + officerBonus(c.worksOfficer)) + 1e-9);
 }
 function policyMetric(icon, label, current, delta) {
- const fmt = n => Number(n.toFixed(1)).toLocaleString();
+ const fmt = icon==='cash' ? cashDisplay : n => Number(n.toFixed(1)).toLocaleString();
  return '<div>' + resourceIcon(icon) + ' <span>' + label + ' <b>' + fmt(current) + '</b></span> <em class="' + (delta < 0 ? 'down' : 'up') + '">' + (delta > 0 ? '+' : '') + fmt(delta) + '</em></div>';
 }
 // Module state: which 政策 section is expanded. Kept across re-renders (confirm, city change, 还原).
@@ -73,7 +73,7 @@ const policyChip = (icon, label, now, next = now, fmt = policyNum, unit = '') =>
 const policyChange = (now, next, unit = '') => now === next ? policyNum(now) + unit : policyNum(now) + unit + ' → <b class="chg">' + policyNum(next) + unit + '</b>';
 function renderPolicy(c, root, again, grainForecast) {
  const shareNow = c.grainShare ?? 50;
- const draft = { tax: c.tax, draft: c.draft, grainTax:c.grainTax ?? 15, grainShare: shareNow, gov: c.gov, financeOfficer:c.financeOfficer||'', worksOfficer:c.worksOfficer||'', budget: [...c.budget] };
+ const draft = { tax: c.tax, draft: c.draft, grainTax:c.grainTax ?? 15, grainShare: shareNow, gov: c.gov, financeOfficer:c.financeOfficer||'', budget: [...c.budget] };
  const wrap = document.createElement('section');
  wrap.className = 'policy-page';
  root.append(wrap);
@@ -145,9 +145,8 @@ function renderPolicy(c, root, again, grainForecast) {
  const taxEffect = document.createElement('p'); taxEffect.className = 'policy-effect'; tax.append(taxEffect);
 
  const offices = section('offices', '内政官员', 'cash');
- const staffOptions = [...new Set(['',c.financeOfficer,c.worksOfficer,...c.free,c.gov])].filter(n=>!n||n!==actingGovernor&&!commandersIn(c).includes(n)).map(n=>[n,n ? n+' · 政'+officers[n]?.politics : '空缺']);
+ const staffOptions = [...new Set(['',c.financeOfficer,...c.free,c.gov])].filter(n=>!n||n!==actingGovernor&&!commandersIn(c).includes(n)&&n!==c.worksOfficer).map(n=>[n,n ? n+' · 政'+officers[n]?.politics : '空缺']);
  select(offices, '主簿', staffOptions, draft.financeOfficer, v=>draft.financeOfficer=v, locked);
- select(offices, '工曹', staffOptions, draft.worksOfficer, v=>draft.worksOfficer=v, locked);
 
  // 征兵
  const drafting = section('draft', '征兵', 'res');
@@ -186,15 +185,16 @@ function renderPolicy(c, root, again, grainForecast) {
  const button = document.createElement('button');
  button.className = 'gold'; button.textContent = '确认更改';
  bar.append(status, restore, button); wrap.append(bar);
- const hasChanges = () => draft.tax !== c.tax || draft.draft !== c.draft || draft.grainTax !== (c.grainTax??15) || draft.grainShare !== shareNow || draft.gov !== c.gov || draft.financeOfficer !== (c.financeOfficer||'') || draft.worksOfficer !== (c.worksOfficer||'') || draft.budget.some((v,k) => v !== c.budget[k]);
- const invalidOffices = () => !!((draft.financeOfficer&&draft.financeOfficer===draft.worksOfficer) || (draft.gov&&[draft.financeOfficer,draft.worksOfficer].includes(draft.gov)));
+ const hasChanges = () => draft.tax !== c.tax || draft.draft !== c.draft || draft.grainTax !== (c.grainTax??15) || draft.grainShare !== shareNow || draft.gov !== c.gov || draft.financeOfficer !== (c.financeOfficer||'') || draft.budget.some((v,k) => v !== c.budget[k]);
+ const invalidOffices = () => !!(draft.gov&&draft.financeOfficer===draft.gov);
  // One lock per city (c.policyRound) covers tax, draft, grain sharing, governor and budgets.
  button.onclick = () => {
   if (c.policyRound === round || !hasChanges() || fields.some(el => !el.validity.valid) || invalidOffices()) return;
   c.tax = draft.tax; c.draft = draft.draft; c.grainTax=draft.grainTax; c.grainShare = draft.grainShare;
-  changeStaff(c,'financeOfficer','');changeStaff(c,'worksOfficer','');
+  changeStaff(c,'financeOfficer','');
+  if(draft.gov===c.worksOfficer)changeStaff(c,'worksOfficer','');
   if (draft.gov !== c.gov) changeOffice(c, draft.gov);
-  changeStaff(c,'financeOfficer',draft.financeOfficer);changeStaff(c,'worksOfficer',draft.worksOfficer);
+  changeStaff(c,'financeOfficer',draft.financeOfficer);
   c.budget = [...draft.budget]; c.policyRound = round; again();
  };
  function update() {
@@ -204,10 +204,10 @@ function renderPolicy(c, root, again, grainForecast) {
   button.hidden = !pending;
   button.disabled = !pending || !!invalid || invalidOffices();
   status.textContent = pending ? '未确认 · 仍按原政策执行' : locked ? '已生效 · 本轮已调整' : '现行政策 · 每轮自动执行';
-  note.textContent = invalid ? '请输入 0–' + invalid.max + ' 的有效数值' : invalidOffices() ? '太守、主簿和工曹需由不同武将担任' : '';
-  setSum('offices',(draft.financeOfficer||'主簿空缺')+' · '+(draft.worksOfficer||'工曹空缺'));
+  note.textContent = invalid ? '请输入 0–' + invalid.max + ' 的有效数值' : invalidOffices() ? '太守与主簿需由不同武将担任' : '';
+  setSum('offices',draft.financeOfficer||'主簿空缺');
   const before = policyClone(c), after = policyClone(c);
-  after.gov = draft.gov; after.financeOfficer=draft.financeOfficer;after.worksOfficer=draft.worksOfficer;after.budget = [...draft.budget];
+  after.gov = draft.gov; after.financeOfficer=draft.financeOfficer;after.budget = [...draft.budget];
   const cur = economyStep(before, c), nxt = economyStep(after, draft);
   const [arms, horses] = productionCapacity(c);
   const [a, h, b] = nxt.made;
@@ -216,11 +216,11 @@ function renderPolicy(c, root, again, grainForecast) {
   // 净收入: tax income minus what next round's production spends, so it also moves with the budgets.
   const net0 = before.cash - c.cash, net1 = after.cash - c.cash;
   grainSum();
-  setSum('tax', policyChip('tax', '税率', c.tax, draft.tax, policyNum, '%') + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
-  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax','税金',cur.income,nxt.income,policyNum,' 贯') + policyChip('cash','军饷',cur.salary,nxt.salary,policyNum,' 贯') + ((before.salaryDebt||after.salaryDebt)?policyChip('cash','欠饷',before.salaryDebt||0,after.salaryDebt||0,policyNum,' 贯'):'') + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
+  setSum('tax', policyChip('tax', '税率', c.tax, draft.tax, policyNum, '%') + policyChip('tax', '净收入', net0, net1, cashSigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
+  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax','税金',cur.income,nxt.income,cashDisplay,' 贯') + policyChip('cash','军饷',cur.salary,nxt.salary,cashDisplay,' 贯') + ((before.salaryDebt||after.salaryDebt)?policyChip('cash','欠饷',before.salaryDebt||0,after.salaryDebt||0,cashDisplay,' 贯'):'') + policyChip('tax', '净收入', net0, net1, cashSigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
   setSum('draft', policyChip('res', '征兵', c.draft, draft.draft, policyNum, '‱') + policyChip('res', '预备役', cur.n, nxt.n, policySigned));
   draftEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('res', '预备役', cur.n, nxt.n, policySigned) + policyChip('pop', '人口', cur.popChange, nxt.popChange, policySigned);
-  setSum('prod', policyChip('cash', '预算', budgetNow, budgetNext) + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned));
+  setSum('prod', policyChip('cash', '预算', budgetNow, budgetNext, cashDisplay) + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned));
   output.innerHTML = '<span class="mut">产能</span>' + policyChip(0, '步弓', arms) + policyChip(1, '战马', horses) + '<span class="mut">下轮产出</span>' + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip('tax', '净收入', net0, net1, policySigned);
  }
  paint();
@@ -229,6 +229,16 @@ function renderPolicy(c, root, again, grainForecast) {
 function renderBuilding(c, root, again) {
  const wrap = document.createElement('section'); wrap.className = 'policy-page'; root.append(wrap);
  const h = document.createElement('h3'); h.textContent = '营建 ' + occupied(c) + ' / ' + economy.slots; wrap.append(h);
+ const office = document.createElement('div'); office.className = 'policy-gov'; wrap.append(office);
+ const candidates = [...new Set(['',c.worksOfficer||'',...c.free])].filter(n=>!n||n!==c.gov&&n!==c.financeOfficer&&!commandersIn(c).includes(n));
+ let selectedOfficer = c.worksOfficer||'';
+ const confirmOfficer = document.createElement('button'); confirmOfficer.type='button'; confirmOfficer.className='gold'; confirmOfficer.textContent='确认任命'; confirmOfficer.disabled=true;
+ const officerSelect = gameSelect('工曹', candidates.map(n=>[n,n?n+' · 政'+officers[n]?.politics:'空缺']), selectedOfficer, v=>{
+  selectedOfficer=v; confirmOfficer.disabled=c.worksRound===round||v===(c.worksOfficer||'');
+ });
+ officerSelect.disabled=c.worksRound===round;
+ confirmOfficer.onclick=()=>{if(c.worksRound!==round&&selectedOfficer!==(c.worksOfficer||'')&&changeStaff(c,'worksOfficer',selectedOfficer)){c.worksRound=round;again()}};
+ office.append(officerSelect,confirmOfficer);
  const work = policyWork(c);
  const info = document.createElement('p'); info.textContent = '每座消耗 ' + economy.price + ' 贯 · 每轮施工 ' + work + ' 工 · 按序施工'; wrap.append(info);
  const queue = document.createElement('p'); queue.textContent = '施工队列：' + (c.queue.map(j => economy.buildings[j.k] + '（剩余 ' + j.left + ' 工）').join(' → ') || '空闲'); wrap.append(queue);

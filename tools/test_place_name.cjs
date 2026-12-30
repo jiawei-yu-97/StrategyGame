@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {format,countyName}=require('../place-name.js');
+assert.equal(countyName('克县'),'克县');
+assert.equal(countyName('嘉盟县'),'嘉盟');
+assert.equal(countyName('成都市县'),'成都市');
+assert.equal(format({name:'汉阳郡-冀县',unitName:'汉阳郡',county:'冀县'}),'冀县（汉阳郡）');
+assert.equal(format('京兆尹-长安县'),'长安（京兆尹）');
+assert.equal(format('陇西郡-狄道'),'狄道（陇西郡）');
+assert.equal(format({name:'阳平关',type:'pass'}),'阳平关');
+assert.equal(format({name:'剑门关',type:'pass',unitName:'梓潼郡',county:null}),'剑门关');
+assert.equal(format('山-河'),'山-河');
+console.log('地名显示测试通过');

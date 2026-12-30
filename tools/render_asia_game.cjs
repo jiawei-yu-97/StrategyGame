@@ -9,8 +9,9 @@ require('../asia-history.js');
 
 const root = path.resolve(__dirname, '..');
 const detailed = process.argv.includes('--hanzhong');
+const master = process.argv.includes('--master');
 const art = process.argv.includes('--art');
-const [inputArg, outputArg] = process.argv.slice(2).filter(arg => !['--hanzhong','--art'].includes(arg));
+const [inputArg, outputArg] = process.argv.slice(2).filter(arg => !['--hanzhong','--art','--master'].includes(arg));
 if (art && !outputArg?.endsWith('.png')) throw Error('--art 需要独立的 PNG 输出路径');
 const input = path.resolve(inputArg || path.join(root, 'maps', '东亚地图V2.asia'));
 const output = path.resolve(outputArg || path.join(root, 'maps', detailed ? 'asia-v2-hanzhong-game.webp' : 'asia-v2-game.webp'));
@@ -47,10 +48,10 @@ const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || '../dist/lib/playwr
 
 function hanzhongBounds() {
  const context = vm.createContext({});
- for (const file of ['officers.js', 'game-data.js', 'maps/asia-v2.js', 'asia-strategic.js', 'asia-map-crop.js']) {
+ for (const file of master ? ['maps/asia-hanzhong.js'] : ['officers.js', 'game-data.js', 'maps/asia-v2.js', 'asia-strategic.js', 'asia-map-crop.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
  }
- const map = vm.runInContext('AsiaMapCrop.hanzhong(AsiaV03Map, rules)', context);
+ const map = vm.runInContext(master ? 'AsiaV03Map' : 'AsiaMapCrop.hanzhong(AsiaV03Map, rules)', context);
  const first = map.localLookup[0];
  if (art) {
   const waters = {};
@@ -87,7 +88,7 @@ async function render() {
   await page.addScriptTag({path:path.join(root, 'asia-grid.js')});
   const bounds = detailed ? hanzhongBounds() : {left:0, top:0, n:grid.n, m:grid.m};
   const tiles = detailed ? detailTiles(bounds) : [];
-  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, edits}) => {
+  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, master, edits}) => {
    const {n:columns, dx, dy, origin, unproject} = AsiaGrid;
    const cells = document.createElement('canvas');
    cells.width = n;
@@ -152,7 +153,7 @@ async function render() {
     const detailRaster = {width:image.width, heightAt:i => elevations[i], slopeAt:i => slopes[i]};
     for (let i = 0; i < elevations.length; i++) {
      const p = i * 4;
-     if (art) {
+     if (art || master) {
       const col = Math.floor(i % image.width / cellWidth);
       const row = Math.floor(Math.floor(i / image.width) / cellHeight - (col & 1) / 2);
       const k = (top + row) * columns + left + col;
@@ -188,7 +189,7 @@ async function render() {
    if (art && url.startsWith('data:image/png')) return {width:image.width,height:image.height,data:url.split(',')[1]};
    if (!url.startsWith('data:image/webp;base64,')) throw new Error('WebP 编码失败');
    return {width:image.width, height:image.height, data:url.split(',')[1]};
-  }, {bounds, height, slope, cover, rivers, tiles, art, edits:art ? source.edits : {}});
+  }, {bounds, height, slope, cover, rivers, tiles, art, master, edits:art || master ? source.edits : {}});
   fs.writeFileSync(output, Buffer.from(result.data, 'base64'));
   console.log(`${bounds.n} × ${bounds.m} cells → ${result.width} × ${result.height} · ${output}`);
  } finally {

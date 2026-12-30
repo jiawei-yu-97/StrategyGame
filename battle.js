@@ -28,8 +28,13 @@ const campaign=isAsiaV03?true:globalThis.AsiaTrial||typeof document==='undefined
  :StudioScenarioRuntime.modeFor(studioId,studioPatch)==='full';
 const scenarioFamily=globalThis.AsiaTrial?'asia':studioPatch?.$base||studioId;
 const studioSnapshot=studioPatch&&typeof globalThis.StudioScenarioRuntime!=='undefined'?globalThis.StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
+if(studioSnapshot&&globalThis.HanzhongMap){
+ const mapHome=n=>siteById.get(hanzhongV2Config.places[n])?.name||n;
+ for(const row of studioSnapshot.roster)row[2]=mapHome(row[2]);
+ for(const entry of Object.values(studioSnapshot.stationed||{}))entry[1]=mapHome(entry[1]);
+}
 const legacyScenario=globalThis.StudioScenarioRuntime.base('hanzhong').scenario;
-const scenarioId=globalThis.HanzhongV2?'hanzhong-v2':globalThis.AsiaTrial?studioId:studioSnapshot?studioId:requestedScenarioId;
+const scenarioId=globalThis.HanzhongV2?(globalThis.HanzhongMap?'hanzhong-donghan':'hanzhong-v2'):globalThis.AsiaTrial?studioId:studioSnapshot?studioId:requestedScenarioId;
 const scenario=globalThis.HanzhongV2??(asiaValidation?asiaV03Scenario:globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null));
 const northern=scenarioFamily==='qishan';
 const invasion=scenarioFamily==='shu';
@@ -494,7 +499,7 @@ function describe(u,a){
  if(a.kind===10)return '补给 → '+tag(at(a.to))+' 粮 '+Math.round(handoverAmount(u,at(a.to)));
   return a.kind===3?'休整 +'+Math.min(u.cap-u.org,Math.round(rules.org.rest*recover(u))):a.kind===8?'训练 +⅓ XP':'收兵'
 }
-const place=i=>locations[i]||land[i];
+const place=i=>siteAt.has(i)?(globalThis.PlaceName?.format(siteAt.get(i))||locations[i]):locations[i]||land[i];
 // 从目的地反推剩余地形消耗。每轮重算敌军阻断，实际落点仍由 moves 校验控制区和占格。
 function marchDistances(u,target){
  const blocked=new Set(living(1-u.s).map(v=>v.p));

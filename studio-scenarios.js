@@ -23,14 +23,16 @@
   const current=()=>R.resolve(selected,patches[selected]);
   const v=current(),s=v.scenario;
   const factions=[...(s.names||[]),...(s.locals||[])];
-  const sites=(typeof battleMap!=='undefined'?battleMap.sites:[]).map(x=>({name:x.name,type:x.type,p:x.tiles[0]}));
+  const sites=(typeof battleMap!=='undefined'?battleMap.sites:[]).map(x=>({...x,p:x.tiles[0]}));
   if(source==='shu'&&!sites.some(x=>x.name==='雒城'))sites.push({name:'雒城',type:'fort',p:43*64+12});
   if(source==='jieting'&&!sites.some(x=>x.name==='街亭'))sites.push({name:'街亭',type:'fort',p:4*64+28});
   const names=sites.map(x=>x.name), officers=Object.keys(api.data.officers).sort((a,b)=>a.localeCompare(b,'zh-CN'));
   const owner=n=>v.districts[n]?.[0]??(s.bases.includes(n)?s.bases.indexOf(n):n===s.target?1:-1);
   const gov=n=>v.districts[n]?.[1]??(s.governors||[])[[...s.bases,s.target].indexOf(n)]??'代理太守';
   const sideOpts=(a,neutral=true)=>options([...(neutral?[[-1,'无']]:[]),...factions.map((n,i)=>[i,n])],a);
-  const siteOpts=a=>options(names.map(n=>[n,n]),a);
+  const siteLabels=new Map(sites.map(x=>[x.name,PlaceName.format(x)]));
+  const siteLabel=n=>siteLabels.get(n)||n;
+  const siteOpts=a=>options(names.map(n=>[n,siteLabel(n)]),a);
   const officerOpts=(a,side,empty='代理太守',home='')=>options([['',empty],...officers.filter(n=>{
    if(n===a)return true;
    const person=assigned.get(n);
@@ -85,7 +87,7 @@
    const c=v.cities[n],rows=v.roster.filter(r=>r[2]===n),counts=[0,1,2,3].map(k=>rows.filter(r=>r[3]===k).reduce((a,r)=>a+r[4],0));
    const value=k=>c?inp('city',n,k,c[k],(k==='cash'?'type="number" min="0" step="0.001"':num)+(k==='pros'?' max="100"':'')):'—';
    const gears=[0,1,2].map(i=>c?inp('city',n,'gear'+i,c.gear[i],num):'—').join('');
-   return tr('data-city-row',n,[esc(n)+'<small>'+(type==='city'?'城市':'关寨')+'</small>',
+   return tr('data-city-row',n,[esc(siteLabel(n))+'<small>'+(type==='city'?'城市':'关寨')+'</small>',
     sel('city',n,'owner',sideOpts(owner(n))),sel('city',n,'governor',officerOpts(gov(n)==='代理太守'?'':gov(n),owner(n),'代理太守',n)),
     value('cash'),value('grain'),
     '<small>武将 '+[...assigned.values()].filter(a=>a.home===n).length+' · 部队 '+rows.length+'</small>兵力 '+counts.reduce((a,b)=>a+b,0)+'<small>步 '+counts[0]+' · 骑 '+counts[1]+' · 弓 '+counts[2]+(counts[3]?' · 运 '+counts[3]:'')+'</small>',
@@ -95,8 +97,8 @@
   });
   const map=mapCity&&typeof battleMap!=='undefined'?(()=>{
    const w=battleMap.n,h=battleMap.m;
-   return '<div class="scenario-map"><strong>'+esc(mapCity)+'</strong> '+btn('map-close','','收起')+
-    '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="城关位置">'+sites.map(x=>'<circle data-act="city-map" data-id="'+esc(x.name)+'" cx="'+(x.p%w+.5)+'" cy="'+(Math.floor(x.p/w)+.5)+'" r="'+(x.name===mapCity?1.5:.9)+'" fill="'+(x.name===mapCity?'#f5c66e':'#83b7aa')+'"><title>'+esc(x.name)+'</title></circle>').join('')+'</svg></div>';
+   return '<div class="scenario-map"><strong>'+esc(siteLabel(mapCity))+'</strong> '+btn('map-close','','收起')+
+    '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="城关位置">'+sites.map(x=>'<circle data-act="city-map" data-id="'+esc(x.name)+'" cx="'+(x.p%w+.5)+'" cy="'+(Math.floor(x.p/w)+.5)+'" r="'+(x.name===mapCity?1.5:.9)+'" fill="'+(x.name===mapCity?'#f5c66e':'#83b7aa')+'"><title>'+esc(siteLabel(x.name))+'</title></circle>').join('')+'</svg></div>';
   })():'';
   const cityBody='<p><label>城关筛选 <select data-filter="city">'+opt('','全部城关',cityFilter)+siteOpts(cityFilter)+'</select></label></p>'+map+
    table(['城关','归属','太守','资金（贯）','粮食总量','驻地统计','人口','繁荣','预备役','步 / 骑 / 弓装备','固定守军','操作'],cityRows)+
@@ -126,7 +128,7 @@
    table(['主将','势力','所在城关','兵种','兵力','等级','操作'],armyRows)+'<small>仅可选已配属交战方且尚未领兵的武将。等级变化后级内经验归零。保持原等级时保留原经验。</small>'+
    (deploymentArmy&&typeof battleMap!=='undefined'?(()=>{
     const w=battleMap.n,h=battleMap.m,p=v.deployment?.battle?.[deploymentArmy];
-    const towns=sites.map(z=>'<circle cx="'+(z.p%w+.5)+'" cy="'+(Math.floor(z.p/w)+.5)+'" r=".75" fill="#83b7aa"><title>'+esc(z.name)+'</title></circle>').join('');
+    const towns=sites.map(z=>'<circle cx="'+(z.p%w+.5)+'" cy="'+(Math.floor(z.p/w)+.5)+'" r=".75" fill="#83b7aa"><title>'+esc(siteLabel(z.name))+'</title></circle>').join('');
     return '<div class="scenario-map"><strong>'+esc(deploymentArmy)+' 的集结格</strong> '+btn('deploy-auto',deploymentArmy,'恢复自动部署')+' '+btn('deploy-close','','收起')+
      '<p>点击可通行的野外格指定集结位置。'+(Number.isInteger(p)?' 当前格 '+p:' 当前自动部署')+'</p>'+
      '<svg data-act="deploy-map" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" role="img" aria-label="集结格地图">'+towns+

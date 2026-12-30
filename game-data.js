@@ -47,7 +47,8 @@ const domesticRules={
 const economy={
  buildings:['兵器厂','马厩','市场','农田','粮仓','军营'],
  price:36,work:400,slots:8,
- taxMax:domesticRules.taxMax,draftMax:domesticRules.draftMax,budgetMax:40,cost:[.02,.04,.02],
+ // 依次为步装、战马、弓装的每件成本，单位为贯。
+ taxMax:domesticRules.taxMax,draftMax:domesticRules.draftMax,budgetMax:40,cost:[.5,1,.5],
  governor:{craft:.012},transfer:3
 };
 // 剧本可直接指定 populationTier；未指定的城市默认小型。
@@ -142,12 +143,12 @@ const cityData={
     长安:{pop:43100,pros:50,cash:120,gear:[3000,2000,2500],res:2000,grain:107750},
     冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:86500}},
   hanzhong:{
-    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:1000,grain:440250},
-    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:1000,grain:353000},
-    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:1000,grain:165500},
-    南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:1072000},
-    长安:{pop:140300,pros:55,cash:120,gear:[3000,2000,2500],res:1000,grain:350750},
-    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:86500}},
+    成都:{pop:1350476,populationTier:'large',pros:72,cash:140,gear:[3500,2000,2500],res:1000,grain:440250},
+    江州:{pop:1086049,populationTier:'large',pros:60,cash:100,gear:[3000,1500,2000],res:1000,grain:353000},
+    涪县:{pop:509438,populationTier:'medium',pros:50,cash:60,gear:[1500,800,1000],res:1000,grain:165500},
+    南郑:{pop:187402,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:1072000},
+    长安:{pop:621060,populationTier:'medium',pros:55,cash:120,gear:[3000,2000,2500],res:1000,grain:350750},
+    冀县:{pop:130138,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:86500}},
   qishan:{
     南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:536000},
     成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:3000,grain:440250},

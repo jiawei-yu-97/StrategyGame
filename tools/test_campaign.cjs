@@ -31,7 +31,9 @@ function test(){
  army=army.filter(u=>u.s!==base.s);base.res=0;
  base.tax=0;base.draft=0;base.cash=10;base.budget=[8,6,8];
  const stock=base.gear.slice();settle(1);
- assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[400,0,100]);assert.equal(base.cash,0);
+ const expectedFoot=Math.floor(8/economy.cost[0]);
+ const expectedBow=Math.floor((10-expectedFoot*economy.cost[0])/economy.cost[2]);
+ assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[expectedFoot,0,expectedBow]);assert.equal(base.cash,0);
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);
  init();
  const start=towns.get(sources[0]),lord=army[0];

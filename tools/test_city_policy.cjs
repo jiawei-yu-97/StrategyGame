@@ -10,15 +10,17 @@ function test(){
  const mine=[...towns.values()].filter(c=>c.s===campaignSide&&!isGate(c.p));
  assert(mine.length>=2,'player needs two non-gate cities');
  const [a,b]=mine;
+ // 本测试比较税收，清除开局驻军和关隘预备役的军饷干扰。
+ army=[];for(const c of towns.values()){c.res=0;c.salaryDebt=0}
  for(const c of [a,b]){c.gov=actingGovernor;c.budget=[0,0,0];c.pop=100000;c.pros=50;c.cash=0;c.res=0;c.build=[0,0,0,0,0,0]}
  a.tax=10;b.tax=30;
  settle(campaignSide);
  assert.equal(a.tax,10);assert.equal(b.tax,30);
  assert(a.cash>0&&b.cash>0,`income a=${a.cash} b=${b.cash}`);
  assert(Math.abs(b.cash/a.cash-3)<0.02,`income ratio ${b.cash/a.cash}`);
- // A city with no tax set gets the default 20 at startRealm.
+ // A city with no tax set gets the current defaults at startRealm.
  init();
- assert([...towns.values()].filter(c=>c.s===campaignSide&&!isGate(c.p)).every(c=>c.tax===20&&c.draft===5&&c.grainShare===50));
+ assert([...towns.values()].filter(c=>c.s===campaignSide&&!isGate(c.p)).every(c=>c.tax===domesticRules.taxNeutral&&c.draft===domesticRules.draftDefault&&c.grainShare===Grain.config.shareDefault));
 }
 // Grain sharing: a city with 外调上限 0 sends nothing; 25 sends at most a quarter of its surplus.
 const src=fs.readFileSync('grain.js','utf8');
@@ -35,10 +37,11 @@ function forecastWith(share){
  const none=forecastWith(0);
  assert.equal(none.f.cities.get(0).exports.length,0);
  assert.equal(none.f.cities.get(2).imports.length,0);
- assert.equal(none.f.cities.get(2).localSupplied,500);
+ assert.equal(none.f.cities.get(2).localSupplied,none.f.cities.get(2).production);
  const quarter=forecastWith(25).f.cities.get(0).exports[0];
- assert(quarter.sent<=1250*.25+1e-9&&quarter.sent>0,`sent ${quarter.sent}`);
+ const available=none.giver.grain+none.f.cities.get(0).production;
+ assert(quarter.sent<=available*.25+1e-9&&quarter.sent>0,`sent ${quarter.sent}`);
  const def=forecastWith(undefined).f.cities.get(0).exports[0],half=forecastWith(50).f.cities.get(0).exports[0];
- assert(Math.abs(def.sent-625)<1e-9&&Math.abs(half.sent-625)<1e-9,`default ${def.sent} 50% ${half.sent}`);
+ assert(Math.abs(def.sent-available*.5)<1e-9&&Math.abs(half.sent-available*.5)<1e-9,`default ${def.sent} 50% ${half.sent}`);
 }
 console.log('Per-city tax, draft and grain sharing passed');

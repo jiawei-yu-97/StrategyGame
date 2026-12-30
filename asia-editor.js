@@ -109,7 +109,7 @@ globalThis.AsiaEditor = (() => {
    const name=typeof renamed==='string'&&renamed.trim()?renamed.trim():site.name;
    if(usedNames.has(name))throw Error('裁切城关名称重复 · '+name);
    usedNames.add(name);
-   const cropped={...rest,id:site.id||'legacy:'+site.k,name,displayName:name!==site.name?name:(site.displayName||site.name),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])};
+   const cropped={...rest,id:site.id||'legacy:'+site.k,name,displayName:name!==site.name?name:(site.displayName||site.name),...(name!==site.name?{displayOverride:name}:{}),x:c+.5,y:r+.5+(c&1)/2,tiles:parts.map(k=>globalLookup[k])};
    if(site.port){
     const waterTiles=site.port.waterTiles.filter(k=>globalLookup[k]!==undefined).map(k=>globalLookup[k]);
     if(waterTiles.length)cropped.port={...site.port,waterTiles};else delete cropped.port;
@@ -452,7 +452,7 @@ if(typeof document!=='undefined') (() => {
      ctx.fillStyle='#fff';ctx.fillText(site.port.kind==='ferry'?'渡':'港',a+9,b-7);
      ctx.textAlign='start';ctx.font='bold 12px system-ui';
     }
-    if(scale>3){ctx.strokeStyle='#1d3029';ctx.lineWidth=3;place(site.name,a,b)}
+    if(scale>3){ctx.strokeStyle='#1d3029';ctx.lineWidth=3;place(PlaceName.format(site),a,b)}
    }
    for(const label of s.mapNames){
     const k=Number.isInteger(label.k)?label.k:g.at(label.lon,label.lat);
@@ -556,7 +556,7 @@ if(typeof document!=='undefined') (() => {
   buildings?.refresh();
   const rename=$('renameSite'),previous=rename.value;
   rename.replaceChildren(new Option('选择城关',''));
-  s.sites.forEach((site,i)=>rename.add(new Option(site.name,i)));
+  s.sites.forEach((site,i)=>rename.add(new Option(PlaceName.format(site),i)));
   if(previous!==''&&+previous<s.sites.length)rename.value=previous;
   for(const id of ['profile','cropProfile']){
    const old=$(id).value;
@@ -820,7 +820,7 @@ if(typeof document!=='undefined') (() => {
  function installGeography(map){
   geographyMap=map;
   const geo=map.strategicGeography,from=$('geoFrom');from.replaceChildren();
-  for(const site of map.sites)if(site.type==='city')from.add(new Option(site.name,site.id));
+  for(const site of map.sites)if(site.type==='city')from.add(new Option(PlaceName.format(site),site.id));
   $('geoDiagnostics').textContent=JSON.stringify(geo.diagnostics||{},null,2);
   updateNeighbors();showCell();
  }
@@ -982,14 +982,14 @@ if(typeof document!=='undefined') (() => {
   const el=$('historySite'),old=el.value,year=+$('historyYear').value;
   el.replaceChildren(new Option('选择参考城关',''));
   if(history)history.sites.forEach((site,i)=>{
-   if((site.from==null||year>=site.from)&&(site.to==null||year<=site.to))el.add(new Option(site.name,i));
+   if((site.from==null||year>=site.from)&&(site.to==null||year<=site.to))el.add(new Option(PlaceName.format(site),i));
   });
   if([...el.options].some(o=>o.value===old))el.value=old;
   historyNote();
  }
  function historyNote(){
   const i=$('historySite').value,site=i!==''?history?.sites[+i]:null;
-  $('historyNote').textContent=site?site.name+' · '+site.note+' · '+site.source:'请选择参考城关。';
+  $('historyNote').textContent=site?PlaceName.format(site)+' · '+site.note+' · '+site.source:'请选择参考城关。';
  }
  function historySite(){
   const i=$('historySite').value,site=i!==''?history?.sites[+i]:null;

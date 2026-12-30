@@ -63,7 +63,7 @@ V2 补绘汉水并标出襄阳北岸的樊城。襄樊附近保留一格陆路�
 
 ### 汉中之战换图
 
-两个版本共用 battle.html 中的 `<script id="scenario-map" src="maps/qinchuan-10km-v2.js"></script>`。离线保留 maps 内对应的 JS 与 WebP。换已编译地图只改这一行的 src。新存档先用安装了 Playwright 的 Python 和本机 Chrome 运行 `python tools/build_battle_map.py 新地图.map`。使用 64 × 66 格，保留同名城关和连通的行军路线。地图提供逐格通行，格边难度尚未参与战斗。运行 `python tools/build_design.py` 同步离线工作台的开局示例。
+汉中之战读取由东亚主地图裁切的 `maps/asia-hanzhong.js` 和 `maps/asia-hanzhong-game.webp`。离线使用时保留 maps 内对应文件。生成工具为 `node tools/build_asia_hanzhong.cjs`，源为本地 `maps/东亚主地图.asia`。原始存档由地图作者本地保管，也可通过第一个参数指定存档路径、第二个参数指定生成的 JS 路径。裁切范围为 90 × 102 格，工具读取源地图的地形、通行、道路与城关数据。更换源档后重新生成并验证城关定位、行军与补给路线。人口估算依据见 [汉中之战人口依据](docs/hanzhong-population.md)。
 
 秦蜀地图编辑器 V0.7：[打开旧建网编辑器](editor.html?legacy=1)，创建区域与战役共用底图；两个汉中试玩读取编译后的地图。
 
