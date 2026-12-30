@@ -11,7 +11,10 @@ const root = path.resolve(__dirname, '..');
 const detailed = process.argv.includes('--hanzhong');
 const master = process.argv.includes('--master');
 const art = process.argv.includes('--art');
-const [inputArg, outputArg] = process.argv.slice(2).filter(arg => !['--hanzhong','--art','--master'].includes(arg));
+const tiled = process.argv.includes('--tile');
+const [inputArg, outputArg, leftArg, topArg, nArg, mArg] = process.argv.slice(2).filter(arg => !['--hanzhong','--art','--master','--tile'].includes(arg));
+const tileBounds = tiled ? {left:Number(leftArg),top:Number(topArg),n:Number(nArg),m:Number(mArg)} : null;
+if (tiled && (!art || !master || !Object.values(tileBounds).every(Number.isInteger) || tileBounds.left < 0 || tileBounds.top < 0 || tileBounds.n <= 0 || tileBounds.m <= 0 || tileBounds.left + tileBounds.n > grid.n || tileBounds.top + tileBounds.m > grid.m || tileBounds.left % 2)) throw Error('--tile requires --master --art and valid bounds with an even left column');
 if (art && !outputArg?.endsWith('.png')) throw Error('--art 需要独立的 PNG 输出路径');
 const input = path.resolve(inputArg || path.join(root, 'maps', '东亚地图V2.asia'));
 const output = path.resolve(outputArg || path.join(root, 'maps', detailed ? 'asia-v2-hanzhong-game.webp' : 'asia-v2-game.webp'));
@@ -72,7 +75,12 @@ function detailTiles({left, top, n, m}) {
    keys.add(Math.floor((lon - 60) / 2) + '_' + Math.floor((57 - lat) / 2));
   }
  }
- return Array.from(keys, key => {
+ return Array.from(keys).filter(key => {
+  if (!tiled || fs.existsSync(path.join(root, 'maps/asia-tiles', key + '.js'))) return true;
+  const [x,y] = key.split('_').map(Number);
+  if (x >= 0 && x < 43 && y >= 0 && y < 24) throw Error('缺少东亚精细地形瓦片 ' + key);
+  return false; // Outside the geographic extent of the supplied detailed raster.
+ }).map(key => {
   const text = fs.readFileSync(path.join(root, 'maps/asia-tiles', key + '.js'), 'utf8');
   const data = text.match(/'([A-Za-z0-9+/=]+)'/)[1];
   return [key, data];
@@ -86,9 +94,14 @@ async function render() {
   await page.addScriptTag({content:'const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));'});
   await page.addScriptTag({path:path.join(root, 'editor-atlas.js')});
   await page.addScriptTag({path:path.join(root, 'asia-grid.js')});
-  const bounds = detailed ? hanzhongBounds() : {left:0, top:0, n:grid.n, m:grid.m};
-  const tiles = detailed ? detailTiles(bounds) : [];
-  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, master, edits}) => {
+  const bounds = tiled ? tileBounds : detailed ? hanzhongBounds() : {left:0, top:0, n:grid.n, m:grid.m};
+  if (tiled) {
+   const waters = {};
+   for (let row=0; row<bounds.m; row++) for (let col=0; col<bounds.n; col++) { const k=(bounds.top+row)*grid.n+bounds.left+col; const water=editor.cell(source,base,k).water; if (water) waters[row*bounds.n+col]=water; }
+   fs.writeFileSync(output+'.json', JSON.stringify({n:bounds.n,m:bounds.m,waters}));
+  }
+  const tiles = detailed || tiled ? detailTiles(bounds) : [];
+  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, master, tiled, edits}) => {
    const {n:columns, dx, dy, origin, unproject} = AsiaGrid;
    const cells = document.createElement('canvas');
    cells.width = n;
@@ -99,14 +112,15 @@ async function render() {
    const raster = {width:n, heightAt:i => height[globalIndex(i)], slopeAt:i => slope[globalIndex(i)]};
    for (let i = 0; i < n * m; i++) {
     const k = globalIndex(i);
-    if (cover[k] === 80) pixels.data.set([56, 136, 157, 255], i * 4);
+    if (cover[k] === 80 && tiled) Atlas.terrain(pixels.data, i, height[k], 30, true, raster);
+    else if (cover[k] === 80) pixels.data.set([56, 136, 157, 255], i * 4);
     else if (cover[k]) Atlas.terrain(pixels.data, i, height[k], cover[k], true, raster);
    }
    cellContext.putImageData(pixels, 0, 0);
 
    const image = document.createElement('canvas');
-   const cellWidth = tiles.length ? (art ? 42 : 31) : 6;
-   const cellHeight = tiles.length ? (art ? 36 : 27) : 7;
+   const cellWidth = tiled ? 42 : tiles.length ? (art ? 42 : 31) : 6;
+   const cellHeight = tiled ? 36 : tiles.length ? (art ? 36 : 27) : 7;
    image.width = n * cellWidth;
    image.height = Math.ceil((m + .5) * cellHeight);
    const ctx = image.getContext('2d');
@@ -140,7 +154,7 @@ async function render() {
       const gx = (lon - 60) * 360, gy = (57 - lat) * 360;
       const tx = Math.floor(gx / 720), ty = Math.floor(gy / 720);
       const data = detail.get(tx + '_' + ty);
-      if (!data) throw new Error('缺少汉中精细地形瓦片 ' + tx + '_' + ty);
+      if (!data) { if (tiled) continue; throw new Error('缺少汉中精细地形瓦片 ' + tx + '_' + ty); }
       const p = 4 * ((Math.floor(gy - ty * 720) + 1) * 722 + Math.floor(gx - tx * 720) + 1);
       const i = y * image.width + x;
       elevations[i] = Math.max(0, sampleHeight(data, p));
@@ -153,6 +167,7 @@ async function render() {
     const detailRaster = {width:image.width, heightAt:i => elevations[i], slopeAt:i => slopes[i]};
     for (let i = 0; i < elevations.length; i++) {
      const p = i * 4;
+     if (tiled && !classes[i]) continue;
      if (art || master) {
       const col = Math.floor(i % image.width / cellWidth);
       const row = Math.floor(Math.floor(i / image.width) / cellHeight - (col & 1) / 2);
@@ -162,7 +177,8 @@ async function render() {
        if (edits[k].terrain != null) classes[i] = cover[k];
       }
      }
-     if (classes[i] === 80 || surface.data[p] === 56 && surface.data[p + 1] === 136 && surface.data[p + 2] === 157) {
+     if (tiled && classes[i] === 80) classes[i] = 30;
+     if (!tiled && (classes[i] === 80 || surface.data[p] === 56 && surface.data[p + 1] === 136 && surface.data[p + 2] === 157)) {
       surface.data.set([56, 136, 157, 255], p);
      } else {
       Atlas.terrain(surface.data, i, elevations[i], classes[i], true, detailRaster);
@@ -189,7 +205,7 @@ async function render() {
    if (art && url.startsWith('data:image/png')) return {width:image.width,height:image.height,data:url.split(',')[1]};
    if (!url.startsWith('data:image/webp;base64,')) throw new Error('WebP 编码失败');
    return {width:image.width, height:image.height, data:url.split(',')[1]};
-  }, {bounds, height, slope, cover, rivers, tiles, art, master, edits:art || master ? source.edits : {}});
+  }, {bounds, height, slope, cover, rivers, tiles, art, master, tiled, edits:art || master ? source.edits : {}});
   fs.writeFileSync(output, Buffer.from(result.data, 'base64'));
   console.log(`${bounds.n} × ${bounds.m} cells → ${result.width} × ${result.height} · ${output}`);
  } finally {

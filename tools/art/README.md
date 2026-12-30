@@ -164,3 +164,13 @@ python tools/art/render_asia_regions.py maps/东亚地图V2.asia dist/hzart --ha
 去掉 --hanzhong 使用全幅。每块先按参考分辨率检查位移和新增水域，再按余弦权重拼接，最后从无损底图恢复水系。汉中按分块原尺寸校验，拒绝放大低分辨率画稿。交付前检查接缝和河岸。
 
 汉中模式从指定存档读取裁剪区水域，按战斗画面的奇数列半格偏移生成水面蒙版。先以弯曲岸线连接相邻水格，再重绘、拼接、校水，对过满的格子从靠岸处恢复岸线。水域格的目标水面比例为 70%～90%。按解码后像素蓝色通道比红色高 15 以上且绿色高于红色统计，任一格未超过一半就拒绝写入。逐格比例保存在工作目录 coverage.json。此规则只影响地形绘制，不改变通行和战斗规则。
+
+汉中战役现使用东亚主地图裁切。准备或合成图块时，将输入改为 `maps/东亚主地图.asia` 并同时指定 `--hanzhong --master`，输出写入 `maps/asia-hanzhong-game.webp`。确认使用与新参考图对应的画稿，水格变化时须检查受影响画稿并修复旧水面。运行 `python tools/art/test_hanzhong_surface.py` 检查战斗页面实际引用的图片尺寸及每个战役水格的覆盖率。
+
+### 东亚主地图全幅高分辨率分片
+
+```sh
+python tools/render_asia_full_tiles.py maps/东亚主地图.asia dist/asia-master-full-42x36 3
+```
+
+每格 42×36 像素，按 64×64 格分片，保留邻格重叠绘制水系后裁切输出 WebP。生成的 manifest.json 保存源文件 SHA-256、全幅行列和各分片坐标。脚本使用 `tools/render_asia_game.cjs --tile --master --art` 共享地形渲染及 `asia_water.py` 水域处理，参数 3 是并发数。主地图原始存档和输出目录均须指定，示例输出到 dist。生成文件较大，图像基于地形资料与地图水域程序化绘制，水域岸线仍受地图水格分辨率限制。
