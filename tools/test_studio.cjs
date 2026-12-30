@@ -29,6 +29,9 @@ async function main(){
   const get=async p=>(await fetch(base+p)).text();
   const original=await get('/game-data.js');
   const draft=clone(state.data);draft.rules.damage+=.05;draft.grain.production+=.1;
+  draft.domesticRules.populationGrowth+=.001;
+  draft.domesticRules.civilGrainEffects[1][2]=-.12;
+  draft.grain.priceCurve[0][1]+=1;
   draft.rules.commandRate=.012;draft.rules.experienceRate=.045;draft.rules.guardRate=.6;
   draft.rules.intelligence.amplitude=.45;
   draft.rules.terrain.林地[1]+=.1;
@@ -60,6 +63,12 @@ async function main(){
   assert.equal((await post('/api/save',{...payload,revision:'stale'})).status,400);
   const invalid=clone(draft);invalid.rules.damage=-1;
   assert.equal((await post('/api/save',{...payload,data:invalid})).status,400);
+  const invalidPrice=clone(draft);invalidPrice.grain.priceCurve[1][0]=invalidPrice.grain.priceCurve[0][0];
+  assert.equal((await post('/api/save',{...payload,data:invalidPrice})).status,400);
+  const invalidEffectOrder=clone(draft);invalidEffectOrder.domesticRules.civilGrainEffects[1][0]=invalidEffectOrder.domesticRules.civilGrainEffects[0][0];
+  assert.equal((await post('/api/save',{...payload,data:invalidEffectOrder})).status,400);
+  const invalidEffectLast=clone(draft);invalidEffectLast.domesticRules.civilGrainEffects.at(-1)[0]=.01;
+  assert.equal((await post('/api/save',{...payload,data:invalidEffectLast})).status,400);
   for(const [key,value] of [['commandRate',-1],['commandRate',.02],['experienceRate',-1],['guardRate',1.01]]){
    const bad=clone(draft);bad.rules[key]=value;
    assert.equal((await post('/api/save',{...payload,data:bad})).status,400);
@@ -86,6 +95,10 @@ async function main(){
   assert.deepEqual(reread.data.rules.aptitude,draft.rules.aptitude);
   assert.deepEqual(reread.data.officers[officerName].aptitude,draft.officers[officerName].aptitude);
   assert.equal(reread.data.grain.production,draft.grain.production);
+  assert.deepEqual(reread.data.grain.priceCurve,draft.grain.priceCurve);
+  assert.equal(reread.data.domesticRules.populationGrowth,draft.domesticRules.populationGrowth);
+  assert.deepEqual(reread.data.domesticRules.civilGrainEffects,draft.domesticRules.civilGrainEffects);
+  assert.deepEqual(reread.data.domesticRules.cityPopulationCaps,state.data.domesticRules.cityPopulationCaps);
   assert.equal(reread.data.officers[officerName].command,draft.officers[officerName].command);
   assert.equal(reread.data.rules.terrain.林地[1],draft.rules.terrain.林地[1]);
   assert.equal(reread.data.rules.terrain.平原[3][0],1.05);
@@ -246,10 +259,11 @@ function testPanel(){
  const context=vm.createContext({window:{}});
  const read=f=>fs.readFileSync(path.join(root,f),'utf8');
  for(const f of ['officers.js','game-data.js','grain.js','studio-rules.js'])vm.runInContext(read(f),context);
- const data=clone(vm.runInContext('({rules,grain:Grain.config,officers})',context));
+ const data=clone(vm.runInContext('({rules,domesticRules,grain:Grain.config,officers})',context));
  const result={innerHTML:''},rootEl={innerHTML:'',querySelector:()=>result};
  let changes=0;
  context.window.renderRules(rootEl,{data,changed:()=>changes++});
+ assert(rootEl.innerHTML.includes('基础人口增长率'));
  const before=result.innerHTML;
  rootEl.oninput({target:{dataset:{group:'rules',path:'["damage"]'},value:'0.32',valueAsNumber:.32,validity:{valid:true}}});
  assert.equal(data.rules.damage,.32);assert.equal(changes,1);

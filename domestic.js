@@ -1,12 +1,5 @@
 'use strict';
-// V0.4 试玩参数。所有库存以本城为单位。
-const economy={
- buildings:['兵器厂','马厩','市场','农田','粮仓','军营'],
- price:1800,work:400,slots:8,capacity:200000,
- taxMax:50,draftMax:20,budgetMax:2000,cost:[1,2,1],
- governor:{growth:.009,draft:.006,income:.006,craft:.012,work:.015,prosper:.03},
- transfer:3
-};
+// 所有库存以本城为单位。经济参数来自 game-data.js。
 const politicsOf=c=>officers[c.gov]?.politics??50;
 const politicsDelta=c=>politicsOf(c)-50;
 const trainingNames=['全训练','多训练','均衡','多休整','全休整'];
@@ -56,7 +49,7 @@ function assign(u,name){
 function startRealm(player=0,difficulty=1){
  transfers=[];generals.length=roster.length;
  // Each city sets its own tax, draft and grain sharing (Charlie, 2026-12-23). Old saves get these in campaign-save.js.
- for(const c of towns.values()){c.tax??=20;c.draft??=5;c.grainShare??=Grain.config.shareDefault}
+ for(const c of towns.values()){c.tax??=domesticRules.taxNeutral;c.draft??=domesticRules.draftDefault;c.grainShare??=Grain.config.shareDefault}
  for(const u of army){
   assign(u,roster[u.id][0]);u.home=cities.has(u.p)?u.p:null;u.defendedSite=u.home;
   u.train=2;u.credit=0
@@ -126,7 +119,7 @@ function settle(s){
  }
 }
 function buildHouse(c,k){
- if(!campaign||isGate(c.p)||k===3||!economy.buildings[k]||c.buildRound===round||c.cash<economy.price||occupied(c)>=economy.slots)return false;
+ if(!campaign||isGate(c.p)||!economy.buildings[k]||c.buildRound===round||c.cash<economy.price||occupied(c)>=economy.slots)return false;
  c.buildRound=round;
  c.cash-=economy.price;c.queue.push({k,left:economy.work});return true
 }
@@ -145,6 +138,15 @@ function recruit(c,k,n,u){
 // A commander who is also governor keeps both posts until the unit leaves the city.
 const commandersIn=c=>stationed(c).map(u=>generals[u.id]).filter(Boolean);
 const governorCandidates=c=>[...c.free,...commandersIn(c)];
+function changeStaff(c,key,name){
+ if(!['financeOfficer','worksOfficer'].includes(key))return false;
+ const old=c[key]||'';
+ if(name===old)return true;
+ if(name&&(!c.free.includes(name)||name===c.gov||commandersIn(c).includes(name)))return false;
+ if(old&&!c.free.includes(old))c.free.push(old);
+ if(name)c.free.splice(c.free.indexOf(name),1);
+ c[key]=name||'';return true
+}
 const commanderCandidates=c=>[...new Set([...c.free,c.gov])].filter(n=>n&&n!==actingGovernor&&!commandersIn(c).includes(n));
 function changeOffice(c,name,u){
  const commanding=n=>commandersIn(c).includes(n);
@@ -164,8 +166,9 @@ function transferOfficer(c,name,dest){
  const target=towns.get(dest);
  if(!c||!name||!target||target.s!==c.s||dest===c.p)return null;
  const turns=transferTurns(c.p,dest,c.s);
- const free=c.free.includes(name),u=stationed(c).find(x=>generals[x.id]===name),gov=c.gov===name;
- if(turns==null||(!free&&!u&&!gov))return null;
+ const free=c.free.includes(name),u=stationed(c).find(x=>generals[x.id]===name),gov=c.gov===name,staff=['financeOfficer','worksOfficer'].find(k=>c[k]===name);
+ if(turns==null||(!free&&!u&&!gov&&!staff))return null;
+ if(staff)c[staff]='';
  if(free)c.free.splice(c.free.indexOf(name),1);
  if(u){leaveCity(c,u);assign(u,'');delete u.delegation}
  if(gov)c.gov=actingGovernor;

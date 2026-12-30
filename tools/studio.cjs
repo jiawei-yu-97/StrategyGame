@@ -15,11 +15,12 @@ function inspect(src){
  const run=code=>vm.runInContext(code,context,{timeout:3000});
  for(const f of files)run(src[f]);
  run(read('maps/qinchuan-10km-v2.js'));
- return {data:run('({officers,rules,grain:Grain.config,scenarios:studioScenarios})'),run}
+ return {data:run('({officers,rules,domesticRules,grain:Grain.config,scenarios:studioScenarios})'),run}
 }
 function numeric(a,b,k){
  if(typeof b==='number'){
-  check(Number.isFinite(a)&&a>=0&&a<=1e9,k+' 数值无效');return
+  const signed=/^内政\.draftProsperityPoints\.\d+\.1$/.test(k)||/^内政\.civilGrainEffects\.\d+\.2$/.test(k);
+  check(Number.isFinite(a)&&a>=(signed?-1e9:0)&&a<=1e9,k+' 数值无效');return
  }
  check(a&&typeof a==='object'&&Array.isArray(a)===Array.isArray(b)&&same(Object.keys(a),Object.keys(b)),k+' 结构不符');
  for(const key of Object.keys(b))numeric(a[key],b[key],k+'.'+key)
@@ -102,10 +103,18 @@ function compile(src,d){
  if(!same(d.scenarios,old.scenarios)){
   game=game.replace(/const studioScenarios=.*?;\r?$/m,()=> 'const studioScenarios='+json(d.scenarios)+';')
  }
+ if(!same(d.domesticRules,old.domesticRules)){
+  numeric(d.domesticRules,old.domesticRules,'内政');
+  const effects=d.domesticRules.civilGrainEffects;
+  check(effects.at(-1)[0]===0&&effects.every(([threshold],i)=>i===0||threshold<effects[i-1][0]),'民粮影响阈值须严格递减且末项为零');
+  game=updateTable(game,'domesticRules',old.domesticRules,d.domesticRules)
+ }
  out['game-data.js']=game;
  if(!same(d.grain,old.grain)){
   numeric(d.grain,old.grain,'粮草');
   check(d.grain.price>0&&d.grain.capacity>0,'粮价与容量须为正');
+  check(d.grain.civilLoss<=1&&d.grain.grainTax<=40,'民粮损耗率或征粮率无效');
+  check(d.grain.priceCurve.every(([turns,price],i,a)=>price>0&&(i===0||turns>a[i-1][0])),'粮价曲线的储粮回合须递增，价格须为正');
   out['grain.js']=updateTable(src['grain.js'],'config',old.grain,d.grain)
  }
  const next=inspect(out);

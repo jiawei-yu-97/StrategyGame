@@ -1,5 +1,5 @@
 'use strict';
-const resourceNames={tax:"税",cash:"钱",grain:"粮",res:"预备役",pop:"人口",pros:"繁荣",0:"步装",1:"战马",2:"弓装"};
+const resourceNames={tax:"税",cash:"贯",grain:"粮",res:"预备役",pop:"人口",pros:"繁荣",0:"步装",1:"战马",2:"弓装"};
 // 朱印字章（I2）：每项一个红底小方印，写一个字。
 const sealChars={tax:'税',pop:'民',pros:'繁',cash:'钱',grain:'粮',res:'备',0:'甲',1:'马',2:'弓'};
 // 与交战公式共用拆解结果，倍率显示三位小数。

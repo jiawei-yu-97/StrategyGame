@@ -91,14 +91,14 @@ function resolveSiege(u,a){
  const former=c.s;
  c.s=u.s;c.pros*=.6+u.poli*.0025;c.reserveOrg=caps[u.s];
  // Resolve ownership first so the fallen city cannot receive the defenders.
- for(const name of [...c.free,c.gov])regroupOfficer(former,name,c.p);
+ for(const name of new Set([...c.free,c.gov,c.financeOfficer,c.worksOfficer]))regroupOfficer(former,name,c.p);
  for(const {u:guard} of g.parts)if(guard)releaseCommander(guard);
- c.free=[];c.gov=actingGovernor;c.policyRound=c.buildRound=0;
+ c.free=[];c.gov=actingGovernor;c.financeOfficer='';c.worksOfficer='';c.policyRound=c.buildRound=0;
  resumeRegroup(u.s);
  historyLog.unshift(tag(u)+' 攻占'+place(c.p));
  // 攻占后若部队就在城下（城的出入口格），直接进城驻守。
  if(u.hp>0&&u.home==null&&exits.get(c.p)?.includes(u.p)){
-  u.previousCell=u.p;u.p=u.home=c.p;
+  u.previousCell=u.p;u.p=u.home=c.p;u.payCity=c.p;
   if(c.training!=null)u.train=c.training;
   receiveCargo(c,u);if(!predicting&&typeof showCargoNotice==='function')showCargoNotice(c,u)
  }

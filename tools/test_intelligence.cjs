@@ -72,7 +72,7 @@ function runtimeTest(){
  console.log('OK · runtime neutral damage, counterattack and missing intelligence');
 
  const c=towns.get(sources[v.s]),cityTile=rules.terrain.城池;
- v.home=v.p=c.p;v.int=87;v.k=1;c.res=1000;
+ v.home=v.p=c.p;v.int=87;v.k=1;c.res=1000;c.gov=actingGovernor;
  const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,k:0,xp:0,t:0,w:0,poli:0};
  const base=stats(v),reserveBase=stats(reserve);
  const oldAttack=cityTile[2][v.k];

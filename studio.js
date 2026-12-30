@@ -2,7 +2,7 @@
  'use strict';
  if(location.hostname!=='127.0.0.1')return;
  const el=id=>document.getElementById(id),json=JSON.stringify,copy=structuredClone;
- const labels={officers:'武将',scenarios:'剧本',rules:'规则',grain:'粮草',command:'统率',strength:'武力',politics:'政治',intelligence:'智力',attack:'攻击',defense:'防御',terrain:'地形',match:'克制',pop:'人口'};
+ const labels={officers:'武将',scenarios:'剧本',rules:'规则',domesticRules:'内政',grain:'粮草',command:'统率',strength:'武力',politics:'政治',intelligence:'智力',attack:'攻击',defense:'防御',terrain:'地形',match:'克制',pop:'人口'};
  let revision,original,past=[],future=[],last,page,scenario='hanzhong',full=true;
  const key='studio.draft.v1';
  const message=s=>el('status').textContent=s;

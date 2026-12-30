@@ -9,13 +9,14 @@ function aptitudeMultiplier(name,k,r=rules,people=officers){
 }
 const rules={
  intelligence:{neutral:50,scale:50,amplitude:.5,defenseWeight:1},
+ governorCommand:{neutral:50,rate:.006},
  aptitude:{C:1,B:1.1,A:1.2,S:1.3},
  commandRate:.01, experienceRate:.04, guardRate:.5,
  hold:3,damage:.16, troopReference:5000, troopExponent:.6, march:[2,3,2,2], fatigue:10, assault:1.3, training:6, aura:[75,85], guards:[1000,2000,.5], unitCap:20000,
  // 运输队（k=3）每人载粮 cargo，兵装每种每人 cargo，载钱不限。
  cargo:100,
  // 非城市据点各资源独立上限，兵装按种类分别计算。
- siteStorage:{grain:100000,cash:10000,gear:10000},
+ siteStorage:{grain:100000,cash:200,gear:10000},
  hunger:[[10,0],[15,.01],[20,.03],[20,.05]],
  // 暴击：普攻掷骰。几率 = base + top × ((武力 − from) / span)^power，上限 cap；无武将为 base。暴击伤害 ×mult。
  crit:{base:.05,top:.2,from:50,span:50,power:3,mult:1.3,cap:.3},
@@ -33,6 +34,30 @@ const rules={
  山地:[[4,4,4,4],1.25,[1,.8,1,1]],渡口:[[3,3,3,3],.9,[1,1,1,1]],
  关隘:[[2,2,2,2],1.4,[1,1,1,1]],城池:[[2,2,2,2],1.4,[1,1,1,1]],营垒:[[2,2,2,2],1.2,[1,1,1,1]]}
 };
+// 内政政策基准供结算和界面共同读取。现金以贯为单位。
+const domesticRules={
+ populationGrowth:.002,populationRecruitImpact:4,politicsEffect:.01,
+ taxNeutral:15,taxMax:40,draftDefault:5,draftMax:50,legacyCashDivisor:50,
+ taxProsperity:.05,politicsProsperity:.005,
+ draftProsperityPoints:[[0,.05],[5,0],[10,-.05],[15,-.1],[20,-.2],[25,-.3],[30,-.5],[40,-.9],[50,-1.5]],
+ civilGrainEffects:[[10/3,1,0],[5/3,.75,-.05],[1,.5,-.15],[1/3,.25,-.3],[0,0,-.5]],
+ salaryPerSoldier:.001,growthDraftUnits:10000,
+ cityPopulationCaps:{small:300000,medium:800000,large:2000000},
+};
+const economy={
+ buildings:['兵器厂','马厩','市场','农田','粮仓','军营'],
+ price:36,work:400,slots:8,
+ taxMax:domesticRules.taxMax,draftMax:domesticRules.draftMax,budgetMax:40,cost:[.02,.04,.02],
+ governor:{craft:.012},transfer:3
+};
+// 剧本可直接指定 populationTier；未指定的城市默认小型。
+function cityPopulationCap(c){
+ const site=typeof siteAt!=='undefined'?siteAt.get(c.p):null;
+ const named={成都:'large',长安:'large',南郑:'medium',汉中:'medium',江州:'medium',
+  'city:shu':'large','city:jingzhao':'large','city:hanzhong':'medium','city:ba':'medium'};
+ const tier=c.populationTier||named[site?.id]||named[site?.name]||'small';
+ return domesticRules.cityPopulationCaps[tier]??domesticRules.cityPopulationCaps.small
+}
 // 城寨（街亭、雒城）的移动、防御与攻入修正与城池相同。
 rules.terrain.戈壁=rules.terrain.草地;
 rules.terrain.城寨=rules.terrain.城池;
@@ -99,58 +124,58 @@ const scenarios={
    governors:['罗宪','司马师','王基'],free:['','司马孚']}
 };
 // 城市数据。grain 为独立的开局粮食总量，超过仓储上限的屯粮仅在开局有效。
-const cityFigures=s=>({pop:s.pop,pros:s.pros,cash:s.cash,gear:[...s.gear],res:s.res,grainStart:s.grain});
+const cityFigures=s=>({pop:s.pop,pros:s.pros,cash:s.cash,gear:[...s.gear],res:s.res,grainStart:s.grain,...(s.populationTier?{populationTier:s.populationTier}:{})});
 const cityData={
   guanzhong:{
-    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:4000,grain:517200},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:519000},
-    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:2000,grain:468000},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:440250},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:165500},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:353000}},
+    长安:{pop:43100,pros:50,cash:120,gear:[3000,2000,2500],res:4000,grain:517200},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:519000},
+    南郑:{pop:187200,pros:60,cash:60,gear:[1000,300,800],res:2000,grain:468000},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:4000,grain:440250},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:2000,grain:165500},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:3500,grain:353000}},
   shu:{
     // 刘璋资给刘备「米二十万斛」（三国志·先主传）：涪县屯粮按刘备军 50,000 人（每人每日 1 粮）加涪县平民与驻军（每日 0.25 与 0.5 粮）被围 25 天计，约 168 万，取 26 倍人口（约 172 万）。开局屯粮可超过粮仓上限，产粮不能。
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1200,grain:1721200},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:440250},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2000,grain:353000},
-    南郑:{pop:187200,pros:60,cash:3000,gear:[1000,300,800],res:1500,grain:468000},
-    长安:{pop:43100,pros:50,cash:6000,gear:[3000,2000,2500],res:2000,grain:107750},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:86500}},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:1200,grain:1721200},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:4000,grain:440250},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:2000,grain:353000},
+    南郑:{pop:187200,pros:60,cash:60,gear:[1000,300,800],res:1500,grain:468000},
+    长安:{pop:43100,pros:50,cash:120,gear:[3000,2000,2500],res:2000,grain:107750},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:86500}},
   hanzhong:{
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:1000,grain:440250},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1000,grain:353000},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:1072000},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:1000,grain:350750},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:86500}},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:1000,grain:440250},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:1000,grain:353000},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:1000,grain:165500},
+    南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:1072000},
+    长安:{pop:140300,pros:55,cash:120,gear:[3000,2000,2500],res:1000,grain:350750},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:86500}},
   qishan:{
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:3000,grain:440250},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:2500,grain:353000},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:701500},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:519000}},
+    南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:3000,grain:440250},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:2500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:1000,grain:165500},
+    长安:{pop:140300,pros:55,cash:120,gear:[3000,2000,2500],res:4000,grain:701500},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:2000,grain:519000}},
   jieting:{
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:2000,grain:350750},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:440250},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:353000},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:1000,grain:173000}},
+    长安:{pop:140300,pros:55,cash:120,gear:[3000,2000,2500],res:2000,grain:350750},
+    南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:2000,grain:440250},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:1500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:1000,grain:165500},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:1000,grain:173000}},
   caozhen:{
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:4000,grain:701500},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:346000},
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:4000,grain:440250},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:3500,grain:353000},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:2000,grain:165500}},
+    长安:{pop:140300,pros:55,cash:120,gear:[3000,2000,2500],res:4000,grain:701500},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:2000,grain:346000},
+    南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:4000,grain:440250},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:3500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:2000,grain:165500}},
   jiang:{
-    南郑:{pop:107200,pros:45,cash:3000,gear:[1000,300,800],res:1000,grain:536000},
-    成都:{pop:176100,pros:72,cash:7000,gear:[3500,2000,2500],res:2000,grain:440250},
-    江州:{pop:141200,pros:60,cash:5000,gear:[3000,1500,2000],res:1500,grain:353000},
-    涪县:{pop:66200,pros:50,cash:3000,gear:[1500,800,1000],res:1000,grain:165500},
-    长安:{pop:140300,pros:55,cash:6000,gear:[3000,2000,2500],res:3500,grain:350750},
-    冀县:{pop:34600,pros:40,cash:3000,gear:[1000,3000,1500],res:2000,grain:519000}}
+    南郑:{pop:107200,pros:45,cash:60,gear:[1000,300,800],res:1000,grain:536000},
+    成都:{pop:176100,pros:72,cash:140,gear:[3500,2000,2500],res:2000,grain:440250},
+    江州:{pop:141200,pros:60,cash:100,gear:[3000,1500,2000],res:1500,grain:353000},
+    涪县:{pop:66200,pros:50,cash:60,gear:[1500,800,1000],res:1000,grain:165500},
+    长安:{pop:140300,pros:55,cash:120,gear:[3000,2000,2500],res:3500,grain:350750},
+    冀县:{pop:34600,pros:40,cash:60,gear:[1000,3000,1500],res:2000,grain:519000}}
 };
 // 开局名单：姓名、势力、出发城、兵种、兵力、经验。统帅、武力、智力、政治从 officers.js 读取。
 const roster=[

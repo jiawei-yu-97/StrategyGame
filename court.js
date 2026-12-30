@@ -74,6 +74,8 @@ function courtPosts(cities){
  for(const c of cities){
   for(const n of c.free)put(n,c,'待命');
   if(c.gov&&c.gov!==actingGovernor)put(c.gov,c,'太守');
+  put(c.financeOfficer,c,'主簿');
+  put(c.worksOfficer,c,'工曹');
   for(const u of stationed(c))put(generals[u.id],c,'主将');
  }
  return [...rows.values()].map(r=>({name:r.name,city:r.city,role:r.posts.join(' · ')}))
@@ -184,42 +186,30 @@ function courtOfficerTable(c,root,again,view){
 }
 function button(parent,label,fn,disabled=false,cls=''){const e=document.createElement('button');e.className=cls;e.innerHTML=label;e.disabled=disabled;e.onclick=fn;parent.append(e);return e}
 function add(parent,type,html='',cls=''){const e=document.createElement(type);e.className=cls;e.innerHTML=html;parent.append(e);return e}
-// Grain forecast panel (粮草): forecast lines and 购买粮草. 政策 calls it inside its 粮草 section; 驻军 calls it in battle mode.
+// 城市粮草预测与交易。
 function renderGrainPanel(c,root,again,grainForecast){
-  const r=grainForecast.cities.get(c.p), actual=c.grainReport;
-  const fmt=n=>Math.round(n).toLocaleString();
-  const panel=add(root,'div','','grainPanel');
-  const all=[...grainForecast.cities.values()];
-  const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0), suppliedTroops=army.filter(u=>u.hp&&u.s===c.s&&u.home==null).reduce((n,u)=>n+u.hp,0);
-  // Header: title and blockade tag; then the realm-wide numbers, one labelled stat each, wrapping as needed.
-  add(panel,'div','<strong>粮草</strong><span class="gpTag '+(r.besieged?'bad':'ok')+'">'+(r.besieged?'封锁中 · 停产':'未封锁')+'</span>','gpHead');
-  const stat=(k,v,cls='')=>'<span class="gpStat '+cls+'"><small>'+k+'</small><b>'+v+'</b></span>';
-  add(panel,'div',stat('全势力库存',fmt(all.reduce((n,x)=>n+x.city.grain,0)))+stat('野战军',fmt(suppliedTroops)+' 人')+stat('预计缺口',fmt(shortage),shortage>0?'bad':''),'gpStats');
-  // 下轮预测: income, expenses and net on separate lines, coloured by meaning.
-  const netGrain=r.remaining-c.grain,out=n=>Math.round(n)?'−'+fmt(n):'0',item=(k,n,cls)=>'<span class="'+cls+'"><small>'+k+'</small> '+n+'</span>';
-  add(panel,'div','<small class="gfHead">下轮预测</small>'
-   +'<div class="gfRow"><small class="gfTag">收入</small>'+item('产粮','+'+fmt(r.production),'gfIn')+'</div>'
-   +'<div class="gfRow"><small class="gfTag">支出</small><div class="gfItems">'+item('平民',out(r.civilian),'gfOut')+item('驻军及预备役',out(r.garrison),'gfOut')+item('外供',out(r.fieldSupplied),'gfOut')+'</div></div>'
-   +'<div class="gfRow"><small class="gfTag">净</small>'+item('',(netGrain>=0?'+':'−')+fmt(Math.abs(netGrain)),netGrain>=0?'gfIn gfNet':'gfOut gfNet')+'</div>','grainForecast');
-  const net=r.production-r.local-r.field;
-  // Status in plain words: is next round covered, how long the stock lasts, and last round's result only if it went wrong.
-  const need=r.local+r.field,met=need?(r.localSupplied+r.fieldSupplied)/need:1,why=r.localSupplied+1e-9<r.local?(r.blocked?'（没有能运粮过来的友城）':'（友城可调的余粮不够）'):'';
-  const notes=add(panel,'div','','gpNotes');
-  add(notes,'p',met>=1-1e-9?'下轮粮食够吃。':'下轮粮食只够需求的 '+Math.round(met*100)+'%'+why+'。',met>=1-1e-9?'ok':'bad');
-  add(notes,'p',net<0?'照现在的消耗，存粮还能撑 '+(c.grain/-net).toFixed(1)+' 轮。':'存粮在增加，不会耗尽。',net<0&&c.grain/-net<5?'bad':'');
-  const deficits=all.filter(x=>x.local-x.localSupplied+x.field-x.fieldSupplied>1e-8);
-  if(deficits.length)add(notes,'p','缺粮的城：'+deficits.map(x=>place(x.city.p)+' 缺 '+fmt(x.local-x.localSupplied+x.field-x.fieldSupplied)).join('，'),'bad');
-  const move=(t,dir)=>add(notes,'p',dir+' · 运出 '+fmt(t.sent)+'，路上损耗 '+fmt(t.loss)+'，实收 '+fmt(t.received));
-  for(const t of r.imports||[])move(t,'下轮从 '+place(t.from)+' 调入');
-  for(const t of r.exports||[])move(t,'下轮调往 '+place(t.to));
-  if(actual&&(actual.shortage>0||c.grainHunger>0))add(notes,'p','上轮缺粮 '+Math.round(actual.shortage*100)+'%，已连续 '+(c.grainHunger||0)+' 轮。','bad');
-  // Buy grain: amount, one fixed button, price and this round's limit.
-  const buy=add(panel,'div','','gpBuy');
-  add(buy,'strong','购买粮草');
-  const input=add(buy,'input');input.type='number';input.min='1';input.step='1';input.value=Math.floor(c.pop*Grain.config.buyLimit);input.setAttribute('aria-label','购粮数量');
-  const message=add(panel,'small');
-  button(buy,'买入',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='请检查数量、资金、容量和本轮限额。'},r.besieged);
-  add(buy,'small','1 钱买 '+Grain.config.price+' 粮 · 本轮已买 '+fmt(c.grainBuyRound===round?c.grainBought:0)+' / 上限 '+fmt(c.pop*Grain.config.buyLimit));
+ const r=grainForecast.cities.get(c.p),all=[...grainForecast.cities.values()];
+ const fmt=n=>Math.round(n).toLocaleString(),signed=n=>(n>=0?'+':'−')+fmt(Math.abs(n));
+ const panel=add(root,'div','','grainPanel');
+ add(panel,'div','<strong>粮草</strong><span class="gpTag '+(r.besieged?'bad':'ok')+'">'+(r.besieged?'封锁中 · 停产':'未封锁')+'</span>','gpHead');
+ const stat=(k,v,cls='')=>'<span class="gpStat '+cls+'"><small>'+k+'</small><b>'+v+'</b></span>';
+ const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0);
+ const civilNet=r.civilAfter-(c.civilGrain??0),price=Grain.marketPrice(c);
+ add(panel,'div',stat('征粮',fmt(r.production))+stat('官粮下轮',signed(r.remaining-c.grain))+stat('民间存粮',fmt(c.civilGrain||0))+stat('民粮下轮',signed(civilNet))+stat('民粮可用',Grain.civilDays(c).toFixed(1)+' 轮')+stat('粮价',Number.isFinite(price)?(price*1000).toFixed(3)+' 贯 / 千粮':'无粮可售')+(shortage>0?stat('全势力预计缺口',fmt(shortage),'bad'):''),'gpStats');
+ const details=add(panel,'details');
+ add(details,'summary','收支明细');
+ add(details,'div',stat('官粮库存',fmt(c.grain))+stat('下轮征粮',fmt(r.production))+stat('驻军及预备役需求',fmt(r.garrison))+stat('本地实供',fmt(r.localSupplied))+stat('野战外供',fmt(r.fieldSupplied))+stat('下轮库存',fmt(r.remaining)),'gpStats');
+ for(const t of r.imports||[])add(details,'div',stat('从 '+place(t.from)+' 调入',fmt(t.received))+stat('运输损耗',fmt(t.loss)),'gpStats');
+ for(const t of r.exports||[])add(details,'div',stat('调往 '+place(t.to),fmt(t.sent))+stat('运输损耗',fmt(t.loss)),'gpStats');
+ const buy=add(panel,'div','','gpBuy');
+ add(buy,'strong','购买粮草');
+ const input=add(buy,'input');input.type='number';input.min='1';input.step='1';input.value=Math.max(1,Math.floor(c.pop*.1));input.setAttribute('aria-label','购粮数量');
+ const message=add(panel,'small');
+ button(buy,'买入',()=>{if(Grain.buy(c,+input.value))again();else message.textContent='无法买入。'},r.besieged);
+ const relief=add(panel,'div','','gpBuy');
+ add(relief,'strong','赈济民粮');
+ const reliefInput=add(relief,'input');reliefInput.type='number';reliefInput.min='1';reliefInput.step='1';reliefInput.value=Math.max(1,Math.floor(c.pop*.1));reliefInput.setAttribute('aria-label','赈粮数量');
+ button(relief,'赈粮',()=>{if(Grain.relief(c,+reliefInput.value))again();else message.textContent='无法赈粮。'});
 }
 function openCity(p,tab=0,keep=false){
   if(busy||finished||side!==player)return;
@@ -272,7 +262,7 @@ function openCity(p,tab=0,keep=false){
   button(head,'返回地图',()=>{courtUnitDialog?.close();box.close();focusCell=p;clearSelection();center(p)},false,'backMap');
   {
    const resourceStock=item=>Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash;
-   const stocks=['cash','grain',0,1,2].map(item=>{const limit=storageLimit(c,item),value=resourceStock(item);return [item,(item==='cash'?+value.toFixed(2):Math.round(value)).toLocaleString()+(Number.isFinite(limit)?'/'+Math.floor(limit).toLocaleString():'')]});
+   const stocks=['cash','grain',0,1,2].map(item=>{const limit=storageLimit(c,item),value=resourceStock(item);return [item,(item==='cash'?+value.toFixed(3):Math.round(value)).toLocaleString()+(Number.isFinite(limit)?'/'+Math.floor(limit).toLocaleString():'')]});
    const stats=gate?[...stocks,['res',c.res]]:[['pop',c.pop],['pros',c.pros.toFixed(1)],...stocks.slice(0,2),['res',c.res],...stocks.slice(2)];
    add(main,'div',stats.map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'courtStats');
   }
@@ -432,7 +422,7 @@ function openCity(p,tab=0,keep=false){
      const march=button(foot,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
      if(u.delegation)march.style.color='#85c7ff';
      // 车上货物一览（同城内库存的图标样式）。
-     if(u.k===3)add(facts,'div',[['grain',u.carriedGrain||0],['cash',u.carriedCash||0],[0,u.carriedGear[0]],[1,u.carriedGear[1]],[2,u.carriedGear[2]]].map(([k,v])=>'<span>'+resourceIcon(k)+' '+Math.round(v).toLocaleString()+'</span>').join(''),'courtStats');
+     if(u.k===3)add(facts,'div',[['grain',u.carriedGrain||0],['cash',u.carriedCash||0],[0,u.carriedGear[0]],[1,u.carriedGear[1]],[2,u.carriedGear[2]]].map(([k,v])=>'<span>'+resourceIcon(k)+' '+(k==='cash'?+v.toFixed(3):Math.round(v)).toLocaleString()+'</span>').join(''),'courtStats');
      if(formState.cargo===u.id&&u.k===3)pendingCargo=cargoDialog(u);
      function cargoDialog(u){
       const d=add(box,'dialog','','cargoDialog');
@@ -445,7 +435,7 @@ function openCity(p,tab=0,keep=false){
       const changes={},controls=[];
       add(list,'small','向左卸下，向右装入。输入框可精确设置车上数量。','cargoNote');
       for(const item of cargoItems){
-       const label=({grain:'粮',cash:'钱',0:'步装',1:'战马',2:'弓装'})[item];
+       const label=({grain:'粮',cash:'贯',0:'步装',1:'战马',2:'弓装'})[item];
        const row=add(list,'div','','cargoRow');
        add(row,'span',resourceIcon(item)+' <b>'+label+'</b>','cargoName');
        const info=add(row,'small','','cargoInfo');
@@ -485,7 +475,7 @@ function openCity(p,tab=0,keep=false){
        if(!controls.every(el=>el.reportValidity()))return;
        if(!applyCargo(c,u,changes)){msg.textContent='库存或容量已变化，请重新打开装卸面板。';return}
        const remaining=cargoItems.map(item=>[item,cargoHeld(u,item)]).filter(([item,n])=>n>1e-9&&Number.isFinite(storageLimit(c,item))&&storageLimit(c,item)-stock(item)<=1e-9);
-       formState.cargoNotice=remaining.length?'仓满，'+remaining.map(([item,n])=>({grain:'粮',cash:'钱',0:'步装',1:'战马',2:'弓装'})[item]+' '+n.toLocaleString()).join('、')+' 留在运输队车上。':'';
+       formState.cargoNotice=remaining.length?'仓满，'+remaining.map(([item,n])=>({grain:'粮',cash:'贯',0:'步装',1:'战马',2:'弓装'})[item]+' '+n.toLocaleString()).join('、')+' 留在运输队车上。':'';
        formState.cargo=undefined;d.close();again()
       },false,'gold');
       d.onclose=()=>{if(formState.cargo===u.id)formState.cargo=undefined;d.remove()};
@@ -502,7 +492,7 @@ function openCity(p,tab=0,keep=false){
      const list=add(fieldBox,'div','','pickList');
      for(const u of field)button(list,tag(u)+' · '+u.hp+' 人'+(u.used||u.moved?' · 已行动':''),()=>{formState.field=u.id;view()},false,formState.field===u.id?'on':'');
      const fu=field.find(u=>u.id===formState.field);
-     button(fieldBox,'入城',()=>{delete fu.delegation;fu.home=fu.p=p;receiveCargo(c,fu);const remaining=cargoItems.map(item=>[({grain:'粮',cash:'钱',0:'步装',1:'战马',2:'弓装'})[item],cargoHeld(fu,item)]).filter(([,n])=>n>0);formState.cargoNotice=remaining.length?'仓满，'+remaining.map(([name,n])=>name+' '+n.toLocaleString()).join('、')+(fu.k===3?' 留在运输队车上。':' 随部队保留。'):'';fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
+     button(fieldBox,'入城',()=>{delete fu.delegation;fu.home=fu.p=p;receiveCargo(c,fu);const remaining=cargoItems.map(item=>[({grain:'粮',cash:'贯',0:'步装',1:'战马',2:'弓装'})[item],cargoHeld(fu,item)]).filter(([,n])=>n>0);formState.cargoNotice=remaining.length?'仓满，'+remaining.map(([name,n])=>name+' '+n.toLocaleString()).join('、')+(fu.k===3?' 留在运输队车上。':' 随部队保留。'):'';fu.used=true;refresh();clearSelection();again()},!fu||!!(fu.used||fu.moved),'gold');
     }
     // Toolbar: one compact row. 组建部队 opens a popup; the rest sets city policy and sort.
     const mode=c.training??2;

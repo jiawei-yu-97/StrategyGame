@@ -14,7 +14,7 @@ function test(){
  const c=towns.get(sources[0]),u=army[0],old=u.hp,exp=u.xp;
  const neutral={...c,gov:actingGovernor};
  assert.equal(policyWork(neutral),100);assert.deepEqual(productionCapacity(neutral),[700,300]);
- assert.equal(policyWork(c),Math.floor(100+(officers[c.gov].politics-50)*1.5));
+ assert.equal(policyWork(c),Math.floor(100+(officers[c.gov].politics-50)));
  changeOffice(c,'');assert.equal(c.gov,actingGovernor);changeOffice(c,'诸葛亮');
  setCityTraining(c,4);assert(army.every(a=>a.train===(a.hp&&a.home===c.p?4:2)));setCityTraining(c,2);
  assert(!recruit(c,0,c.res+1,u));
@@ -28,7 +28,8 @@ function test(){
  assert.equal(v.xp,7);assert.equal(c.build[4],1);assert(c.grain<=storage(c));
  init();
  const base=towns.get(sources[1]);
- base.tax=0;base.draft=0;base.cash=500;base.budget=[400,300,400];
+ army=army.filter(u=>u.s!==base.s);base.res=0;
+ base.tax=0;base.draft=0;base.cash=10;base.budget=[8,6,8];
  const stock=base.gear.slice();settle(1);
  assert.deepEqual(base.gear.map((v,i)=>v-stock[i]),[400,0,100]);assert.equal(base.cash,0);
  assert(!capability('独立粮仓').production&&capability('关隘').appoint);

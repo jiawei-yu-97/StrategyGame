@@ -1,6 +1,6 @@
 // AI local economy. Uses the same actions and per-round locks as the player.
 const AIEconomy=(()=>{
- const config={tax:20,lowProsTax:10,draft:5,emergencyDraft:10,lowProsperity:35,grainBuffer:2,reinforceFraction:.8,grainShare:50};
+ const config={lowProsTax:10,emergencyDraft:10,lowProsperity:35,grainBuffer:2,reinforceFraction:.8,grainShare:50};
  function manage(s,sites){
   const events=[],owned=[...towns.values()].filter(c=>c.s===s);
   const views=new Map((sites||[]).map(v=>[v.p,v]));
@@ -15,11 +15,21 @@ const AIEconomy=(()=>{
    }
    if(campaign&&!isGate(c.p)&&c.policyRound!==round){
     let changed=false;
-    const governor=[c.gov,...c.free].sort((a,b)=>(officers[b]?.politics||0)-(officers[a]?.politics||0))[0];
+    const threatened=(view.pressure||0)>0||(view.imminent||0)>0;
+    const attribute=threatened?'command':'politics';
+    const governor=[...new Set([c.gov,...governorCandidates(c)])].filter(name=>officers[name]).sort((a,b)=>(officers[b][attribute]??0)-(officers[a][attribute]??0))[0];
     if(governor&&governor!==c.gov){changeOffice(c,governor);changed=true;events.push({type:'governor',site:c.p,name:governor})}
+    // Retain an idle officer for forming or commanding troops.
+    for(const key of ['financeOfficer','worksOfficer']){
+     if(c[key]||c.free.length<=1||typeof changeStaff!=='function')continue;
+     const name=c.free.slice().sort((a,b)=>(officers[b]?.politics||0)-(officers[a]?.politics||0))[0];
+     if((officers[name]?.politics??0)<=50)continue;
+     changeStaff(c,key,name);
+     if(c[key]===name){changed=true;events.push({type:'staff',site:c.p,office:key,name})}
+    }
     // Tax, draft and 外调上限 per city (Charlie, 2026-12-23). A city short of grain next round keeps its stock.
-    const tax=c.pros<config.lowProsperity?config.lowProsTax:config.tax;
-    const draft=(view.pressure||0)>c.res?config.emergencyDraft:config.draft;
+    const tax=c.pros<config.lowProsperity?config.lowProsTax:domesticRules.taxNeutral;
+    const draft=(view.pressure||0)>c.res?config.emergencyDraft:domesticRules.draftDefault;
     const short=!!report&&report.production-(report.local+report.field)<0;
     const grainShare=short?0:config.grainShare;
     if(tax!==c.tax||draft!==c.draft||grainShare!==(c.grainShare??50)){

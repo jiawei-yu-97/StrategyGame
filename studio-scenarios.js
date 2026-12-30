@@ -83,7 +83,7 @@
    '<p><input data-draft="faction" placeholder="地方势力名称" value="'+esc(factionDraft)+'"> '+btn('faction-add','','添加地方势力')+'</p><small>前两方参与胜负判定。地方势力可拥有城关和武将，当前不支持独立带兵。</small>';
   const cityRows=sites.filter(x=>!cityFilter||x.name===cityFilter).map(({name:n,type})=>{
    const c=v.cities[n],rows=v.roster.filter(r=>r[2]===n),counts=[0,1,2,3].map(k=>rows.filter(r=>r[3]===k).reduce((a,r)=>a+r[4],0));
-   const value=k=>c?inp('city',n,k,c[k],num+(k==='pros'?' max="100"':'')):'—';
+   const value=k=>c?inp('city',n,k,c[k],(k==='cash'?'type="number" min="0" step="0.001"':num)+(k==='pros'?' max="100"':'')):'—';
    const gears=[0,1,2].map(i=>c?inp('city',n,'gear'+i,c.gear[i],num):'—').join('');
    return tr('data-city-row',n,[esc(n)+'<small>'+(type==='city'?'城市':'关寨')+'</small>',
     sel('city',n,'owner',sideOpts(owner(n))),sel('city',n,'governor',officerOpts(gov(n)==='代理太守'?'':gov(n),owner(n),'代理太守',n)),
@@ -99,7 +99,7 @@
     '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="城关位置">'+sites.map(x=>'<circle data-act="city-map" data-id="'+esc(x.name)+'" cx="'+(x.p%w+.5)+'" cy="'+(Math.floor(x.p/w)+.5)+'" r="'+(x.name===mapCity?1.5:.9)+'" fill="'+(x.name===mapCity?'#f5c66e':'#83b7aa')+'"><title>'+esc(x.name)+'</title></circle>').join('')+'</svg></div>';
   })():'';
   const cityBody='<p><label>城关筛选 <select data-filter="city">'+opt('','全部城关',cityFilter)+siteOpts(cityFilter)+'</select></label></p>'+map+
-   table(['城关','归属','太守','钱','粮食总量','驻地统计','人口','繁荣','预备役','步 / 骑 / 弓装备','固定守军','操作'],cityRows)+
+   table(['城关','归属','太守','资金（贯）','粮食总量','驻地统计','人口','繁荣','预备役','步 / 骑 / 弓装备','固定守军','操作'],cityRows)+
    '<small>关寨无城市经济配置，固定守军独立于野外部队。统计按部队所在城关计算。</small>';
   const visible=[...assigned.entries()].filter(([n,a])=>(!officerSearch||n.includes(officerSearch))&&(!officerSide||String(a.side)===officerSide)&&(!officerHome||a.home===officerHome)).sort(([a],[b])=>a.localeCompare(b,'zh-CN'));
   const officerRows=visible.map(([n,a])=>tr('data-officer-row',n,['<input type="checkbox" data-check="'+esc(n)+'" aria-label="选择 '+esc(n)+'" '+(checked.has(n)?'checked':'')+'>',esc(n),sel('officer',n,'side',sideOpts(a.side)),

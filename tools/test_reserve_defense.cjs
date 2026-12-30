@@ -14,6 +14,33 @@ function test(){
   resolveSiege(attacker,{...siege(attacker,c),damage,counter:0,self:0});
  }
  {
+  const {c,guard}=setup();
+  const originalGov=c.gov;
+  const commanderName=generals[guard.id];
+  officers.__testGovernor50={command:50,politics:50};
+  officers.__testGovernor100={command:100,politics:50};
+  c.gov=actingGovernor;
+  const neutral=garrisonStats(guard),neutralAll=defenders(c);
+  c.gov='__testGovernor50';
+  const baseline=garrisonStats(guard),baselineAll=defenders(c);
+  assert.equal(baseline.atk,neutral.atk);assert.equal(baseline.def,neutral.def);
+  c.gov='__testGovernor100';
+  const boosted=garrisonStats(guard),boostedAll=defenders(c);
+  for(const key of ['atk','def']){
+   assert.ok(Math.abs(boosted[key]/baseline[key]-1.3)<1e-9);
+   assert.ok(Math.abs(boostedAll[key]/baselineAll[key]-1.3)<1e-9,'garrison and reserve share bonus');
+   assert.ok(Math.abs(neutralAll[key]-baselineAll[key])<1e-9);
+  }
+  if(commanderName){
+   c.gov=commanderName;
+   const combined=garrisonStats(guard);
+   const factor=1+Math.max(0,officers[commanderName].command-50)*.006;
+   assert.ok(Math.abs(combined.def/baseline.def-factor)<1e-9,'commander and governor roles apply');
+  }
+  c.gov=originalGov;
+  delete officers.__testGovernor50;delete officers.__testGovernor100;
+ }
+ {
   const {attacker,c,guard}=setup();
   const reserve={hp:c.res,org:c.reserveOrg,s:c.s,p:c.p,home:c.p,k:0,xp:0,t:0,w:0,int:0,poli:0};
   const base=garrisonStats(reserve),station=garrisonStats(guard),g=defenders(c);

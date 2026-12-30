@@ -9,7 +9,7 @@
  const key=(new URLSearchParams(location.search).has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
-  return {version:2,achieved,legacy,scenarioId,campaign,mapRevision:isAsiaV03?activeMap.strategicGeography?.revision:undefined,player,round,side,held,secured,continuous,
+  return {version:2,economyRevision:1,achieved,legacy,scenarioId,campaign,mapRevision:isAsiaV03?activeMap.strategicGeography?.revision:undefined,player,round,side,held,secured,continuous,
    towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}
  }
  BattleLog.configure(snapshot);
@@ -60,7 +60,19 @@
   }
   campaignSide=player;achieved=data.achieved||[];towns=new Map(data.towns);AIPlan.state=data.ai;Grain.settle.last=data.settled;
   // Saves before per-city policy carry one tax and draft per side (policies[s]); copy them to each city once.
-  for(const c of towns.values()){const old=data.policies?.[c.s];c.tax??=old?.tax??20;c.draft??=old?.draft??5;c.grainShare??=50}
+  for(const c of towns.values()){
+   const old=data.policies?.[c.s];c.tax??=old?.tax??domesticRules.taxNeutral;c.draft??=old?.draft??domesticRules.draftDefault;c.grainShare??=50;
+   c.grainTax??=Grain.config.grainTax;
+   c.civilGrain??=(c.pop||0)*Grain.config.civilian*Grain.config.civilInitialTurns;
+   c.tax=Math.max(0,Math.min(domesticRules.taxMax,c.tax));
+   // Existing saves use the former monetary scale. Keep fractional 贯 to one 钱.
+   if(!data.economyRevision){
+    const convert=value=>Math.round((value||0)/domesticRules.legacyCashDivisor*1000)/1000;
+    c.cash=convert(c.cash);
+    if(Array.isArray(c.budget))c.budget=c.budget.map(convert)
+   }
+  }
+  if(!data.economyRevision)for(const u of army)if(u.carriedCash!=null)u.carriedCash=Math.round(u.carriedCash/domesticRules.legacyCashDivisor*1000)/1000;
   BattleLog.restore(data.battleLog);courtForms.clear();finished=busy=false;deployment=null;
   $('faction').selectedIndex=player;$('difficulty').selectedIndex=data.ai.difficulty;$('aggression').selectedIndex=data.ai.aggression;
   refresh();$('setup').close();focusCell=rulerPosition(player)??capital(player)??city;

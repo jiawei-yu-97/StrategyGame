@@ -275,11 +275,11 @@ function initField(player=0,difficulty=1){
   if(towns.has(p))continue;
   const poor=p===city&&!sources.includes(p);
   towns.set(p,{p,s,gov,reserveOrg:caps[s],free:free?free.split(' '):[],pop:poor?16000:120000,pros:poor?14:72,
-   cash:poor?1200:7000,grain:0,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
-   budget:[300,300,300],tax:20,draft:5,grainShare:50,build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
+   cash:poor?24:140,grain:0,res:poor?1000:4000,gear:poor?[300,0,200]:[3500,2000,2500],
+   budget:[6,6,6],tax:domesticRules.taxNeutral,draft:domesticRules.draftDefault,grainTax:Grain.config.grainTax,grainShare:50,build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
  }
  for(const p of cities.keys()){
-  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:20,draft:5,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
+  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:domesticRules.taxNeutral,draft:domesticRules.draftDefault,grainTax:Grain.config.grainTax,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
   const district=(asiaValidation?asiaV03Scenario.districts:globalThis.AsiaTrial?.districts||districts[key]||{})[asiaValidation?siteAt.get(p).id:name];
@@ -384,7 +384,10 @@ function merge(u,v){
 const recover=u=>rules.org.recover[0]+rules.org.recover[1]*effective(u,'poli');
 function garrisonStats(u){
  const st=stats(u),[,defense,attack]=rules.terrain[siteTerrain(siteAt.get(u.home))];
- return {...st,atk:st.atk*attack[u.k],def:st.def*defense}
+ const governor=towns.get(u.home)?.gov,rule=rules.governorCommand;
+ const command=governor===actingGovernor?rule.neutral:(officers[governor]?.command??rule.neutral);
+ const factor=1+Math.max(0,command-rule.neutral)*rule.rate;
+ return {...st,atk:st.atk*attack[u.k]*factor,def:st.def*defense*factor}
 }
 function fieldStats(u,v){
  if(u.home!=null)return garrisonStats(u);
@@ -534,11 +537,12 @@ function act(u,a,delegated=false){
  u.used=true;
  if(a.path){
   const origin=u.home==null?null:towns.get(u.home);
-  if(origin&&!isGate(origin.p)&&a.enter==null&&u.k!==3){const amount=Math.min(Math.max(0,origin.grain-origin.pop*Grain.config.civilian-(cityStrength(origin)-u.hp)*Grain.config.garrison),Math.max(0,u.hp*Grain.config.departure-(u.carriedGrain||0)));origin.grain-=amount;u.carriedGrain=(u.carriedGrain||0)+amount}
+  if(origin)u.payCity=origin.p;
+  if(origin&&!isGate(origin.p)&&a.enter==null&&u.k!==3)Grain.depart(origin,u);
   if(origin&&a.enter!==origin.p)leaveCity(origin,u);
   u.previousCell=u.p;u.home=null;u.moved=true;u.org-=a.kind*rules.fatigue;
   if(a.enter!=null){
-   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot&&depot.training!=null)u.train=depot.training;receiveCargo(depot,u);if(!predicting&&typeof showCargoNotice==='function')showCargoNotice(depot,u)
+   u.home=u.p=a.enter;const depot=towns.get(a.enter);if(depot)u.payCity=depot.p;if(depot&&depot.training!=null)u.train=depot.training;receiveCargo(depot,u);if(!predicting&&typeof showCargoNotice==='function')showCargoNotice(depot,u)
   }else{
    u.p=a.to;u.used=false;
    u.used=!options(u).some(b=>b.label||b.kind===10)

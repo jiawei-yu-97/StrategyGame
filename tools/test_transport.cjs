@@ -100,8 +100,8 @@ function test(designSrc){
  for(const c of towns.values())if(c!==city&&c.s===0)c.s=-1;
  Object.assign(city,{grain:2000,pop:100,res:0,grainShare:0});
  const over=Grain.forecast(0).cities.get(city.p);
- assert.equal(over.production,0);assert.equal(over.remaining,1975);
- round++;Grain.settle(0);assert.equal(city.grain,1975);
+ assert.ok(over.production>0);assert.equal(over.remaining,2000);
+ round++;Grain.settle(0);assert.equal(city.grain,2000);
  army.forEach((v,i)=>v.hp=savedHp[i]);[...towns.values()].forEach((c,i)=>c.s=savedSides[i]);
  // 4. 车上货物：兵员减少时保留；被消灭后清空。
  Object.assign(u,{hp:50,carriedGrain:800,carriedCash:40,carriedGear:[10,20,30]});
@@ -139,9 +139,9 @@ function test(designSrc){
  const acts=options(carrier);
  const give=acts.filter(a=>a.kind===10);
  assert.equal(give.length,1);assert.equal(give[0].to,helper.p);
- assert.equal(Grain.carryLimit(helper),30);assert.equal(handoverAmount(carrier,helper),30);
+ assert.equal(Grain.carryLimit(helper),60);assert.equal(handoverAmount(carrier,helper),60);
  assert(describe(carrier,give[0]).includes('补给'));
- act(carrier,give[0]);assert.equal(helper.carriedGrain,30);assert.equal(carrier.carriedGrain,470);assert.equal(carrier.used,true);
+ act(carrier,give[0]);assert.equal(helper.carriedGrain,60);assert.equal(carrier.carriedGrain,440);assert.equal(carrier.used,true);
  assert.equal(options(carrier).length,0,'handover uses the action');
  // 运输队接收：上限 100 × hp。
  place(carrier,p,3);carrier.used=false;carrier.carriedGrain=470;
@@ -152,7 +152,7 @@ function test(designSrc){
  // 敌军不能接受补给；满载不能接受。
  place(helper,near[p][0],0);helper.hp=10;helper.carriedGrain=0;helper.s=1;refresh();
  assert(!options(carrier).some(a=>a.kind===10),'no handover to the enemy');
- helper.s=0;helper.carriedGrain=30;refresh();
+ helper.s=0;helper.carriedGrain=60;refresh();
  assert(!options(carrier).some(a=>a.kind===10),'full recipient refuses');
  // 运输队只有普攻，没有战法。
  helper.carriedGrain=0;refresh();
@@ -167,7 +167,7 @@ function test(designSrc){
  assert(perimeterFree.length>=2,'two free cells around the city');
  place(cart2,perimeterFree[0],3);cart2.hp=10;cart2.carriedGrain=0;
  place(foot2,perimeterFree[1],0);foot2.hp=10;foot2.carriedGrain=0;
- for(const c of cities())c.grain=5000;
+ for(const c of cities())c.grain=50000000;
  refresh();
  const f=Grain.forecast(0);
  assert(f.units.get(foot2.id)?.carriedSources?.length>0,'infantry draws field rations');

@@ -3,18 +3,44 @@ function productionCapacity(c) {
  return [700,300].map((n,i) => Math.floor(c.build[i] * n * craft + 1e-9));
 }
 // Tax and draft belong to each city (Charlie, 2026-12-23). A caller may pass a draft object with tax and draft instead.
+function draftProsperity(rate) {
+ const points = domesticRules.draftProsperityPoints;
+ for(let i=1;i<points.length;i++)if(rate<=points[i][0]){const [x,y]=points[i-1],[X,Y]=points[i];return y+(Y-y)*(rate-x)/(X-x)}
+ return points.at(-1)[1];
+}
+function officerBonus(name) { return name && officers[name] ? (officers[name].politics-50)*domesticRules.politicsEffect : 0; }
+function salaryCity(u) {
+ const held=towns.get(u.home ?? u.payCity ?? u.defendedSite);
+ if(held?.s===u.s&&!isGate(held.p))return held;
+ return [...towns.values()].filter(c=>c.s===u.s&&!isGate(c.p)).sort((a,b)=>dist(a.p,u.p)-dist(b.p,u.p)||a.p-b.p)[0];
+}
+function citySalary(c) {
+ const gateReserve=[...towns.values()].filter(g=>g.s===c.s&&isGate(g.p)&&salaryCity({s:g.s,p:g.p})?.p===c.p).reduce((sum,g)=>sum+g.res,0);
+ return (c.res+gateReserve+army.filter(u=>u.hp&&u.s===c.s&&salaryCity(u)?.p===c.p).reduce((sum,u)=>sum+u.hp,0))*domesticRules.salaryPerSoldier;
+}
 function economyStep(c, policy = c, production = true) {
  const { tax, draft } = policy;
  const { pop, pros, build: b } = c;
  const pol = politicsDelta(c);
- const bonus = k => 1 + pol * economy.governor[k];
- const growth = c.grainHunger ? 0 : Math.round(pop * .012 * Math.max(0, 1 - pop / economy.capacity) * bonus('growth'));
- const n = production ? Math.min(pop, Math.floor(pop * draft / 1000 * bonus('draft'))) : 0;
- const income = Math.floor(pop * tax / 2000 * (.25 + pros / 100) * (1 + b[2] * .2) * bonus('income'));
- c.pop += growth - n;
+ const days=typeof Grain?.civilDays==='function'?Grain.civilDays(c):Infinity;
+ const [,civilFactor,civilPros]=domesticRules.civilGrainEffects.find(([threshold])=>days>=threshold);
+ const shortage=c.grainReport?.civilShortage||0;
+ const growthExact=pop*domesticRules.populationGrowth*(1+pol*domesticRules.politicsEffect)*civilFactor*(shortage?0:1);
+ const growth = Math.round(growthExact);
+ const draftExact=production ? pop*draft/domesticRules.growthDraftUnits+(c.draftCarry||0) : 0;
+ const n = Math.min(pop,Math.floor(draftExact+1e-9));
+ if(production)c.draftCarry=draftExact-n;
+ const efficiency = Math.max(0,1 + pol*domesticRules.politicsEffect + officerBonus(c.financeOfficer));
+ const income = Math.floor(pop/1000 * tax/100 * (.5+pros/100) * (1+b[2]*.2) * efficiency * 1000)/1000;
+ const netExact=growthExact-(production?pop*draft/domesticRules.growthDraftUnits*domesticRules.populationRecruitImpact:0)+(c.populationCarry||0);
+ const net=Math.trunc(netExact+Math.sign(netExact)*1e-9);
+ c.populationCarry=netExact-net;
+ c.pop = Math.max(0,Math.min(Math.max(pop,cityPopulationCap(c)),pop+net));
  c.res += n;
  c.cash += income;
- c.pros = Math.min(100, Math.max(0, pros + 3 - tax * .18 + b[2] * .6 + pol * economy.governor.prosper));
+ const salary = production ? citySalary(c) : 0, owed = salary+(c.salaryDebt||0), paid=Math.min(c.cash,owed);
+ c.cash=Math.max(0,c.cash-paid);c.salaryDebt=Math.max(0,owed-paid);
+ c.pros = Math.min(100, Math.max(0, pros+(domesticRules.taxNeutral-tax)*domesticRules.taxProsperity+pol*domesticRules.politicsProsperity+draftProsperity(draft)+civilPros));
  const capacity = productionCapacity(c);
  const made = [0, 0, 0];
  for (const k of production ? [0, 2, 1] : []) {
@@ -24,13 +50,13 @@ function economyStep(c, policy = c, production = true) {
   c.cash -= made[k] * cost;
   c.gear[k] += made[k];
  }
- return { growth, n, income, made };
+ return { growth, n, income, made, salary, popChange:c.pop-pop };
 }
 function policyClone(c) {
  return { ...c, build: [...c.build], gear: [...c.gear], budget: [...c.budget] };
 }
 function policyWork(c) {
- return Math.floor(100 * (1 + politicsDelta(c) * economy.governor.work) + 1e-9);
+ return Math.floor(100 * Math.max(0,1 + politicsDelta(c) * domesticRules.politicsEffect + officerBonus(c.worksOfficer)) + 1e-9);
 }
 function policyMetric(icon, label, current, delta) {
  const fmt = n => Number(n.toFixed(1)).toLocaleString();
@@ -39,7 +65,7 @@ function policyMetric(icon, label, current, delta) {
 // Module state: which 政策 section is expanded. Kept across re-renders (confirm, city change, 还原).
 // Sections the player collapsed; every section starts expanded.
 const policyClosed = new Set();
-const policyNum = n => (Number((+n).toFixed(1)) || 0).toLocaleString();
+const policyNum = n => (Number((+n).toFixed(3)) || 0).toLocaleString(undefined,{maximumFractionDigits:3});
 const policySigned = n => (n > 0 ? '+' : '') + policyNum(n);
 // A stat chip: seal icon, small label, value, and "→ new value" (green up / red down) when it changes.
 const policyChip = (icon, label, now, next = now, fmt = policyNum, unit = '') => '<span class="pchip">' + resourceIcon(icon) + '<small>' + label + '</small><b>' + fmt(now) + unit + '</b>' +
@@ -47,7 +73,7 @@ const policyChip = (icon, label, now, next = now, fmt = policyNum, unit = '') =>
 const policyChange = (now, next, unit = '') => now === next ? policyNum(now) + unit : policyNum(now) + unit + ' → <b class="chg">' + policyNum(next) + unit + '</b>';
 function renderPolicy(c, root, again, grainForecast) {
  const shareNow = c.grainShare ?? 50;
- const draft = { tax: c.tax, draft: c.draft, grainShare: shareNow, gov: c.gov, budget: [...c.budget] };
+ const draft = { tax: c.tax, draft: c.draft, grainTax:c.grainTax ?? 15, grainShare: shareNow, gov: c.gov, financeOfficer:c.financeOfficer||'', worksOfficer:c.worksOfficer||'', budget: [...c.budget] };
  const wrap = document.createElement('section');
  wrap.className = 'policy-page';
  root.append(wrap);
@@ -89,7 +115,7 @@ function renderPolicy(c, root, again, grainForecast) {
   const row = document.createElement('div'); row.className = 'policy-field';
   const name = document.createElement('span'); name.innerHTML = (icon != null ? resourceIcon(icon) + ' ' : '') + label;
   const input = document.createElement('input');
-  Object.assign(input, { type: 'number', inputMode: 'numeric', min: 0, max, step: 1, value, required: true, disabled });
+  Object.assign(input, { type: 'number', inputMode: 'decimal', min: 0, max, step: range?1:.001, value, required: true, disabled });
   input.setAttribute('aria-label', label);
   row.append(name, input);
   fields.push(input);
@@ -114,13 +140,18 @@ function renderPolicy(c, root, again, grainForecast) {
  const govRow = document.createElement('div'); govRow.className = 'policy-gov'; tax.append(govRow);
  const govFace = document.createElement('img'); govFace.alt = ''; govRow.append(govFace);
  const showGov = () => { const ok = officers[draft.gov]; govFace.hidden = !ok; if (ok) govFace.src = 'assets/portraits/' + draft.gov + '.jpg'; };
- select(govRow, '本城太守', [...new Set([c.gov,...governorCandidates(c)])].sort((a, b) => politicsOf({gov:b}) - politicsOf({gov:a})).map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => { draft.gov = v; showGov(); }, locked);
+ select(govRow, '本城太守', [...new Set([c.gov,c.financeOfficer,c.worksOfficer,...governorCandidates(c)])].filter(Boolean).sort((a, b) => politicsOf({gov:b}) - politicsOf({gov:a})).map(n => [n,n+' · 政'+politicsOf({gov:n})+(commandersIn(c).includes(n)?' · 驻军主将':'')]), draft.gov, v => { draft.gov = v; showGov(); }, locked);
  showGov();
  const taxEffect = document.createElement('p'); taxEffect.className = 'policy-effect'; tax.append(taxEffect);
 
+ const offices = section('offices', '内政官员', 'cash');
+ const staffOptions = [...new Set(['',c.financeOfficer,c.worksOfficer,...c.free,c.gov])].filter(n=>!n||n!==actingGovernor&&!commandersIn(c).includes(n)).map(n=>[n,n ? n+' · 政'+officers[n]?.politics : '空缺']);
+ select(offices, '主簿', staffOptions, draft.financeOfficer, v=>draft.financeOfficer=v, locked);
+ select(offices, '工曹', staffOptions, draft.worksOfficer, v=>draft.worksOfficer=v, locked);
+
  // 征兵
  const drafting = section('draft', '征兵', 'res');
- field(drafting, '本城征兵 ‰', draft.draft, economy.draftMax, v => draft.draft = v, locked, true);
+ field(drafting, '本城征兵 ‱', draft.draft, economy.draftMax, v => draft.draft = v, locked, true);
  const draftEffect = document.createElement('p'); draftEffect.className = 'policy-effect'; drafting.append(draftEffect);
 
  // 生产
@@ -130,6 +161,7 @@ function renderPolicy(c, root, again, grainForecast) {
 
  // 粮草: forecast and buy-grain control come from court.js
  const grain = section('grain', '粮草', 'grain');
+ field(grain, '本城征粮 %', draft.grainTax, 40, v=>draft.grainTax=v, locked, true);
  const shareRow = document.createElement('div'); shareRow.className = 'policy-field';
  select(shareRow, '外调上限', [[0, '0%'], [25, '25%'], [50, '50%'], [75, '75%'], [100, '100%']], draft.grainShare, v => draft.grainShare = v, locked);
  const shareNote = document.createElement('small'); shareNote.className = 'policy-share-note'; shareNote.textContent = '本城余粮每轮最多调给友城的比例';
@@ -139,7 +171,10 @@ function renderPolicy(c, root, again, grainForecast) {
  const grainRow = grainForecast?.cities.get(c.p);
  // Grain summary chips: stock, cap, next round, and 外调上限 (current to draft).
  function grainSum() {
-  setSum('grain', policyChip('grain', '库存', Math.round(c.grain)) + '<span class="pchip"><small>上限</small><b>' + policyNum(Math.floor(storage(c))) + '</b></span>' + (grainRow ? policyChip('grain', '下轮', Math.round(grainRow.remaining - c.grain), undefined, policySigned) : '') + policyChip('grain', '外调上限', shareNow, draft.grainShare, policyNum, '%'));
+  const oldYield=Grain.civilForecast(c,Grain.besieged(c),politicsOf(c)).production;
+  const proposed={...c,grainTax:draft.grainTax,gov:draft.gov};
+  const nextYield=Grain.civilForecast(proposed,Grain.besieged(c),politicsOf(proposed)).production;
+  setSum('grain', policyChip('grain', '库存', Math.round(c.grain)) + policyChip('grain', '征粮', oldYield, nextYield) + policyChip('grain', '外调上限', shareNow, draft.grainShare, policyNum, '%'));
  }
 
  // One fixed bar: status, 还原, 确认更改
@@ -151,12 +186,15 @@ function renderPolicy(c, root, again, grainForecast) {
  const button = document.createElement('button');
  button.className = 'gold'; button.textContent = '确认更改';
  bar.append(status, restore, button); wrap.append(bar);
- const hasChanges = () => draft.tax !== c.tax || draft.draft !== c.draft || draft.grainShare !== shareNow || draft.gov !== c.gov || draft.budget.some((v,k) => v !== c.budget[k]);
+ const hasChanges = () => draft.tax !== c.tax || draft.draft !== c.draft || draft.grainTax !== (c.grainTax??15) || draft.grainShare !== shareNow || draft.gov !== c.gov || draft.financeOfficer !== (c.financeOfficer||'') || draft.worksOfficer !== (c.worksOfficer||'') || draft.budget.some((v,k) => v !== c.budget[k]);
+ const invalidOffices = () => !!((draft.financeOfficer&&draft.financeOfficer===draft.worksOfficer) || (draft.gov&&[draft.financeOfficer,draft.worksOfficer].includes(draft.gov)));
  // One lock per city (c.policyRound) covers tax, draft, grain sharing, governor and budgets.
  button.onclick = () => {
-  if (c.policyRound === round || !hasChanges() || fields.some(el => !el.validity.valid)) return;
-  c.tax = draft.tax; c.draft = draft.draft; c.grainShare = draft.grainShare;
+  if (c.policyRound === round || !hasChanges() || fields.some(el => !el.validity.valid) || invalidOffices()) return;
+  c.tax = draft.tax; c.draft = draft.draft; c.grainTax=draft.grainTax; c.grainShare = draft.grainShare;
+  changeStaff(c,'financeOfficer','');changeStaff(c,'worksOfficer','');
   if (draft.gov !== c.gov) changeOffice(c, draft.gov);
+  changeStaff(c,'financeOfficer',draft.financeOfficer);changeStaff(c,'worksOfficer',draft.worksOfficer);
   c.budget = [...draft.budget]; c.policyRound = round; again();
  };
  function update() {
@@ -164,11 +202,12 @@ function renderPolicy(c, root, again, grainForecast) {
   const pending = !locked && (invalid || hasChanges());
   restore.hidden = !pending;
   button.hidden = !pending;
-  button.disabled = !pending || !!invalid;
+  button.disabled = !pending || !!invalid || invalidOffices();
   status.textContent = pending ? '未确认 · 仍按原政策执行' : locked ? '已生效 · 本轮已调整' : '现行政策 · 每轮自动执行';
-  note.textContent = invalid ? '请输入 0–' + invalid.max + ' 的整数' : '';
+  note.textContent = invalid ? '请输入 0–' + invalid.max + ' 的有效数值' : invalidOffices() ? '太守、主簿和工曹需由不同武将担任' : '';
+  setSum('offices',(draft.financeOfficer||'主簿空缺')+' · '+(draft.worksOfficer||'工曹空缺'));
   const before = policyClone(c), after = policyClone(c);
-  after.gov = draft.gov; after.budget = [...draft.budget];
+  after.gov = draft.gov; after.financeOfficer=draft.financeOfficer;after.worksOfficer=draft.worksOfficer;after.budget = [...draft.budget];
   const cur = economyStep(before, c), nxt = economyStep(after, draft);
   const [arms, horses] = productionCapacity(c);
   const [a, h, b] = nxt.made;
@@ -178,9 +217,9 @@ function renderPolicy(c, root, again, grainForecast) {
   const net0 = before.cash - c.cash, net1 = after.cash - c.cash;
   grainSum();
   setSum('tax', policyChip('tax', '税率', c.tax, draft.tax, policyNum, '%') + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
-  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
-  setSum('draft', policyChip('res', '征兵', c.draft, draft.draft, policyNum, '‰') + policyChip('res', '预备役', cur.n, nxt.n, policySigned));
-  draftEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('res', '预备役', cur.n, nxt.n, policySigned) + policyChip('pop', '人口', cur.growth - cur.n, nxt.growth - nxt.n, policySigned);
+  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax','税金',cur.income,nxt.income,policyNum,' 贯') + policyChip('cash','军饷',cur.salary,nxt.salary,policyNum,' 贯') + ((before.salaryDebt||after.salaryDebt)?policyChip('cash','欠饷',before.salaryDebt||0,after.salaryDebt||0,policyNum,' 贯'):'') + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
+  setSum('draft', policyChip('res', '征兵', c.draft, draft.draft, policyNum, '‱') + policyChip('res', '预备役', cur.n, nxt.n, policySigned));
+  draftEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('res', '预备役', cur.n, nxt.n, policySigned) + policyChip('pop', '人口', cur.popChange, nxt.popChange, policySigned);
   setSum('prod', policyChip('cash', '预算', budgetNow, budgetNext) + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned));
   output.innerHTML = '<span class="mut">产能</span>' + policyChip(0, '步弓', arms) + policyChip(1, '战马', horses) + '<span class="mut">下轮产出</span>' + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip('tax', '净收入', net0, net1, policySigned);
  }
@@ -191,18 +230,18 @@ function renderBuilding(c, root, again) {
  const wrap = document.createElement('section'); wrap.className = 'policy-page'; root.append(wrap);
  const h = document.createElement('h3'); h.textContent = '营建 ' + occupied(c) + ' / ' + economy.slots; wrap.append(h);
  const work = policyWork(c);
- const info = document.createElement('p'); info.textContent = '每座消耗 ' + economy.price + ' 钱 · 每轮施工 ' + work + ' 工 · 按序施工'; wrap.append(info);
+ const info = document.createElement('p'); info.textContent = '每座消耗 ' + economy.price + ' 贯 · 每轮施工 ' + work + ' 工 · 按序施工'; wrap.append(info);
  const queue = document.createElement('p'); queue.textContent = '施工队列：' + (c.queue.map(j => economy.buildings[j.k] + '（剩余 ' + j.left + ' 工）').join(' → ') || '空闲'); wrap.append(queue);
  const grid = document.createElement('div'); grid.className = 'building-grid'; wrap.append(grid);
  const details = document.createElement('div'); details.className = 'building-details'; wrap.append(details);
  const button = document.createElement('button'); button.className = 'gold'; wrap.append(button);
  let selected = 0;
- const effects = ['生产步装与弓装', '生产战马', '提高税收与繁荣', '', '增加粮食储存上限', '提高驻军训练与休整效率'];
+ const effects = ['生产步装与弓装', '生产战马', '提高税收', '提高粮食产量', '增加粮食储存上限', '提高驻军训练与休整效率'];
  const artwork = ['forge','stable','market','farm','granary','camp'];
  const cards = economy.buildings.map((name, k) => {
   const card = document.createElement('button'); card.className = 'building-card';
   card.innerHTML = '<img alt="" src="assets/field/v03/' + artwork[k] + '.png"><b>' + resourceIcon([0,1,'cash','grain','grain','res'][k]) + ' ' + name + ' × ' + c.build[k] + '</b><span>' + effects[k] + '</span>';
-  card.onclick = () => { selected = k; update(); }; if(k!==3)grid.append(card); return card;
+  card.onclick = () => { selected = k; update(); }; grid.append(card); return card;
  });
  button.onclick = () => { if (buildHouse(c, selected)) again(); };
  function update() {
@@ -215,10 +254,10 @@ function renderBuilding(c, root, again) {
   const relevant=[[6,2,4],[7,3],[0,1],[],[5],[]][selected].map(i=>metrics[i]);
   if(selected===5)relevant.push(policyMetric('res','训练与休整加成 %',oldCamp,newCamp-oldCamp));
   const turns=Math.ceil((c.queue.reduce((sum,j)=>sum+j.left,0)+economy.work)/work);
-  details.innerHTML=selected===3?'<h4>农田</h4><p>尚未提供效果，暂不可建造。</p>':'<h4>'+economy.buildings[selected]+' · 当前值 · 建成后变化</h4><div class="policy-metrics">'+relevant.join('')+
+  details.innerHTML='<h4>'+economy.buildings[selected]+' · 当前值 · 建成后变化</h4><div class="policy-metrics">'+(selected===3?policyMetric('grain','农业产量加成 %',c.build[3]*Grain.config.farmProduction*100,Grain.config.farmProduction*100):relevant.join(''))+
    '</div><p>'+resourceIcon('cash')+' <b class="down">−'+economy.price+'</b>　预计 '+turns+' 轮完工</p>';
   button.textContent = c.buildRound === round ? '本轮已营建' : '确认营建 · ' + economy.buildings[selected];
-  button.disabled = selected === 3 || c.buildRound === round || occupied(c) >= economy.slots || c.cash < economy.price;
+  button.disabled = c.buildRound === round || occupied(c) >= economy.slots || c.cash < economy.price;
  }
  update();
 }
