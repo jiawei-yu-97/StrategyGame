@@ -5,7 +5,8 @@ const root=path.resolve(__dirname,'..'), port=Number(process.env.STUDIO_PORT||87
 const host='127.0.0.1:'+port, base='http://'+host;
 const files=['officers.js','game-data.js','grain.js'];
 const read=name=>fs.readFileSync(path.join(root,name),'utf8');
-const source=()=>Object.fromEntries(files.map(f=>[f,read(f)]));
+const scenarioFiles=()=>{const dir=path.join(root,'scenarios');return fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.js')).sort().map(f=>'scenarios/'+f):[]};
+const source=()=>Object.fromEntries([...files,...scenarioFiles()].map(f=>[f,read(f)]));
 const revision=s=>createHash('sha256').update(JSON.stringify(s)).digest('hex');
 const json=JSON.stringify, same=(a,b)=>json(a)===json(b);
 const previews=new Map();
@@ -13,8 +14,12 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 function inspect(src){
  const context=vm.createContext({});
  const run=code=>vm.runInContext(code,context,{timeout:3000});
+ for(const f of Object.keys(src).filter(f=>f.startsWith('scenarios/')&&!f.endsWith('/load.js')).sort())run(src[f]);
  for(const f of files)run(src[f]);
  run(read('maps/qinchuan-10km-v2.js'));
+ for(const f of ['asia-grid.js','asia-strategic.js','asia-map-crop.js','maps/asia-hanzhong.js'])run(read(f));
+ run('globalThis.HanzhongMap=globalThis.AsiaV03Map');
+ for(const f of ['officer-history.js','officer-history-sources.js','hanzhong-roster.js','hanzhong-v2.js','hanzhong-v2-studio.js'])run(read(f));
  return {data:run('({officers,rules,domesticRules,grain:Grain.config,scenarios:studioScenarios})'),run}
 }
 function numeric(a,b,k){
@@ -101,7 +106,13 @@ function compile(src,d){
   game=updateTable(game,'rules',old.rules,r)
  }
  if(!same(d.scenarios,old.scenarios)){
-  game=game.replace(/const studioScenarios=.*?;\r?$/m,()=> 'const studioScenarios='+json(d.scenarios)+';')
+  const ids=run('globalThis.scenarioIds').slice();
+  for(const id of Object.keys(d.scenarios))if(!ids.includes(id))ids.push(id);
+  out['scenarios/catalog.js']='globalThis.scenarioIds = '+json(ids)+';\n';
+  for(const [id,patch] of Object.entries(d.scenarios)){
+   check(/^[a-z0-9_-]{1,80}$/.test(id),'剧本 ID 无效');
+   const name='scenarios/'+id+'.js';out[name]=setScenarioPatch(out[name]||'',id,patch)
+  }
  }
  if(!same(d.domesticRules,old.domesticRules)){
   numeric(d.domesticRules,old.domesticRules,'内政');
@@ -118,13 +129,22 @@ function compile(src,d){
   out['grain.js']=updateTable(src['grain.js'],'config',old.grain,d.grain)
  }
  const next=inspect(out);
- for(const k of Object.keys(old))check(same(next.data[k],d[k]),k+' 写入校验失败');
+ for(const k of Object.keys(old)){
+  const actual=next.data[k], expected=d[k];
+  const equal=k==='scenarios'?same(Object.keys(actual).sort(),Object.keys(expected).sort())&&Object.keys(expected).every(id=>same(actual[id],expected[id])):same(actual,expected);
+  check(equal,k+' 写入校验失败')
+ }
  next.run(`for(const [id,patch] of Object.entries(studioScenarios)){
    const value=StudioScenarioRuntime.resolve(id,patch);
    const errors=StudioScenarioRuntime.validate(value);
    if(errors.length)throw Error(errors.join('、'))
  }`);
  return out
+}
+function setScenarioPatch(text,id,patch){
+ const marker='// STUDIO PUBLISHED PATCH', i=text.indexOf(marker);
+ if(i>=0)text=text.slice(0,i).trimEnd()+'\n';
+ return text+'\n'+marker+'\n(globalThis.studioScenarios ||= {})['+json(id)+'] = '+json(patch)+';\n'
 }
 function commit(entries){
  const dir=path.join(root,'.studio-backups',new Date().toISOString().replace(/[:.]/g,'-')+'-'+randomUUID().slice(0,6));
@@ -146,6 +166,7 @@ function commit(entries){
   throw e
  }
 }
+const scenarioStore=require('./studio-scenarios-store.cjs')({root,read,source,inspect,revision,commit,setScenarioPatch,check});
 const types={html:'text/html',js:'text/javascript',css:'text/css',jpg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2',ttf:'font/ttf',json:'application/json',map:'application/octet-stream'};
 const server=require('node:http').createServer(async(req,res)=>{
  const send=(data,type='application/json',status=200)=>{
@@ -173,6 +194,7 @@ const server=require('node:http').createServer(async(req,res)=>{
     if(typeof v==='string')check(!/[<>]/.test(v),'文字中不能包含尖括号');
     return v
    });
+   if(p.startsWith('/api/scenario/'))return send(scenarioStore.write(p,payload));
    const src=source();
    if(p==='/api/portrait'){
     const {name,small,full}=payload;
@@ -182,7 +204,15 @@ const server=require('node:http').createServer(async(req,res)=>{
     return send({ok:true})
    }
    check(payload.revision===revision(src),'数据文件已改变，请导出草稿后刷新');
-   const out=compile(src,payload.data);
+   let data=payload.data;
+   if(p==='/api/preview'&&typeof payload.scenario==='string'){
+    const id=payload.scenario;
+    check(/^[a-z0-9_-]{1,80}$/.test(id),'剧本 ID 无效');
+    const patches={...inspect(src).data.scenarios};
+    if(Object.hasOwn(data.scenarios,id))patches[id]=data.scenarios[id];
+    data={...data,scenarios:patches}
+   }
+   const out=compile(src,data);
    if(p==='/api/preview'){
     const id=randomUUID();previews.set(id,out);
     if(previews.size>12)previews.delete(previews.keys().next().value);
@@ -190,21 +220,22 @@ const server=require('node:http').createServer(async(req,res)=>{
    }
    check(p==='/api/save','未知操作');
    commit(files.filter(f=>src[f]!==out[f]).map(f=>[f,out[f]]));
-   return send({revision:revision(out)})
+   return send({revision:revision(source())})
   }
   check(req.method==='GET','请求无效');
+  if(p==='/api/scenarios')return send(scenarioStore.state());
   if(p==='/api/state'){
    const src=source(),dir=path.join(root,'assets','portraits');
    const portraitNames=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.jpg')).map(f=>f.slice(0,-4)):[];
    return send({revision:revision(src),data:inspect(src).data,portraitNames})
   }
   const file=p==='/'?'studio.html':p.slice(1),ext=file.split('.').pop();
-  check(!file.includes('\\')&&!file.includes(':')&&!file.split('/').some(s=>s.startsWith('.'))&&Object.hasOwn(types,ext)&&(!file.includes('/')||/^(maps|assets|fonts)\//.test(file)),'文件未开放');
+  check(!file.includes('\\')&&!file.includes(':')&&!file.split('/').some(s=>s.startsWith('.'))&&Object.hasOwn(types,ext)&&(!file.includes('/')||/^(maps|assets|fonts|scenarios)\//.test(file)),'文件未开放');
   const token=url.searchParams.get('studio');
   if(token){
    check(previews.has(token),'试玩已过期，请重新启动');
-   if(files.includes(file))return send(previews.get(token)[file],types.js);
-   if(file==='battle.html')return send(read(file).replace(/src="((?:officers|game-data|grain)\.js[^"]*)"/g,(_,s)=>'src="'+s.split('?')[0]+'?studio='+token+'"'),types.html)
+   if(Object.hasOwn(previews.get(token),file))return send(previews.get(token)[file],types.js);
+   if(file==='battle.html')return send(read(file).replace(/src="((?:(?:officers|game-data|grain)\.js|scenarios\/(?:catalog|load)\.js)[^"]*)"/g,(_,s)=>'src="'+s.split('?')[0]+'?studio='+token+'"'),types.html)
   }
   fs.readFile(path.join(root,file),(err,b)=>err?send({error:'文件不存在'},'application/json',404):send(b,types[ext]))
  }catch(e){send({error:e.message},'application/json',400)}

@@ -44,8 +44,8 @@ for(const f of files){
  }
 }
 // 选择页从统一目录读取剧本名称和年份，工作台使用同一目录。
-const source=['officers.js','maps/qinchuan-10km-v2.js','game-data.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
-const catalog=new Function(source+'\nreturn StudioScenarioRuntime.catalog();')();
+const source=['officers.js','maps/qinchuan-10km-v2.js',...require('./scenario_source.cjs').files].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n');
+const catalog=new Function(source+'\n'+require('./scenario_source.cjs').providerSource()+'\nreturn StudioScenarioRuntime.catalog();')();
 assert(catalog.length>=6,'game-data.js scenario catalog not found');
 assert.equal(new Set(catalog.map(row=>row.id)).size,catalog.length,'duplicate scenario ids');
 for(const row of catalog)assert(row.id&&row.title&&row.year,'incomplete scenario catalog entry');
@@ -54,6 +54,6 @@ assert(catalog.every(row=>['battle','full'].includes(row.mode)));
 const years=catalog.map(row=>Number(row.year.match(/\d+/)[0]));
 assert.deepEqual(years,[...years].sort((a,b)=>a-b));
 const menu=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert(menu.includes('StudioScenarioRuntime.catalog('),'index.html must read the scenario catalog');
+assert(menu.includes('globalThis.liveScenarios'),'index.html must read the scenario catalog');
 assert.deepEqual(found,[],'data copies found; read the source file instead:\n'+found.join('\n'));
 console.log('data source ok:',files.length,'files checked');

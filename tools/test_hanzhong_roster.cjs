@@ -22,7 +22,7 @@ assert.throws(()=>api.assign(217,{profiles,assigned:[['甲'],['甲']]}));
 assert.throws(()=>api.assign('217',{profiles}));
 assert.deepEqual(api.assign(220,{profiles}),[['庚','辛'],[]]);
 const root=path.resolve(__dirname,'..'),context=vm.createContext({});
-for(const file of ['officers.js','game-data.js','officer-history.js','officer-history-sources.js','hanzhong-roster.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
+for(const file of ['officers.js',...require('./scenario_source.cjs').files,'officer-history.js','officer-history-sources.js','hanzhong-roster.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
 const result=vm.runInContext('HanzhongRoster.details(217)',context);
 assert.equal(new Set(result.lists.flat()).size,result.lists.flat().length);
 console.log('汉中履历分配测试通过：217 年刘方 '+result.lists[0].length+' 人，曹方 '+result.lists[1].length+' 人；推定 '+result.inferred.flat().length+' 人。');

@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict');
 const root=process.argv[2]||require('node:url').pathToFileURL(require('node:path').resolve(__dirname,'..')+'/').href;
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});

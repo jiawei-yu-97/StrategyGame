@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const hunger=new Function(fs.readFileSync('officers.js','utf8')+'\n'+fs.readFileSync('game-data.js','utf8')+'\nreturn rules.hunger;')();
+const hunger=new Function(fs.readFileSync('officers.js','utf8')+'\n'+require('./scenario_source.cjs').source()+'\nreturn rules.hunger;')();
 const context={console,Map,Set,Math,Number,round:1,side:0,army:[],towns:new Map(),
  area:Array.from({length:6},()=>({owner:-1})),rules:{hunger,siteStorage:{grain:10000},cargo:100},
  historyLog:[],isGate:p=>p===4,perimeter:p=>p===0?[1]:[2],

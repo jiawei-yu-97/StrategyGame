@@ -10,7 +10,7 @@ const startMarker='const fieldLab=(function(location,rules,roster){',endMarker='
 const start=html.indexOf(startMarker),end=html.indexOf(endMarker,start);
 assert(start>=0&&end>start,'design.html fieldLab block not found');
 const fieldLabSource=html.slice(start,end+endMarker.length);
-const designCode=read('officers.js')+'\n'+read('maps/qinchuan-10km-v2.js')+'\n'+read('game-data.js')+'\n'+fieldLabSource+'\nreturn fieldLab;';
+const designCode=read('officers.js')+'\n'+read('maps/qinchuan-10km-v2.js')+'\n'+require('./scenario_source.cjs').source()+'\n'+fieldLabSource+'\nreturn fieldLab;';
 const design=new Function('location',designCode)({search:''});
 
 // 两边使用同一组交锋：兵种 0-3 两两组合，组织度 0/50/100，战法 2/4/5，距离 1-2，兵力 500/5000/20000，地形与指数各轮换。
@@ -24,7 +24,7 @@ function battleProbe(a,b,kind,alpha,distance,crit){
 }
 const battle=new Function(read('officers.js')+'\n'+require('./battle_source.cjs')()+'\n'+battleProbe.toString()+'\nreturn battleProbe;')();
 
-const rules=new Function(read('officers.js')+'\n'+read('maps/qinchuan-10km-v2.js')+'\n'+read('game-data.js')+'\nreturn rules;')();
+const rules=new Function(read('officers.js')+'\n'+read('maps/qinchuan-10km-v2.js')+'\n'+require('./scenario_source.cjs').source()+'\nreturn rules;')();
 const names=new Function(read('officers.js')+'\n'+require('./battle_source.cjs')()+'\nreturn generals.slice(0,2);')();
 assert.equal(rules.terrain.草地,rules.terrain.戈壁);
 const tiles=Object.keys(rules.terrain);

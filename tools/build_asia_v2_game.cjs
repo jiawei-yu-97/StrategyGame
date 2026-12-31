@@ -8,7 +8,7 @@ const editor=require('../asia-editor.js');
 const strategic=require('../asia-strategic.js');
 require('../maps/asia-v03-editor.js');
 const ctx={};
-vm.runInNewContext(['officers.js','game-data.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;')+'\n;globalThis.rulesForMap=rules;',ctx);
+vm.runInNewContext(['officers.js',...require('./scenario_source.cjs').files].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;')+'\n;globalThis.rulesForMap=rules;',ctx);
 const input=process.argv[2]||path.join(root,'maps','东亚地图V2.asia');
 const source=JSON.parse(fs.readFileSync(input,'utf8'));
 editor.validateSave(source,grid);

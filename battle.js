@@ -20,22 +20,22 @@ function anchor(name,type){
 const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
 const asiaValidation=requestedScenarioId==='asia-v03';
 const isAsiaV03=asiaValidation||!!globalThis.HanzhongV2;
-const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId||'hanzhong';
+const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId==='hanzhong'?(globalThis.HanzhongMap?'hanzhong-donghan':'hanzhong-legacy'):requestedScenarioId||(globalThis.HanzhongMap?'hanzhong-donghan':globalThis.HanzhongV2?'hanzhong-v2':'hanzhong-legacy');
 const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
 // 浏览器入口固定玩法，离线模拟器仍可显式对照两种规则。
 const campaign=isAsiaV03?true:globalThis.AsiaTrial||typeof document==='undefined'
  ?typeof location!=='undefined'&&new URLSearchParams(location.search).has('full')
  :StudioScenarioRuntime.modeFor(studioId,studioPatch)==='full';
 const scenarioFamily=globalThis.AsiaTrial?'asia':studioPatch?.$base||studioId;
-const studioSnapshot=studioPatch&&typeof globalThis.StudioScenarioRuntime!=='undefined'?globalThis.StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
+const studioSnapshot=!asiaValidation&&!globalThis.AsiaTrial&&typeof globalThis.StudioScenarioRuntime!=='undefined'?globalThis.StudioScenarioRuntime.apply(studioId,studioPatch,campaign?'full':'battle'):null;
 if(studioSnapshot&&globalThis.HanzhongMap){
  const mapHome=n=>siteById.get(hanzhongV2Config.places[n])?.name||n;
  for(const row of studioSnapshot.roster)row[2]=mapHome(row[2]);
  for(const entry of Object.values(studioSnapshot.stationed||{}))entry[1]=mapHome(entry[1]);
 }
 const legacyScenario=globalThis.StudioScenarioRuntime.base('hanzhong').scenario;
-const scenarioId=globalThis.HanzhongV2?(globalThis.HanzhongMap?'hanzhong-donghan':'hanzhong-v2'):globalThis.AsiaTrial?studioId:studioSnapshot?studioId:requestedScenarioId;
-const scenario=globalThis.HanzhongV2??(asiaValidation?asiaV03Scenario:globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null));
+const scenarioId=studioId;
+const scenario=studioSnapshot?.scenario??(asiaValidation?asiaV03Scenario:globalThis.AsiaTrial?.scenario||(Object.hasOwn(scenarios,scenarioId)?scenarios[scenarioId]:null));
 const northern=scenarioFamily==='qishan';
 const invasion=scenarioFamily==='shu';
 if(invasion){
@@ -46,7 +46,7 @@ if(invasion){
 if(scenarioFamily==='jieting')siteByName.set('街亭',{name:'街亭',type:'fort',displayName:'街亭 · 城寨',tiles:[pos(28,4)]});
 if(scenario)rules.hold=scenario.hold;
 const city=anchor(scenario?.target??legacyScenario.target),sources=(scenario?.bases??legacyScenario.bases).map(n=>anchor(n));
-const gate=scenario&&scenarioFamily!=='hanzhong'?city:anchor('阳平关','pass');
+const gate=scenario&&!['hanzhong','hanzhong-legacy','hanzhong-donghan','hanzhong-v2'].includes(scenarioFamily)?city:anchor('阳平关','pass');
 const names=[...(scenario?.names??legacyScenario.names),...(scenario?.locals??[])];
 const objectiveText=scenario?.objectiveText||scenario&&(invasion?'刘备军攻占成都，或刘璋军攻占剑门关即胜。':
  northern?'蜀军守住南郑并连续占领冀县三个完整轮次，或守住南郑并攻占长安。魏军攻占南郑即胜。':
@@ -253,7 +253,7 @@ function deployAsia(){
 }
 if(!campaign){
  if(globalThis.AsiaTrial)deployAsia();
- else if(scenario&&scenarioFamily!=='hanzhong')deployColumns();
+ else if(scenario&&!['hanzhong','hanzhong-legacy','hanzhong-donghan','hanzhong-v2'].includes(scenarioFamily))deployColumns();
  else fieldDeployment()
 }
 const generals=roster.map(a=>a[0]),types=['步','骑','弓','运输'];
@@ -284,16 +284,14 @@ function initField(player=0,difficulty=1){
    budget:[6,6,6],tax:domesticRules.taxNeutral,draft:domesticRules.draftDefault,grainTax:Grain.config.grainTax,grainShare:50,build:poor?[0,0,0,0,0,0]:[1,1,1,0,0,1],queue:[],report:'尚未结算'})
  }
  for(const p of cities.keys()){
-  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,pop:16000,pros:14,cash:0,grain:0,res:1000,gear:[0,0,0],budget:[0,0,0],tax:domesticRules.taxNeutral,draft:domesticRules.draftDefault,grainTax:Grain.config.grainTax,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
+  if(!towns.has(p))towns.set(p,{p,s:-1,gov:actingGovernor,free:[],reserveOrg:100,...defaultCityData(),grain:0,budget:[0,0,0],tax:domesticRules.taxNeutral,draft:domesticRules.draftDefault,grainTax:Grain.config.grainTax,grainShare:50,build:[0,0,0,0,0,0],queue:[],report:'尚未结算'});
   const c=towns.get(p);
   const key=scenario?scenarioId:'hanzhong',name=siteAt.get(p).name;
   const district=(asiaValidation?asiaV03Scenario.districts:globalThis.AsiaTrial?.districts||districts[key]||{})[asiaValidation?siteAt.get(p).id:name];
   if(district)[c.s,c.gov]=district;
   if(c.s>=0)c.reserveOrg=caps[c.s];
   if(isGate(p))Object.assign(c,{pop:0,pros:0,cash:0,grain:0,res:0,gear:[0,0,0],build:[0,0,0,0,0,0]});
-  else if(cityData[key]?.[name])Object.assign(c,cityFigures(cityData[key][name]));
-  if(!isGate(p)&&key==='hanzhong-donghan')Object.assign(c,hanzhongV2Config.mapPopulation[siteAt.get(p).id]||{});
- }
+  else if(cityData[key]?.[name])Object.assign(c,cityFigures(cityData[key][name])); }
  for(const [name,[s,home]] of Object.entries(studioSnapshot?.stationed||{})){
   const p=findSite(home)?.tiles[0],town=towns.get(p);
   if(town){

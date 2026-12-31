@@ -9,7 +9,7 @@ from asia_water import coverage
 ROOT = Path(__file__).resolve().parents[2]
 script = """
 const vm = require('node:vm'), fs = require('node:fs'), context = vm.createContext({});
-for (const file of ['officers.js','game-data.js','maps/asia-v2.js','asia-strategic.js','asia-map-crop.js'])
+for (const file of ['officers.js',...require('./tools/scenario_source.cjs').files,'maps/asia-v2.js','asia-strategic.js','asia-map-crop.js'])
   vm.runInContext(fs.readFileSync(file, 'utf8'), context);
 const {n,m,waters} = vm.runInContext('AsiaMapCrop.hanzhong(AsiaV03Map,rules)', context);
 console.log(JSON.stringify({n,m,waters}));

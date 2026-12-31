@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const context=vm.createContext({console});
-for(const file of ['officers.js','game-data.js','maps/asia-v03.js','asia-strategic.js'])vm.runInContext(read(file),context,{filename:file});
+for(const file of ['officers.js',...require('./scenario_source.cjs').files,'maps/asia-v03.js','asia-strategic.js'])vm.runInContext(read(file),context,{filename:file});
 const data=vm.runInContext('({map:AsiaV03Map,scenario:asiaV03Scenario,rules,officers})',context);
 const {map,scenario}=data;
 assert.equal(map.strategicGeography.version,1);

@@ -13,7 +13,7 @@ const geo=map.strategicGeography;
 const cityNames=new Map(map.sites.map(s=>[s.id,s.name]));
 const count=(m,type)=>m.sites.filter(s=>s.type===type).length;
 const context={};
-vm.runInNewContext(['officers.js','game-data.js'].map(file=>
+vm.runInNewContext(['officers.js',...require('./scenario_source.cjs').files].map(file=>
  fs.readFileSync(path.join(__dirname,'..',file),'utf8')).join('\n;')+'\n;globalThis.rulesData=rules;',context);
 const rules=context.rulesData;
 function disconnectedComponents(m){

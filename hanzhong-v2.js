@@ -2,9 +2,9 @@
 // 由同一份汉中剧本派生试验场，使用独立存档键。
 globalThis.HanzhongV2=(()=>{
  const map=globalThis.AsiaV03Map=globalThis.HanzhongMap||AsiaMapCrop.hanzhong(AsiaV03Map,rules);
- const preview=globalThis.HanzhongMap&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('studio');
- const base=preview?StudioScenarioRuntime.resolve('hanzhong',studioScenarios.hanzhong,'full'):StudioScenarioRuntime.base('hanzhong');
+ const base=StudioScenarioRuntime.base('hanzhong');
  const s=base.scenario,key=globalThis.HanzhongMap?'hanzhong-donghan':'hanzhong-v2';
+ s.map=key;
  const sites=new Map(map.sites.map(v=>[v.id,v.name]));
  const aliases=Object.fromEntries(Object.entries(hanzhongV2Config.places).map(([name,id])=>[name,sites.get(id)]));
  const home=n=>aliases[n]||n;
@@ -38,5 +38,8 @@ globalThis.HanzhongV2=(()=>{
  const label=n=>{const site=map.sites.find(v=>v.name===home(n));return site?(globalThis.PlaceName?.format(site)||site.name):n};
  s.intro=lists.map((a,i)=>s.names[i]+' '+a.length+' 人').join('，')+'。含剧本征调，增援武将在'+label('成都')+'、'+label('长安')+'待命。';
  s.objectiveText='刘备军稳守'+label('南郑')+s.hold+'轮或夺'+label('长安')+'，曹军夺'+label('成都')+'。';
+ // 保留实际开局部队，供工作台读取同一份数据。
+ globalThis.HanzhongScenarioSource={id:key,scenario:s,districts:regions,guards:gateGuards[key],cities:cityData[key],
+  roster:base.roster.map(([n,side,town,k,hp,xp])=>[n,side,home(town),k,hp,xp]),map};
  return s
 })();

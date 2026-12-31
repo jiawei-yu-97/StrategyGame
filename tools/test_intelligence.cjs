@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const source=['officers.js','game-data.js'].map(f=>fs.readFileSync(require.resolve('../'+f),'utf8')).join('\n');
+const source=['officers.js',...require('./scenario_source.cjs').files].map(f=>fs.readFileSync(require.resolve('../'+f),'utf8')).join('\n');
 new Function('assert',source+'\n('+test.toString()+')()')(assert);
 function test(){
  const close=(a,b)=>assert(Math.abs(a-b)<1e-12,`${a} != ${b}`);

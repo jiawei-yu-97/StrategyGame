@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const ctx={};
-for(const f of ['officers.js','game-data.js','maps/asia-v2.js','asia-strategic.js'])vm.runInNewContext(read(f),ctx,{filename:f});
+for(const f of ['officers.js',...require('./scenario_source.cjs').files,'maps/asia-v2.js','asia-strategic.js'])vm.runInNewContext(read(f),ctx,{filename:f});
 const map=ctx.AsiaV03Map,rules=vm.runInNewContext('rules',ctx);
 const sites=map.sites;
 const fan=sites.find(s=>s.id==='fort:fancheng');

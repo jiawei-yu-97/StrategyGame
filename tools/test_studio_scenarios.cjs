@@ -5,15 +5,17 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const sources=['officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle-water.js'];
+const catalog=vm.createContext({});
+vm.runInContext(read('scenarios/catalog.js'),catalog);
+const sources=['scenarios/catalog.js','scenarios/live.js',...catalog.scenarioIds.filter(id=>id!=='hanzhong-donghan').map(id=>'scenarios/'+id+'.js'),'officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle-water.js'];
 function context(search='',trial=null,saved=null,game=false){
  const c=vm.createContext({URLSearchParams,location:{search},studioTrial:trial});
  for(const file of sources){
   let code=read(file);
   if(file==='game-data.js'&&saved){
-   const marker='const studioScenarios={};';
+   const marker='const studioScenarios=globalThis.studioScenarios ||= {};';
    assert.ok(code.includes(marker));
-   code=code.replace(marker,'const studioScenarios='+JSON.stringify(saved)+';');
+   code=code.replace(marker,'const studioScenarios=globalThis.studioScenarios='+JSON.stringify(saved)+';');
   }
   vm.runInContext(code,c,{filename:file});
  }
@@ -23,8 +25,8 @@ function context(search='',trial=null,saved=null,game=false){
 const run=(c,code)=>vm.runInContext(code,c);
 const plain=x=>JSON.parse(JSON.stringify(x));
 const ref=context();
-const ids=plain(run(ref,'Object.keys(cityData)'));
-assert.ok(plain(run(ref,'StudioScenarioRuntime.ids')).every(id=>ids.includes(id)));
+const ids=plain(run(ref,'Object.keys(cityData)')).filter(id=>id!=='hanzhong');
+assert.ok(plain(run(ref,'StudioScenarioRuntime.ids')).filter(id=>id!=='hanzhong-donghan').every(id=>ids.includes(id)));
 // 等级采用累计经验阈值，边界前后必须正确。
 for(let level=1;level<=20;level++){
  const xp=run(ref,'StudioScenarioRuntime.xpForLevel('+level+')');

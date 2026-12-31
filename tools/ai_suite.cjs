@@ -4,8 +4,14 @@ const {run}=require('./ai_compare.cjs');
 const root=path.resolve(__dirname,'..');
 const map=(fs.readFileSync(path.join(root,'battle.html'),'utf8').match(/<script id="scenario-map" src="([^"?]+)/)||[])[1];
 if(!map)throw Error('Cannot determine active map');
-const catalog=new Function('globalThis',fs.readFileSync(path.join(root,'officers.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'game-data.js'),'utf8')+'\nreturn globalThis.StudioScenarioRuntime.catalog()')({});
-const builtin=catalog.map(({id,mode})=>({scenario:id==='hanzhong'?'':id,full:mode==='full',mapFamily:'qinchuan',split:'train'}));
+const catalog=new Function('globalThis',fs.readFileSync(path.join(root,'officers.js'),'utf8')+'\n'+require('./scenario_source.cjs').source()+'\nreturn globalThis.StudioScenarioRuntime.catalog()')({});
+// Keep the historical Qin-Chuan evaluation set; the East Han runtime needs a different map.
+const supported=new Set(['guanzhong','shu','qishan','caozhen','jiang']);
+const liveContext={};require('node:vm').runInNewContext(fs.readFileSync(path.join(root,'scenarios/live.js'),'utf8'),liveContext);
+const skipped=liveContext.liveScenarios.filter(id=>!supported.has(id));
+if(skipped.length)console.warn('AI suite: unsupported scenarios skipped: '+skipped.join(', '));
+console.warn('AI suite: using the legacy Hanzhong case.');
+const builtin=[...catalog.filter(({id})=>supported.has(id)).map(({id,mode})=>({scenario:id,full:mode==='full',mapFamily:'qinchuan',split:'train'})),{scenario:'',full:true,mapFamily:'qinchuan',split:'train'}];
 function args(argv){
  const out={a:'v0.2',b:'current',pairs:1,seed:1,difficulty:0,aggression:1,maxRounds:1,split:'all',vary:false};
  for(let i=0;i<argv.length;i++){

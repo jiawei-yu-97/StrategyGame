@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const context=vm.createContext({});
-for(const file of ['officers.js','game-data.js','officer-history.js']){
+for(const file of ['officers.js',...require('./scenario_source.cjs').files,'officer-history.js']){
  vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file});
 }
 const run=code=>vm.runInContext(code,context);

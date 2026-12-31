@@ -13,7 +13,7 @@ const source=JSON.parse(fs.readFileSync(input,'utf8'));
 editor.validateSave(source,grid);
 if(!source.base||source.base.height?.length!==grid.n*grid.m)throw Error('缺少地图底图');
 const ctx={};
-vm.runInNewContext(['officers.js','game-data.js'].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;')+'\n;globalThis.rulesForMap=rules;',ctx);
+vm.runInNewContext(['officers.js',...require('./scenario_source.cjs').files].map(f=>fs.readFileSync(path.join(root,f),'utf8')).join('\n;')+'\n;globalThis.rulesForMap=rules;',ctx);
 const site=id=>{const s=source.sites.find(v=>v.id===id);if(!s)throw Error('缺少地点 '+id);return s};
 const footprint=id=>editor.footprint(site(id),grid);
 const {left,top}=globalThis.AsiaV03Editor.box;

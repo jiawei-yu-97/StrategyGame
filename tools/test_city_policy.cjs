@@ -1,5 +1,5 @@
 // Per-city tax, draft and 外调上限 (grain sharing), Charlie 2026-12-23.
-const HUNGER=new Function(require('node:fs').readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+require('node:fs').readFileSync(require.resolve('../game-data.js'),'utf8')+'\nreturn rules.hunger;')();
+const HUNGER=new Function(require('node:fs').readFileSync(require.resolve('../officers.js'),'utf8')+'\n'+require('./scenario_source.cjs').source()+'\nreturn rules.hunger;')();
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const code=['officers','grain','battle','domestic','policy','siege'].map(f=>f==='battle'?require('./battle_source.cjs')():fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n');

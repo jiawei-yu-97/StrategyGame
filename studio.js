@@ -3,10 +3,31 @@
  if(location.hostname!=='127.0.0.1')return;
  const el=id=>document.getElementById(id),json=JSON.stringify,copy=structuredClone;
  const labels={officers:'武将',scenarios:'剧本',rules:'规则',domesticRules:'内政',grain:'粮草',command:'统率',strength:'武力',politics:'政治',intelligence:'智力',attack:'攻击',defense:'防御',terrain:'地形',match:'克制',pop:'人口'};
- let revision,original,past=[],future=[],last,page,scenario='hanzhong',full=true;
+ let revision,scenarioRevision,live=[],published={},drafts={},original,past=[],future=[],last,page,scenario='hanzhong-donghan',full=true;
  const key='studio.draft.v1';
  const message=s=>el('status').textContent=s;
- const api={changed,play,selectScenario(id,mode){
+ const api={changed,play,isPublished:id=>live.includes(id),scenarioDirty:id=>json(api.data.scenarios[id]||{})!==json(drafts[id]||published[id]||{}),async scenarioAction(action,id){
+  try{
+   let result,newBase;
+   if(action==='order-up'||action==='order-down'){
+    const ids=live.slice(),i=ids.indexOf(id),j=i+(action==='order-up'?-1:1);
+    if(i<0||j<0||j>=ids.length)return;
+    [ids[i],ids[j]]=[ids[j],ids[i]];
+    result=await request('scenario/order',{ids,revision:scenarioRevision});
+   }else{
+    if(action==='publish'){
+     if(!StudioScenarioRuntime.ids.includes(id))newBase=StudioScenarioRuntime.resolve(id,api.data.scenarios[id],'full');
+     const errors=StudioScenarioRuntime.validate(StudioScenarioRuntime.resolve(id,api.data.scenarios[id]));
+     if(errors.length){message('发布失败 · '+errors.join('；'));return;}
+    }
+    result=await request('scenario/'+({ 'save-draft':'save',publish:'publish',unpublish:'unpublish'}[action]),{id,data:api.data.scenarios[id]||{},revision:scenarioRevision});
+   }
+   if(newBase){StudioScenarioRuntime.registerBase(id,()=>copy(newBase));StudioScenarioRuntime.ids.push(id);}
+   scenarioRevision=result.revision;live=result.live;published=result.published;drafts=result.drafts;if(result.projectRevision)revision=result.projectRevision;
+   if(action==='save-draft'||action==='publish'){if(result.drafts[id])api.data.scenarios[id]=copy(result.drafts[id]);original.scenarios[id]=copy(api.data.scenarios[id]||{});last=json(api.data);sync();}
+   message(action==='save-draft'?'草稿已保存':action==='unpublish'?'剧本已下架':action.startsWith('order-')?'顺序已更新':'剧本已发布');
+  }catch(e){message(e.message);alert(e.message)}
+ },selectScenario(id,mode){
   scenario=id;full=mode;
   el('target').textContent='试玩 · '+StudioScenarioRuntime.resolve(id,api.data.scenarios[id]).scenario.title+' / '+(mode?'完全版':'战斗版')
  }};
@@ -26,10 +47,10 @@
   el('draftCount').hidden=false;
   el('draftCount').textContent='未保存 '+count;
   el('undo').disabled=!past.length;el('redo').disabled=!future.length;
-  el('save').disabled=el('write').disabled=!count;
+  el('write').disabled=!count;el('save').disabled=page==='scenarios'?false:!count;
   message(count?count+' 项改动 · 草稿已保存在本机浏览器':'与项目文件一致');
   if(count)localStorage.setItem(key,json({revision,data:api.data}));else localStorage.removeItem(key);
-  if(!api.data.scenarios[scenario]&&!StudioScenarioRuntime.ids.includes(scenario))scenario='hanzhong';
+  if(!api.data.scenarios[scenario]&&!StudioScenarioRuntime.ids.includes(scenario))scenario='hanzhong-donghan';
   api.selectScenario(scenario,StudioScenarioRuntime.modeFor(scenario,api.data.scenarios[scenario])==='full')
  }
  function changed(){
@@ -47,7 +68,7 @@
    const name=event.detail;links.replaceChildren();matches=[];
    if(!name)return;
    const rt=StudioScenarioRuntime;
-   for(const id of new Set([...rt.ids,...Object.keys(api.data.scenarios)])){
+   for(const {id} of rt.allCatalog(api.data.scenarios)){
     const v=rt.resolve(id,api.data.scenarios[id]);
     if(![v.scenario.target,...v.scenario.bases].includes(name)&&
      ![v.cities,v.districts,v.guards].some(table=>Object.hasOwn(table,name))&&
@@ -105,8 +126,8 @@
  async function play(){
   const win=window.open('about:blank','_blank');
   try{
-   const {id}=await request('preview',{revision,data:api.data});
-   const url='battle.html?studio='+id+(scenario==='hanzhong'?'':'&scenario='+encodeURIComponent(scenario))+(full?'&full':'');
+   const {id}=await request('preview',{revision,data:api.data,scenario});
+   const url='battle.html?studio='+id+'&scenario='+encodeURIComponent(scenario)+(full?'&full':'');
    if(win)win.location.replace(url);else message('请允许本地编辑器打开试玩窗口')
   }catch(e){win?.close();message(e.message)}
  }
@@ -145,6 +166,8 @@
  }
  async function init(){
   const state=await request('state');revision=state.revision;original=state.data;
+  const scenarioState=await request('scenarios');scenarioRevision=scenarioState.revision;live=scenarioState.live;published=scenarioState.published;drafts=scenarioState.drafts;
+  original.scenarios={...original.scenarios,...published,...scenarioState.drafts};
   api.portraitNames=state.portraitNames||[];
   const draft=JSON.parse(localStorage.getItem(key)||'null');
   if(draft&&draft.revision!==revision){
@@ -170,7 +193,8 @@
     api.data=draft.data;changed();show(page);el('changes').close()
    }catch(e){alert(e.message)}finally{el('file').value=''}
   };
-  el('review').onclick=el('save').onclick=()=>{
+  el('save').onclick=()=>{if(page==='scenarios'){api.scenarioAction('save-draft',scenario).then(()=>show(page));return;}el('review').click()};
+  el('review').onclick=()=>{
    el('changes').querySelector('pre').textContent=diff(original,api.data).join('\n')||'没有待保存的修改';
    if(!el('changes').open)el('changes').showModal()
   };
@@ -181,7 +205,10 @@
   };
   el('write').onclick=async()=>{
    el('write').disabled=true;
-   try{await request('save',{revision,data:api.data});localStorage.removeItem(key);location.reload()}
+   try{const result=await request('save',{revision,data:api.data});revision=result.revision;
+    for(const k of Object.keys(original))if(k!=='scenarios')original[k]=copy(api.data[k]);
+    const state=await request('scenarios');scenarioRevision=state.revision;live=state.live;published=state.published;drafts=state.drafts;
+    el('changes').close();sync();message('项目数据已保存');}
    catch(e){el('changes').close();message(e.message);el('write').disabled=false}
   };
   const t=new URLSearchParams(location.search).get('tab');

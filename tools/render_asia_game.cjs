@@ -51,7 +51,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || '../dist/lib/playwr
 
 function hanzhongBounds() {
  const context = vm.createContext({});
- for (const file of master ? ['maps/asia-hanzhong.js'] : ['officers.js', 'game-data.js', 'maps/asia-v2.js', 'asia-strategic.js', 'asia-map-crop.js']) {
+ for (const file of master ? ['maps/asia-hanzhong.js'] : ['officers.js', ...require('./scenario_source.cjs').files, 'maps/asia-v2.js', 'asia-strategic.js', 'asia-map-crop.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
  }
  const map = vm.runInContext(master ? 'AsiaV03Map' : 'AsiaMapCrop.hanzhong(AsiaV03Map, rules)', context);

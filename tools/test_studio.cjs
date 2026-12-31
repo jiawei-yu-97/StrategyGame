@@ -3,8 +3,9 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const assert=require('node:assert/strict'),net=require('node:net'),vm=require('node:vm');
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
-const files=['tools/studio.cjs','officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle.html','studio-rules.js'];
-if(process.argv.includes('--browser'))files.push('studio.html','studio.css','studio-scenarios.css','studio-ridges.svg','studio.js','studio-officers.js','studio-scenarios.js');
+const files=['tools/studio.cjs','tools/studio-scenarios-store.cjs','officers.js','game-data.js','grain.js','maps/qinchuan-10km-v2.js','battle.html','studio-rules.js','asia-grid.js','asia-strategic.js','asia-map-crop.js','maps/asia-hanzhong.js','officer-history.js','officer-history-sources.js','hanzhong-roster.js','hanzhong-v2.js','hanzhong-v2-studio.js',...fs.readdirSync(path.join(root,'scenarios')).map(f=>'scenarios/'+f)];
+if(process.argv.includes('--browser'))files.push('studio.html','studio.css','studio-scenarios.css','studio-ridges.svg','studio.js','studio-officers.js','studio-scenarios.js','place-name.js');
+if(process.argv.includes('--browser'))for(const dir of ['','maps'])for(const name of fs.readdirSync(path.join(root,dir)))if(/\.(?:js|css|html)$/.test(name)){const file=dir?dir+'/'+name:name;if(!files.includes(file))files.push(file)}
 const clone=x=>JSON.parse(JSON.stringify(x));
 async function main(){
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'strategy-studio-test-'));
@@ -27,6 +28,31 @@ async function main(){
    return {status:res.status,body:await res.json()};
   };
   const get=async p=>(await fetch(base+p)).text();
+  let scenarios=await (await fetch(base+'/api/scenarios')).json();
+  const originalLive=[...scenarios.live],id='test-lifecycle';
+  const patch={$base:'guanzhong',$grainUnits:'total',cities:{长安:{pop:123456}}};
+  const initialGame=await get('/game-data.js');
+  const saveDraft=await post('/api/scenario/save',{id,data:patch,revision:scenarios.revision});
+  assert.equal(saveDraft.status,200,JSON.stringify(saveDraft.body));
+  scenarios=await (await fetch(base+'/api/scenarios')).json();
+  assert.deepEqual(scenarios.drafts[id],patch,'重开后应读取独立草稿');
+  assert.deepEqual(scenarios.live,originalLive,'保存草稿不得改变上架列表');
+  assert.equal(await get('/game-data.js'),initialGame,'保存草稿不得改写正式数据');
+  assert.equal((await post('/api/scenario/publish',{id,data:patch,revision:'stale'})).status,400);
+  let result=await post('/api/scenario/publish',{id,data:patch,revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  assert(scenarios.live.includes(id),'发布后应上架');
+  assert.equal((await get('/scenarios/'+id+'.js')).includes('123456'),true,'正式文件应保存开局快照');
+  const updated=clone(patch);updated.cities.长安.pop=123457;
+  result=await post('/api/scenario/publish',{id,data:updated,revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  assert.equal((await get('/scenarios/'+id+'.js')).includes('123457'),true,'更新发布应更新正式数据');
+  result=await post('/api/scenario/unpublish',{id,revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  assert(!scenarios.live.includes(id),'下架后不再列入正式目录');
+  assert.deepEqual(scenarios.drafts[id],updated,'下架应保留草稿');
+  assert.equal((await fetch(base+'/scenarios/'+id+'.js')).status,200,'下架应保留剧本文件');
+  state=await (await fetch(base+'/api/state')).json();
   const original=await get('/game-data.js');
   const draft=clone(state.data);draft.rules.damage+=.05;draft.grain.production+=.1;
   draft.domesticRules.populationGrowth+=.001;
@@ -122,12 +148,50 @@ async function main(){
 }
 async function testBrowser(base,temp){
  let playwright;
- try{playwright=require('playwright')}catch{playwright=require('../dist/lib/playwright/driver/package')}
+ try{playwright=require('playwright')}catch{playwright=require(process.env.PLAYWRIGHT_MODULE||'../dist/lib/playwright/driver/package')}
  const {chromium}=playwright;
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try{
   const page=await browser.newPage({acceptDownloads:true}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'/studio.html?tab=scenarios');
+  await page.locator('[data-page="scenarios"]').click();
+  const chooser=page.locator('[data-action="scenario"]');
+  await chooser.selectOption('hanzhong-donghan');
+  await page.locator('[data-act="city-map"]').first().click();
+  assert(await page.locator('.scenario-map svg circle').count()>0,'新版汉中应显示城关地图');
+  await page.locator('[data-act="copy"]').click();
+  const copyId=await chooser.inputValue();assert.match(copyId,/^custom/);
+  await page.locator('[data-act="save-draft"]').click();
+  await page.waitForFunction(async id=>!!(await (await fetch('/api/scenarios')).json()).drafts[id],copyId);
+  await page.reload();await page.locator('[data-page="scenarios"]').click();
+  await chooser.selectOption(copyId);
+  await page.locator('[data-act="new"]').click();
+  const blankId=await chooser.inputValue();assert.notEqual(blankId,copyId);
+  await page.locator('[data-act="save-draft"]').click();
+  await page.waitForFunction(async id=>!!(await (await fetch('/api/scenarios')).json()).drafts[id],blankId);
+  const blank=(await (await page.request.get(base+'/api/scenarios')).json()).drafts[blankId];
+  assert.equal(blank.scenario.title,'新剧本');assert.deepEqual(blank.roster,[],'新建应清空部队');
+  await chooser.selectOption(copyId);
+  async function playScenario(){
+   const popup=page.waitForEvent('popup',{timeout:7000});await page.locator('[data-act="play"]').click();
+   const trial=await popup,trialErrors=[];trial.on('pageerror',e=>trialErrors.push(e.stack||e.message));
+   try{await trial.waitForURL(/studio=/,{timeout:7000});await trial.waitForLoadState('domcontentloaded')}catch(e){console.error('试玩状态：',await page.locator('[role="status"]').allTextContents(),'页面错误：',errors);throw e}
+   await trial.locator('#launch').click({timeout:5000}).catch(e=>{console.error('试玩页面错误：',trialErrors);throw e});
+   assert(await trial.evaluate(()=>typeof army!=='undefined'&&army.length>0),'试玩应实际初始化部队');
+   assert.deepEqual(trialErrors,[],'试玩页面不能有脚本异常');await trial.close();
+  }
+  await playScenario();
+  for(const size of [{width:1280,height:800},{width:390,height:844}]){
+   await page.setViewportSize(size);
+   assert(await chooser.isVisible(),'桌面和手机应可选择剧本');
+  }
+  await page.locator('[data-act="publish"]').click();
+  await page.waitForFunction(async id=>(await (await fetch('/api/scenarios')).json()).live.includes(id),copyId);
+  await playScenario();
+  await page.locator('[data-act="unpublish"]').click();
+  await page.waitForFunction(async id=>!(await (await fetch('/api/scenarios')).json()).live.includes(id),copyId);
+  await page.setViewportSize({width:1280,height:800});
   await page.goto(base+'/studio.html?tab=rules');
   const damage=page.locator('input[data-group="rules"][data-path=\'["damage"]\']');
   await damage.waitFor();

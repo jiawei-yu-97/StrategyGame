@@ -1,6 +1,6 @@
 (function(root){
  'use strict';
- let selected='hanzhong', cityFilter='', armyFilter='', officerSearch='', officerSide='', officerHome='', mapCity='', armyDraft='', factionDraft='';
+ let selected='hanzhong-donghan', cityFilter='', armyFilter='', officerSearch='', officerSide='', officerHome='', mapCity='', armyDraft='', factionDraft='';
  let checked=new Set(), bulkSide='', bulkHome='', deploymentArmy='', officerDrafts=[];
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const opt=(v,n,a)=>'<option value="'+esc(v)+'"'+(String(v)===String(a)?' selected':'')+'>'+esc(n)+'</option>';
@@ -17,13 +17,14 @@
  const level=x=>rt().level(x);
  const xp=l=>rt().xpForLevel(l);
  function render(el,api){
-  const R=rt(), patches=api.data.scenarios, catalog=R.catalog(patches);
+  const R=rt(), patches=api.data.scenarios, catalog=R.allCatalog(patches);
   if(!catalog.some(x=>x.id===selected))selected=catalog[0].id;
   const source=patches[selected]?.$base||selected;
   const current=()=>R.resolve(selected,patches[selected]);
   const v=current(),s=v.scenario;
   const factions=[...(s.names||[]),...(s.locals||[])];
-  const sites=(typeof battleMap!=='undefined'?battleMap.sites:[]).map(x=>({...x,p:x.tiles[0]}));
+  const mapData=(v.scenario.map==='hanzhong-donghan'||source==='hanzhong-donghan')?root.AsiaV03Map:(typeof battleMap!=='undefined'?battleMap:null);
+  const sites=(mapData?.sites||[]).map(x=>({...x,p:x.tiles[0]}));
   if(source==='shu'&&!sites.some(x=>x.name==='雒城'))sites.push({name:'雒城',type:'fort',p:43*64+12});
   if(source==='jieting'&&!sites.some(x=>x.name==='街亭'))sites.push({name:'街亭',type:'fort',p:4*64+28});
   const names=sites.map(x=>x.name), officers=Object.keys(api.data.officers).sort((a,b)=>a.localeCompare(b,'zh-CN'));
@@ -95,8 +96,8 @@
     c?'—':inp('city',n,'guard',v.guards[n]||0,num),
     btn('city-map',n,'定位')+' '+btn('city-armies',n,'部队')]);
   });
-  const map=mapCity&&typeof battleMap!=='undefined'?(()=>{
-   const w=battleMap.n,h=battleMap.m;
+  const map=mapCity&&mapData?(()=>{
+   const w=mapData.n,h=mapData.m;
    return '<div class="scenario-map"><strong>'+esc(siteLabel(mapCity))+'</strong> '+btn('map-close','','收起')+
     '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="城关位置">'+sites.map(x=>'<circle data-act="city-map" data-id="'+esc(x.name)+'" cx="'+(x.p%w+.5)+'" cy="'+(Math.floor(x.p/w)+.5)+'" r="'+(x.name===mapCity?1.5:.9)+'" fill="'+(x.name===mapCity?'#f5c66e':'#83b7aa')+'"><title>'+esc(siteLabel(x.name))+'</title></circle>').join('')+'</svg></div>';
   })():'';
@@ -126,8 +127,8 @@
    '<p><select data-draft="army">'+opt('','选择主将',armyDraft)+options(candidates.map(n=>[n,n]),armyDraft)+'</select> '+btn('army-add','','创建部队')+'</p>'+
    '<datalist id="scenario-level-options">'+Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'"></option>').join('')+'</datalist>'+
    table(['主将','势力','所在城关','兵种','兵力','等级','操作'],armyRows)+'<small>仅可选已配属交战方且尚未领兵的武将。等级变化后级内经验归零。保持原等级时保留原经验。</small>'+
-   (deploymentArmy&&typeof battleMap!=='undefined'?(()=>{
-    const w=battleMap.n,h=battleMap.m,p=v.deployment?.battle?.[deploymentArmy];
+   (deploymentArmy&&mapData?(()=>{
+    const w=mapData.n,h=mapData.m,p=v.deployment?.battle?.[deploymentArmy];
     const towns=sites.map(z=>'<circle cx="'+(z.p%w+.5)+'" cy="'+(Math.floor(z.p/w)+.5)+'" r=".75" fill="#83b7aa"><title>'+esc(siteLabel(z.name))+'</title></circle>').join('');
     return '<div class="scenario-map"><strong>'+esc(deploymentArmy)+' 的集结格</strong> '+btn('deploy-auto',deploymentArmy,'恢复自动部署')+' '+btn('deploy-close','','收起')+
      '<p>点击可通行的野外格指定集结位置。'+(Number.isInteger(p)?' 当前格 '+p:' 当前自动部署')+'</p>'+
@@ -145,7 +146,7 @@
    '</div>'+['intro','objectiveText'].map((k,i)=>'<p><label>'+['介绍','目标说明'][i]+'<textarea data-edit="settings" data-key="'+k+'">'+esc(s[k]||'')+'</textarea></label></p>').join('');
   el.innerHTML='<section class="studio-scenarios"><h2>剧本编辑</h2><div class="studio-roster-header"><label>剧本 <select data-action="scenario">'+options(catalog.map(x=>[x.id,x.title]),selected)+'</select></label> '+
    '<label>类型 <select data-action="mode" '+(R.ids.includes(selected)?'disabled':'')+'>'+options([['full','完全版'],['battle','战斗版']],R.modeFor(selected,patches[selected]))+'</select></label> '+
-   btn('copy','','复制剧本')+' '+btn('new','','新建剧本')+' '+btn('play','','试玩当前剧本')+'</div>'+
+   btn('copy','','另存为')+' '+btn('new','','新建空白剧本')+' '+btn('save-draft','','保存草稿')+' '+btn('play','','试玩当前剧本')+' '+btn('publish','',api.isPublished(selected)?'更新发布':'发布')+' '+(api.isPublished(selected)?btn('unpublish','','下架'):'')+' '+btn('order-up','','上移')+' '+btn('order-down','','下移')+' <span class="scenario-release-status">'+(api.isPublished(selected)?'已发布':'未发布')+(api.scenarioDirty(selected)?' · 有未保存修改':'')+'</span>'+'</div>'+
    summary+'<div role="status" class="scenario-validation">'+(errors.length?errors.map(e=>'<p>'+esc(e)+'</p>').join(''):'配置校验通过')+'</div>'+
    sec('factions','势力',factionBody)+sec('cities','城关',cityBody)+sec('officers','武将配属',officerBody)+sec('armies','部队',armyBody)+sec('settings','基本信息与胜利条件',settings)+'</section>';
   el.onchange=e=>{
@@ -210,6 +211,7 @@
   };
   el.onclick=e=>{
    const t=e.target.closest('[data-act]');if(!t)return;const act=t.dataset.act,id=t.dataset.id;
+   if(['save-draft','publish','unpublish','order-up','order-down'].includes(act)){api.scenarioAction(act,selected).then(()=>render(el,api));return;}
    if(act==='play'){api.selectScenario?.(selected,R.modeFor(selected,patches[selected])==='full');api.play?.();return;}
    if(act==='check-visible'){for(const [n] of visible)checked.add(n);render(el,api);return;}
    if(act==='check-clear'){checked.clear();render(el,api);return;}
@@ -224,7 +226,15 @@
    if(act==='city-armies'){armyFilter=id;render(el,api);el.querySelector('[data-section="armies"]')?.scrollIntoView({block:'start'});return;}
    if(act==='copy'||act==='new'){
     let i=1,n;do{n='custom'+i++}while(catalog.some(x=>x.id===n));
-    const x=current();x.scenario.title=act==='copy'?x.scenario.title+' 副本':'新剧本';if(act==='new')x.scenario.mode='full';
+    const x=current();if(act==='copy')x.scenario.title+=' 副本';else{
+     const previous=x.scenario;
+     x.scenario={title:'新剧本',year:'',intro:'',objectiveText:'',mode:'full',
+      ...(previous.map?{map:previous.map}:{}),bases:[...previous.bases],target:previous.target,
+      names:['势力一','势力二'],locals:[],rulers:['',''],hold:1,
+      governors:[],free:[],troops:['',''],units:{},defenders:[]};
+     x.roster=[];x.stationed={};x.unaffiliated={};x.districts={};x.guards={};x.deployment={};
+     for(const c of Object.values(x.cities)){c.cash=0;c.grain=0;c.pop=0;c.pros=0;c.res=0;c.gear=[0,0,0];}
+    }
     patches[n]={$base:source,$grainUnits:'total',...(R.diff(R.base(source),x)||{})};selected=n;api.changed();api.selectScenario?.(n,R.modeFor(n,patches[n])==='full');render(el,api);return;
    }
    if(act==='faction-add'){const n=factionDraft.trim();if(!n||factions.includes(n)){root.alert('请输入不重复的势力名称。');return;}factionDraft='';change(x=>{x.scenario.locals??=[];x.scenario.locals.push(n);x.scenario.rulers??=[];while(x.scenario.rulers.length<factions.length)x.scenario.rulers.push('');x.scenario.rulers.push('');});return;}
@@ -251,10 +261,10 @@
    if(act==='deploy-close'){deploymentArmy='';render(el,api);return;}
    if(act==='deploy-auto'){change(x=>{if(x.deployment?.battle)delete x.deployment.battle[id];});return;}
    if(act==='deploy-map'){
-    const rect=t.getBoundingClientRect(),w=battleMap.n,h=battleMap.m;
+    const rect=t.getBoundingClientRect(),w=mapData.n,h=mapData.m;
     const x=Math.max(0,Math.min(w-1,Math.floor((e.clientX-rect.left)/rect.width*w)));
     const y=Math.max(0,Math.min(h-1,Math.floor((e.clientY-rect.top)/rect.height*h))),p=y*w+x;
-    if(!rules.terrain[battleMap.land[p]]||battleMap.sites.some(z=>z.tiles.includes(p))||
+    if(!rules.terrain[mapData.land[p]]||mapData.sites.some(z=>z.tiles.includes(p))||
        Object.entries(v.deployment?.battle||{}).some(([n,q])=>n!==deploymentArmy&&q===p)){root.alert('请选择未被占用的可通行野外格。');return;}
     change(a=>{a.deployment??={};a.deployment.battle??={};a.deployment.battle[deploymentArmy]=p;});return;
    }

@@ -49,7 +49,8 @@ section span{position:static;line-height:1}
 <section aria-label="可玩战役">
 </section>
 </main>
-<script src="officers.js"></script><script src="game-data.js?v=donghan2"></script>
+<script src="officers.js"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js"></script><script src="grain.js"></script><script src="game-data.js?v=donghan2"></script>
+<script src="place-name.js"></script><script src="asia-grid.js"></script><script src="asia-strategic.js"></script><script src="asia-map-crop.js"></script><script src="maps/asia-hanzhong.js"></script><script>globalThis.HanzhongMap=globalThis.AsiaV03Map;</script><script src="officer-history.js"></script><script src="officer-history-sources.js"></script><script src="hanzhong-roster.js"></script><script src="hanzhong-v2.js"></script><script src="hanzhong-v2-studio.js"></script>
 <script>
 (()=>{
  const list=document.querySelector('section');
@@ -58,9 +59,12 @@ section span{position:static;line-height:1}
   link.href='studio.html?tab=map';link.textContent='本地地图编辑器 ↗'
   document.querySelector('a[href="editor.html?map=qinchuan"]').href='studio.html?tab=qin'
  }
- for(const {id,title,year,mode} of StudioScenarioRuntime.catalog()){
+ for(const id of globalThis.liveScenarios||[]){
+  const patch=globalThis.studioScenarios?.[id];
+  const {title,year}=StudioScenarioRuntime.resolve(id,patch).scenario;
+  const mode=StudioScenarioRuntime.modeFor(id,patch);
   const card=document.createElement('a');
-  card.href=id==='hanzhong'?'battle.html?map=hanzhong':'battle.html?scenario='+encodeURIComponent(id);
+  card.href='battle.html?scenario='+encodeURIComponent(id);
   card.className=mode;
   card.innerHTML='<small></small><h3></h3><b></b><span aria-hidden="true">→</span>';
   card.querySelector('small').textContent=year.match(/\d+(?:[–-]\d+)?\s*年/)?.[0]||year;

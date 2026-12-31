@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const ctx={};for(const f of ['officers.js','game-data.js','maps/asia-v2.js','asia-strategic.js','asia-map-crop.js'])vm.runInNewContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
+const ctx={};for(const f of ['officers.js',...require('./scenario_source.cjs').files,'maps/asia-v2.js','asia-strategic.js','asia-map-crop.js'])vm.runInNewContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
 const rules=vm.runInNewContext('rules',ctx),source=ctx.AsiaV03Map,map=ctx.AsiaMapCrop.hanzhong(source,rules);
 assert.equal(map.n,90);assert.equal(map.m,102);
 for(const id of ['city:jingzhao','city:shu','city:ba'])assert.ok(map.sites.some(s=>s.id===id),id);

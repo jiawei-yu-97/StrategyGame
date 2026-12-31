@@ -9,6 +9,7 @@ const Grain=(()=>{
   const carryLimit=u=>u.k===3?u.hp*rules.cargo:u.hp*config.field*rations(u)*config.carryDays;
  const cityCap=c=>Math.max(0,c.pop*config.capacity*(1+(c.build?.[4]||0)*config.granary));
  const cap=c=>isGate(c.p)?rules.siteStorage.grain:cityCap(c);
+ const initialStock=c=>Math.min(cityCap(c),Math.max(0,c.pop*config.initial));
  const demand=(res,inf,cav,rate)=>Math.max(0,(res+inf+cav*config.cavalry)*rate);
  const besieged=c=>!isGate(c.p)&&army.some(u=>u.hp>0&&u.s!==c.s&&u.home==null&&perimeter(c.p).includes(u.p));
  function distances(c,s){
@@ -18,7 +19,7 @@ const Grain=(()=>{
  }
  function init(){
   settle.last=[];
-  for(const c of towns.values())if(!isGate(c.p)){c.grain=c.grainStart!=null?Math.max(0,c.grainStart):Math.min(cap(c),Math.max(0,c.pop*config.initial));c.civilGrain=c.pop*config.civilian*config.civilInitialTurns;c.grainTax??=config.grainTax;c.grainHunger=0;c.grainBought=0;c.grainBuyRound=-1;delete c.grainReport}
+  for(const c of towns.values())if(!isGate(c.p)){c.grain=c.grainStart!=null?Math.max(0,c.grainStart):initialStock(c);c.civilGrain=c.pop*config.civilian*config.civilInitialTurns;c.grainTax??=config.grainTax;c.grainHunger=0;c.grainBought=0;c.grainBuyRound=-1;delete c.grainReport}
   for(const u of army){u.grainInfo=null;u.hungry=0;u.carriedGrain=0}
  }
  function civilForecast(c,blocked=false,politics=50){
@@ -177,5 +178,5 @@ const Grain=(()=>{
  const info=u=>u.grainInfo||{demand:0,supplied:0,sources:[],shortage:0};
  const fed=u=>info(u).shortage<=1e-9;
  const preview=u=>forecast(u.s).units.get(u.id)||{demand:0,supplied:0,sources:[],shortage:0,reachable:false};
- return {config,cap,cityCap,demand,init,settle,forecast,civilForecast,buy,relief,civilDays,marketPrice,purchaseCost,depart,fed,info,preview,besieged,carryLimit}
+ return {config,cap,cityCap,initialStock,demand,init,settle,forecast,civilForecast,buy,relief,civilDays,marketPrice,purchaseCost,depart,fed,info,preview,besieged,carryLimit}
 })();

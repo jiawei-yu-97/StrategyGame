@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const ctx=vm.createContext({});
-for(const f of ['officers.js','game-data.js','asia-grid.js','asia-strategic.js','asia-map-crop.js','maps/asia-hanzhong.js'])
+for(const f of ['officers.js',...require('./scenario_source.cjs').files,'asia-grid.js','asia-strategic.js','asia-map-crop.js','maps/asia-hanzhong.js'])
  vm.runInContext(fs.readFileSync(require.resolve('../'+f),'utf8'),ctx,{filename:f});
 const rules=vm.runInContext('rules',ctx),source=ctx.AsiaV03Map,map=ctx.AsiaMapCrop.hanzhong(source,rules);
 assert.equal(source.title,'汉中之战');
