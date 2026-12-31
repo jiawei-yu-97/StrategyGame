@@ -20,7 +20,7 @@ function anchor(name,type){
 const requestedScenarioId=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scenario');
 const asiaValidation=requestedScenarioId==='asia-v03';
 const isAsiaV03=asiaValidation||!!globalThis.HanzhongV2;
-const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId==='hanzhong'?(globalThis.HanzhongMap?'hanzhong-donghan':'hanzhong-legacy'):requestedScenarioId||(globalThis.HanzhongMap?'hanzhong-donghan':globalThis.HanzhongV2?'hanzhong-v2':'hanzhong-legacy');
+const studioId=globalThis.AsiaTrial?'asia-trial':requestedScenarioId==='hanzhong'?(globalThis.HanzhongMap?'hanzhong-donghan':'hanzhong-legacy'):requestedScenarioId||globalThis.defaultScenarioId||(globalThis.HanzhongMap?'hanzhong-donghan':globalThis.HanzhongV2?'hanzhong-v2':'hanzhong-legacy');
 const studioPatch=typeof studioScenarios!=='undefined'?(globalThis.studioTrial?.id===studioId?globalThis.studioTrial.patch:studioScenarios[studioId]):null;
 // 浏览器入口固定玩法，离线模拟器仍可显式对照两种规则。
 const campaign=isAsiaV03?true:globalThis.AsiaTrial||typeof document==='undefined'

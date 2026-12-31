@@ -181,6 +181,22 @@ const studioScenarios=globalThis.studioScenarios ||= {};
  function catalog(patches=studioScenarios){
   const rows=new Map(allCatalog(patches).map(row=>[row.id,row]));return (globalThis.liveScenarios||[]).map(id=>rows.get(id)).filter(Boolean)
  }
+ function validateCatalog(patches=studioScenarios){
+  const errors=[],seen=new Set();
+  for(const row of allCatalog(patches)){
+   const title=String(row.title??'').trim();
+   if(!title)errors.push('剧本名称不能为空');
+   else if(seen.has(title))errors.push('剧本名称重复：'+title);
+   seen.add(title)
+  }
+  return errors
+ }
+ function uniqueScenarioTitle(title,patches=studioScenarios){
+  const used=new Set(allCatalog(patches).map(row=>String(row.title??'').trim()));
+  const name=String(title??'').trim()||'新剧本';let result=name,n=2;
+  while(used.has(result))result=name+'（'+n+++'）';
+  return result
+ }
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const factionNames=s=>[...(s.names||[]),...(s.locals||[])];
  const level=xp=>Math.floor((1+Math.sqrt(1+8*Math.max(0,xp)+1e-10))/2);
@@ -349,5 +365,5 @@ const studioScenarios=globalThis.studioScenarios ||= {};
   for(const [n,hp] of Object.entries(v.guards)){checkSite(n);if(!Number.isFinite(hp)||hp<0)errors.push('驻军无效：'+n)}
   return [...new Set(errors)]
  }
- root.StudioScenarioRuntime={ids:globalThis.scenarioIds||[],catalog,allCatalog,registerBase,modeFor,base,resolve,apply,diff,merge,validate,copy,level,xpForLevel,districtAt,factionNames,normalizePatch}
+ root.StudioScenarioRuntime={ids:globalThis.scenarioIds||[],catalog,allCatalog,validateCatalog,uniqueScenarioTitle,registerBase,modeFor,base,resolve,apply,diff,merge,validate,copy,level,xpForLevel,districtAt,factionNames,normalizePatch}
 })(globalThis);

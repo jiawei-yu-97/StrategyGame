@@ -75,7 +75,7 @@
    return {cities:names.filter(n=>owner(n)===i).length, officers:[...assigned.values()].filter(a=>a.side===i).length,rows};
   });
   const summary='<div class="scenario-summary">'+totals.map((t,i)=>'<div><strong>'+esc(factions[i])+'</strong><small>'+(i<2?'交战方':'地方势力')+' · 城关 '+t.cities+' · 武将 '+t.officers+' · 部队 '+t.rows.length+' · 兵力 '+t.rows.reduce((a,r)=>a+r[4],0)+'</small></div>').join('')+'</div>';
-  const errors=R.validate(v);
+  const errors=[...R.validate(v),...R.validateCatalog(patches)];
   const factionRows=factions.map((n,i)=>tr('data-faction-row',i,[
    i<2?'交战方 '+(i+1):'地方势力',inp('faction',i,'name',n,'aria-label="势力名称"'),
    sel('faction',i,'ruler',officerOpts(rulers[i]||'',i,'未任命')),
@@ -144,9 +144,10 @@
    setting('hold','连续轮次',s.hold,'type="number" min="1" step="1"')+setting('limit','期限（空为不限）',s.limit??'','type="number" min="1" step="1"')+
    ['captureBase','requireBase','holdVictory'].map((k,i)=>'<label><input type="checkbox" data-edit="settings" data-key="'+k+'" '+((k==='holdVictory'?s[k]!==false:s[k])?'checked':'')+'> '+['可攻占敌方基地获胜','保持己方基地','连续占领可获胜'][i]+'</label>').join('')+
    '</div>'+['intro','objectiveText'].map((k,i)=>'<p><label>'+['介绍','目标说明'][i]+'<textarea data-edit="settings" data-key="'+k+'">'+esc(s[k]||'')+'</textarea></label></p>').join('');
+  const lastPublished=api.isPublished(selected)&&catalog.filter(x=>api.isPublished(x.id)).length<=1;
   el.innerHTML='<section class="studio-scenarios"><h2>剧本编辑</h2><div class="studio-roster-header"><label>剧本 <select data-action="scenario">'+options(catalog.map(x=>[x.id,x.title]),selected)+'</select></label> '+
    '<label>类型 <select data-action="mode" '+(R.ids.includes(selected)?'disabled':'')+'>'+options([['full','完全版'],['battle','战斗版']],R.modeFor(selected,patches[selected]))+'</select></label> '+
-   btn('copy','','另存为')+' '+btn('new','','新建空白剧本')+' '+btn('save-draft','','保存草稿')+' '+btn('play','','试玩当前剧本')+' '+btn('publish','',api.isPublished(selected)?'更新发布':'发布')+' '+(api.isPublished(selected)?btn('unpublish','','下架'):'')+' '+btn('order-up','','上移')+' '+btn('order-down','','下移')+' <span class="scenario-release-status">'+(api.isPublished(selected)?'已发布':'未发布')+(api.scenarioDirty(selected)?' · 有未保存修改':'')+'</span>'+'</div>'+
+   btn('copy','','另存为')+' '+btn('new','','新建空白剧本')+' '+btn('save-draft','','保存草稿')+' '+btn('play','','试玩当前剧本')+' '+btn('publish','',api.isPublished(selected)?'更新发布':'发布')+' '+(api.isPublished(selected)?(lastPublished?'<button type="button" disabled title="至少保留一个已发布剧本">下架</button>':btn('unpublish','','下架')):'')+' '+btn('order-up','','上移')+' '+btn('order-down','','下移')+' <span class="scenario-release-status">'+(api.isPublished(selected)?'已发布':'未发布')+(api.scenarioDirty(selected)?' · 有未保存修改':'')+'</span>'+'</div>'+
    summary+'<div role="status" class="scenario-validation">'+(errors.length?errors.map(e=>'<p>'+esc(e)+'</p>').join(''):'配置校验通过')+'</div>'+
    sec('factions','势力',factionBody)+sec('cities','城关',cityBody)+sec('officers','武将配属',officerBody)+sec('armies','部队',armyBody)+sec('settings','基本信息与胜利条件',settings)+'</section>';
   el.onchange=e=>{
@@ -205,7 +206,7 @@
     }else if(type==='settings'){
      if(k==='base0'||k==='base1')a.bases[+k[4]]=val;
      else if(k==='objectiveMode'){delete a.legacyHanzhong;if(val)a[k]=val;else delete a[k];}
-     else if(k==='limit'&&val===null)delete a[k];else a[k]=val;
+     else if(k==='limit'&&val===null)delete a[k];else a[k]=k==='title'?String(val).trim():val;
     }
    });
   };
@@ -226,9 +227,9 @@
    if(act==='city-armies'){armyFilter=id;render(el,api);el.querySelector('[data-section="armies"]')?.scrollIntoView({block:'start'});return;}
    if(act==='copy'||act==='new'){
     let i=1,n;do{n='custom'+i++}while(catalog.some(x=>x.id===n));
-    const x=current();if(act==='copy')x.scenario.title+=' 副本';else{
+    const x=current();if(act==='copy')x.scenario.title=R.uniqueScenarioTitle(x.scenario.title+' 副本',patches);else{
      const previous=x.scenario;
-     x.scenario={title:'新剧本',year:'',intro:'',objectiveText:'',mode:'full',
+     x.scenario={title:R.uniqueScenarioTitle('新剧本',patches),year:'',intro:'',objectiveText:'',mode:'full',
       ...(previous.map?{map:previous.map}:{}),bases:[...previous.bases],target:previous.target,
       names:['势力一','势力二'],locals:[],rulers:['',''],hold:1,
       governors:[],free:[],troops:['',''],units:{},defenders:[]};

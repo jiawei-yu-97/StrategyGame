@@ -30,7 +30,7 @@ async function main(){
   const get=async p=>(await fetch(base+p)).text();
   let scenarios=await (await fetch(base+'/api/scenarios')).json();
   const originalLive=[...scenarios.live],id='test-lifecycle';
-  const patch={$base:'guanzhong',$grainUnits:'total',cities:{长安:{pop:123456}}};
+  const patch={$base:'guanzhong',$grainUnits:'total',scenario:{title:'测试生命周期'},cities:{长安:{pop:123456}}};
   const initialGame=await get('/game-data.js');
   const saveDraft=await post('/api/scenario/save',{id,data:patch,revision:scenarios.revision});
   assert.equal(saveDraft.status,200,JSON.stringify(saveDraft.body));
@@ -52,6 +52,42 @@ async function main(){
   assert(!scenarios.live.includes(id),'下架后不再列入正式目录');
   assert.deepEqual(scenarios.drafts[id],updated,'下架应保留草稿');
   assert.equal((await fetch(base+'/scenarios/'+id+'.js')).status,200,'下架应保留剧本文件');
+  // 草稿与正式剧本共用名称空间；服务端也必须拒绝绕过界面的重复名称。
+  const duplicate=clone(patch);duplicate.scenario.title='  测试生命周期  ';
+  assert.equal((await post('/api/scenario/save',{id:'test-duplicate',data:duplicate,revision:scenarios.revision})).status,400,'草稿名称去除首尾空格后不得重复');
+  assert.equal((await post('/api/scenario/publish',{id:'test-duplicate',data:duplicate,revision:scenarios.revision})).status,400,'发布名称去除首尾空格后不得重复');
+  const trimmed=clone(patch);trimmed.scenario.title='  测试空格  ';
+  result=await post('/api/scenario/save',{id:'test-trim',data:trimmed,revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  assert.equal(scenarios.drafts['test-trim'].scenario.title,'测试空格','保存名称应去除首尾空格');
+  const definitions={};vm.runInNewContext(await get('/scenarios/guanzhong.js'),definitions);
+  const publishedTitle=definitions.scenarioDefinitions.guanzhong.scenario.title;
+  result=await post('/api/scenario/save',{id:'guanzhong',data:{scenario:{title:'测试改名草稿'}},revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  const reserved=clone(patch);reserved.scenario.title=publishedTitle;
+  assert.equal((await post('/api/scenario/save',{id:'test-reserved',data:reserved,revision:scenarios.revision})).status,400,'改名草稿不得释放原正式名称');
+  result=await post('/api/scenario/save',{id:'guanzhong',data:{},revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  // 旧版汉中当前不在目录中：先发布，再验证可以下架。
+  result=await post('/api/scenario/publish',{id:'hanzhong-legacy',data:{},revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  assert(scenarios.live.includes('hanzhong-legacy'));
+  result=await post('/api/scenario/unpublish',{id:'hanzhong-legacy',revision:scenarios.revision});
+  assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  assert(!scenarios.live.includes('hanzhong-legacy'));
+  for(const liveId of scenarios.live.slice(1)){
+   result=await post('/api/scenario/unpublish',{id:liveId,revision:scenarios.revision});
+   assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  }
+  assert.equal(scenarios.live.length,1);
+  assert.equal((await post('/api/scenario/unpublish',{id:scenarios.live[0],revision:scenarios.revision})).status,400,'最后一个上架剧本不能下架');
+  if(process.argv.includes('--browser'))await testLastPublishedButton(base,scenarios.live[0]);
+  // 恢复上架列表以继续浏览器流程。
+  for(const liveId of originalLive.slice(1)){
+   const data=scenarios.drafts[liveId]||{};
+   result=await post('/api/scenario/publish',{id:liveId,data,revision:scenarios.revision});
+   assert.equal(result.status,200,JSON.stringify(result.body));scenarios=result.body;
+  }
   state=await (await fetch(base+'/api/state')).json();
   const original=await get('/game-data.js');
   const draft=clone(state.data);draft.rules.damage+=.05;draft.grain.production+=.1;
@@ -145,6 +181,21 @@ async function main(){
   if(child&&child.exitCode===null){child.kill();await new Promise(r=>child.once('exit',r))}
   fs.rmSync(temp,{recursive:true,force:true});
  }
+}
+async function testLastPublishedButton(base,id){
+ let playwright;
+ try{playwright=require('playwright')}catch{playwright=require(process.env.PLAYWRIGHT_MODULE||'../dist/lib/playwright/driver/package')}
+ const browser=await playwright.chromium.launch({channel:'chrome',headless:true});
+ try{
+  for(const width of [390,1280]){
+   const page=await browser.newPage({viewport:{width,height:850}});
+   await page.goto(base+'/studio.html?tab=scenarios');
+   await page.locator('[data-page="scenarios"]').click();
+   await page.locator('[data-action="scenario"]').selectOption(id);
+   assert(await page.getByRole('button',{name:'下架',exact:true}).isDisabled(),'最后一个剧本的下架按钮应禁用');
+   await page.close();
+  }
+ }finally{await browser.close()}
 }
 async function testBrowser(base,temp){
  let playwright;

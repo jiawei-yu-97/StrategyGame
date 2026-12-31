@@ -379,7 +379,8 @@ body.immersive header{display:none}
 <script>
 // Parser-blocking loading also supports opening the battle page from disk.
 const mapQuery=new URLSearchParams(location.search);
-const requested=mapQuery.get('scenario')||(mapQuery.get('map')==='v2'?'hanzhong-v2':mapQuery.has('legacy')?'hanzhong-legacy':'hanzhong-donghan');
+const requested=mapQuery.get('scenario')||(mapQuery.get('map')==='v2'?'hanzhong-v2':mapQuery.has('legacy')?'hanzhong-legacy':(globalThis.liveScenarios||[])[0]);
+globalThis.defaultScenarioId=requested;
 const patch=globalThis.studioScenarios?.[requested],source=patch?.$base||requested;
 const mapKind=patch?.scenario?.map||globalThis.scenarioDefinitions?.[source]?.scenario?.map||source;
 const hanzhongEntry=!mapQuery.has('legacy')&&(mapKind==='hanzhong-donghan'||mapKind==='hanzhong'&&requested==='hanzhong');

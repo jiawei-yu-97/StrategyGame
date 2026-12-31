@@ -2,7 +2,7 @@
 (globalThis.scenarioDefinitions ||= {})["hanzhong-legacy"] = {
   "scenario": {
     "mode": "full",
-    "title": "汉中之战",
+    "title": "汉中之战（旧版）",
     "year": "217–219 年",
     "intro": "金牛道攻阳平关，米仓道直取南郑",
     "bases": [

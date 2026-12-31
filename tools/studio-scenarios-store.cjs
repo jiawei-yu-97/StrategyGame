@@ -22,6 +22,14 @@ module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
    const id=p.id;check(typeof id==='string'&&/^[a-z0-9_-]{1,80}$/.test(id)&&!['catalog','live','load','__proto__','constructor','prototype','hanzhong'].includes(id),'未知剧本');
    if(route==='/api/scenario/save'||route==='/api/scenario/publish'){
     check(p.data&&typeof p.data==='object'&&!Array.isArray(p.data),'剧本草稿无效');
+    if(typeof p.data.scenario?.title==='string')p.data.scenario.title=p.data.scenario.title.trim();
+    const {run:validateRun}=inspect(s.src);
+    validateRun('globalThis.__catalogPatches = '+JSON.stringify({...s.published,...s.drafts,[id]:p.data}));
+    const catalogErrors=validateRun('StudioScenarioRuntime.validateCatalog(__catalogPatches)');
+    check(!catalogErrors.length,catalogErrors.join('、'));
+    validateRun('globalThis.__catalogPatches = '+JSON.stringify({...s.published,[id]:p.data}));
+    const publishedErrors=validateRun('StudioScenarioRuntime.validateCatalog(__catalogPatches)');
+    check(!publishedErrors.length,publishedErrors.join('、'));
     entries.push(['.studio-drafts/'+id+'.json',JSON.stringify(p.data,null,2)+'\n']);
     if(route==='/api/scenario/publish'){
      const {run}=inspect(s.src);
@@ -44,6 +52,7 @@ module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
      entries.push(['scenarios/live.js','globalThis.liveScenarios = '+JSON.stringify(s.live)+';\n']);
     }
    }else if(route==='/api/scenario/unpublish'){
+    check(!s.live.includes(id)||s.live.length>1,'至少保留一个已发布剧本');
     entries.push(['scenarios/live.js','globalThis.liveScenarios = '+JSON.stringify(s.live.filter(x=>x!==id))+';\n']);
    }else check(false,'未知操作');
   }

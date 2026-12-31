@@ -8,6 +8,7 @@ const root=process.argv[2]||require('node:url').pathToFileURL(require('node:path
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(root+'index.html');
   const catalog=await page.evaluate(()=>StudioScenarioRuntime.catalog());
+  const firstLive=await page.evaluate(()=>liveScenarios[0]);
   const cards=page.locator('section > a');
   assert.equal(await cards.count(),catalog.length);
   assert(await cards.evaluateAll(a=>a.every((d,i)=>!i||d.offsetTop>a[i-1].offsetTop)));
@@ -23,6 +24,11 @@ const root=process.argv[2]||require('node:url').pathToFileURL(require('node:path
   }
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const links=await cards.evaluateAll(list=>list.map(a=>a.href));
+  await page.goto(root+'battle.html');
+  assert.equal(await page.evaluate(()=>scenarioId),firstLive,'无参数开局应使用首个上架剧本');
+  await page.locator('#launch').click({timeout:4000});
+  assert(await page.evaluate(()=>army.length>0),'默认开局应能实际初始化');
+  assert.deepEqual(errors,[]);
   for(const [i,url] of links.entries()){
    await page.goto(url+(url.includes('?')?'&':'?')+'release'+(catalog[i].mode==='battle'?'&full':''));assert.deepEqual(errors,[]);
    assert.equal(await page.evaluate(()=>campaign),catalog[i].mode==='full');
