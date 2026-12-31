@@ -373,13 +373,13 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=ui218"><script src="officers.js?v=hz217"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js"></script><script src="grain.js?v=economy1"></script><script src="game-data.js?v=hz218"></script>
+<link rel="stylesheet" href="domestic.css?v=ui218"><script src="officers.js?v=hz217"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js?v=hzpublished1"></script><script src="grain.js?v=economy1"></script><script src="game-data.js?v=hz218"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="place-name.js?v=ui218"></script>
 <script>
 // Parser-blocking loading also supports opening the battle page from disk.
 const mapQuery=new URLSearchParams(location.search);
-const requested=mapQuery.get('scenario')||(mapQuery.get('map')==='v2'?'hanzhong-v2':mapQuery.has('legacy')?'hanzhong-legacy':(globalThis.liveScenarios||[])[0]);
+const requested=mapQuery.get('scenario')||(mapQuery.has('legacy')?'hanzhong-legacy':mapQuery.get('map')==='hanzhong'?'hanzhong-donghan':mapQuery.get('map')==='v2'?'hanzhong-v2':(globalThis.liveScenarios||[])[0]);
 globalThis.defaultScenarioId=requested;
 const patch=globalThis.studioScenarios?.[requested],source=patch?.$base||requested;
 const mapKind=patch?.scenario?.map||globalThis.scenarioDefinitions?.[source]?.scenario?.map||source;
@@ -389,7 +389,7 @@ if(hanzhongEntry){
   document.write('<script src="'+file+'.js?v=donghan2"><'+'/script>');
  document.write('<script>globalThis.HanzhongMap=globalThis.AsiaV03Map;<'+'/script>');
  for(const file of ['officer-history','officer-history-sources','hanzhong-roster','hanzhong-v2','hanzhong-v2-studio'])
-  document.write('<script src="'+file+'.js?v=donghan2"><'+'/script>');
+  document.write('<script src="'+file+'.js?v=hzpublished1"><'+'/script>');
 }else if(mapKind==='hanzhong-v2'||mapQuery.get('map')==='v2'&&!mapQuery.has('scenario')){
  for(const file of ['asia-grid','asia-strategic','asia-map-crop','maps/asia-v2','officer-history','officer-history-sources','hanzhong-roster','hanzhong-v2','hanzhong-v2-studio'])
   document.write('<script src="'+file+'.js?v=hz219"><'+'/script>');
