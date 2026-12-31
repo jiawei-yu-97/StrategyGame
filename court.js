@@ -195,7 +195,7 @@ function renderGrainPanel(c,root,again,grainForecast){
  const stat=(k,v,cls='')=>'<span class="gpStat '+cls+'"><small>'+k+'</small><b>'+v+'</b></span>';
  const shortage=all.reduce((n,x)=>n+x.local-x.localSupplied,0)+grainForecast.demands.reduce((n,d)=>n+d.left,0);
  const civilNet=r.civilAfter-(c.civilGrain??0),price=Grain.marketPrice(c);
- add(panel,'div',stat('征粮',fmt(r.production))+stat('官粮下轮',signed(r.remaining-c.grain))+stat('民间存粮',fmt(c.civilGrain||0))+stat('民粮下轮',signed(civilNet))+stat('民粮可用',Grain.civilDays(c).toFixed(1)+' 轮')+stat('粮价',Number.isFinite(price)?(price*1000>=0.5?cashDisplay(price*1000)+' 贯 / 千粮':cashDisplay(price*1000000)+' 文 / 千粮'):'无粮可售')+(shortage>0?stat('全势力预计缺口',fmt(shortage),'bad'):''),'gpStats');
+ add(panel,'div',stat('征粮',fmt(r.production))+stat('官粮下轮',signed(r.remaining-c.grain))+stat('民间存粮',fmt(c.civilGrain||0))+stat('民粮下轮',signed(civilNet))+stat('民粮可用',Grain.civilDays(c).toFixed(1)+' 轮')+stat('粮价',Number.isFinite(price)?'1 贯 = '+fmt(1/price)+' 粮':'无粮可售')+(shortage>0?stat('全势力预计缺口',fmt(shortage),'bad'):''),'gpStats');
  const details=add(panel,'details');
  add(details,'summary','收支明细');
  add(details,'div',stat('官粮库存',fmt(c.grain))+stat('下轮征粮',fmt(r.production))+stat('驻军及预备役需求',fmt(r.garrison))+stat('本地实供',fmt(r.localSupplied))+stat('野战外供',fmt(r.fieldSupplied))+stat('下轮库存',fmt(r.remaining)),'gpStats');

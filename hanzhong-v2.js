@@ -11,11 +11,6 @@ globalThis.HanzhongV2=(()=>{
  const regions=districts[key]={};
  cityData[key]={};gateGuards[key]=base.guards;
  for(const [n,data] of Object.entries(base.cities))cityData[key][home(n)]=data;
- if(globalThis.HanzhongMap){
-  const name=home('长安'),data=cityData[key][name];
-  // 仅拆分默认三辅合计，工作台自定义人口按用户填写值使用。
-  if(data.pop===cityData.hanzhong.长安.pop)cityData[key][name]={...data,pop:data.pop-hanzhongV2Config.mapPopulation['city:fufeng'].pop};
- }
  for(const site of map.sites){
   const side=site.zhou==='益州'||site.id==='pass:jianmen'?0:1;
   regions[site.name]=[side,actingGovernor]

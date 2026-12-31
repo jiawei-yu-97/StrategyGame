@@ -7,7 +7,7 @@
  StudioScenarioRuntime.registerBase(source.id,()=>{
   const cities=copy(source.cities);
   for(const site of source.map.sites){
-   if(site.type!=='city')continue;
+   if(site.type!=='city'&&!hanzhongV2Config.mapPopulation[site.id])continue;
    const population=source.id==='hanzhong-donghan'?hanzhongV2Config.mapPopulation[site.id]:null;
    if(!cities[site.name]){
     const city=defaultCityData();
