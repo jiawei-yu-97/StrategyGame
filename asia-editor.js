@@ -576,7 +576,7 @@ if(typeof document!=='undefined') (() => {
   $('cell').textContent='已选 '+selection.size+' 格 · 格 '+selected+' · '+ll.map(x=>x.toFixed(3)).join(' / ')+' · '+(v.water?'水域':E.landNames[v.terrain])+' · '+v.height+' 米 · '+(v.access?'可进入':'不可进入')+
    (t.slope?' · 坡度 '+t.slope[selected]+'°':'')+(t.flat?' · 平坦 '+t.flat[selected]+'%':'')+
    (t.surfaceNames&&t.surface?' · '+(t.surfaceNames[t.surface[selected]]||'未知'):'')+
-   (v.water&&v.water!=='水域'?' · '+v.water:'')+(r?' · '+r.reason:'')+(city?' · 交通辖城 '+city.name:'');
+   (v.water&&v.water!=='水域'?' · '+v.water:'')+(r?' · '+r.reason:'')+(city?' · 交通辖城 '+PlaceName.format(city):'');
   $('position').textContent='格 '+selected+' · '+ll.map(x=>x.toFixed(2)).join(' / ');
  }
  function select(k,add=false){
@@ -800,14 +800,14 @@ if(typeof document!=='undefined') (() => {
   $('geoRoute').replaceChildren();
   for(const [i,route] of (edge?.routes||[]).entries())$('geoRoute').add(new Option('路线 '+(i+1),route.id));
   const route=currentRoute();
-  const names=new Map((geographyMap?.sites||[]).map(site=>[site.id,site.name]));
+  const names=new Map((geographyMap?.sites||[]).map(site=>[site.id,PlaceName.format(site)]));
   $('geoInfo').textContent=route?'格数 '+route.tiles.length+' · 静态移动成本 '+JSON.stringify(route.costByKind)+
    ' · 经过 '+(route.via.map(id=>names.get(id)||id).join('、')||'无'):'没有可用通道。';
   request();
  }
  function updateNeighbors(){
   const from=$('geoFrom').value,geo=geographyMap?.strategicGeography;
-  const names=new Map((geographyMap?.sites||[]).map(site=>[site.id,site.name]));
+  const names=new Map((geographyMap?.sites||[]).map(site=>[site.id,PlaceName.format(site)]));
   const to=$('geoTo');to.replaceChildren();
   for(const edge of geo?.edges||[])if(edge.from===from)to.add(new Option(names.get(edge.to)||edge.to,edge.to));
   updateRoutes();
@@ -932,7 +932,7 @@ if(typeof document!=='undefined') (() => {
   const assigned=new Set();
   trialBases.forEach((el,i)=>{
    const old=el.value;el.replaceChildren(new Option('选择基地',''));
-   cities.forEach(name=>el.add(new Option(name,name)));
+   cities.forEach(name=>el.add(new Option(PlaceName.format(name),name)));
    const selected=cities.includes(old)&&!assigned.has(old)?old:cities.find(name=>!assigned.has(name))||'';
    el.value=selected;if(selected)assigned.add(selected);
   });
@@ -1000,18 +1000,18 @@ if(typeof document!=='undefined') (() => {
   const existing=s.sites.find(x=>x.name===site.name);
   if(existing)return existing;
   const next={...site};E.validateSite(next,s,g);
-  snapshot();s.sites.push(next);E.reconcileWater(s,g);changed('已加入参考城关 · '+site.name);
+  snapshot();s.sites.push(next);E.reconcileWater(s,g);changed('已加入参考城关 · '+PlaceName.format(site));
   return next;
  }
  $('historyYear').onchange=()=>{historySelect();request()};
  $('historySite').onchange=historyNote;
  for(const id of ['showHistory','showRoads','showRivers'])$(id).onchange=request;
  $('historyLocate').onclick=()=>{
-  try{const site=historySite();$('showHistory').checked=true;locate(site.k);status('已定位参考城关 · '+site.name)}
+  try{const site=historySite();$('showHistory').checked=true;locate(site.k);status('已定位参考城关 · '+PlaceName.format(site))}
   catch(e){status(e.message)}
  };
  $('historyAdd').onclick=()=>{
-  try{const site=useHistory(historySite());locate(site.k);status('城关可用于裁切 · '+site.name)}
+  try{const site=useHistory(historySite());locate(site.k);status('城关可用于裁切 · '+PlaceName.format(site))}
   catch(e){status('无法加入 · '+e.message)}
  };
  for(const side of [0,1])$('historyBase'+side).onclick=()=>{
@@ -1023,7 +1023,7 @@ if(typeof document!=='undefined') (() => {
    const other=historyChosen[1-side]?.k!==site.k?historyChosen[1-side]:null;
    boxForSites(other?[site,other]:[site]);trialBases[side].value=display;
    if(other)trialBases[1-side].value=p.data?.siteNames?.[other.name]?.trim()||other.name;
-   status('已设置'+(side?'第二方':'第一方')+'基地 · '+site.name);
+   status('已设置'+(side?'第二方':'第一方')+'基地 · '+PlaceName.format(site));
   }catch(e){status('无法设置基地 · '+e.message)}
  };
  historySelect();

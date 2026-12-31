@@ -7,7 +7,7 @@ const vegetation=['森林','灌丛','草地','农田','建成区','裸地','冰�
  codes=[10,20,30,40,50,60,70,80,90,100], colors=['#327154','#849958','#afbe72','#e3c47a','#c08776','#b4a697','#ffffff','#408dc1','#52aea2','#908553'],
  lands=['平原','丘陵','山地','险峰','草地','戈壁'], rock=['#c9cf8b','#bc995d','#856b58','#5b6472','#79a65a','#b69b7d'], rules=['自动','普通','困难','禁止'], ink=['','#f6faf1','#ffb436','#e22f24'];
 vegetation.forEach(v=>$('cover').add(new Option(v,v)));
-places.forEach(([n],i)=>$('locate').add(new Option(n,i)));
+places.forEach(([n],i)=>$('locate').add(new Option(PlaceName.format(n),i)));
 let base, pixels, grid, selection=-1, pending, mode='pan', scale=1, ox=0,oy=0, vw,vh,dirty=false;
 const surface=document.createElement('canvas');surface.width=W;surface.height=H;
 const sc=surface.getContext('2d',{willReadFrequently:true});
@@ -360,7 +360,7 @@ function draw(){
    const x=X((lon-103)*360),y=Y((35-lat)*360);
    if(x<0||x>vw||y<0||y>vh||used.some(([u,v])=>Math.abs(x-u)<60&&Math.abs(y-v)<21))continue;
    used.push([x,y]);ctx.font=type===0?'bold 15px serif':'13px serif';ctx.lineWidth=3;ctx.strokeStyle='#162b2aea';ctx.fillStyle=['#fff5d5','#fff','#f4cd95','#a9eaff'][type];
-   const text=(type<2?'• ':'')+name;const tx=Math.min(x,vw-ctx.measureText(text).width-4);ctx.strokeText(text,tx,y);ctx.fillText(text,tx,y);
+   const text=(type<2?'• ':'')+PlaceName.format(name);const tx=Math.min(x,vw-ctx.measureText(text).width-4);ctx.strokeText(text,tx,y);ctx.fillText(text,tx,y);
   }
  }
  if($('labels').checked&&+$('rivers').value&&layer!==7&&!$('corridor').value){
@@ -395,7 +395,7 @@ function siteControls(){
  $('deleteSite').disabled=!site||!!movingSite;
  $('moveSite').disabled=!site&&!movingSite;
  $('moveSite').textContent=movingSite?'取消移动':'移动';
- $('siteHint').textContent=movingSite?'移动「'+movingSite.name+'」 · '+(movingSite.type==='city'?'点选新城心':'点选目标格'):site?'已选「'+site.name+'」 · 可移动或删除':'选格添加城关。选格为城心，六个邻格为城墙。';
+ $('siteHint').textContent=movingSite?'移动「'+PlaceName.format(movingSite)+'」 · '+(movingSite.type==='city'?'点选新城心':'点选目标格'):site?'已选「'+PlaceName.format(site)+'」 · 可移动或删除':'选格添加城关。选格为城心，六个邻格为城墙。';
 }
 function editSite(action,k){
  const source=movingSite||grid.occupied.get(selection)?.site;
@@ -428,7 +428,7 @@ $('deleteSite').onclick=()=>editSite('delete',selection);
 $('moveSite').onclick=()=>{
  const site=movingSite?null:grid.occupied.get(selection)?.site;
  choose('pan');movingSite=site;siteControls();
- if(site)msg('点击目标格移动「'+site.name+'」'+(site.type==='city'?'，选格为新城心':''));
+ if(site)msg('点击目标格移动「'+PlaceName.format(site)+'」'+(site.type==='city'?'，选格为新城心':''));
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingSite)choose('pan')});
 function update(){

@@ -59,13 +59,13 @@ function policyWork(c) {
  return Math.floor(100 * Math.max(0,1 + politicsDelta(c) * domesticRules.politicsEffect + officerBonus(c.worksOfficer)) + 1e-9);
 }
 function policyMetric(icon, label, current, delta) {
- const fmt = icon==='cash' ? cashDisplay : n => Number(n.toFixed(1)).toLocaleString();
+ const fmt = label==='下轮税金' || icon==='pros' ? n => Number(n.toFixed(2)).toLocaleString() : icon==='cash' ? cashDisplay : n => Number(n.toFixed(1)).toLocaleString();
  return '<div>' + resourceIcon(icon) + ' <span>' + label + ' <b>' + fmt(current) + '</b></span> <em class="' + (delta < 0 ? 'down' : 'up') + '">' + (delta > 0 ? '+' : '') + fmt(delta) + '</em></div>';
 }
 // Module state: which 政策 section is expanded. Kept across re-renders (confirm, city change, 还原).
 // Sections the player collapsed; every section starts expanded.
 const policyClosed = new Set();
-const policyNum = n => (Number((+n).toFixed(3)) || 0).toLocaleString(undefined,{maximumFractionDigits:3});
+const policyNum = n => (Number((+n).toFixed(2)) || 0).toLocaleString(undefined,{maximumFractionDigits:2});
 const policySigned = n => (n > 0 ? '+' : '') + policyNum(n);
 // A stat chip: seal icon, small label, value, and "→ new value" (green up / red down) when it changes.
 const policyChip = (icon, label, now, next = now, fmt = policyNum, unit = '') => '<span class="pchip">' + resourceIcon(icon) + '<small>' + label + '</small><b>' + fmt(now) + unit + '</b>' +
@@ -217,8 +217,8 @@ function renderPolicy(c, root, again, grainForecast) {
   // 净收入: tax income minus what next round's production spends, so it also moves with the budgets.
   const net0 = before.cash - c.cash, net1 = after.cash - c.cash;
   grainSum();
-  setSum('tax', policyChip('tax', '税率', c.tax, draft.tax, policyNum, '%') + policyChip('tax', '净收入', net0, net1, cashSigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
-  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax','税金',cur.income,nxt.income,cashDisplay,' 贯') + policyChip('cash','军饷',cur.salary,nxt.salary,cashDisplay,' 贯') + ((before.salaryDebt||after.salaryDebt)?policyChip('cash','欠饷',before.salaryDebt||0,after.salaryDebt||0,cashDisplay,' 贯'):'') + policyChip('tax', '净收入', net0, net1, cashSigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
+  setSum('tax', policyChip('tax', '税率', c.tax, draft.tax, policyNum, '%') + policyChip('tax', '净收入', net0, net1, policySigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned));
+  taxEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('tax','税金',cur.income,nxt.income,policyNum,' 贯') + policyChip('cash','军饷',cur.salary,nxt.salary,cashDisplay,' 贯') + ((before.salaryDebt||after.salaryDebt)?policyChip('cash','欠饷',before.salaryDebt||0,after.salaryDebt||0,cashDisplay,' 贯'):'') + policyChip('tax', '净收入', net0, net1, cashSigned) + policyChip('pros', '繁荣', pros0, pros1, policySigned);
   setSum('draft', policyChip('res', '征兵', c.draft, draft.draft, policyNum, '‱') + policyChip('res', '预备役', cur.n, nxt.n, policySigned));
   draftEffect.innerHTML = '<span class="mut">下轮</span>' + policyChip('res', '预备役', cur.n, nxt.n, policySigned) + policyChip('pop', '人口', cur.popChange, nxt.popChange, policySigned);
   setSum('prod', policyChip('cash', '预算', budgetNow, budgetNext, cashDisplay) + policyChip(0, '步装', cur.made[0], a, policySigned) + policyChip(1, '战马', cur.made[1], h, policySigned) + policyChip(2, '弓装', cur.made[2], b, policySigned));

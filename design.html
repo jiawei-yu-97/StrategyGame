@@ -118,7 +118,7 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
  <div class="launch"><a href="index.html" title="选择剧本 / 战役" aria-label="选择剧本 / 战役"><span>选择剧本 / 战役　</span>↗</a></div>
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
-<link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=donghan1"></script><script src="officers.js?v=hz217"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js"></script><script src="game-data.js?v=hz218"></script><script src="grain.js?v=econ1"></script><script src="place-name.js"></script><script src="asia-grid.js"></script><script src="asia-strategic.js"></script><script src="asia-map-crop.js"></script><script src="maps/asia-hanzhong.js"></script><script>globalThis.HanzhongMap=globalThis.AsiaV03Map;</script><script src="officer-history.js"></script><script src="officer-history-sources.js"></script><script src="hanzhong-roster.js"></script><script src="hanzhong-v2.js?v=hz218"></script><script src="hanzhong-v2-studio.js?v=hz218"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-plan.js?v=water1"></script><script src="docs/ai/benchmark-history.js"></script>
+<link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=ui218"></script><script src="officers.js?v=hz217"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js"></script><script src="game-data.js?v=hz218"></script><script src="grain.js?v=econ1"></script><script src="place-name.js?v=ui218"></script><script src="asia-grid.js"></script><script src="asia-strategic.js"></script><script src="asia-map-crop.js"></script><script src="maps/asia-hanzhong.js"></script><script>globalThis.HanzhongMap=globalThis.AsiaV03Map;</script><script src="officer-history.js"></script><script src="officer-history-sources.js"></script><script src="hanzhong-roster.js"></script><script src="hanzhong-v2.js?v=hz218"></script><script src="hanzhong-v2-studio.js?v=hz218"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-plan.js?v=water1"></script><script src="docs/ai/benchmark-history.js"></script>
 <script src="officer-history-sources.js"></script><script src="officer-history.js"></script><script src="officer-history-view.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
@@ -951,7 +951,7 @@ function cartography(){
  const hues={草地:'#a4bc72',戈壁:'#cc9e72',平原:'#dfdbb4',林地:'#8eb393',丘陵:'#bcb78f',山地:'#948269',险峰:'#554f47',水域:'#649aba',城池:'#ab4529',关隘:'#e4ad32'};
  const rows=['平原','草地','戈壁','林地','丘陵','山地'].map(t=>{const [c,,a]=rules.terrain[t];return [t,c.join(' / '),a.join(' / '),defenseLabel(t)]});
  body.innerHTML='<article id="geography"><canvas id="relief" width="1024" height="1064" aria-label="当前地图地形图，可用城关列表定位"></canvas><div><div class="tag">示例地图：秦川 v2　/　'+m.n+' × '+m.m+' 格</div><h2>当前地图的地形与通行</h2><p>图层可切换为地形分布或陆路通行。城关列表用于定位。换成新地图后，本页数据随之更新。</p>'+
- pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>s.displayName))+
+ pick('图层','layer',['地形分布','陆路通行'])+'<div id="legend"></div>'+pick('定位城关','place',sites.map(s=>PlaceName.format(s)))+
  '<aside id="spot" aria-live="polite"></aside><p><a href="#scenario/playable">查看剧本目标 →</a></p></div></article>'+
  overview('地图怎样生成',[
  ['编辑地图',['框选建网','读取高程与地表覆盖','grid'],['格子编辑','地貌、水域与通行','cells']],
@@ -966,7 +966,7 @@ function cartography(){
  ['game','游戏中使用','<p>战斗页通过 id 为 scenario-map 的脚本标签载入地图。汉中之战使用 <code>maps/asia-hanzhong.js</code>，其他剧本沿用秦川地图。每格的地貌决定移动消耗、守方防御和攻击倍率，数值来自 <a href="game-data.js?v=hz218">game-data.js</a> 的 rules.terrain。下表在页面载入时读取这些数值。</p>'+table([['地貌','移动 · 步骑弓运','攻击 · 步骑弓运','防御'],...rows])+'<p>水域经己方港渡上下岸，水上使用弓兵战斗参数和水军适性。山地格按通行设置消耗移动力。</p>','<ul><li>剧本的都城与目标按城关名称查找，名称须与地图一致。</li><li>城池（城心与城墙）使用攻城规则。<a href="#combat/walls">查看攻城结算 →</a></li></ul>'],
  ['add','新增地图','<p>按顺序执行。命令在仓库根目录运行。</p><ol><li>在编辑器中框选区域，建网，设定地貌、水域、通行、城关和地名。保存为地图文件 <code>&lt;名称&gt;.map</code>。</li><li><code>python3 tools/build_battle_map.py &lt;名称&gt;.map</code>，写出 maps/&lt;名称&gt;.js 和 maps/&lt;名称&gt;.webp。</li><li>在 <code>tools/art/regions.json</code> 的 assign 规则中，为新地图的经纬度范围指定地区。需要新地区时，在 regions 中加一条描述（见 docs/art/regions.md）。</li><li><code>python3 tools/art/render_regions.py &lt;名称&gt;.map --plan</code> 列出要重绘的块，不调用模型。确认后执行 <code>python3 tools/art/render_regions.py &lt;名称&gt;.map --out maps/&lt;名称&gt;.webp</code>，每块约 $0.10，缓存命中的块不重绘。</li><li>把 battle.html 中 scenario-map 脚本的 src 改为 maps/&lt;名称&gt;.js，并把本页 head 中的地图脚本改为同一文件。</li><li>运行 <code>node tools/test_data_source.cjs</code>，确认通过。</li></ol>',''],
  ])+
- fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[s.displayName,s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
+ fold('城关与接敌格',table([['城关','占格','外围可通行格'],...sites.map(s=>[PlaceName.format(s),s.tiles.length,s.type==='city'?perimeter(s.tiles[0]).length:'可驻军'])]))+
  fold('地名标注',m.labels.map(l=>esc(l.name)).join('、'))+fold('地图编辑器','<p>编辑地形、通行格、城关与地名，并导出地图。</p><a href="asia.html">打开地图编辑器 →</a>');
  const canvas=$('#relief'),ctx=canvas.getContext('2d'),x=i=>16*col(i)+8,y=i=>16*gridRow(i)+8;
  function paint(){
@@ -985,10 +985,10 @@ function cartography(){
    const i=s.tiles[0],left=['阳平关','子午关'].includes(s.name);
    ctx.textAlign=left?'right':'left';
    const tx=x(i)+(left?-1:1)*(s.type==='city'?32:16);
-   ctx.strokeText(s.name,tx,y(i)+11);ctx.fillText(s.name,tx,y(i)+11)
+   ctx.strokeText(PlaceName.format(s),tx,y(i)+11);ctx.fillText(PlaceName.format(s),tx,y(i)+11)
   }
   $('#legend').innerHTML=Object.entries(palette).map(([t,c])=>'<span><i style="background:'+c+'"></i>'+t+'</span>').join('');
-  $('#spot').textContent=site.displayName+' · '+(rim.length?'城心与六面墙共占七格，淡黄色标出外围 '+rim.length+' 个可通行格。':'关隘占一格，部队可在这里驻守。')
+  $('#spot').textContent=PlaceName.format(site)+' · '+(rim.length?'城心与六面墙共占七格，淡黄色标出外围 '+rim.length+' 个可通行格。':'关隘占一格，部队可在这里驻守。')
  }
  canvas.onclick=e=>{
   const px=e.offsetX*canvas.width/canvas.clientWidth,py=e.offsetY*canvas.height/canvas.clientHeight;

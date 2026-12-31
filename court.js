@@ -1,6 +1,7 @@
 'use strict';
 let courtAscending=false,courtSort='level',courtOfficerSort='name',courtDesc=true;
 const courtForms=new Map();
+let courtCitySort='county',courtCityDesc=false;
 let courtUnitDialog=null; // popup for one selected unit (驻军 tab); null when closed
 // Roster state shared by every city, so ticks and the destination survive a city change.
 // ticks: ticked officer names; dest: friendly city p or null; filter: city p or null (全部城);
@@ -239,22 +240,36 @@ function openCity(p,tab=0,keep=false){
    }),[n?'':n,n?'卸任':'空缺']]
   };
   const shell=add(box,'div','','court2');
-  const cityList=add(shell,'aside','','cityList');
   const main=add(shell,'div','','courtMain');
   const forecast=Grain.forecast(player);
   const grainForecast=c.s===player&&!gate?forecast:null;
-  // City list: selecting a city keeps the current tab. Warnings are real state: grain shortage next round, no governor.
-  add(cityList,'div','本方城池 '+[...towns.values()].filter(t=>t.s===player).length,'cityTitle');
-  for(const t of [...towns.values()].filter(t=>t.s===player)){
-   const r=forecast.cities.get(t.p),warn=[];
-   if(!isGate(t.p)){
-    if(t.grainHunger>0||(r&&r.localSupplied+1e-9<r.local))warn.push('缺粮');
-    if(t.gov===actingGovernor)warn.push('无太守');
-   }
-   const port=siteAt.get(t.p)?.port;
-   button(cityList,'<b>'+place(t.p)+'</b>'+(port?' <small>'+(port.kind==='port'?'港口':'渡口')+'</small>':isGate(t.p)?' <small>关隘</small>':'')+warn.map(w=>'<span class="warn">'+w+'</span>').join(''),()=>openCity(t.p,tab),false,t.p===p?'city on':'city');
-  }
   const head=add(main,'div','','courtHead');
+  const friendly=[...towns.values()].filter(t=>t.s===player);
+  button(head,'选择城池',()=>{
+   const d=add(box,'dialog','','cityPicker');
+   d.setAttribute('aria-label','选择本方城池');
+   add(d,'h2','本方城池 '+friendly.length);
+   const table=add(d,'table','','cityPickerTable'),thead=add(table,'thead'),hr=add(thead,'tr'),tbody=add(table,'tbody');
+   const info=t=>{const site=siteAt.get(t.p)||{},port=site.port;return {county:site.county?PlaceName.countyName(site.county):place(t.p).replace(/（.*）$/, ''),commandery:site.unitName||(place(t.p).match(/（(.+)）$/)||[])[1]||'—',type:port?(port.kind==='port'?'港口':'渡口'):isGate(t.p)?'关隘':site.type==='fort'?'城寨':'城池'}};
+   const render=()=>{
+    hr.replaceChildren();tbody.replaceChildren();
+    for(const [key,label] of [['county','县名'],['commandery','郡名'],['type','建筑类型']]){
+     const th=add(hr,'th'),sort=button(th,label+(courtCitySort===key?(courtCityDesc?' ↓':' ↑'):''),()=>{courtCityDesc=courtCitySort===key?!courtCityDesc:false;courtCitySort=key;render()},false,'cityPickerSort');
+     sort.dataset.sort=key;th.setAttribute('aria-sort',courtCitySort===key?(courtCityDesc?'descending':'ascending'):'none');
+    }
+    const rows=friendly.map(t=>({t,...info(t)})).sort((a,b)=>a[courtCitySort].localeCompare(b[courtCitySort],'zh')*(courtCityDesc?-1:1)||a.t.p-b.t.p);
+    for(const row of rows){
+     const t=row.t,r=forecast.cities.get(t.p),warn=[];
+     if(!isGate(t.p)){if(t.grainHunger>0||(r&&r.localSupplied+1e-9<r.local))warn.push('缺粮');if(t.gov===actingGovernor)warn.push('无太守')}
+     const tr=add(tbody,'tr','',t.p===p?'on':'');tr.dataset.city=String(t.p);tr.classList.add('cityPickerRow');
+     const cell=add(tr,'td'),pick=button(cell,row.county,()=>{d.close();openCity(t.p,tab)},false,'cityPickerChoose');
+     if(t.p===p)pick.setAttribute('aria-current','true');
+     for(const w of warn)add(cell,'span',w,'warn');
+     add(tr,'td',row.commandery);add(tr,'td',row.type);
+    }
+   };
+   render();button(d,'关闭',()=>d.close(),false,'cityPickerClose');d.onclose=()=>d.remove();d.showModal();
+  },false,'cityPickerOpen');
   const field=localUnits(c),g=stationed(c);
   add(head,'h2',place(p)+' <small>'+(names[c.s]??'中立')+(gate?' · 守军 '+cityStrength(c)+'（含关防 '+c.res+'）':' · 守军 '+cityStrength(c)+'（含预备役 '+c.res+'）')+' · 城外 '+field.reduce((a,u)=>a+u.hp,0)+'</small>');
   const port=siteAt.get(p)?.port;
@@ -263,7 +278,7 @@ function openCity(p,tab=0,keep=false){
   {
    const resourceStock=item=>Number.isInteger(item)?c.gear[item]:item==='grain'?c.grain:c.cash;
    const stocks=['cash','grain',0,1,2].map(item=>{const limit=storageLimit(c,item),value=resourceStock(item);return [item,cashDisplay(value)+(Number.isFinite(limit)?'/'+Math.floor(limit).toLocaleString():'')]});
-   const stats=gate?[...stocks,['res',c.res]]:[['pop',c.pop],['pros',c.pros.toFixed(1)],...stocks.slice(0,2),['res',c.res],...stocks.slice(2)];
+   const stats=gate?[...stocks,['res',c.res]]:[['pop',c.pop],['pros',Number(c.pros.toFixed(2))],...stocks.slice(0,2),['res',c.res],...stocks.slice(2)];
    add(main,'div',stats.map(([k,v])=>'<span>'+resourceIcon(k)+' '+v+'</span>').join(''),'courtStats');
   }
   if(formState.cargoNotice)add(main,'p',formState.cargoNotice,'cargoMsg');

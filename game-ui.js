@@ -11,7 +11,7 @@ function intelligenceBreakdown(st,target){
  const rows=labels.map(([key,label])=>{
   const m=st.modifiers[key];
   if(!m)return `<div><span>${label}</span><small>待选目标</small></div>`;
-  return `<div><span>${label}</span><b>${m.base.toFixed(3)} → ${m.value.toFixed(3)}</b></div>`;
+  return `<div><span>${label}</span><b>${Number(m.base.toFixed(2))} → ${Number(m.value.toFixed(2))}</b></div>`;
  }).join('');
  const name=target?String(target).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])):'未指定目标';
  return `<section class="intelligenceBreakdown"><strong>智力修正 · ${st.intelligence}</strong><small>${name} · 原倍率 → 修正后倍率</small>${rows}</section>`;

@@ -13,8 +13,9 @@
   const name=site.name||'';
   if(site.displayOverride)return format(site.displayOverride);
   if(site.unitName&&site.county)return countyName(site.county)+'（'+site.unitName+'）';
-  // Older exports store the administrative pair in name alone.
-  const pair=name.match(/^(.+(?:郡|国|尹|冯翊|扶风))[-－]([^－-]+)$/);
+  // Older exports may put the pair in displayName, with a province prefix.
+  const label=site.displayName||name;
+  const pair=label.replace(/^[^州]+州(?=.+郡[-－])/, '').match(/^(.+(?:郡|国|尹|冯翊|扶风))[-－]([^－-]+)$/);
   if(pair)return countyName(pair[2])+'（'+pair[1]+'）';
   return name;
  }

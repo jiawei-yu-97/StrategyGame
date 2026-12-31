@@ -114,7 +114,7 @@ function settle(s){
   const work=campaign?policyWork(c):0;
   const job=c.queue[0];
   if(job&&(job.left-=work)<=0){c.build[job.k]++;c.queue.shift()}
-  c.report='第 '+round+' 轮 · 自增 '+growth+'　征兵 '+n+'　税金 '+income+'　产出（步/骑/弓）'+made.join('/');
+  c.report='第 '+round+' 轮 · 自增 '+growth+'　征兵 '+n+'　税金 '+Number(income.toFixed(2))+'　产出（步/骑/弓）'+made.join('/');
   historyLog.unshift(place(c.p)+' · '+c.report)
  }
 }

@@ -309,3 +309,25 @@
 .intelligenceBreakdown>div b{font-weight:600;text-align:right}
 #detail .combat-breakdown>.intelligenceBreakdown{grid-column:1/-1}
 #court .unitFacts .intelligenceBreakdown{margin-top:8px}
+/* City picker keeps the court layout available at every screen size. */
+#court .court2{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+#court .courtHead{grid-column:1;grid-row:1}
+#court .courtStats{grid-column:1;grid-row:2}
+#court .courtTabs{grid-column:1;grid-row:3}
+#court .courtBody{grid-column:1;grid-row:4}
+#court .cityPickerOpen{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#court .cityPicker{width:min(620px,94vw);max-width:none;max-height:90dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:16px;background:linear-gradient(#2a1712f2,#1d100cf2),url(assets/field/ui/lacquer.jpg) center/512px;color:#f1e4c6;border:1px solid #b8914f;border-radius:6px}
+#court .cityPicker::backdrop{background:#0009}
+#court .cityPicker h2{margin:0 0 10px}
+#court .cityPickerTable{width:100%;border-collapse:collapse;text-align:left}
+#court .cityPickerTable th,#court .cityPickerTable td{padding:6px;border-bottom:1px solid #6b5333}
+#court .cityPickerTable th button{width:100%;text-align:left}
+#court .cityPickerRow.on{background:#e2c18222}
+#court .cityPickerChoose{min-width:90px;text-align:left}
+#court .cityPickerRow .warn{margin-left:5px}
+#court .cityPickerClose{margin-top:12px}
+@media(max-width:680px){#court .courtHead{flex-wrap:wrap}#court .cityPicker{padding:10px}#court .cityPickerTable th,#court .cityPickerTable td{padding:4px}#court .cityPickerChoose{min-width:0}}
+@media(max-height:560px) and (orientation:landscape){#court .court2{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}#court .courtHead{grid-column:1;grid-row:1}#court .courtTabs{grid-column:2;grid-row:1}#court .courtStats{grid-column:1/3;grid-row:2}#court .courtBody{grid-column:1/3;grid-row:3}}
+#court .cityPickerTable thead{position:sticky;top:-16px;z-index:1;background:#2a1712}
+#court .cityPickerClose{position:sticky;bottom:0}
+@media(max-width:680px){#court .cityPickerTable thead{top:-10px}}
