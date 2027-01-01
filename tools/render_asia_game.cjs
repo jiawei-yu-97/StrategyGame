@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const grid = require('../asia-grid.js');
 const editor = require('../asia-editor.js');
+const terrainCover = require('./asia-render-cover.cjs');
 require('../asia-history.js');
 
 const root = path.resolve(__dirname, '..');
@@ -33,14 +34,7 @@ for (let k = 0; k < size; k++) {
  const surface = base.surface?.[k];
  height.push(Math.max(0, cell.height));
  slope.push(base.slope?.[k] || 0);
- if (!grid.inside(k)) cover.push(0);
- else if (cell.water || (surface === 210 && cell.terrain === base.terrain[k])) cover.push(80);
- else if (cell.terrain === 2) cover.push(50);
- else if (cell.terrain === 4 || cell.cover === 4) cover.push(10);
- else if (cell.terrain === 6 || cell.terrain === 8 || surface >= 200 && surface < 210) cover.push(40);
- else if (surface === 220) cover.push(70);
- else if (surface >= 160 && surface <= 180) cover.push(90);
- else cover.push(cell.terrain === 1 || cell.terrain === 7 ? 20 : 30);
+ cover.push(terrainCover(cell, surface, base.terrain[k], grid.inside(k)));
 }
 
 const rivers = globalThis.AsiaHistory.rivers.map(river => river.points.map(point => {
