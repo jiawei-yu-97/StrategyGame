@@ -130,6 +130,7 @@ function recruit(c,k,n,u){
  if(u){u.org=(u.hp*u.org+n*c.reserveOrg)/(u.hp+n);reinforce(u,n);}
  else{
   u={id:army.length,s:c.s,k,hp:n,max:n,xp:0,org:c.reserveOrg,cap:caps[c.s],p:c.p,home:c.p,train:c.training??2,credit:0,hungry:0,used:false,moved:false};
+  if(k===3){u.carriedGrain=0;u.carriedCash=0;u.carriedGear=[0,0,0]}
   army.push(u);assign(u,'')
  }
  return true

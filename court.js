@@ -437,7 +437,7 @@ function openCity(p,tab=0,keep=false){
      const march=button(foot,!n?'待任命':u.used?'已行动':!ready?'无通路':u.delegation?'委 · 改令':'出征',()=>{formState.pop=undefined;courtUnitDialog?.close();beginDeployment(c,u)},!ready,'gold');
      if(u.delegation)march.style.color='#85c7ff';
      // 车上货物一览（同城内库存的图标样式）。
-     if(u.k===3)add(facts,'div',[['grain',u.carriedGrain||0],['cash',u.carriedCash||0],[0,u.carriedGear[0]],[1,u.carriedGear[1]],[2,u.carriedGear[2]]].map(([k,v])=>'<span>'+resourceIcon(k)+' '+cashDisplay(v)+'</span>').join(''),'courtStats');
+     if(u.k===3)add(facts,'div',[['grain',u.carriedGrain||0],['cash',u.carriedCash||0],[0,cargoHeld(u,0)],[1,cargoHeld(u,1)],[2,cargoHeld(u,2)]].map(([k,v])=>'<span>'+resourceIcon(k)+' '+cashDisplay(v)+'</span>').join(''),'courtStats');
      if(formState.cargo===u.id&&u.k===3)pendingCargo=cargoDialog(u);
      function cargoDialog(u){
       const d=add(box,'dialog','','cargoDialog');
