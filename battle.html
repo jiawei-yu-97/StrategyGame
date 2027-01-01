@@ -737,7 +737,7 @@ function landscape(){
   const grid=cells.filter(pass).map(i=>tileOutline(x(i)-31,y(i)-27)).join('');
   const image=globalThis.HanzhongMap?'maps/asia-hanzhong-game.webp?v=render2':'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
   return defs+'<image id="asiaSurface" href="'+image+'" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
-   '<path d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
+   '<path id="terrain-grid" d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
  }
  if(isAsiaV03){
   const palette={平原:'#c9b77e',草地:'#a4ad6b',戈壁:'#b6a476',林地:'#71865b',丘陵:'#a29668',山地:'#837e64',险峰:'#60695a',水域:'#568e9a',城池:'#c9b77e',城寨:'#c9b77e',关隘:'#c9b77e'};
@@ -1028,6 +1028,7 @@ const viewport=$('scroll');
 
 let preview=null,zoomTimer=0,touchFrame=0,pendingTouch=null;
 function commitZoom(){
+ const grid=$('terrain-grid');if(grid)grid.style.display='';
  if(!preview)return;
  clearTimeout(zoomTimer);zoomTimer=0;
  const map=$('map'),p=preview,left=viewport.scrollLeft,top=viewport.scrollTop;
@@ -1068,7 +1069,10 @@ function applyTouch(){
  touchFrame=0;
  if(!gesture||!pendingTouch)return;
  const t=pendingTouch;pendingTouch=null;
- if(t.d&&gesture.d)zoomAt(gesture.x,gesture.y,t.d/gesture.d);
+ if(t.d&&gesture.d){
+  if(t.d<gesture.d){const grid=$('terrain-grid');if(grid)grid.style.display='none'}
+  zoomAt(gesture.x,gesture.y,t.d/gesture.d)
+ }
  scrollPreview(viewport.scrollLeft+gesture.x-t.x,viewport.scrollTop+gesture.y-t.y);gesture=t
 }
 viewport.ontouchstart=viewport.ontouchend=viewport.ontouchcancel=e=>{
