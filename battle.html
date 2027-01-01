@@ -419,11 +419,12 @@ $('difficulty').onchange=$('faction').onchange=brief;
 $('setup').oncancel=e=>e.preventDefault();
 function setup(){brief();$('setup').showModal()}
 $('launch').onclick=()=>{
+ globalThis.CampaignAutosave?.newGame();
  lastEnemyPlan=null;
  player=$('faction').selectedIndex;
  courtForms.clear();AIPlan.init($('difficulty').selectedIndex,$('aggression').selectedIndex);init(player,$('difficulty').selectedIndex);finished=busy=false;
  $('setup').close();focusCell=rulerPosition(player);clearSelection();size(innerWidth<700 ? 1.22 : 1.5);
- center(focusCell);if(player)enemy();else showEnemyPlan(false)
+ center(focusCell);if(player)enemy();else {showEnemyPlan(false);globalThis.CampaignAutosave?.checkpoint()}
 };
 function check(end=false){
  const r=result(end);
@@ -448,7 +449,7 @@ function nextTurn(){
  const ruler=rulerPosition(player);
  if(ruler!=null)focusCell=ruler;
  clearSelection();
- if(ruler!=null)center(ruler);showEnemyPlan(player===1)
+ if(ruler!=null)center(ruler);showEnemyPlan(player===1);globalThis.CampaignAutosave?.checkpoint()
 }
 const observeAI=!new URLSearchParams(location.search).has('release')&&!new URLSearchParams(location.search).has('legacy');
 $('observerControls').hidden=!observeAI;
@@ -1197,6 +1198,7 @@ function showCargoNotice(c,u){
  notice.hidden=false;
 }
 function paint(){
+ globalThis.CampaignAutosave?.changed();
  rationPreview=[Grain.forecast(0),Grain.forecast(1)];
  const u=selected,f=area[focusCell];
  // 兵力 = 部队 + 各城预备役（城上显示的守军也包括预备役）。
@@ -1376,12 +1378,18 @@ function ask(t,p,label,fn){
  $('no').textContent=finished?'查看战场':'取消';$('no').onclick=()=>box.close();box.showModal()
 }
 function finish(s,why){
+ globalThis.CampaignAutosave?.finish();
  finished=true;busy=false;proposal=null;const t=s<0?(campaign?'战役结算':'平局'):names[s]+'胜利';
  historyLog.unshift(t+' · '+why);BattleLog.trace({type:'result',round,side,winner:s,reason:why});paint();ask(t,why,'再来一局',setup);$('downloadBattleLog').hidden=false
 }
+let endingTurn=false;
 async function endPlayerTurn(){
- if(busy||finished||deployment||side!==player)return;
+ if(endingTurn||busy||finished||deployment||side!==player)return;
+ endingTurn=true;
+ const saving=globalThis.CampaignAutosave?.checkpoint();
  busy=true;clearSelection();
+ await saving;
+ endingTurn=false;if(finished)return;
  for(const u of army){
   if(!u.hp||u.s!==player||!u.delegation||u.used||u.moved)continue;
   const a=delegatedMove(u);
@@ -1400,7 +1408,7 @@ $('end').onclick=()=>{
  if(n)ask('交给'+names[1-player]+'行动？','还有 '+n+' 支部队未行动。已委托的部队将自动行军。','结束回合',endPlayerTurn);
  else endPlayerTurn()
 };
-$('reset').onclick=()=>{$('sheet').close();ask('重新开始？','当前战局将被重置。','重开',setup)};
+$('reset').onclick=()=>{$('sheet').close();ask('重新开始？','当前战局将被重置。','重开',()=>{globalThis.CampaignAutosave?.finish();setup()})};
 if(scenario){
  document.title=scenario.title+'（战斗版）';
  for(const e of document.querySelectorAll('h1,#setup h2'))e.textContent=document.title;
@@ -1425,4 +1433,4 @@ if(campaign){
  }
 }
 setup()
-</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=economy1"></script></html>
+</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=autosave1"></script></html>

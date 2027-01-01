@@ -19,7 +19,7 @@
 
 AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾向。部队实时预计配给，黄「缺」表示部分供给，红「断」表示没有供给。每方回合开始结算一次。敌军临城停产停购，己方可在未封锁的城市购粮。
 
-菜单中的战报可按轮次、阵营、部队筛选。默认下载 gzip 压缩战报，也可点「导出 JSON」。试玩时每个玩家回合展示敌军计划，可在菜单关闭或重看。URL 加 release 移除观察入口。己方回合可保存，重开同一剧本和模式继续。沿用 V0.3 存档位置，读入旧档时重建指挥计划。
+菜单中的战报可按轮次、阵营、部队筛选。默认下载 gzip 压缩战报，也可点「导出 JSON」。试玩时每个玩家回合展示敌军计划，可在菜单关闭或重看。URL 加 release 移除观察入口。己方回合可手动保存，重开同一剧本和模式继续。战局另有独立自动存档：玩家行动后及回合交接前后保存，刷新或同一标签页被回收后恢复战局与地图视野；电脑行动中断时恢复到交回合前。重新从首页进入也可用「继续上次战局」读取自动档，或选择新局与手动存档，结束战役会清除自动档。浏览器存储不可用或空间不足时自动存档可能失败。沿用 V0.3 存档位置，读入旧档时重建指挥计划。
 
 离线请保留所有运行脚本，包括 grain.js、ai-plan.js、ai-tactics.js、ai-economy.js、battle-log.js 和 campaign-save.js。战役 URL 添加 legacy 可使用旧单队 AI。运行 node tools/simulate.cjs --rules-only 和 tools/test_*.cjs 检查规则。参见[配对模拟与快照复盘](tools/ai_compare.md)，V0.2 和 V0.3 基准保存在 tools/ai-baselines。[跨剧本评测与训练归档](tools/ai_suite.md)对应[工作台版本评测](design.html#ai/evaluation)。界面检查用 Playwright 和 Chrome 运行 tools/test_ai_view.py、tools/test_supply_view.py 和 tools/test_combat_view.py。
 

@@ -14,26 +14,35 @@
  }
  BattleLog.configure(snapshot);
  function update(){
-  try{resume.hidden=!localStorage.getItem(key)}catch{resume.hidden=true}
+  try{resume.hidden=!localStorage.getItem(key);if(autoButton)autoButton.hidden=!localStorage.getItem(key+'.auto')}catch{resume.hidden=true;if(autoButton)autoButton.hidden=true}
  }
  $('menu').addEventListener('click',()=>{
   save.disabled=busy||finished||!!deployment||side!==player;
   status.textContent='';globalThis.paintBattleLog()
  });
  // Keep large, uncompressed event streams out of the synchronous Web Storage quota.
- function archive(value){
+ function archive(value,archiveKey=key){
   return new Promise((resolve,reject)=>{
    const request=indexedDB.open('strategy-campaigns',1);
    request.onupgradeneeded=()=>request.result.createObjectStore('saves');
    request.onerror=()=>reject(request.error);
    request.onsuccess=()=>{
     const db=request.result,tx=db.transaction('saves',value?'readwrite':'readonly'),store=tx.objectStore('saves');
-    const op=value?store.put(value,key):store.get(key);
+    const op=value?store.put(value,archiveKey):store.get(archiveKey);
     tx.oncomplete=()=>{db.close();resolve(op.result)};
     tx.onabort=()=>{db.close();reject(tx.error)}
    }
   })
  }
+ function deleteArchive(archiveKey){
+  if(!archiveKey)return;
+  try{
+   const request=indexedDB.open('strategy-campaigns',1);
+   request.onupgradeneeded=()=>request.result.createObjectStore('saves');
+   request.onsuccess=()=>{const db=request.result,tx=db.transaction('saves','readwrite');tx.objectStore('saves').delete(archiveKey);tx.oncomplete=tx.onabort=()=>db.close()}
+  }catch{}
+ }
+ function archivedAutoKey(){try{const raw=localStorage.getItem(key+'.auto');return raw?.startsWith('{\"indexed\":')?JSON.parse(raw).indexed:null}catch{return null}}
  save.onclick=async()=>{
   const data={...snapshot(),battleLog:BattleLog.export()};
   try{
@@ -43,12 +52,7 @@
    status.textContent='已保存 · 第 '+data.round+' 轮';update()
   }catch{status.textContent='存储空间不足或已禁用'}
  };
- resume.onclick=async()=>{
-  let data;
-  try{
-   const saved=localStorage.getItem(key);
-   data=saved==='indexed'?await archive():JSON.parse(saved)
-  }catch{resume.textContent='无法读取存档';return}
+ async function restore(data,automatic=false){
   if(data?.version!==2||data.scenarioId!==scenarioId||data.campaign!==campaign)return;
   if(isAsiaV03&&data.mapRevision!==activeMap.strategicGeography?.revision){resume.textContent='地图版本已变化，无法读取此存档';return}
   ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog}=data);
@@ -76,8 +80,80 @@
   BattleLog.restore(data.battleLog);courtForms.clear();finished=busy=false;deployment=null;
   $('faction').selectedIndex=player;$('difficulty').selectedIndex=data.ai.difficulty;$('aggression').selectedIndex=data.ai.aggression;
   refresh();$('setup').close();focusCell=rulerPosition(player)??capital(player)??city;
-  clearSelection();size(innerWidth<700?1.22:1.5);center(focusCell)
+  clearSelection();
+  if(automatic&&data.camera){
+   const c=data.camera;size(c.zoom,false);
+   const el=$('scroll'),map=$('map');el.scrollLeft=c.x*map.clientWidth-el.clientWidth/2;el.scrollTop=c.y*map.clientHeight-el.clientHeight/2
+  }else {size(innerWidth<700?1.22:1.5);center(focusCell)}
+  autosave.active=true;markSession();if(!automatic&&typeof window!=='undefined')autosave.checkpoint()
+ }
+ resume.onclick=async()=>{
+  generation++;
+  let data;
+  try{const saved=localStorage.getItem(key);data=saved==='indexed'?await archive():JSON.parse(saved)}
+  catch{resume.textContent='无法读取存档';return}
+  await restore(data)
  };
+
+
+ // A separate automatic checkpoint never replaces the player's manual save.
+ const autoKey=key+'.auto',sessionKey=autoKey+'.session';
+ const autoButton=typeof document==='undefined'?null:document.createElement('button');
+ if(autoButton){autoButton.textContent='继续上次战局';autoButton.hidden=true;resume.insertAdjacentElement('afterend',autoButton);autoButton.onclick=()=>loadAutomatic()}
+ let timer=null,generation=0;
+ function markSession(){try{sessionStorage.setItem(sessionKey,'1')}catch{}}
+ function clearAuto(){
+  generation++;clearTimeout(timer);timer=null;
+  const previous=archivedAutoKey();
+  try{localStorage.removeItem(autoKey);deleteArchive(previous)}catch{}
+  try{sessionStorage.removeItem(sessionKey)}catch{}
+  update()
+ }
+ function camera(){const el=$('scroll'),map=$('map');return {zoom,x:(el.scrollLeft+el.clientWidth/2)/map.clientWidth,y:(el.scrollTop+el.clientHeight/2)/map.clientHeight}}
+ const autosave=globalThis.CampaignAutosave={
+  active:false,
+  newGame(){this.active=true;clearAuto();markSession()},
+  finish(){this.active=false;clearAuto()},
+  changed(){
+   if(!this.active||busy||finished||deployment||side!==player||$('setup').open||$('popup').open)return;
+   clearTimeout(timer);timer=setTimeout(()=>this.checkpoint(),800)
+  },
+  async checkpoint(){
+   clearTimeout(timer);timer=null;
+   if(!this.active||busy||finished||deployment||side!==player||$('setup').open||$('popup').open)return;
+   const seq=++generation;
+   try{
+    const data={...snapshot(),battleLog:BattleLog.export(),camera:camera()};
+    const encoded=JSON.stringify(data),previous=archivedAutoKey();
+    try{localStorage.setItem(autoKey,encoded);deleteArchive(previous)}catch{
+     // Use a unique record so an old async write cannot replace a newer checkpoint.
+     const archiveKey=autoKey+'.'+Date.now()+'.'+seq;
+     await archive(data,archiveKey);
+     if(seq!==generation||!this.active){deleteArchive(archiveKey);return}
+     try{localStorage.setItem(autoKey,JSON.stringify({indexed:archiveKey}));deleteArchive(previous)}
+     catch(error){deleteArchive(archiveKey);throw error}
+    }
+    markSession();update()
+   }catch{status.textContent='自动存档失败：存储空间不足或已禁用'}
+  }
+ };
+ if(typeof viewport!=='undefined')viewport.addEventListener('scroll',()=>autosave.changed(),{passive:true});
+ if(typeof window!=='undefined')window.addEventListener('pagehide',()=>autosave.checkpoint());
+ if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autosave.checkpoint()});
+ // sessionStorage identifies this tab; arriving from the scenario menu starts normally.
+ const nav=globalThis.performance?.getEntriesByType('navigation')[0];
+ const fromBattle=(()=>{try{return new URL(document.referrer).pathname===location.pathname}catch{return false}})();
+ let resumeTab=false;
+ try{resumeTab=sessionStorage.getItem(sessionKey)==='1'&&(nav?.type==='reload'||nav?.type==='back_forward'||!document.referrer||fromBattle)}catch{}
+ async function loadAutomatic(){
+  const seq=generation;
+  try{
+   const raw=localStorage.getItem(autoKey),stored=JSON.parse(raw);
+   const data=stored?.indexed?await archive(undefined,stored.indexed):stored;
+   if(data&&seq===generation&&!autosave.active)await restore(data,true)
+  }catch{if(autoButton)autoButton.textContent='自动存档无法读取';status.textContent='自动存档无法读取，可重新开始或读取手动存档'}
+ }
+ if(resumeTab)loadAutomatic();
 
  async function download(event){
   const data=BattleLog.export();if(!data)return;
