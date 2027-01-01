@@ -33,8 +33,8 @@
    api.trace({type:'turn',round,side,cities,gates});
    for(const [id,info] of grain.units){
     const u=state.army[id],sources=info.sources.map(x=>{
-     const distance=grain.cities.get(x.city).distance,path=[u.home??u.p];
-     while(distance.get(path[0])>0){
+     const distance=grain.cities.get(x.city)?.distance,path=[u.home??u.p];
+     while(distance?.get(path[0])>0){
       const p=path[0],next=roadLinks(p,side).find(i=>distance.get(i)===distance.get(p)-1);
       if(distance.get(p)===1){path.unshift(x.city);break}
       if(next==null)break;

@@ -93,6 +93,20 @@ assert.equal(city.grain,250);assert.equal(G.cap(city),1000);assert.equal(G.civil
  assert.equal(d2.localUsed,25);assert.equal(fallback.units.get(40).shortage,0);
  assert.ok(fallback.cities.get(0).fieldSupplied>0,'city provides deficit after site stock');
  const prev=guard.grainInfo;G.preview(guard);assert.strictEqual(guard.grainInfo,prev,'preview preserves settled report');
- G.settle(0);assert.equal(gate.grain,0);
+ const settled=G.settle(0);assert.equal(gate.grain,0);
+ // The battle log must record both the gate's own stock and the external route.
+ const logSource=fs.readFileSync('battle-log.js','utf8');
+ context.structuredClone=structuredClone;vm.runInContext(logSource,context);
+ const snapshotArmy=[];snapshotArmy[guard.id]=guard;
+ context.BattleLog.configure(()=>({round:context.round,army:snapshotArmy,towns:[...context.towns]}));
+ context.BattleLog.start();context.BattleLog.turn(0,settled);
+ const log=context.BattleLog.export(),ration=log.events.find(e=>e.type==='ration'&&e.unit===guard.id);
+ const local=ration.sources.find(x=>x.city===gate.p),external=ration.sources.find(x=>x.city===city.p);
+ assert.equal(local.amount,25);assert.deepEqual(Array.from(local.path),[gate.p]);
+ assert.ok(external.amount>0);assert.deepEqual(Array.from(external.path),[0,1,4]);
+ assert.equal(log.events.find(e=>e.type==='turn').gates[0].site,gate.p);
+ assert.equal(log.snapshots.length,2);assert.equal(log.snapshots[1].phase,'turn');
+ assert.equal(log.snapshots[1].army[guard.id].grainInfo.supplied,settled.units.get(guard.id).supplied);
+ assert.equal(log.snapshots[1].eventOffset,log.events.length);
 }
 console.log('OK · grain forecast, settlement, supply, blockade, market and site allocation');
