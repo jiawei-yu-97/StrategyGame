@@ -757,8 +757,9 @@ function landscape(){
  return art
 }
 $('map').innerHTML=landscape()+cityArt()+'<g id="overlays"></g>';
+const miniBase=document.createElement('canvas');miniBase.width=270;miniBase.height=201;
 function mini(){
- const c=$('mini').getContext('2d');
+ const c=miniBase.getContext('2d');
  c.setTransform(270/(W*6),0,0,201/((H+.5)*6),0,0);
  c.clearRect(0,0,W*6,(H+.5)*6);
  for(const i of cells){
@@ -774,16 +775,21 @@ function mini(){
   for(const p of line||blockedRoute(selected))c.lineTo(col(p)*6+3,gridRow(p)*6+3);
   c.lineWidth=2;c.strokeStyle=line?'#66ff9c':'#ff725d';c.stroke();c.lineWidth=1
  }
- c.resetTransform();
- const e=$('scroll'),m=$('map'),dx=270/m.clientWidth,dy=201/m.clientHeight;
- c.strokeStyle='white';c.strokeRect(e.scrollLeft*dx,e.scrollTop*dy,e.clientWidth*dx,e.clientHeight*dy)
+ c.resetTransform();miniViewport()
+}
+function miniViewport(){
+ const c=$('mini').getContext('2d'),e=$('scroll'),m=$('map');
+ c.clearRect(0,0,270,201);c.drawImage(miniBase,0,0);
+ const width=preview?preview.width:m.clientWidth,height=width*mapHeight/mapWidth,dx=270/width,dy=201/height;
+ const ox=Math.max(0,(e.clientWidth-width)/2),oy=Math.max(0,(e.clientHeight-height)/2);
+ c.strokeStyle='white';c.strokeRect((e.scrollLeft-ox)*dx,(e.scrollTop-oy)*dy,e.clientWidth*dx,e.clientHeight*dy)
 }
 $('mini').onclick=e=>{
  const c=Math.min(W-1,Math.floor(W*e.offsetX/e.target.clientWidth));
  const r=Math.floor((H+.5)*e.offsetY/e.target.clientHeight-(c&1)/2);
  center(pos(c,Math.max(0,Math.min(H-1,r))))
 };
-$('scroll').onscroll=mini;$('layers').onchange=()=>paint();
+$('scroll').onscroll=miniViewport;$('layers').onchange=()=>paint();
 // A tinted field sprite is ready: repaint once (several sprites can finish together).
 let spriteRepaint=0;addEventListener('fieldsprite',()=>{if(!spriteRepaint)spriteRepaint=setTimeout(()=>{spriteRepaint=0;if(army)paint()},30)});
 let rationPreview=[];
@@ -1020,30 +1026,60 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||document.fullscreen
 // Pan and zoom the battlefield independently of page zoom.
 const viewport=$('scroll');
 
+let preview=null,zoomTimer=0,touchFrame=0,pendingTouch=null;
+function commitZoom(){
+ if(!preview)return;
+ clearTimeout(zoomTimer);zoomTimer=0;
+ const map=$('map'),p=preview,left=viewport.scrollLeft,top=viewport.scrollTop;
+ map.style.transform='';map.style.width=p.width+'px';preview=null;
+ viewport.scrollTo(left,top);miniViewport()
+}
 function zoomAt(px,py,factor){
- const map=$('map'),before=map.getBoundingClientRect();
- const fx=(px-before.left)/before.width,fy=(py-before.top)/before.height;
- size(before.width/mapWidth*factor,false);
- const after=map.getBoundingClientRect();
- viewport.scrollBy(after.left+fx*after.width-px,after.top+fy*after.height-py)
+ const map=$('map'),rect=viewport.getBoundingClientRect();
+ const current=preview?preview.width:map.clientWidth;
+ const fit=Math.min(viewport.clientWidth/mapWidth,viewport.clientHeight/mapHeight);
+ const width=Math.floor(mapWidth*Math.max(fit,Math.min(2,current/mapWidth*factor)));
+ const x=px-rect.left-viewport.clientLeft,y=py-rect.top-viewport.clientTop;
+ const oldX=Math.max(0,(viewport.clientWidth-current)/2),oldY=Math.max(0,(viewport.clientHeight-current*mapHeight/mapWidth)/2);
+ const newX=Math.max(0,(viewport.clientWidth-width)/2),newY=Math.max(0,(viewport.clientHeight-width*mapHeight/mapWidth)/2);
+ const left=(viewport.scrollLeft+x-oldX)*width/current+newX-x,top=(viewport.scrollTop+y-oldY)*width/current+newY-y;
+ if(!preview)preview={base:current,width:current,baseX:oldX,baseY:oldY};
+ preview.width=width;zoom=width/mapWidth<=fit?0:width/mapWidth;
+ map.style.transformOrigin='0 0';map.style.transform='translate('+(newX-preview.baseX)+'px,'+(newY-preview.baseY)+'px) scale('+width/preview.base+')';
+ scrollPreview(left,top);
+ miniViewport()
+}
+function scrollPreview(left,top){
+ const width=preview?preview.width:$('map').clientWidth,height=width*mapHeight/mapWidth;
+ viewport.scrollTo(Math.max(0,Math.min(left,width-viewport.clientWidth)),Math.max(0,Math.min(top,height-viewport.clientHeight)))
 }
 viewport.addEventListener('wheel',e=>{
  cameraId++;
  if(!e.deltaY)return;
- e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-Math.sign(e.deltaY)*.13))
+ e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-Math.sign(e.deltaY)*.13));
+ clearTimeout(zoomTimer);zoomTimer=setTimeout(commitZoom,120)
 },{passive:false});
 let gesture;
 function touchState(e){
  const [a,b=a]=e.touches;
  return a&&{x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 }
-viewport.ontouchstart=viewport.ontouchend=viewport.ontouchcancel=e=>{gesture=touchState(e)};
+function applyTouch(){
+ touchFrame=0;
+ if(!gesture||!pendingTouch)return;
+ const t=pendingTouch;pendingTouch=null;
+ if(t.d&&gesture.d)zoomAt(gesture.x,gesture.y,t.d/gesture.d);
+ scrollPreview(viewport.scrollLeft+gesture.x-t.x,viewport.scrollTop+gesture.y-t.y);gesture=t
+}
+viewport.ontouchstart=viewport.ontouchend=viewport.ontouchcancel=e=>{
+ if(touchFrame){cancelAnimationFrame(touchFrame);touchFrame=0;applyTouch()}
+ commitZoom();gesture=touchState(e)
+};
 viewport.addEventListener('touchmove',e=>{
  if(!gesture)return;
  e.preventDefault();
- const t=touchState(e);
- if(t.d&&gesture.d)zoomAt(gesture.x,gesture.y,t.d/gesture.d);
- viewport.scrollBy(gesture.x-t.x,gesture.y-t.y);gesture=t
+ pendingTouch=touchState(e);
+ if(!touchFrame)touchFrame=requestAnimationFrame(applyTouch)
 },{passive:false});
 let drag=null;
 viewport.onpointerdown=e=>{
@@ -1062,11 +1098,12 @@ viewport.onpointermove=e=>{
 viewport.onpointerup=viewport.onpointercancel=()=>{drag=null};
 function center(i){return follow([i],true)}
 function size(z,recenter=true){
+ commitZoom();
  const el=$('scroll'),fit=Math.min(el.clientWidth/mapWidth,el.clientHeight/mapHeight);
  zoom=z<=fit?0:Math.min(2,z);
  $('map').style.width=Math.floor(mapWidth*(zoom||fit))+'px';
 
- if(recenter&&focusCell!=null)center(focusCell);mini()
+ if(recenter&&focusCell!=null)center(focusCell);miniViewport()
 }
 
 $('minus').onclick=()=>size(zoom-.25);
