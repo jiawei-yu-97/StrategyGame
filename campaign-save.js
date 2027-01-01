@@ -23,15 +23,25 @@
  // Keep large, uncompressed event streams out of the synchronous Web Storage quota.
  function archive(value,archiveKey=key){
   return new Promise((resolve,reject)=>{
-   const request=indexedDB.open('strategy-campaigns',1);
-   request.onupgradeneeded=()=>request.result.createObjectStore('saves');
-   request.onerror=()=>reject(request.error);
-   request.onsuccess=()=>{
-    const db=request.result,tx=db.transaction('saves',value?'readwrite':'readonly'),store=tx.objectStore('saves');
-    const op=value?store.put(value,archiveKey):store.get(archiveKey);
-    tx.oncomplete=()=>{db.close();resolve(op.result)};
-    tx.onabort=()=>{db.close();reject(tx.error)}
-   }
+   let settled=false,db,tx;
+   const finish=(error,result)=>{if(settled)return;settled=true;clearTimeout(timeout);if(db)db.close();error?reject(error):resolve(result)};
+   const timeout=setTimeout(()=>{try{tx?.abort()}catch{}finish(new Error('IndexedDB timeout'))},5000);
+   try{
+    const request=indexedDB.open('strategy-campaigns',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('saves');
+    request.onblocked=()=>finish(new Error('IndexedDB blocked'));
+    request.onerror=()=>finish(request.error||new Error('IndexedDB open failed'));
+    request.onsuccess=()=>{
+     db=request.result;if(settled){db.close();return}
+     try{
+      tx=db.transaction('saves',value?'readwrite':'readonly');
+      const store=tx.objectStore('saves'),op=value?store.put(value,archiveKey):store.get(archiveKey);
+      tx.oncomplete=()=>finish(null,op.result);
+      tx.onabort=()=>finish(tx.error||new Error('IndexedDB transaction aborted'));
+      tx.onerror=()=>finish(tx.error||new Error('IndexedDB transaction failed'))
+     }catch(error){finish(error)}
+    }
+   }catch(error){finish(error)}
   })
  }
  function deleteArchive(archiveKey){
@@ -52,19 +62,19 @@
    status.textContent='已保存 · 第 '+data.round+' 轮';update()
   }catch{status.textContent='存储空间不足或已禁用'}
  };
- async function restore(data,automatic=false){
+ async function restore(data,automatic=false,rollback=false){
   if(data?.version!==2||data.scenarioId!==scenarioId||data.campaign!==campaign)return;
   if(isAsiaV03&&data.mapRevision!==activeMap.strategicGeography?.revision){resume.textContent='地图版本已变化，无法读取此存档';return}
   ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog}=data);
   generals.splice(0,generals.length,...data.generals);
   lastEnemyPlan=null;
-  if(data.ai.version!==AIPlan.CONFIG.version){
+  if(!rollback&&data.ai.version!==AIPlan.CONFIG.version){
    AIPlan.init(data.ai.difficulty,data.ai.aggression);data.ai=AIPlan.state;
    for(const u of army)u.carriedGrain??=0
   }
   campaignSide=player;achieved=data.achieved||[];towns=new Map(data.towns);AIPlan.state=data.ai;Grain.settle.last=data.settled;
   // Saves before per-city policy carry one tax and draft per side (policies[s]); copy them to each city once.
-  for(const c of towns.values()){
+  if(!rollback)for(const c of towns.values()){
    const old=data.policies?.[c.s];c.tax??=old?.tax??domesticRules.taxNeutral;c.draft??=old?.draft??domesticRules.draftDefault;c.grainShare??=50;
    c.grainTax??=Grain.config.grainTax;
    c.civilGrain??=(c.pop||0)*Grain.config.civilian*Grain.config.civilInitialTurns;
@@ -76,7 +86,7 @@
     if(Array.isArray(c.budget))c.budget=c.budget.map(convert)
    }
   }
-  if(!data.economyRevision)for(const u of army)if(u.carriedCash!=null)u.carriedCash=Math.round(u.carriedCash/domesticRules.legacyCashDivisor*1000)/1000;
+  if(!rollback&&!data.economyRevision)for(const u of army)if(u.carriedCash!=null)u.carriedCash=Math.round(u.carriedCash/domesticRules.legacyCashDivisor*1000)/1000;
   BattleLog.restore(data.battleLog);courtForms.clear();finished=busy=false;deployment=null;
   $('faction').selectedIndex=player;$('difficulty').selectedIndex=data.ai.difficulty;$('aggression').selectedIndex=data.ai.aggression;
   refresh();$('setup').close();focusCell=rulerPosition(player)??capital(player)??city;
@@ -118,24 +128,27 @@
    if(!this.active||busy||finished||deployment||side!==player||$('setup').open||$('popup').open)return;
    clearTimeout(timer);timer=setTimeout(()=>this.checkpoint(),800)
   },
-  async checkpoint(){
+  checkpoint(returnSnapshot=false){
    clearTimeout(timer);timer=null;
    if(!this.active||busy||finished||deployment||side!==player||$('setup').open||$('popup').open)return;
    const seq=++generation;
    try{
-    const data={...snapshot(),battleLog:BattleLog.export(),camera:camera()};
+    const data={...structuredClone(snapshot()),battleLog:BattleLog.export(),camera:camera()};
     const encoded=JSON.stringify(data),previous=archivedAutoKey();
-    try{localStorage.setItem(autoKey,encoded);deleteArchive(previous)}catch{
-     // Use a unique record so an old async write cannot replace a newer checkpoint.
+    try{localStorage.setItem(autoKey,encoded);deleteArchive(previous);markSession();update()}
+    catch{
      const archiveKey=autoKey+'.'+Date.now()+'.'+seq;
-     await archive(data,archiveKey);
-     if(seq!==generation||!this.active){deleteArchive(archiveKey);return}
-     try{localStorage.setItem(autoKey,JSON.stringify({indexed:archiveKey}));deleteArchive(previous)}
-     catch(error){deleteArchive(archiveKey);throw error}
+     archive(data,archiveKey).then(()=>{
+      if(seq!==generation||!this.active){deleteArchive(archiveKey);return}
+      try{localStorage.setItem(autoKey,JSON.stringify({indexed:archiveKey}));deleteArchive(previous);markSession();update()}
+      catch(error){deleteArchive(archiveKey);throw error}
+     }).catch(()=>{if(seq===generation)status.textContent='自动存档失败：存储空间不足或已禁用'})
     }
-    markSession();update()
+    return returnSnapshot?data:undefined
    }catch{status.textContent='自动存档失败：存储空间不足或已禁用'}
-  }
+  },
+  rollback(data){generation++;return restore(data,true,true)}
+
  };
  if(typeof viewport!=='undefined')viewport.addEventListener('scroll',()=>autosave.changed(),{passive:true});
  if(typeof window!=='undefined')window.addEventListener('pagehide',()=>autosave.checkpoint());

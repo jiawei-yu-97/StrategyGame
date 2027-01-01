@@ -437,15 +437,15 @@ function check(end=false){
  }
  finish(...r);return true
 }
-function advance(){
+async function advance(){
  busy=false;
  if(side&&check(true))return;
- nextTurn()
+ return nextTurn()
 }
-function nextTurn(){
+async function nextTurn(){
  if(side)round++
  begin(1-side);if(check())return;
- if(side!==player){enemy();return}
+ if(side!==player){await enemy();return}
  const ruler=rulerPosition(player);
  if(ruler!=null)focusCell=ruler;
  clearSelection();
@@ -720,7 +720,7 @@ async function enemy(){
   if(finished)return;
   paint()
  }
- if(!finished){if(!legacy)captureEnemyPlan(AIPlan.state.sides[side],true);advance()}
+ if(!finished){if(!legacy)captureEnemyPlan(AIPlan.state.sides[side],true);await advance()}
 }
 function cityCenter(i,coord){
  return coord(i)
@@ -1386,22 +1386,36 @@ let endingTurn=false;
 async function endPlayerTurn(){
  if(endingTurn||busy||finished||deployment||side!==player)return;
  endingTurn=true;
- const saving=globalThis.CampaignAutosave?.checkpoint();
- busy=true;clearSelection();
- await saving;
- endingTurn=false;if(finished)return;
- for(const u of army){
-  if(!u.hp||u.s!==player||!u.delegation||u.used||u.moved)continue;
-  const a=delegatedMove(u);
-  if(a){
-   await execute(u,a,true);if(finished)return;
-   paint()
-  }else if(u.delegation){
-   historyLog.unshift(tag(u)+' · 路线受阻，下回合重试');
-   BattleLog.trace({type:'order',round,side,unit:u.id,description:'路线受阻，下回合重试'})
+ let saved,stage='snapshot';
+ try{
+  saved=globalThis.CampaignAutosave?.checkpoint(true);
+  if(!saved)saved=structuredClone({player,round,side,held,secured,continuous,towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last,achieved,battleLog:BattleLog.export()});
+  busy=true;clearSelection();
+  stage='delegated movement';
+  for(const u of army){
+   if(!u.hp||u.s!==player||!u.delegation||u.used||u.moved)continue;
+   const a=delegatedMove(u);
+   if(a){await execute(u,a,true);if(finished)return;paint()}
+   else if(u.delegation){
+    historyLog.unshift(tag(u)+' · 路线受阻，下回合重试');
+    BattleLog.trace({type:'order',round,side,unit:u.id,description:'路线受阻，下回合重试'})
+   }
   }
- }
- advance()
+  stage='enemy handoff';await advance()
+ }catch(error){
+  console.error('End turn failed at '+stage,error);
+  try{
+   if(saved?.version===2&&globalThis.CampaignAutosave?.rollback)await globalThis.CampaignAutosave.rollback(saved);
+   else if(saved){
+    ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog,achieved}=saved);
+    towns=new Map(saved.towns);generals.splice(0,generals.length,...saved.generals);
+    AIPlan.state=saved.ai;Grain.settle.last=saved.settled;BattleLog.restore(saved.battleLog);
+    finished=false;busy=false;deployment=null;refresh();clearSelection()
+   }
+   BattleLog.trace({type:'error',round,side,stage,description:'结束回合失败',message:String(error),stack:error?.stack||''});
+   busy=false;paint()
+  }catch(rollbackError){console.error('End turn rollback failed',rollbackError);busy=false;paint()}
+ }finally{endingTurn=false}
 }
 $('end').onclick=()=>{
  const n=living(player).filter(u=>!u.used&&!u.delegation).length;
@@ -1433,4 +1447,4 @@ if(campaign){
  }
 }
 setup()
-</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=autosave1"></script></html>
+</script><script src="battle-log.js?v=03-guards"></script><script src="campaign-save.js?v=autosave2"></script></html>
