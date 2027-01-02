@@ -25,8 +25,11 @@ function context(search='',trial=null,saved=null,game=false){
 const run=(c,code)=>vm.runInContext(code,c);
 const plain=x=>JSON.parse(JSON.stringify(x));
 const ref=context();
-const ids=plain(run(ref,'Object.keys(cityData)')).filter(id=>id!=='hanzhong');
-assert.ok(plain(run(ref,'StudioScenarioRuntime.ids')).filter(id=>id!=='hanzhong-donghan').every(id=>ids.includes(id)));
+const ids=plain(run(ref,'Object.keys(cityData)')).filter(id=>id!=='hanzhong'&&!run(ref,'StudioScenarioRuntime.base('+JSON.stringify(id)+').scenario.map'));
+// 汉中地图剧本需加载地图提供器，不能套用下方秦川战斗地图测试。
+const mapIds=plain(run(ref,'Object.keys(cityData)')).filter(id=>id!=='hanzhong'&&run(ref,'StudioScenarioRuntime.base('+JSON.stringify(id)+').scenario.map'));
+if(mapIds.length){const studio=require('./studio.cjs'), mapRun=studio.inspect(studio.source()).run;for(const id of mapIds)for(const mode of ['full','battle'])assert.deepEqual(plain(mapRun('StudioScenarioRuntime.validate(StudioScenarioRuntime.resolve('+JSON.stringify(id)+',studioScenarios['+JSON.stringify(id)+'],'+JSON.stringify(mode)+'))')),[],id+' '+mode)}
+assert.ok(plain(run(ref,'StudioScenarioRuntime.ids')).filter(id=>id!=='hanzhong-donghan').every(id=>ids.includes(id)||mapIds.includes(id)));
 // 等级采用累计经验阈值，边界前后必须正确。
 for(let level=1;level<=20;level++){
  const xp=run(ref,'StudioScenarioRuntime.xpForLevel('+level+')');
@@ -226,6 +229,7 @@ async function browserCheck(){
   assert.deepEqual(game,[123456,1234567]);
   await popup.close();
   await page.setViewportSize({width:1280,height:800});
+  const legacyTitle=await page.evaluate(()=>StudioScenarioRuntime.allCatalog(globalThis.studioScenarios||{}).find(x=>x.id==='hanzhong-legacy').title);
   await page.locator('[data-page="map"]').click();
   await page.locator('[data-map-page="qin"]').click();
   const map=page.frameLocator('#frame-qin');
@@ -234,7 +238,7 @@ async function browserCheck(){
   const chengdu=await sites.locator('option').evaluateAll(els=>els.find(e=>e.textContent.startsWith('成都'))?.value);
   assert.ok(chengdu);
   await sites.selectOption(chengdu);
-  await map.getByRole('button',{name:'汉中之战',exact:true}).click();
+  await map.getByRole('button',{name:legacyTitle,exact:true}).click();
   assert.equal(await page.locator('[data-filter="city"]').inputValue(),'成都');
   assert.deepEqual(errors,[]);
   console.log('Chrome 同表经济军事、等级、独立粮量、势力联动和 390px 草稿重读通过');

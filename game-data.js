@@ -253,7 +253,7 @@ const studioScenarios=globalThis.studioScenarios ||= {};
   if(!patch||patch.$grainUnits==='total')return copy(patch);
   const source=patch.$base||id,original=base(source),legacy=copy(original);
   for(const c of Object.values(legacy.cities))c.grain=c.pop?c.grain/c.pop:0;
-  const changes=copy(patch);delete changes.$base;delete changes.$modes;delete changes.$grainUnits;
+  const changes=copy(patch);delete changes.$base;delete changes.$modes;delete changes.$grainUnits;delete changes.mapVersion;
   const shared=merge(legacy,changes);
   const totals=v=>{
    const out=copy(v);
@@ -262,6 +262,7 @@ const studioScenarios=globalThis.studioScenarios ||= {};
   };
   const converted=totals(shared),out=diff(original,converted)||{};
   if(patch.$base)out.$base=patch.$base;
+  if(patch.mapVersion)out.mapVersion=patch.mapVersion;
   if(patch.$modes){
    out.$modes={};
    for(const [mode,override] of Object.entries(patch.$modes)){
@@ -274,7 +275,7 @@ const studioScenarios=globalThis.studioScenarios ||= {};
  function resolve(id,patch,mode=modeFor(id,patch)){
   patch=normalizePatch(id,patch);
   const source=patch?.$base||id, changes=copy(patch);
-  if(changes){delete changes.$base;delete changes.$modes;delete changes.$grainUnits}
+  if(changes){delete changes.$base;delete changes.$modes;delete changes.$grainUnits;delete changes.mapVersion}
   const shared=merge(base(source),changes);
   const result=mode?merge(shared,patch?.$modes?.[mode]):shared;
   if(!result.scenario.rulers){

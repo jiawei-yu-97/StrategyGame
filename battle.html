@@ -373,7 +373,14 @@ body.immersive header{display:none}
 <label>难度<select id="difficulty"><option>初级</option><option selected>中级</option><option>高级</option></select></label>
 <label>进攻倾向<select id="aggression"><option>保守</option><option selected>均衡</option><option>激进</option></select></label>
 <p id="brief"></p><button class="gold" id="launch">出征</button><button id="resumeGame" hidden>继续存档</button><a href="index.html">← 重新选择战役</a></dialog>
-<link rel="stylesheet" href="domestic.css?v=ui218"><script src="officers.js?v=hz217"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js?v=hzpublished1"></script><script src="grain.js?v=economy1"></script><script src="game-data.js?v=hz218"></script>
+<link rel="stylesheet" href="domestic.css?v=ui218"><script src="officers.js?v=hz217"></script><script>
+// Refresh the catalog and scenario scripts on every entry, including studio previews.
+const scenarioCacheToken=Date.now().toString(36)+Math.random().toString(36).slice(2);
+const previewToken=new URLSearchParams(location.search).get('studio');
+const scenarioLoaderQuery='?v='+scenarioCacheToken+(previewToken?'&studio='+encodeURIComponent(previewToken):'');
+document.write('<script src="scenarios/catalog.js'+scenarioLoaderQuery+'"><'+'/script>');
+document.write('<script src="scenarios/load.js'+scenarioLoaderQuery+'"><'+'/script>');
+</script><script src="grain.js?v=economy1"></script><script src="game-data.js?v=map-version1"></script>
 <script id="scenario-map" src="maps/qinchuan-10km-v2.js?v=ui2"></script>
 <script src="place-name.js?v=ui218"></script>
 <script>
@@ -381,13 +388,18 @@ body.immersive header{display:none}
 const mapQuery=new URLSearchParams(location.search);
 const requested=mapQuery.get('scenario')||(mapQuery.has('legacy')?'hanzhong-legacy':mapQuery.get('map')==='hanzhong'?'hanzhong-donghan':mapQuery.get('map')==='v2'?'hanzhong-v2':(globalThis.liveScenarios||[])[0]);
 globalThis.defaultScenarioId=requested;
-const patch=globalThis.studioScenarios?.[requested],source=patch?.$base||requested;
+const patch=globalThis.studioTrial?.id===requested?globalThis.studioTrial.patch:globalThis.studioScenarios?.[requested],source=patch?.$base||requested;
+const mapVersion=patch?.mapVersion;
+if(mapVersion!=null&&!/^[0-9a-f]{16}$/.test(mapVersion))throw Error('剧本地图版本无效');
+globalThis.scenarioMapVersion=mapVersion||null;
 const mapKind=patch?.scenario?.map||globalThis.scenarioDefinitions?.[source]?.scenario?.map||source;
 const hanzhongEntry=!mapQuery.has('legacy')&&(mapKind==='hanzhong-donghan'||mapKind==='hanzhong'&&requested==='hanzhong');
 if(hanzhongEntry){
- for(const file of ['asia-grid','asia-strategic','asia-map-crop','maps/asia-hanzhong'])
+ for(const file of ['asia-grid','asia-strategic','asia-map-crop'])
   document.write('<script src="'+file+'.js?v=donghan2"><'+'/script>');
- document.write('<script>globalThis.HanzhongMap=globalThis.AsiaV03Map;<'+'/script>');
+ const mapFile=mapVersion?'maps/versions/'+mapVersion+'/map.js':'maps/asia-hanzhong.js?v=donghan2';
+ document.write('<script src="'+mapFile+'"><'+'/script>');
+ document.write('<script>globalThis.HanzhongMap='+ (mapVersion?'AsiaMapCrop.hanzhong(globalThis.AsiaV03Map,rules)':'globalThis.AsiaV03Map') +';<'+'/script>');
  for(const file of ['officer-history','officer-history-sources','hanzhong-roster','hanzhong-v2','hanzhong-v2-studio'])
   document.write('<script src="'+file+'.js?v=hzpublished1"><'+'/script>');
 }else if(mapKind==='hanzhong-v2'||mapQuery.get('map')==='v2'&&!mapQuery.has('scenario')){
@@ -735,7 +747,7 @@ function cityArt(){
 function landscape(){
  if(globalThis.HanzhongV2){
   const grid=cells.filter(pass).map(i=>tileOutline(x(i)-31,y(i)-27)).join('');
-  const image=globalThis.HanzhongMap?(mapQuery.get('art')==='han-v2'?'maps/asia-hanzhong-art-v2.webp?v=1':'maps/asia-hanzhong-game.webp?v=render2'):'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
+  const image=globalThis.HanzhongMap?(mapVersion?'maps/versions/'+mapVersion+'/hanzhong.webp':mapQuery.get('art')==='han-v2'?'maps/asia-hanzhong-art-v2.webp?v=1':'maps/asia-hanzhong-game.webp?v=render2'):'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
   return defs+'<image id="asiaSurface" href="'+image+'" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
    '<path id="terrain-grid" d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
  }
@@ -1488,4 +1500,4 @@ if(campaign){
  }
 }
 setup()
-</script><script src="battle-log.js?v=04-local-grain"></script><script src="campaign-save.js?v=autosave3-art"></script></html>
+</script><script src="battle-log.js?v=04-local-grain"></script><script src="campaign-save.js?v=map-version1"></script></html>

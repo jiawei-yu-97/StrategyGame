@@ -8,3 +8,9 @@ dist/
 
 
 .studio-drafts/
+
+# Local disposable output and reversible archives; never store source assets here.
+/.local-tmp/
+/local-data/
+/.studio-release-state.json
+/.studio-release-state.json.tmp

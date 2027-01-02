@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
+module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check,checkMapVersion})=>{
  const draftDir=path.join(root,'.studio-drafts');
  const draftFiles=()=>fs.existsSync(draftDir)?fs.readdirSync(draftDir).filter(f=>/^[a-z0-9_-]+\.json$/.test(f)).sort():[];
  const snapshot=()=>{
@@ -12,7 +12,7 @@ module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
  };
  const result=s=>({revision:s.revision,projectRevision:revision(s.src),drafts:s.drafts,published:s.published,live:s.live});
  const state=()=>result(snapshot());
- const write=(route,p)=>{
+ const write=async(route,p)=>{
   const s=snapshot();check(p.revision===s.revision,'剧本数据已改变，请导出草稿后刷新');
   const entries=[];
   if(route==='/api/scenario/order'){
@@ -22,6 +22,7 @@ module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
    const id=p.id;check(typeof id==='string'&&/^[a-z0-9_-]{1,80}$/.test(id)&&!['catalog','live','load','__proto__','constructor','prototype','hanzhong'].includes(id),'未知剧本');
    if(route==='/api/scenario/save'||route==='/api/scenario/publish'){
     check(p.data&&typeof p.data==='object'&&!Array.isArray(p.data),'剧本草稿无效');
+    await checkMapVersion(p.data,id,s.src);
     if(typeof p.data.scenario?.title==='string')p.data.scenario.title=p.data.scenario.title.trim();
     const {run:validateRun}=inspect(s.src);
     validateRun('globalThis.__catalogPatches = '+JSON.stringify({...s.published,...s.drafts,[id]:p.data}));
@@ -42,8 +43,8 @@ module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
       const battle=run("StudioScenarioRuntime.resolve(__studioValidation.id,__studioValidation.patch,'battle')");
       const diff=run("StudioScenarioRuntime.diff(StudioScenarioRuntime.resolve(__studioValidation.id,__studioValidation.patch,'full'),StudioScenarioRuntime.resolve(__studioValidation.id,__studioValidation.patch,'battle'))");
       let text='(globalThis.scenarioDefinitions ||= {})['+JSON.stringify(id)+'] = '+JSON.stringify(full)+';\n';
-      const rebased={$grainUnits:'total',...(diff?{$modes:{battle:diff}}:{})};
-      if(diff)text=setScenarioPatch(text,id,rebased);
+      const rebased={$grainUnits:'total',...(p.data.mapVersion?{mapVersion:p.data.mapVersion}:{}),...(diff?{$modes:{battle:diff}}:{})};
+      if(diff||rebased.mapVersion)text=setScenarioPatch(text,id,rebased);
       entries[entries.findIndex(([name])=>name==='.studio-drafts/'+id+'.json')]=['.studio-drafts/'+id+'.json',JSON.stringify(rebased,null,2)+'\n'];
       entries.push([name,text]);s.ids.push(id);
       entries.push(['scenarios/catalog.js','globalThis.scenarioIds = '+JSON.stringify(s.ids)+';\n']);
@@ -56,6 +57,7 @@ module.exports=({root,source,inspect,revision,commit,setScenarioPatch,check})=>{
     entries.push(['scenarios/live.js','globalThis.liveScenarios = '+JSON.stringify(s.live.filter(x=>x!==id))+';\n']);
    }else check(false,'未知操作');
   }
+  check(snapshot().revision===s.revision,'剧本数据已改变，请导出草稿后刷新');
   commit(entries);return state()
  };
  return {state,write}

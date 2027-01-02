@@ -108,3 +108,5 @@ aside{flex:none;width:320px;background:#19332e}
 
 .buildingTools { display:flex; flex-wrap:wrap; gap:4px; }
 #siteList { width:100%; min-height:9em; }
+
+#renderLinks{gap:6px 12px}#renderPreview{display:block;width:100%;height:auto;margin-top:8px;border:1px solid var(--line);border-radius:4px}

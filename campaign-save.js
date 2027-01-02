@@ -11,7 +11,7 @@
  const key=(params.has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign)+artSlot;
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
-  return {version:2,economyRevision:1,achieved,legacy,scenarioId,campaign,mapRevision:isAsiaV03?activeMap.strategicGeography?.revision:undefined,player,round,side,held,secured,continuous,
+  return {version:2,economyRevision:1,achieved,legacy,scenarioId,campaign,mapVersion:globalThis.scenarioMapVersion||undefined,mapRevision:isAsiaV03?activeMap.strategicGeography?.revision:undefined,player,round,side,held,secured,continuous,
    towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}
  }
  BattleLog.configure(snapshot);
@@ -66,6 +66,7 @@
  };
  async function restore(data,automatic=false,rollback=false){
   if(data?.version!==2||data.scenarioId!==scenarioId||data.campaign!==campaign)return;
+  if((data.mapVersion||null)!==(globalThis.scenarioMapVersion||null)){resume.textContent='地图版本已变化，无法读取此存档';return}
   if(isAsiaV03&&data.mapRevision!==activeMap.strategicGeography?.revision){resume.textContent='地图版本已变化，无法读取此存档';return}
   ({player,round,side,held,secured,continuous,army,caps,transfers,historyLog}=data);
   generals.splice(0,generals.length,...data.generals);

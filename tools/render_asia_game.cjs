@@ -41,12 +41,12 @@ const rivers = globalThis.AsiaHistory.rivers.map(river => river.points.map(point
  const [x, y] = grid.project(...point);
  return [(x - grid.origin[0]) / grid.dx + .5, (grid.origin[1] - y) / grid.dy + .5];
 }));
-const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || '../dist/lib/playwright/driver/package');
+const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
 
 function hanzhongBounds() {
  const context = vm.createContext({});
  for (const file of master ? ['maps/asia-hanzhong.js'] : ['officers.js', ...require('./scenario_source.cjs').files, 'maps/asia-v2.js', 'asia-strategic.js', 'asia-map-crop.js']) {
-  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context, {filename:file});
+  vm.runInContext(fs.readFileSync(file === 'maps/asia-v2.js' && process.env.ASIA_MAP_DATA ? process.env.ASIA_MAP_DATA : path.join(root, file), 'utf8'), context, {filename:file});
  }
  const map = vm.runInContext(master ? 'AsiaV03Map' : 'AsiaMapCrop.hanzhong(AsiaV03Map, rules)', context);
  const first = map.localLookup[0];
@@ -95,7 +95,7 @@ async function render() {
    fs.writeFileSync(output+'.json', JSON.stringify({n:bounds.n,m:bounds.m,waters}));
   }
   const tiles = detailed || tiled ? detailTiles(bounds) : [];
-  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, master, tiled, edits}) => {
+  const result = await page.evaluate(async ({bounds:{left, top, n, m}, height, slope, cover, rivers, tiles, art, master, tiled, managed, edits}) => {
    const {n:columns, dx, dy, origin, unproject} = AsiaGrid;
    const cells = document.createElement('canvas');
    cells.width = n;
@@ -162,7 +162,7 @@ async function render() {
     for (let i = 0; i < elevations.length; i++) {
      const p = i * 4;
      if (tiled && !classes[i]) continue;
-     if (art || master) {
+     {
       const col = Math.floor(i % image.width / cellWidth);
       const row = Math.floor(Math.floor(i / image.width) / cellHeight - (col & 1) / 2);
       const k = (top + row) * columns + left + col;
@@ -199,7 +199,7 @@ async function render() {
    if (art && url.startsWith('data:image/png')) return {width:image.width,height:image.height,data:url.split(',')[1]};
    if (!url.startsWith('data:image/webp;base64,')) throw new Error('WebP 编码失败');
    return {width:image.width, height:image.height, data:url.split(',')[1]};
-  }, {bounds, height, slope, cover, rivers, tiles, art, master, tiled, edits:art || master ? source.edits : {}});
+  }, {bounds, height, slope, cover, rivers, tiles, art, master, tiled, managed:!!process.env.ASIA_MAP_DATA, edits:source.edits || {}});
   fs.writeFileSync(output, Buffer.from(result.data, 'base64'));
   console.log(`${bounds.n} × ${bounds.m} cells → ${result.width} × ${result.height} · ${output}`);
  } finally {

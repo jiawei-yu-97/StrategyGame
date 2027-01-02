@@ -2,6 +2,15 @@
  'use strict';
  let selected='hanzhong-donghan', cityFilter='', armyFilter='', officerSearch='', officerSide='', officerHome='', mapCity='', armyDraft='', factionDraft='';
  let checked=new Set(), bulkSide='', bulkHome='', deploymentArmy='', officerDrafts=[];
+ let maps=null, mapError='', histories={}, historyErrors={}, loadingMaps=false, loadingHistory=false, busy=false, notice='';
+ async function loadMaps(el,api){
+  if(loadingMaps)return;loadingMaps=true;
+  try{const r=await fetch('/api/maps');if(!r.ok)throw Error('地图版本读取失败');maps=(await r.json()).versions||[];mapError='';}catch(e){mapError=e.message;maps??=[];}finally{loadingMaps=false;if(el.isConnected)render(el,api);}
+ }
+ async function loadHistory(el,api,id){
+  if(loadingHistory)return;loadingHistory=true;delete historyErrors[id];render(el,api);
+  try{const r=await fetch('/api/releases/'+encodeURIComponent(id));if(!r.ok)throw Error('发布历史读取失败');histories[id]=(await r.json()).history||[];}catch(e){historyErrors[id]=e.message;}finally{loadingHistory=false;if(el.isConnected)render(el,api);}
+ }
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const opt=(v,n,a)=>'<option value="'+esc(v)+'"'+(String(v)===String(a)?' selected':'')+'>'+esc(n)+'</option>';
  const options=(arr,a)=>arr.map(([v,n])=>opt(v,n,a)).join('');
@@ -52,6 +61,7 @@
   const position=n=>[rulers.includes(n)?'君主':'',names.some(h=>gov(h)===n)?'太守':'',v.roster.some(r=>r[0]===n)?'主将':''].filter(Boolean).join('、')||assigned.get(n)?.role||'未配属';
   function save(next){
    const p=R.diff(R.base(source),next)||{};
+   if(patches[selected]?.mapVersion)p.mapVersion=patches[selected].mapVersion;
    if(selected!==source)p.$base=source;
    if(Object.keys(p).length){p.$grainUnits='total';patches[selected]=p;}else delete patches[selected];
    api.changed();
@@ -144,15 +154,35 @@
    setting('hold','连续轮次',s.hold,'type="number" min="1" step="1"')+setting('limit','期限（空为不限）',s.limit??'','type="number" min="1" step="1"')+
    ['captureBase','requireBase','holdVictory'].map((k,i)=>'<label><input type="checkbox" data-edit="settings" data-key="'+k+'" '+((k==='holdVictory'?s[k]!==false:s[k])?'checked':'')+'> '+['可攻占敌方基地获胜','保持己方基地','连续占领可获胜'][i]+'</label>').join('')+
    '</div>'+['intro','objectiveText'].map((k,i)=>'<p><label>'+['介绍','目标说明'][i]+'<textarea data-edit="settings" data-key="'+k+'">'+esc(s[k]||'')+'</textarea></label></p>').join('');
+  if(maps===null&&!loadingMaps)loadMaps(el,api);
+  const applicable=s.map==='hanzhong-donghan'||source==='hanzhong-donghan';
+  const versions=[...(maps||[])].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const currentVersion=patches[selected]?.mapVersion||'', chosen=versions.find(x=>x.version===currentVersion), latest=versions[0];
+  const defaultFiles=applicable?{data:'maps/asia-hanzhong.js',image:'maps/asia-hanzhong-game.webp'}:{data:'maps/qinchuan-10km-v2.js',image:'maps/qinchuan-10km-v2.webp'};
+  const fileList=Object.entries(chosen?.files||(!currentVersion?defaultFiles:{})).map(([k,v])=>'<li>'+esc(k)+'：'+esc(v)+'</li>').join('');
+  const image=chosen?.files?.image||(!currentVersion&&applicable?defaultFiles.image:'');
+  const mapPanel=applicable?'<p>当前版本：'+esc(currentVersion||'未锁定（沿用原地图）')+'；最新版本：'+esc(latest?.version||'暂无')+'</p>'+
+   '<p>一致性：'+(currentVersion?(chosen?'版本文件已登记，保存与试玩时由服务端校验':'所选版本缺失，请选择可用版本'):'未锁定版本')+'</p>'+
+   btn('maps-refresh','','刷新地图版本')+' <span role="status">'+esc(loadingMaps?'正在读取地图版本…':mapError)+'</span><p><label>切换地图版本 <select data-action="map-version">'+options([['','未锁定（原地图）'],...versions.map(x=>[x.version,x.version+' · '+(x.createdAt||'')])],currentVersion)+'</select></label></p>'+
+   (fileList?'<ul class="scenario-version-files">'+fileList+'</ul>':'')+
+   (image?'<a href="'+esc(image)+'" target="_blank" rel="noopener">打开地图预览</a><img class="scenario-version-preview" src="'+esc(image)+'" alt="所选地图版本预览">':''):
+   '<p>当前剧本使用秦川地图。</p><ul class="scenario-version-files">'+fileList+'</ul><a href="'+esc(defaultFiles.image)+'" target="_blank" rel="noopener">打开地图预览</a><img class="scenario-version-preview" src="'+esc(defaultFiles.image)+'" alt="默认地图预览">';
+  const history=histories[selected];
+  const releasePanel='<p>本地目录：'+(api.isPublished(selected)?'已发布':'未发布')+'。线上操作会同步本地目录；发布历史以服务器返回为准。</p>'+
+   '<div class="scenario-release-actions">'+btn('online-publish','','线上发布')+' '+btn('online-unpublish','','线上撤回')+'</div>'+
+   '<p role="status">'+esc(notice)+'</p>'+
+   btn('history-load','',loadingHistory?'正在读取历史…':'加载发布历史')+' <span role="status">'+esc(historyErrors[selected]||'')+'</span>'+
+   (history?.length?'<ul class="scenario-release-history">'+history.map(h=>'<li><span>'+esc(h.date||'')+' · '+esc(h.subject||'')+' · '+esc(h.sha)+'</span> '+btn('online-rollback',h.sha,'回退到此版本')+'</li>').join('')+'</ul>':history?'<p>暂无发布历史。</p>':'');
   const lastPublished=api.isPublished(selected)&&catalog.filter(x=>api.isPublished(x.id)).length<=1;
   el.innerHTML='<section class="studio-scenarios"><h2>剧本编辑</h2><div class="studio-roster-header"><label>剧本 <select data-action="scenario">'+options(catalog.map(x=>[x.id,x.title]),selected)+'</select></label> '+
    '<label>类型 <select data-action="mode" '+(R.ids.includes(selected)?'disabled':'')+'>'+options([['full','完全版'],['battle','战斗版']],R.modeFor(selected,patches[selected]))+'</select></label> '+
    btn('copy','','另存为')+' '+btn('new','','新建空白剧本')+' '+btn('save-draft','','保存草稿')+' '+btn('play','','试玩当前剧本')+' '+btn('publish','',api.isPublished(selected)?'更新发布':'发布')+' '+(api.isPublished(selected)?(lastPublished?'<button type="button" disabled title="至少保留一个已发布剧本">下架</button>':btn('unpublish','','下架')):'')+' '+btn('order-up','','上移')+' '+btn('order-down','','下移')+' <span class="scenario-release-status">'+(api.isPublished(selected)?'已发布':'未发布')+(api.scenarioDirty(selected)?' · 有未保存修改':'')+'</span>'+'</div>'+
-   summary+'<div role="status" class="scenario-validation">'+(errors.length?errors.map(e=>'<p>'+esc(e)+'</p>').join(''):'配置校验通过')+'</div>'+
+   sec('map-version','地图版本',mapPanel)+sec('online-release','线上发布与历史',releasePanel)+summary+'<div role="status" class="scenario-validation">'+(errors.length?errors.map(e=>'<p>'+esc(e)+'</p>').join(''):'配置校验通过')+'</div>'+
    sec('factions','势力',factionBody)+sec('cities','城关',cityBody)+sec('officers','武将配属',officerBody)+sec('armies','部队',armyBody)+sec('settings','基本信息与胜利条件',settings)+'</section>';
   el.onchange=e=>{
    const t=e.target;
    if(t.dataset.action==='scenario'){selected=t.value;cityFilter=armyFilter=officerHome=officerSide=officerSearch=mapCity='';checked.clear();api.selectScenario?.(selected,R.modeFor(selected,patches[selected])==='full');render(el,api);return;}
+   if(t.dataset.action==='map-version'){const p=patches[selected]||(patches[selected]={});if(t.value)p.mapVersion=t.value;else delete p.mapVersion;api.changed();render(el,api);return;}
    if(t.dataset.action==='mode'){change(x=>{x.scenario.mode=t.value;});api.selectScenario?.(selected,t.value==='full');return;}
    if(t.dataset.check){t.checked?checked.add(t.dataset.check):checked.delete(t.dataset.check);render(el,api);return;}
    if(t.dataset.filter){const k=t.dataset.filter;if(k==='city')cityFilter=t.value;else if(k==='army')armyFilter=t.value;else if(k==='officerSearch')officerSearch=t.value.trim();else if(k==='officerSide')officerSide=t.value;else if(k==='officerHome')officerHome=t.value;render(el,api);return;}
@@ -212,6 +242,14 @@
   };
   el.onclick=e=>{
    const t=e.target.closest('[data-act]');if(!t)return;const act=t.dataset.act,id=t.dataset.id;
+   if(act==='maps-refresh'){loadMaps(el,api);return;}
+   if(act==='history-load'){loadHistory(el,api,selected);return;}
+   if(['online-publish','online-unpublish','online-rollback'].includes(act)){
+    if(busy)return;const action=act.slice(7),target=selected;
+    if(!root.confirm(action==='rollback'?'确认将线上剧本回退到 '+id+'？':action==='unpublish'?'确认从线上撤回该剧本？':'确认发布当前剧本到线上？'))return;
+    busy=true;notice='线上操作进行中…';render(el,api);
+    api.release(action,target,id||undefined,message=>{notice=message;if(selected===target)render(el,api);}).then(state=>{notice='线上操作已完成 · '+(state.result?.sha||'')+' '+(state.result?.url||'');delete histories[target];}).catch(e=>{notice=e.message;}).finally(()=>{busy=false;if(selected===target)render(el,api);});return;
+   }
    if(['save-draft','publish','unpublish','order-up','order-down'].includes(act)){api.scenarioAction(act,selected).then(()=>render(el,api));return;}
    if(act==='play'){api.selectScenario?.(selected,R.modeFor(selected,patches[selected])==='full');api.play?.();return;}
    if(act==='check-visible'){for(const [n] of visible)checked.add(n);render(el,api);return;}
@@ -236,7 +274,7 @@
      x.roster=[];x.stationed={};x.unaffiliated={};x.districts={};x.guards={};x.deployment={};
      for(const c of Object.values(x.cities)){c.cash=0;c.grain=0;c.pop=0;c.pros=0;c.res=0;c.gear=[0,0,0];}
     }
-    patches[n]={$base:source,$grainUnits:'total',...(R.diff(R.base(source),x)||{})};selected=n;api.changed();api.selectScenario?.(n,R.modeFor(n,patches[n])==='full');render(el,api);return;
+    patches[n]={$base:source,$grainUnits:'total',...(patches[selected]?.mapVersion?{mapVersion:patches[selected].mapVersion}:{}),...(R.diff(R.base(source),x)||{})};selected=n;api.changed();api.selectScenario?.(n,R.modeFor(n,patches[n])==='full');render(el,api);return;
    }
    if(act==='faction-add'){const n=factionDraft.trim();if(!n||factions.includes(n)){root.alert('请输入不重复的势力名称。');return;}factionDraft='';change(x=>{x.scenario.locals??=[];x.scenario.locals.push(n);x.scenario.rulers??=[];while(x.scenario.rulers.length<factions.length)x.scenario.rulers.push('');x.scenario.rulers.push('');});return;}
    if(act==='faction-remove'){

@@ -780,7 +780,7 @@ if(typeof document!=='undefined') (() => {
  $('showGrid').onchange=$('contour').onchange=request;
  function panel(name){
   if(name!=='sites')buildings?.reset();
-  document.querySelectorAll('[data-panel-body]').forEach(el=>el.hidden=el.dataset.panelBody!==name);
+  document.querySelectorAll('[data-panel-body]').forEach(el=>el.hidden=el.dataset.panelBody!==name||(el.id==='renderPanel'&&!(location.protocol==='http:'&&location.hostname==='127.0.0.1')));
   document.querySelectorAll('#panelTabs button').forEach(el=>{el.classList.toggle('active',el.dataset.panel===name);el.setAttribute('aria-pressed',String(el.dataset.panel===name))});
   setMode(name==='crop'?'crop':'pan');
  }
@@ -1031,13 +1031,57 @@ if(typeof document!=='undefined') (() => {
   const url=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a');
   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
- $('save').onclick=()=>{
+ function currentSource(){
   const base={height:Array.from(t.height),terrain:Array.from(t.terrain)};
   for(const key of ['cover','slope','flat','surface'])if(t[key])base[key]=Array.from(t[key]);
   if(t.surfaceNames)base.surfaceNames=Array.from(t.surfaceNames);
-  const file={...s,base,editorView:{box}};
-  download('东亚主地图.asia',JSON.stringify(file),'application/json');status('已下载主图和配置。');
+  return {...s,base,editorView:{box}};
+ }
+ $('save').onclick=()=>{
+  download('东亚主地图.asia',JSON.stringify(currentSource()),'application/json');status('已下载主图和配置。');
  };
+ const renderPanel=$('renderPanel'),renderStatus=$('renderStatus'),renderResult=$('renderResult');
+ const canRender=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+ if(canRender){
+  renderPanel.hidden=false;
+  const renderButton=$('renderMap');
+  async function api(url,options){
+   const response=await fetch(url,options),body=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(body.message||body.error||('HTTP '+response.status));
+   return body;
+  }
+  function fileUrl(value){
+   if(typeof value!=='string')throw Error('结果文件路径无效');
+   const url=new URL(value,location.origin+'/');
+   if(url.origin!==location.origin||!url.pathname.startsWith('/maps/versions/'))throw Error('结果文件路径无效');
+   return url.href;
+  }
+  renderButton.onclick=async()=>{
+   renderButton.disabled=true;renderResult.hidden=true;renderStatus.textContent='正在提交当前地图…';
+   try{
+    const job=await api('/api/maps/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:currentSource()})});
+    if(typeof job.jobId!=='string'||!job.jobId)throw Error('服务未返回任务编号');
+    let state;
+    do{
+     await new Promise(resolve=>setTimeout(resolve,1000));
+     state=await api('/api/jobs/'+encodeURIComponent(job.jobId));
+     renderStatus.textContent=state.message||'正在渲染，请稍候…';
+     if(!['running','done','error'].includes(state.status))throw Error('未知任务状态');
+    }while(state.status==='running');
+    if(state.status==='error')throw Error(state.message||'渲染失败');
+    const result=state.result;if(!result?.files)throw Error('渲染结果不完整');
+    const urls={};for(const key of ['source','data','full','image'])urls[key]=fileUrl(result.files[key]);
+    $('renderInfo').textContent='版本 '+result.version+' · '+result.rows+' 行 × '+result.cols+' 列 · '+result.createdAt;
+    const links=$('renderLinks');links.replaceChildren();
+    for(const [key,label] of [['source','主图存档'],['data','地图数据'],['full','完整数据'],['image','游戏底图']]){
+     const a=document.createElement('a');a.href=urls[key];a.textContent=label;a.target='_blank';a.rel='noopener';links.append(a);
+    }
+    $('renderImageLink').href=urls.image;$('renderPreview').src=urls.image;renderResult.hidden=false;
+    renderStatus.textContent=state.message||'渲染完成。';
+   }catch(e){renderStatus.textContent='渲染失败 · '+e.message}
+   finally{renderButton.disabled=false}
+  };
+ }
  $('open').onclick=()=>$('file').click();
  $('file').onchange=async()=>{
   const file=$('file').files[0];$('file').value='';if(!file)return;

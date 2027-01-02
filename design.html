@@ -119,10 +119,10 @@ article#sim,#lab{background:linear-gradient(#2a1712f2,#1d100cf2);color:#f1e4c6;b
 </header>
 <main><div class="row"><div><div class="tag" id="chapter"></div><h1></h1></div><input type="search" id="search" placeholder="搜索规则、武将或特技" aria-label="搜索全站"></div><div id="results"></div><section></section><footer></footer></main>
 <link rel="stylesheet" href="game-ui.css?v=intel3"><script src="game-ui.js?v=ui218"></script><script src="officers.js?v=hz217"></script><script src="maps/qinchuan-10km-v2.js"></script><script src="scenarios/catalog.js"></script><script src="scenarios/load.js?v=hzpublished1"></script><script src="game-data.js?v=hz218"></script><script src="grain.js?v=econ1"></script><script src="place-name.js?v=ui218"></script><script src="asia-grid.js"></script><script src="asia-strategic.js"></script><script src="asia-map-crop.js"></script><script src="maps/asia-hanzhong.js"></script><script>globalThis.HanzhongMap=globalThis.AsiaV03Map;</script><script src="officer-history.js"></script><script src="officer-history-sources.js"></script><script src="hanzhong-roster.js"></script><script src="hanzhong-v2.js?v=hz218"></script><script src="hanzhong-v2-studio.js?v=hz218"></script><script src="ai-tactics.js?v=water1"></script><script src="ai-plan.js?v=water1"></script><script src="docs/ai/benchmark-history.js"></script>
-<script src="officer-history-sources.js"></script><script src="officer-history.js"></script><script src="officer-history-view.js"></script>
+<script src="officer-history-sources.js"></script><script src="officer-history.js"></script><script src="officer-history-view.js"></script><script src="editor-workflow-guide.js"></script>
 <script>
 // 武将属性与特技（officers、skillBook）由 officers.js 提供。roster 只用于图鉴分组。
-const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统'],ids=['combat','domestic','march','talent','ai','scenario','map'],types=['步兵','骑兵','弓兵','运输队'];
+const $=s=>document.querySelector(s), body=$('section'), titles=['战斗系统','内政系统','行军系统','人才系统','AI 系统','剧本系统','地图系统','编辑器指南'],ids=['combat','domestic','march','talent','ai','scenario','map','editor'],types=['步兵','骑兵','弓兵','运输队'];
 const people=[...new Set([...roster.map(r=>r[0]),...Object.values(officerExtras).flat(),...Object.keys(officers)])].map(name=>{
  const i=roster.findIndex(r=>r[0]===name),o=officers[name];
  const group=i>=0?(roster[i][1]===0?'刘备军':'曹军'):Object.keys(officerExtras).find(k=>officerExtras[k].includes(name))||'未出场';
@@ -997,7 +997,8 @@ function cartography(){
  };
  $('#layer').onchange=$('#place').onchange=paint;paint()
 }
-const pages=[combat,domestic,march,talent,ai,scenariosPage,cartography],link=i=>'<a href="#'+ids[i]+'">'+titles[i]+'</a>';
+function editorGuide(){body.innerHTML=EditorGuide.html()}
+const pages=[combat,domestic,march,talent,ai,scenariosPage,cartography,editorGuide],link=i=>'<a href="#'+ids[i]+'">'+titles[i]+'</a>';
 const narrow=matchMedia('(max-width:900px)'),shell=document.body;
 try{shell.classList.toggle('compact',localStorage.getItem('design.compact')==='1')}catch{}
 function guide(open=false){

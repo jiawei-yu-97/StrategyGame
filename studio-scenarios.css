@@ -37,3 +37,7 @@
  .scenario-filters label { display:grid; gap:.2rem; }
  .scenario-summary > div { flex-basis:130px; }
 }
+.scenario-version-files,.scenario-release-history { overflow-wrap:anywhere; padding-left:1.4rem; }
+.scenario-version-preview { display:block; width:min(100%,480px); max-height:360px; object-fit:contain; object-position:left; margin-top:.7rem; }
+.scenario-release-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.scenario-release-history li { margin:.5rem 0; }

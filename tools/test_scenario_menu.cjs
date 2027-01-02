@@ -33,7 +33,10 @@ const root=process.argv[2]||require('node:url').pathToFileURL(require('node:path
   assert(await page.evaluate(()=>army.length>0),'默认开局应能实际初始化');
   assert.deepEqual(errors,[]);
   for(const [i,url] of links.entries()){
-   await page.goto(url+(url.includes('?')?'&':'?')+'release'+(catalog[i].mode==='battle'?'&full':''));assert.deepEqual(errors,[]);
+   await page.goto(root+'index.html');
+   await page.evaluate(()=>sessionStorage.clear());
+   const target=url+(url.includes('?')?'&':'?')+'release'+(catalog[i].mode==='battle'?'&full':'');
+   await Promise.all([page.waitForURL(target),page.evaluate(href=>{const a=document.createElement('a');a.href=href;document.body.append(a);a.click()},target)]);assert.deepEqual(errors,[]);
    assert.equal(await page.evaluate(()=>campaign),catalog[i].mode==='full');
    await page.locator('#launch').click({timeout:4000});assert.deepEqual(errors,[]);
    assert(await page.evaluate(()=>towns.size>=9&&army.length>0));
@@ -42,7 +45,9 @@ const root=process.argv[2]||require('node:url').pathToFileURL(require('node:path
     await page.evaluate(()=>document.getElementById('court').close());
     await page.locator('#menu').click();await page.locator('#saveGame').click();
     await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('已保存'),null,{timeout:4000});
-    await page.reload();await page.locator('#resumeGame').click();assert.deepEqual(errors,[]);
+    await page.goto(root+'index.html');await page.evaluate(()=>sessionStorage.clear());
+    await Promise.all([page.waitForURL(target),page.evaluate(href=>{const a=document.createElement('a');a.href=href;document.body.append(a);a.click()},target)]);
+    await page.locator('#resumeGame').click();assert.deepEqual(errors,[]);
     assert(await page.evaluate(()=>towns.get(anchor('南郑')).s===2))
    }
   }

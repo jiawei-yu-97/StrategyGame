@@ -190,3 +190,5 @@ body:has(#frame-map:not([hidden])) header #draftRecovery{grid-column:1/-1}
 #panel .oe-drop{padding:18px;border:1px dashed #aa975e;background:#10261f;color:var(--gold)}
 #panel .oe-drop small{display:block;margin-top:3px}
 #panel .oe-drop.over{background:#4c402a;border-color:#f6d48a}
+
+.editor-guide{max-width:1000px}.editor-guide article{padding:12px 18px;margin:12px 0;background:#1a3027;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;scroll-margin-top:var(--mast-height,150px)}.editor-guide h3{margin:0 0 8px}.guide-search input{width:min(100%,380px)}.guide-results{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}

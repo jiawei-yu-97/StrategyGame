@@ -166,7 +166,41 @@ function commit(entries){
   throw e
  }
 }
-const scenarioStore=require('./studio-scenarios-store.cjs')({root,read,source,inspect,revision,commit,setScenarioPatch,check});
+const mapRenderer=()=>require('./studio-map-render.cjs');
+function releaseWorker(method,args,progress=()=>{}){
+ return new Promise((resolve,reject)=>{
+  const {Worker}=require('node:worker_threads');
+  const worker=new Worker(`const {parentPort,workerData}=require('node:worker_threads');
+   (async()=>{try{const mod=require(workerData.file);const result=await mod[workerData.method](...workerData.args,...(workerData.method==='release'?[message=>parentPort.postMessage({message})]:[]));parentPort.postMessage({result})}catch(e){parentPort.postMessage({error:e.message||String(e)})}})()`,
+   {eval:true,workerData:{file:path.join(__dirname,'studio-release.cjs'),method,args}});
+  let settled=false;
+  worker.on('message',m=>{if(Object.hasOwn(m,'message'))progress(m.message);else{settled=true;m.error?reject(Error(m.error)):resolve(m.result)}});
+  worker.on('error',reject);worker.on('exit',code=>{if(!settled)reject(Error('发布工作线程退出：'+code))})
+ })
+}
+async function checkMapVersion(patch,id,src){
+ const version=patch?.mapVersion;
+ if(version===undefined||version===null||version==='')return;
+ check(typeof version==='string'&&/^[a-f0-9]{16}$/.test(version),'地图版本无效');
+ const {run}=inspect(src);
+ run('globalThis.__mapVersionCheck = '+JSON.stringify({id,patch}));
+ check(run("['full','battle'].every(mode=>StudioScenarioRuntime.resolve(__mapVersionCheck.id,__mapVersionCheck.patch,mode).scenario.map==='hanzhong-donghan')"),'地图版本仅适用于东亚 V2 汉中剧本');
+ await mapRenderer().verify(root,version)
+}
+const scenarioStore=require('./studio-scenarios-store.cjs')({root,read,source,inspect,revision,commit,setScenarioPatch,check,checkMapVersion});
+const jobs=new Map();let activeJob=null;
+function startJob(work){
+ check(!activeJob,'已有任务正在运行，请等待完成');
+ const id=randomUUID(),job={status:'running',message:'准备中',result:null};
+ jobs.set(id,job);activeJob=id;
+ if(jobs.size>50)for(const [key,value] of jobs)if(key!==id&&value.status!=='running'){jobs.delete(key);break}
+ setImmediate(async()=>{
+  try{job.result=await work(message=>{job.message=String(message)});job.status='done';job.message='完成'}
+  catch(e){job.status='error';job.message=e.message||String(e)}
+  finally{activeJob=null}
+ });
+ return {jobId:id}
+}
 const types={html:'text/html',js:'text/javascript',css:'text/css',jpg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2',ttf:'font/ttf',json:'application/json',map:'application/octet-stream'};
 const server=require('node:http').createServer(async(req,res)=>{
  const send=(data,type='application/json',status=200)=>{
@@ -188,13 +222,33 @@ const server=require('node:http').createServer(async(req,res)=>{
   if(req.method==='POST'){
    check(req.headers.origin===base&&req.headers['content-type']==='application/json','仅允许本地编辑器写入');
    let body='';req.setEncoding('utf8');
-   for await(const chunk of req){body+=chunk;check(body.length<5000000,'数据过大')}
+   const limit=p==='/api/maps/render'?50000000:5000000;
+   for await(const chunk of req){body+=chunk;check(body.length<limit,'数据过大')}
    const payload=JSON.parse(body,(k,v)=>{
     check(!['__proto__','constructor','prototype'].includes(k),'非法字段');
     if(typeof v==='string')check(!/[<>]/.test(v),'文字中不能包含尖括号');
     return v
    });
-   if(p.startsWith('/api/scenario/'))return send(scenarioStore.write(p,payload));
+   check(!activeJob,'已有任务正在运行，请等待完成');
+   if(p==='/api/maps/render'){
+    check(payload.source&&typeof payload.source==='object'&&!Array.isArray(payload.source),'地图存档无效');
+    return send(startJob(progress=>mapRenderer().render(root,payload.source,progress)))
+   }
+   if(p==='/api/release'){
+    const {id,action,sha,revision:rev,data}=payload;
+    check(typeof id==='string'&&/^[a-z0-9_-]{1,80}$/.test(id),'剧本 ID 无效');
+    check(['publish','unpublish','rollback'].includes(action),'发布操作无效');
+    if(action==='rollback')check(typeof sha==='string'&&/^[a-f0-9]{40}$/.test(sha),'版本无效');
+    return send(startJob(async progress=>{
+     if(action!=='rollback'){
+      progress('保存本地剧本');
+      await scenarioStore.write('/api/scenario/'+action,{id,revision:rev,data})
+     }
+     try{return await releaseWorker('release',[root,{id,action,sha}],progress)}
+     catch(e){throw Error((action==='rollback'?'回退失败：':'本地更改已保存，发布失败：')+(e.message||String(e)))}
+    }))
+   }
+   if(p.startsWith('/api/scenario/'))return send(await scenarioStore.write(p,payload));
    const src=source();
    if(p==='/api/portrait'){
     const {name,small,full}=payload;
@@ -209,7 +263,7 @@ const server=require('node:http').createServer(async(req,res)=>{
     const id=payload.scenario;
     check(/^[a-z0-9_-]{1,80}$/.test(id),'剧本 ID 无效');
     const patches={...inspect(src).data.scenarios};
-    if(Object.hasOwn(data.scenarios,id))patches[id]=data.scenarios[id];
+    if(Object.hasOwn(data.scenarios,id)){await checkMapVersion(data.scenarios[id],id,src);patches[id]=data.scenarios[id]}
     data={...data,scenarios:patches}
    }
    const out=compile(src,data);
@@ -223,6 +277,9 @@ const server=require('node:http').createServer(async(req,res)=>{
    return send({revision:revision(source())})
   }
   check(req.method==='GET','请求无效');
+  if(p==='/api/maps')return send({versions:await mapRenderer().list(root)});
+  if(p.startsWith('/api/jobs/')){const id=p.slice('/api/jobs/'.length);check(jobs.has(id),'任务不存在');return send(jobs.get(id))}
+  if(p.startsWith('/api/releases/')){const id=p.slice('/api/releases/'.length);check(/^[a-z0-9_-]{1,80}$/.test(id),'剧本 ID 无效');return send({history:await releaseWorker('history',[root,id])})}
   if(p==='/api/scenarios')return send(scenarioStore.state());
   if(p==='/api/state'){
    const src=source(),dir=path.join(root,'assets','portraits');
@@ -235,7 +292,7 @@ const server=require('node:http').createServer(async(req,res)=>{
   if(token){
    check(previews.has(token),'试玩已过期，请重新启动');
    if(Object.hasOwn(previews.get(token),file))return send(previews.get(token)[file],types.js);
-   if(file==='battle.html')return send(read(file).replace(/src="((?:(?:officers|game-data|grain)\.js|scenarios\/(?:catalog|load)\.js)[^"]*)"/g,(_,s)=>'src="'+s.split('?')[0]+'?studio='+token+'"'),types.html)
+   if(file==='battle.html')return send(read(file).replace(/src="((?:(?:officers|game-data|grain)\.js)[^"]*)"/g,(_,s)=>'src="'+s.split('?')[0]+'?studio='+token+'"'),types.html)
   }
   fs.readFile(path.join(root,file),(err,b)=>err?send({error:'文件不存在'},'application/json',404):send(b,types[ext]))
  }catch(e){send({error:e.message},'application/json',400)}

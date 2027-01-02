@@ -12,6 +12,7 @@ async function main(){
  let child;
  try{
   for(const f of files){const dest=path.join(temp,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,f),dest)}
+  fs.writeFileSync(path.join(temp,'tools/studio-map-render.cjs'),"exports.verify=(root,v)=>{if(v!=='0123456789abcdef')throw Error('地图版本不存在')};\n");
   const port=await new Promise((resolve,reject)=>{const s=net.createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p))})});
   const base='http://127.0.0.1:'+port;
   child=spawn(process.execPath,[path.join(temp,'tools/studio.cjs')],{env:{...process.env,STUDIO_PORT:String(port)},stdio:['ignore','pipe','pipe']});
@@ -29,6 +30,15 @@ async function main(){
   };
   const get=async p=>(await fetch(base+p)).text();
   let scenarios=await (await fetch(base+'/api/scenarios')).json();
+  const mapPatch={$base:'hanzhong-donghan',mapVersion:'0123456789abcdef',scenario:{title:'地图版本测试'}};
+  let mapResult=await post('/api/scenario/save',{id:'test-map-version',data:mapPatch,revision:scenarios.revision});
+  assert.equal(mapResult.status,200,JSON.stringify(mapResult.body));scenarios=mapResult.body;
+  mapResult=await post('/api/scenario/publish',{id:'test-map-version',data:mapPatch,revision:scenarios.revision});
+  assert.equal(mapResult.status,200,JSON.stringify(mapResult.body));scenarios=mapResult.body;
+  assert.equal(scenarios.drafts['test-map-version'].mapVersion,mapPatch.mapVersion);
+  assert.equal(scenarios.published['test-map-version'].mapVersion,mapPatch.mapVersion);
+  assert.equal((await post('/api/scenario/save',{id:'bad-map',data:{$base:'guanzhong',mapVersion:mapPatch.mapVersion},revision:scenarios.revision})).status,400);
+  assert.equal((await post('/api/scenario/save',{id:'bad-map',data:{...mapPatch,mapVersion:'ffffffffffffffff'},revision:scenarios.revision})).status,400);
   const originalLive=[...scenarios.live],id='test-lifecycle';
   const patch={$base:'guanzhong',$grainUnits:'total',scenario:{title:'测试生命周期'},cities:{长安:{pop:123456}}};
   const initialGame=await get('/game-data.js');

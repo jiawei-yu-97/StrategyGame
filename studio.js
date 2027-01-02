@@ -6,7 +6,22 @@
  let revision,scenarioRevision,live=[],published={},drafts={},original,past=[],future=[],last,page,scenario='hanzhong-donghan',full=true;
  const key='studio.draft.v1';
  const message=s=>el('status').textContent=s;
- const api={changed,play,isPublished:id=>live.includes(id),scenarioDirty:id=>json(api.data.scenarios[id]||{})!==json(drafts[id]||published[id]||{}),async scenarioAction(action,id){
+ const api={changed,play,async release(action,id,sha,onProgress){
+  const submitted=json(api.data.scenarios[id]||{}),wasDirty=api.scenarioDirty(id);
+  let state;
+  try{
+   const job=await request('release',{id,action,sha,revision:scenarioRevision,data:JSON.parse(submitted)});
+   do{await new Promise(resolve=>setTimeout(resolve,1000));state=await request('jobs/'+encodeURIComponent(job.jobId));onProgress?.(state.message||'处理中');}while(state.status==='running');
+   if(state.status!=='done')throw Error(state.message||'线上操作失败');
+   return state;
+  }finally{
+   const latest=await request('scenarios');scenarioRevision=latest.revision;live=latest.live;published=latest.published;drafts=latest.drafts;if(latest.projectRevision)revision=latest.projectRevision;
+   const unchanged=json(api.data.scenarios[id]||{})===submitted;
+   if(unchanged&&action==='publish'&&json(drafts[id]||{})===submitted){original.scenarios[id]=copy(api.data.scenarios[id]||{});last=json(api.data);}
+   if(unchanged&&!wasDirty&&action==='rollback'&&state?.status==='done'&&json(drafts[id]||published[id]||{})===submitted){api.data.scenarios[id]=copy(published[id]||{});original.scenarios[id]=copy(api.data.scenarios[id]);last=json(api.data);}
+   sync();
+  }
+ },isPublished:id=>live.includes(id),scenarioDirty:id=>json(api.data.scenarios[id]||{})!==json(drafts[id]||published[id]||{}),async scenarioAction(action,id){
   try{
    let result,newBase;
    if(action==='order-up'||action==='order-down'){
@@ -97,8 +112,8 @@
   document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.page===(tab==='qin'?'map':tab))));
   el('mapNavigation').hidden=!['map','qin'].includes(tab);
   document.querySelectorAll('[data-map-page]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.mapPage===tab)));
-  el('actions').style.visibility=embedded?'hidden':'visible';
-  el('actions').inert=embedded;
+  el('actions').style.visibility=(embedded||tab==='guide')?'hidden':'visible';
+  el('actions').inert=embedded||tab==='guide';
   el('target').hidden=embedded;
   const panel=el('panel');panel.firstElementChild?.dispose?.();panel.replaceChildren();sync();
   if(embedded){
@@ -118,6 +133,13 @@
   panel.hidden=false;
   for(const f of document.querySelectorAll('body > iframe'))f.hidden=true;
   const root=document.createElement('div');panel.append(root);
+  if(tab==='guide'){
+   message('编辑器指南 · 搜索并查看剧本开发流程。');
+   root.innerHTML='<div class="guide-search"><label>搜索指南 <input type="search" placeholder="地图、发布、回退…"></label><div class="guide-results"></div></div>'+EditorGuide.html();
+   const input=root.querySelector('input'),results=root.querySelector('.guide-results');
+   input.oninput=()=>{const q=input.value.trim();results.replaceChildren();if(!q)return;for(const [id,title,content] of EditorGuide.entries){const text=document.createElement('div');text.innerHTML=content;if((title+text.textContent).includes(q)){const a=document.createElement('a');a.href='#'+id;a.textContent=title;results.append(a)}}if(!results.childElementCount)results.textContent='未找到匹配项'};
+   return
+  }
   ({officers:renderOfficers,rules:renderRules,scenarios:renderScenarios})[tab](root,api)
  }
  function step(from,to){
@@ -212,7 +234,7 @@
    catch(e){el('changes').close();message(e.message);el('write').disabled=false}
   };
   const t=new URLSearchParams(location.search).get('tab');
-  show(['map','qin','colors','rules','scenarios'].includes(t)?t:'officers')
+  show(['map','qin','colors','rules','scenarios','guide'].includes(t)?t:'officers')
  }
  init().catch(e=>message('启动失败 · '+e.message))
 })();
