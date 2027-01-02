@@ -70,7 +70,13 @@ section span{position:static;line-height:1}
   card.querySelector('small').textContent=year.match(/\d+(?:[–-]\d+)?\s*年/)?.[0]||year;
   card.querySelector('h3').textContent=title;
   card.querySelector('b').textContent=mode==='battle'?'战斗版':'完全版';
-  list.append(card)
+  list.append(card);
+  if(id==='hanzhong-donghan'){
+   const artCard=card.cloneNode(true);
+   artCard.href=card.href+'&art=han-v2';
+   artCard.querySelector('h3').textContent=title+'（美术v2）';
+   list.append(artCard)
+  }
  }
 })();
 </script>

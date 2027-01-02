@@ -29,6 +29,8 @@ AI V0.4 由战略与军团两级指挥。开局可选难度和独立的进攻倾
 
 汉中之战（战斗版） 分金牛道和米仓道两路展开，可选双方与三档难度。刘军连续占领南郑三个完整轮次可胜，曹军攻占成都即胜，刘军也可占长安并全歼曹军取胜。两版均可攻占无主城关、进驻多队、调整驻军和任命太守。战斗版关闭政策和营建，城市不新增预备役和装备。点远处格子或城关可委托普通行军，确认后立即行军，后续回合结束时继续。点击小地图定位，点部队查看属性并选择行动。默认使用写实军阵与青绿山水。离线保留 battle.js、battle-art.js 与 assets/field/、assets/portraits/ 目录（工作台也使用此目录）。运行 node tools/simulate.cjs 可直接模拟底层规则。
 
+「汉中之战（美术v2）」沿用同一战役和规则，使用独立的程序化地形底图；手动和自动存档与原版分开。底图由 `tools/art/han_campaign_build.py` 根据正式汉中战场范围、地形高程、游戏水域和参考河线生成，输出 `maps/asia-hanzhong-art-v2.webp`。需要 Node.js、Python、NumPy、SciPy、Pillow 和 `maps/asia-tiles/`；在仓库根目录运行 `python tools/art/han_campaign_build.py`。河线是现代参考，非古代河岸复原。
+
 工作台由 tools/dashboard_template.html 和 tools/build_design.py 生成。汉中参数与名册读取 battle.js，地图系统读取 battle.html 指定的战役地图，V3 人物与候选特技读取 officers.js，增补名册读取 docs/03-characters.md。调整规则时同步检查模板中的示意与函数。docs 内的 UTF-8 Markdown 保留首行标题、状态、关联编号、摘要和末尾待决问题。项目根目录运行 Python 3.9+ 命令 `python tools/build_design.py`，再刷新页面。
 
 ### 东亚主地图与战役裁切

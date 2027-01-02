@@ -9,7 +9,10 @@ const root=process.argv[2]||require('node:url').pathToFileURL(require('node:path
   await page.goto(root+'index.html');
   const catalog=await page.evaluate(()=>StudioScenarioRuntime.catalog());
   const firstLive=await page.evaluate(()=>liveScenarios[0]);
-  const cards=page.locator('section > a');
+  const cards=page.locator('section > a:not([href*="art=han-v2"])');
+  const art=page.locator('section > a[href*="art=han-v2"]');
+  assert.equal(await art.count(),catalog.some(row=>row.id==='hanzhong-donghan')?1:0);
+  if(await art.count()) assert.match(await art.innerText(),/汉中之战（美术v2）/);
   assert.equal(await cards.count(),catalog.length);
   assert(await cards.evaluateAll(a=>a.every((d,i)=>!i||d.offsetTop>a[i-1].offsetTop)));
   for(const [i,card] of (await cards.all()).entries()){

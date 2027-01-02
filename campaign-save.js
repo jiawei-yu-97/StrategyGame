@@ -6,7 +6,9 @@
    towns:[...towns],army,generals,caps,transfers,historyLog,ai:AIPlan.state,settled:Grain.settle.last}));
   return
  }
- const key=(new URLSearchParams(location.search).has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign);
+ const params=new URLSearchParams(location.search);
+ const artSlot=scenarioId==='hanzhong-donghan'&&params.get('art')==='han-v2'?'.art-v2':'';
+ const key=(params.has('studio')?'studio.trial.':'')+(invasion?'strategy.shu.fort.':'strategy.ai03.')+(scenarioId||'default')+'.'+Number(campaign)+artSlot;
  const resume=$('resumeGame'),save=$('saveGame'),status=$('saveStatus');
  function snapshot(){
   return {version:2,economyRevision:1,achieved,legacy,scenarioId,campaign,mapRevision:isAsiaV03?activeMap.strategicGeography?.revision:undefined,player,round,side,held,secured,continuous,

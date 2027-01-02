@@ -735,7 +735,7 @@ function cityArt(){
 function landscape(){
  if(globalThis.HanzhongV2){
   const grid=cells.filter(pass).map(i=>tileOutline(x(i)-31,y(i)-27)).join('');
-  const image=globalThis.HanzhongMap?'maps/asia-hanzhong-game.webp?v=render2':'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
+  const image=globalThis.HanzhongMap?(mapQuery.get('art')==='han-v2'?'maps/asia-hanzhong-art-v2.webp?v=1':'maps/asia-hanzhong-game.webp?v=render2'):'maps/asia-v2-hanzhong-regions.webp?v=hz42-1';
   return defs+'<image id="asiaSurface" href="'+image+'" x="16" y="16" width="'+W*62+'" height="'+(H+.5)*54+'" preserveAspectRatio="none"/>'+
    '<path id="terrain-grid" d="'+grid+'" fill="none" stroke="#fff7d3" stroke-opacity=".44" stroke-width="1.5"/>';
  }
@@ -1488,4 +1488,4 @@ if(campaign){
  }
 }
 setup()
-</script><script src="battle-log.js?v=04-local-grain"></script><script src="campaign-save.js?v=autosave2"></script></html>
+</script><script src="battle-log.js?v=04-local-grain"></script><script src="campaign-save.js?v=autosave3-art"></script></html>

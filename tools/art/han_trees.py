@@ -53,7 +53,7 @@ def _sprite(kind, size, seed):
     return im.resize((w,h), Image.Resampling.LANCZOS)
 
 
-def trees(rgb, z, d):
+def trees(rgb, z, d, scale=1):
     """Paint trees and bank shrubs in place; deterministic for the same inputs."""
     if rgb.ndim != 3 or rgb.shape[2] != 3 or z.shape != rgb.shape[:2] or d.shape != z.shape:
         raise ValueError('expected RGB image and matching height and shore-distance arrays')
@@ -71,7 +71,7 @@ def trees(rgb, z, d):
     xs, ys = xs[accepted], ys[accepted]
     order = np.argsort(ys)
     # Shared sprites vary by species and size, reducing cost without grid repetition.
-    sizes = (8, 11, 14, 18, 22, 25)
+    sizes = tuple(max(2, round(n*scale)) for n in (8, 11, 14, 18, 22, 25))
     bank = {(kind, n, v): _sprite(kind, n, 10000+v+41*n+(kind=='conifer')*1000)
             for kind in ('broadleaf','conifer') for n in sizes for v in range(5)}
     layer = Image.new('RGBA', (w,h))

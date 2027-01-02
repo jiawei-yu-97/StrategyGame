@@ -22,13 +22,14 @@ def _blur(a, radius):
     return np.asarray(im.filter(ImageFilter.GaussianBlur(radius)), dtype=np.float32) * ((hi - lo) / 255) + lo
 
 
-def land(d, t, edits=None):
+def land(d, t, edits=None, dem=None, offset_y=0):
     """Return RGB and height in image pixels; river water has height zero."""
     d = np.asarray(d, dtype=np.float32)
     t = np.asarray(t, dtype=np.float32)
-    if d.shape != (N * S, N * S) or t.shape != d.shape:
+    if (dem is None and d.shape != (N * S, N * S)) or t.shape != d.shape:
         raise ValueError('d and t must match the configured map dimensions')
-    dem = _blur(detail(LEFT, TOP, N, N, S).astype(np.float32), 2.2)
+    campaign = dem is not None
+    dem = _blur((dem if campaign else detail(LEFT, TOP, N, N, S)).astype(np.float32), 2.2)
     # Only explicitly edited cells replace DEM; blend the edge to avoid cliffs.
     terrain_masks = {}
     if edits:
@@ -49,13 +50,19 @@ def land(d, t, edits=None):
         dem = dem * (1 - weight) + replacement * weight
     # DEM establishes real ridges, while the designed river carves a continuous floor.
     banks = (d >= 0) & (d < 24)
-    base = float(np.median(dem[banks])) if banks.any() else float(np.percentile(dem, 15))
+    base = 400.0 if campaign else (float(np.median(dem[banks])) if banks.any() else float(np.percentile(dem, 15)))
     relief = np.maximum(dem - base + 70, 0)
     valley = np.clip(d / 185, 0, 1)
     valley = valley * valley * (3 - 2 * valley)
-    macro = _noise(d.shape, 120, 41) - .5
-    medium = _noise(d.shape, 33, 42) - .5
-    fine = _noise(d.shape, 7, 43) - .5
+    def noise(cell, seed):
+        if not campaign:
+            return _noise(d.shape, cell, seed)
+        yy = (np.arange(d.shape[0], dtype=np.float32)[:,None] + offset_y) / cell
+        xx = np.arange(d.shape[1], dtype=np.float32)[None,:] / cell
+        return .5 + .19*np.sin(xx*1.37+yy*.83+seed) + .15*np.cos(xx*.71-yy*1.23+seed*.7)
+    macro = noise(120, 41) - .5
+    medium = noise(33, 42) - .5
+    fine = noise(7, 43) - .5
     # Gentle exaggeration retains a readable miniature and avoids vertical walls.
     z = (2 + np.sqrt(relief) * 2.1 + macro * 8 + medium * 3.5 + fine * 1.2) * valley
     z += np.clip(d, 0, 12) * .12
@@ -80,7 +87,7 @@ def land(d, t, edits=None):
     # Small, irregular warm fields occupy gentler river terraces.
     yy, xx = np.indices(d.shape, dtype=np.float32)
     fieldmask = np.clip((.16 - slope) * 5, 0, .62) * np.clip((d - 15) / 38, 0, 1) * np.clip((235 - d) / 110, 0, 1)
-    fieldmask *= np.clip((_noise(d.shape, 67, 48) - .35) * 3, 0, 1)
+    fieldmask *= np.clip((noise(67, 48) - .35) * 3, 0, 1)
     parcels = ((np.floor((xx + yy * .17) / 31) + np.floor((yy - xx * .12) / 23)) % 4) / 3
     fieldcol = np.stack((144 + 22 * parcels, 146 + 14 * parcels, 91 + 10 * parcels), axis=-1)
     rgb = rgb * (1 - fieldmask[..., None]) + fieldcol * fieldmask[..., None]
